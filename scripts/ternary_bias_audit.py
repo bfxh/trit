@@ -1,18 +1,14 @@
 #!/usr/bin/env python3
-"""三值公开面盘点 + “第三态塌缩”变异清单门。
+"""三值公开面盘点 + 公开 API 证据 / 布尔外泄 / “第三态塌缩”变异门。
 
 用法：
-  python scripts/ternary_bias_audit.py              # 审核（CI 跑这个）
-  python scripts/ternary_bias_audit.py --inventory  # 按 crate 列出公开三值签名
-  python scripts/ternary_bias_audit.py --self-test  # 夹具自测
+  python scripts/ternary_bias_audit.py                 # 审核（CI 跑这个）
+  python scripts/ternary_bias_audit.py --inventory     # 按 crate 列出公开三值签名
+  python scripts/ternary_bias_audit.py --self-test     # 夹具自测
+  python scripts/ternary_bias_audit.py --update-api-baseline  # 更新 API 签名基线
 
-口径（代理尺，不是类型检查）：
-- 扫 `crates/*/src/**/*.rs`，跳过 `tests/` 目录与 `*_test.rs`；只看行首 `pub`
-  声明（含公开字段与 `pub use`），多行签名拼到 `{` / `;` 为止。
-- 只要签名里出现三值标记（`Ternary` / `TriVec` / `B4` / `Trit` 等），该 crate
-  就必须在 `scripts/ternary_bias_ledger.json` 里登记 domain 与归属依据。
-- 固定塌缩变异按名字引用 `scripts/mutants/*.json` 的条目，并复核锚点仍唯一；
-  真正的“测试能不能杀死变异”由 `scripts/mutation_check.py` 执行。
+职责边界：公开面扫描、API 基线、证据与外泄候选在 `ternary_bias_scan.py`；夹具自测在
+`ternary_bias_audit_selftest.py`；本文件负责台账校验、锚点复核、CLI 编排与最终判红。
 """
 
 from __future__ import annotations
@@ -20,90 +16,26 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
-import re
 import sys
-import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from mutation_check_registry import load_mutants, preflight  # noqa: E402
-
-LEDGER = pathlib.Path("scripts/ternary_bias_ledger.json")
-MUTANT_DIR = pathlib.Path("scripts/mutants")
-
-MARKER = re.compile(
-    r"\b(?:Ternary\w*|TriVec|TriBit|TriValue|TriState|Tri[A-Z]\w*|B4|"
-    r"Belnap\w*|K3|Ł3|F3|Balanced\w*|Trit\w*)\b"
+from ternary_bias_scan import (  # noqa: E402
+    DOMAINS,
+    LEDGER,
+    LEAK_CATEGORIES,
+    MUTANT_DIR,
+    REQUIRED_CATEGORIES,
+    api_gate_problems,
+    baseline_drift,
+    leak_candidates,
+    load_api_baseline,
+    scan_api,
+    scan_surfaces,
+    validate_api_evidence,
+    write_api_baseline,
 )
-PUBLIC_START = re.compile(r"^\s*pub\s+(?!\()")
-PUBLIC_KINDS = (
-    "fn", "struct", "enum", "type", "const", "trait", "use", "mod", "static",
-)
-
-DOMAINS = {"logic", "weights", "balanced", "fast-path", "mixed", "test"}
-REQUIRED_CATEGORIES = {
-    "unknown-as-false",
-    "unknown-as-true",
-    "unknown-as-bool",
-    "not-X",
-    "ignore-unknown-plane",
-    "b4-N-as-F",
-    "unverified-as-pass",
-    "f3-digit-2",
-}
-
-
-def public_items(text: str) -> list[tuple[int, str]]:
-    """返回 (起始行号, 声明确实文本)；只收 `pub` 且非 `pub(...)` 的声明。"""
-    lines = text.splitlines()
-    items: list[tuple[int, str]] = []
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        stripped = line.strip()
-        if not stripped or stripped.startswith("//") or stripped.startswith("*"):
-            i += 1
-            continue
-        if not PUBLIC_START.match(line):
-            i += 1
-            continue
-        if not re.match(rf"^\s*pub\s+(?:(?:const|async|unsafe)\s+)*(?:{'|'.join(PUBLIC_KINDS)})\b", line):
-            # 公开字段：pub name: Type,
-            if not re.match(r"^\s*pub\s+[A-Za-z_][A-Za-z0-9_]*\s*:", line):
-                i += 1
-                continue
-        start = i
-        chunk = stripped
-        # 字段与单行项直接收一行；多行签名拼到 `{` 或 `;`，最多 12 行。
-        field_line = ":" in stripped and not re.search(r"\b(?:fn|struct|enum|type|trait|use|const|mod|static)\b", stripped)
-        while (not field_line and "{" not in chunk and ";" not in chunk
-               and i + 1 < len(lines) and i - start < 12):
-            nxt = lines[i + 1].strip()
-            if not nxt or nxt.startswith(("//", "#[", "pub ", "}", ")")):
-                break
-            chunk += " " + nxt
-            i += 1
-        if MARKER.search(chunk):
-            items.append((start + 1, " ".join(chunk.split())[:120]))
-        i += 1
-    return items
-
-
-def scan_surfaces(root: pathlib.Path) -> dict[str, list[tuple[str, int, str]]]:
-    """按 crate 收集公开三值声明（按文件路径排序，输出稳定）。"""
-    found: dict[str, list[tuple[str, int, str]]] = {}
-    crates = root / "crates"
-    if not crates.is_dir():
-        return found
-    for path in sorted(crates.glob("*/src/**/*.rs")):
-        rel_parts = path.relative_to(root).parts
-        if "tests" in rel_parts or path.name.endswith("_test.rs"):
-            continue
-        crate = rel_parts[1]
-        text = path.read_text(encoding="utf-8", errors="replace")
-        for lineno, sig in public_items(text):
-            found.setdefault(crate, []).append((path.relative_to(root).as_posix(), lineno, sig))
-    return found
 
 
 def read_ledger(root: pathlib.Path) -> tuple[dict | None, list[str]]:
@@ -158,7 +90,61 @@ def read_ledger(root: pathlib.Path) -> tuple[dict | None, list[str]]:
     missing_categories = sorted(REQUIRED_CATEGORIES - seen_categories)
     if missing_categories:
         problems.append("塌缩变异缺少类别：" + "、".join(missing_categories))
+    if not isinstance(data.get("api_evidence"), dict):
+        problems.append("台账缺少 api_evidence 对象")
+    leaks = data.get("leak_allowlist")
+    if not isinstance(leaks, dict):
+        problems.append("台账缺少 leak_allowlist 对象")
+    else:
+        for key, entry in sorted(leaks.items()):
+            if not isinstance(entry, dict):
+                problems.append(f"leak_allowlist[{key}] 必须是对象")
+                continue
+            category = entry.get("category")
+            if category not in LEAK_CATEGORIES:
+                problems.append(
+                    f"leak_allowlist[{key}]: category={category!r} 不在 {sorted(LEAK_CATEGORIES)}"
+                )
+            reason = entry.get("reason")
+            if not isinstance(reason, str) or len(reason.strip()) < 8:
+                problems.append(f"leak_allowlist[{key}]: reason 必须写明理由（至少 8 个字）")
     return data, problems
+
+
+def update_api_baseline(root: pathlib.Path) -> int:
+    baseline, problems = load_api_baseline(root)
+    if baseline is None:
+        for problem in problems:
+            print(f"FAIL {problem}", file=sys.stderr)
+        return 1
+    records = scan_api(root)
+    data, ledger_problems = read_ledger(root)
+    if data is None:
+        for problem in ledger_problems:
+            print(f"FAIL {problem}", file=sys.stderr)
+        return 1
+    _, evidence_problems = validate_api_evidence(root, data, records)
+    if evidence_problems:
+        for problem in evidence_problems:
+            print(f"FAIL {problem}", file=sys.stderr)
+        return 1
+    added, changed, removed = baseline_drift(records, baseline)
+    evidence = data.get("api_evidence") if isinstance(data.get("api_evidence"), dict) else {}
+    missing = [key for key in added + changed if key not in evidence]
+    if missing:
+        for key in missing:
+            print(
+                f"FAIL 新增/变更公开三值 API 缺证据：{key}；"
+                f"先在 {LEDGER} 的 api_evidence 登记 witness/truth_table/oracle 证据",
+                file=sys.stderr,
+            )
+        return 1
+    write_api_baseline(root, records)
+    print(
+        f"API 基线已更新：{len(records)} 项（新增 {len(added)}、签名变更 {len(changed)}、"
+        f"删除 {len(removed)}）"
+    )
+    return 0
 
 
 def audit(root: pathlib.Path, *, check_anchors: bool = True) -> list[str]:
@@ -166,7 +152,10 @@ def audit(root: pathlib.Path, *, check_anchors: bool = True) -> list[str]:
     if data is None:
         return problems
 
-    scanned = scan_surfaces(root)
+    records = scan_api(root)
+    scanned: dict[str, list[tuple[str, int, str]]] = {}
+    for rec in sorted(records.values(), key=lambda r: (r["file"], r["line"])):
+        scanned.setdefault(rec["crate"], []).append((rec["file"], rec["line"], rec["sig"]))
     registered = data.get("surfaces", {}) if isinstance(data.get("surfaces"), dict) else {}
     for crate in sorted(set(scanned) - set(registered)):
         count = len(scanned[crate])
@@ -201,6 +190,8 @@ def audit(root: pathlib.Path, *, check_anchors: bool = True) -> list[str]:
                 selected.append(entry)
         if selected:
             problems.extend(preflight(selected, root=root))
+
+    problems.extend(api_gate_problems(root, data, records))
     return problems
 
 
@@ -217,123 +208,19 @@ def render_inventory(root: pathlib.Path) -> str:
 
 
 def self_test() -> int:
-    """夹具自测：覆盖扫描口径、缺登记、过期台账、坏 domain、漏分类、锚点漂移。"""
-    checks: list[tuple[str, bool]] = []
-
-    def check(label: str, got: bool, want: bool = True) -> None:
-        checks.append((label, got == want))
-
-    sample = """\
-// pub fn ignored_comment(x: Ternary) -> bool { true }
-pub fn visible(x: Ternary) -> bool { true }
-pub(crate) fn hidden_visibility(x: Ternary) -> bool { true }
-pub fn multi_line(
-    values: &[Ternary],
-    flag: bool,
-) -> bool { flag }
-pub struct Holder {
-    pub values: Vec<Ternary>,
-    inner: bool,
-}
-fn private_fn(x: Ternary) -> bool { true }
-"""
-    found = public_items(sample)
-    sigs = [sig for _, sig in found]
-    check("扫描到单行公开函数", any("visible" in s for s in sigs))
-    check("扫描到多行公开函数", any("multi_line" in s and "Ternary" in s for s in sigs))
-    check("扫描到公开字段", any("pub values: Vec<Ternary>" in s for s in sigs))
-    check("pub(crate) 不算公开", not any("hidden_visibility" in s for s in sigs))
-    check("私有函数与注释不命中", not any("private_fn" in s or "ignored_comment" in s for s in sigs))
-
-    with tempfile.TemporaryDirectory() as td:
-        root = pathlib.Path(td)
-        (root / "crates/trit-core/src").mkdir(parents=True)
-        lines = [
-            f"pub fn f{i}(x: Ternary) -> Ternary {{ x }}"
-            for i in range(len(REQUIRED_CATEGORIES))
-        ]
-        (root / "crates/trit-core/src/lib.rs").write_text(
-            "\n".join(lines) + "\n", encoding="utf-8"
-        )
-        (root / "crates/trit-core/tests").mkdir(parents=True)
-        (root / "crates/trit-core/tests/a.rs").write_text(
-            "pub fn only_in_tests(x: Ternary) -> Ternary { x }\n", encoding="utf-8"
-        )
-        (root / "scripts/mutants").mkdir(parents=True)
-        mutants = [
-            {
-                "name": f"core: 夹具塌缩变异{i}",
-                "file": "crates/trit-core/src/lib.rs",
-                "old": line,
-                "new": line.replace("Ternary", "bool"),
-                "pkg": "trit-core",
-                "filter": f"f{i}",
-            }
-            for i, line in enumerate(lines)
-        ]
-        (root / "scripts/mutants/trit-core.json").write_text(
-            json.dumps(mutants, ensure_ascii=False), encoding="utf-8"
-        )
-        categories = sorted(REQUIRED_CATEGORIES)
-        entries = [
-            {"name": f"core: 夹具塌缩变异{i}", "category": categories[i]}
-            for i in range(len(categories))
-        ]
-        ledger = {
-            "schema": 1,
-            "surfaces": {"trit-core": {"domain": "logic", "basis": "夹具：K3 三值逻辑核心"}},
-            "collapse_mutants": entries,
-        }
-
-        def write_and_audit() -> list[str]:
-            (root / LEDGER).write_text(
-                json.dumps(ledger, ensure_ascii=False), encoding="utf-8"
-            )
-            return audit(root)
-
-        check("自测夹具：合法台账通过", write_and_audit() == [])
-
-        ledger["collapse_mutants"] = entries[:1]
-        check(
-            "自测夹具：缺固定类别会红",
-            any("缺少类别" in p for p in write_and_audit()),
-        )
-        check(
-            "自测夹具：tests/ 不被扫描",
-            "only_in_tests" not in scan_surfaces(root)["trit-core"][0][2],
-        )
-
-        broken = [dict(entry) for entry in entries]
-        broken[-1]["name"] = "core: 未登记变异"
-        ledger["collapse_mutants"] = broken
-        check(
-            "自测夹具：名单缺失变异会红",
-            any("不存在" in p for p in write_and_audit()),
-        )
-
-        ledger["collapse_mutants"] = entries
-        ledger["surfaces"]["trit-core"]["domain"] = "whatever"
-        ledger["surfaces"]["trit-empty"] = {"domain": "logic", "basis": "过期夹具条目测试"}
-        (root / "crates/trit-other/src").mkdir(parents=True)
-        (root / "crates/trit-other/src/lib.rs").write_text(
-            "pub fn g(x: B4) -> B4 { x }\n", encoding="utf-8"
-        )
-        problems = write_and_audit()
-        check("自测夹具：坏 domain 会红", any("domain" in p for p in problems))
-        check("自测夹具：过期条目会红", any("台账过期" in p for p in problems))
-        check("自测夹具：缺登记 crate 会红", any("未登记" in p for p in problems))
-
-    failed = [label for label, ok in checks if not ok]
-    for label, ok in checks:
-        print(f"  {'FAILED' if not ok else 'ok    '} {label}")
-    print(f"self-test: {len(checks) - len(failed)}/{len(checks)} passed")
-    return 1 if failed else 0
+    from ternary_bias_audit_selftest import run_self_test
+    result = run_self_test(audit=audit, update_api_baseline=update_api_baseline)
+    assert result in (0, 1), f"自测返回非法退出码：{result}"
+    return result
 
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--inventory", action="store_true", help="按 crate 列出公开三值声明")
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument(
+        "--update-api-baseline", action="store_true", help="更新 API 签名基线（需先补证据）"
+    )
     parser.add_argument("--root", default=str(ROOT))
     args = parser.parse_args(argv)
     if args.self_test:
@@ -343,17 +230,23 @@ def main(argv: list[str]) -> int:
     if args.inventory:
         print(render_inventory(root))
         return 0
+    if args.update_api_baseline:
+        return update_api_baseline(root)
 
     problems = audit(root)
     if problems:
         for problem in problems:
             print(f"FAIL {problem}", file=sys.stderr)
         return 1
-    scanned = scan_surfaces(root)
     data = json.loads((root / LEDGER).read_text(encoding="utf-8"))
+    records = scan_api(root)
+    baseline, _ = load_api_baseline(root)
+    leaks = leak_candidates(records)
     print(
-        f"三值公开面审计通过：{len(scanned)} 个 crate / "
-        f"{sum(len(v) for v in scanned.values())} 项公开声明已登记；"
+        f"三值公开面审计通过：{len(data.get('surfaces', {}))} 个 crate / "
+        f"{len(records)} 项公开声明已登记；"
+        f"API 基线 {len(baseline or {})} 项 / 证据 {len(data.get('api_evidence', {}))} 条；"
+        f"布尔/选项外泄 allowlist {len(leaks)} 项；"
         f"固定塌缩变异 {len(data.get('collapse_mutants', []))} 条 / "
         f"{len(REQUIRED_CATEGORIES)} 类，锚点有效。"
     )

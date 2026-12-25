@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "三值公开面台账：crate 的 domain 是主归属，basis 写清具体代数/编码边界；collapse_mutants 只固定第三态塌缩变异，实际杀死由 mutation_check 跑。",
+  "note": "三值公开面台账：crate 的 domain 是主归属，basis 写清具体代数/编码边界；collapse_mutants 固定第三态塌缩变异；api_evidence 记录 API 级证据；leak_allowlist 逐条登记 bool/Option/Result 外泄理由。",
   "surfaces": {
     "trit-attn": {
       "domain": "weights",
@@ -175,6 +175,262 @@
     {
       "name": "core: B3 或忘记扣掉未知位",
       "category": "ignore-unknown-plane"
+    },
+    {
+      "name": "eval: 自等价对所有代数折叠成 1",
+      "category": "unknown-as-true"
+    },
+    {
+      "name": "ir: 未赋值变量默认当成 False",
+      "category": "unknown-as-false"
+    },
+    {
+      "name": "immune: 未知裁决不再冻结（直接放行）",
+      "category": "unverified-as-pass"
+    },
+    {
+      "name": "council: 平票判真",
+      "category": "unknown-as-true"
+    },
+    {
+      "name": "walk: 中立边不冻结",
+      "category": "ignore-unknown-plane"
+    },
+    {
+      "name": "orch: unknown requirement must not admit",
+      "category": "unknown-as-true"
+    },
+    {
+      "name": "trit-re: 边界不完整时把未知共现压成 False",
+      "category": "unknown-as-false"
+    },
+    {
+      "name": "mdd: Unknown 终端压成 False",
+      "category": "unknown-as-false"
+    },
+    {
+      "name": "clean: CHECK 的 NULL 不再判 UNKNOWN",
+      "category": "unknown-as-true"
+    },
+    {
+      "name": "blif: 把 '-' 当成 0 字面量",
+      "category": "unknown-as-false"
+    },
+    {
+      "name": "atpg: X 位只验证一种填充",
+      "category": "ignore-unknown-plane"
+    },
+    {
+      "name": "bdd: is_valid 退回布尔全集",
+      "category": "ignore-unknown-plane"
+    },
+    {
+      "name": "count: True 与 Unknown 的导轨目标互换",
+      "category": "unknown-as-bool"
     }
-  ]
+  ],
+  "api_evidence": {
+    "crates/trit-core/src/pack.rs::fn:pack_into": {
+      "kind": "oracle",
+      "file": "crates/trit-core/tests/core_pack_anchor.rs",
+      "symbol": "core_pack_wire_contract_refines_model",
+      "note": "独立线格式锚点对拍 ragged 尾、长度与错误分支"
+    },
+    "crates/trit-core/src/pack.rs::fn:from_digits": {
+      "kind": "truth_table",
+      "file": "crates/trit-core/src/pack.rs",
+      "symbol": "packed5_all_243_roundtrip",
+      "note": "3^5=243 个五 trit 组合全量往返，非法字节 243..=255 拒绝"
+    },
+    "crates/trit-core/src/pack.rs::fn:unpack": {
+      "kind": "witness",
+      "file": "crates/trit-core/src/pack.rs",
+      "symbol": "round_trip_with_ragged_tail",
+      "note": "含 Unknown/False/True 的 ragged 尾往返，unknown 不丢失"
+    },
+    "crates/trit-belnap/src/lib.rs::fn:eval": {
+      "kind": "witness",
+      "file": "crates/trit-belnap/src/lib.rs",
+      "symbol": "eval_defaults_missing_variables_to_neither",
+      "note": "缺省变量落 N 而非 F，覆盖 B/N/T/F 组合"
+    },
+    "crates/trit-belnap/src/lib.rs::fn:equivalent": {
+      "kind": "truth_table",
+      "file": "crates/trit-belnap/src/lib.rs",
+      "symbol": "de_morgan_holds_on_all_sixteen_assignments",
+      "note": "16 个 B4 赋值上的 De Morgan 等价与反例复核"
+    },
+    "crates/trit-belnap/src/lib.rs::fn:merge_truth": {
+      "kind": "witness",
+      "file": "crates/trit-belnap/src/lib.rs",
+      "symbol": "merge_folds_sources_in_both_orders",
+      "note": "真序 join 覆盖 T/F/B/N 冲突与空源"
+    },
+    "crates/trit-belnap/src/lib.rs::fn:merge_knowledge": {
+      "kind": "witness",
+      "file": "crates/trit-belnap/src/lib.rs",
+      "symbol": "merge_folds_sources_in_both_orders",
+      "note": "知识序 meet 覆盖冲突退化 N 与空源"
+    },
+    "crates/trit-eval/src/simplify.rs::fn:constant_value": {
+      "kind": "witness",
+      "file": "crates/trit-eval/src/simplify.rs",
+      "symbol": "bochvar_poison_differs_from_kleene",
+      "note": "Bochvar 与 Kleene 对 0∧X 给出不同常量，防跨代数套壳"
+    }
+  },
+  "leak_allowlist": {
+    "crates/trit-build/src/hdl.rs::fn:testbench": {
+      "category": "fallible",
+      "reason": "Result 只报告模板渲染/格式校验错误，不参与三值判定"
+    },
+    "crates/trit-build/src/trb.rs::fn:encode_named": {
+      "category": "fallible",
+      "reason": "Result 报告编码错误，打包值仍保留三态"
+    },
+    "crates/trit-codec/src/checksum.rs::fn:verify": {
+      "category": "predicate",
+      "reason": "bool 是校验是否通过的谓词，三值码字仍完整参与运算"
+    },
+    "crates/trit-codec/src/count.rs::fn:count": {
+      "category": "fallible",
+      "reason": "Result 报告输入词条超限/非法，错误不充当 False"
+    },
+    "crates/trit-codec/src/interleave.rs::fn:interleave": {
+      "category": "fallible",
+      "reason": "Result 报告块参数或长度错误，交织输出仍为 Ternary"
+    },
+    "crates/trit-codec/src/plan.rs::fn:sizes": {
+      "category": "optional",
+      "reason": "Option 表示该代数没有对应编码尺寸，非三值真值"
+    },
+    "crates/trit-codec/src/plan.rs::fn:copy_into": {
+      "category": "fallible",
+      "reason": "Result 只表示目标缓冲区长度/格式错误"
+    },
+    "crates/trit-codec/src/rle.rs::fn:decode": {
+      "category": "fallible",
+      "reason": "Result 报告游程或期望长度不合法，解码值保持三值"
+    },
+    "crates/trit-codec/src/sop.rs::fn:term_covers": {
+      "category": "predicate",
+      "reason": "bool 是覆盖关系谓词，Unknown 在立方匹配中有明确规则"
+    },
+    "crates/trit-codec/src/sop.rs::fn:minimize": {
+      "category": "fallible",
+      "reason": "Result 报告非法立方/项错误，结果仍是 Ternary 项"
+    },
+    "crates/trit-core/src/bulk.rs::fn:try_set": {
+      "category": "fallible",
+      "reason": "Result 报告索引越界，value 仍原样写入三值向量"
+    },
+    "crates/trit-core/src/pack/pack_alloc.rs::fn:unpack_into": {
+      "category": "fallible",
+      "reason": "Result 报告缓冲区/长度/字节非法，输出仍是 Ternary"
+    },
+    "crates/trit-core/src/pack.rs::fn:pack_into": {
+      "category": "fallible",
+      "reason": "Result 报告缓冲区长度/编码错误，打包仍支持三值"
+    },
+    "crates/trit-core/src/tristate.rs::fn:from_ternary": {
+      "category": "optional",
+      "reason": "Option 表示 Unknown 不在二值 TriState 域，明确拒绝而非默认"
+    },
+    "crates/trit-core/src/tristate.rs::fn:resolve_drivers": {
+      "category": "fallible",
+      "reason": "Result 报告驱动冲突列表，冲突不是二值真假"
+    },
+    "crates/trit-graph/src/classifier.rs::fn:feature": {
+      "category": "fallible",
+      "reason": "Result 报告图/总线错误，特征值是数值输出"
+    },
+    "crates/trit-graph/src/decomp.rs::fn:bag_verdict": {
+      "category": "optional",
+      "reason": "Option 表示该 bag 不在分解中，查无此项而非真值"
+    },
+    "crates/trit-immune/src/lifecycle.rs::fn:set": {
+      "category": "fallible",
+      "reason": "Result 报告生命周期状态非法，verdict 仍为 Trit"
+    },
+    "crates/trit-immune/src/policy.rs::fn:next_layer": {
+      "category": "optional",
+      "reason": "Option 表示没有未决层，None 是流程结束不是 False"
+    },
+    "crates/trit-mdd/src/domain.rs::fn:digit": {
+      "category": "optional",
+      "reason": "Option 表示二值槽位不接受 Unknown，明确返回 None"
+    },
+    "crates/trit-mdd/src/domain.rs::fn:encode": {
+      "category": "fallible",
+      "reason": "Result 报告二值域拒绝 Unknown 等错误，不静默吞掉"
+    },
+    "crates/trit-mdd/src/domain.rs::fn:digit_at": {
+      "category": "fallible",
+      "reason": "Result 报告层号/取值不在域内，不把 Unknown 压成数值"
+    },
+    "crates/trit-mdd/src/domain.rs::fn:to_index": {
+      "category": "optional",
+      "reason": "Option 表示二值打包域不接受 Unknown，不静默压值"
+    },
+    "crates/trit-mdd/src/mdd.rs::fn:witness_to": {
+      "category": "optional",
+      "reason": "Option 表示目标终端不存在路径，非布尔判定"
+    },
+    "crates/trit-mdd/src/mdd.rs::fn:evaluate": {
+      "category": "fallible",
+      "reason": "Result 报告节点/赋值错误，成功值仍是 Ternary"
+    },
+    "crates/trit-mdd/src/table.rs::fn:from_truth_table": {
+      "category": "fallible",
+      "reason": "Result 报告真值表长度或域错误，不把 X 折成真值"
+    },
+    "crates/trit-net/src/infer.rs::fn:forward": {
+      "category": "fallible",
+      "reason": "Result 报告模型/预算错误，输出 Sign 属权重语义"
+    },
+    "crates/trit-net/src/infer.rs::fn:analyze": {
+      "category": "fallible",
+      "reason": "Result 报告模型/预算错误，分析结果非三值裁决"
+    },
+    "crates/trit-net/src/netsec/decision.rs::fn:decide": {
+      "category": "fallible",
+      "reason": "Result 报告模型/预算错误，Decision 不是布尔"
+    },
+    "crates/trit-texture/src/lib.rs::fn:decode_rgba": {
+      "category": "fallible",
+      "reason": "Result 报告纹理格式错误，输出为 RGBA 像素"
+    },
+    "crates/trit-texture/src/lib.rs::fn:decode_rgba_into": {
+      "category": "fallible",
+      "reason": "Result 报告缓冲区/格式错误，不改变三值纹理值"
+    },
+    "crates/trit-texture/src/ttx2/model.rs::fn:new": {
+      "category": "fallible",
+      "reason": "Result 报告层结构校验错误，不涉及三值折叠"
+    },
+    "crates/trit-wspace/src/net.rs::fn:forward": {
+      "category": "fallible",
+      "reason": "Result 报告权重形状错误，输出仍是 Trit 向量"
+    },
+    "crates/trit-wspace/src/net.rs::fn:forward_batch": {
+      "category": "fallible",
+      "reason": "Result 报告批量形状错误，输出仍是 Trit 向量"
+    },
+    "crates/trit-wspace/src/net.rs::fn:pre_activations": {
+      "category": "fallible",
+      "reason": "Result 报告权重形状错误，输出为整数前激活"
+    },
+    "crates/trit-wspace/src/oracle.rs::fn:boolean_trit": {
+      "category": "fallible",
+      "reason": "Result 报告函数不是二值输出等构造校验错误"
+    },
+    "crates/trit-wspace/src/oracle.rs::fn:ternary": {
+      "category": "fallible",
+      "reason": "Result 报告 oracle 构造校验错误，函数值仍为 Trit"
+    },
+    "crates/trit-wspace/src/plan/gauge.rs::fn:apply_trits": {
+      "category": "fallible",
+      "reason": "Result 报告 gauge 形状错误，输出仍是 Trit"
+    }
+  }
 }

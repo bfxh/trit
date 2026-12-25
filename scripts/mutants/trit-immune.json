@@ -416,5 +416,13 @@
   "pkg": "trit-immune",
   "target": "lib",
   "filter": "bad_peer_does_not_terminate_serial_server"
+ },
+ {
+   "name": "immune: 未知裁决不再冻结（直接放行）",
+   "file": "crates/trit-immune/src/policy.rs",
+   "old": "    if pr.gate == GateDecision::Freeze || pr.verdict == Trit::Unknown {",
+   "new": "    if pr.gate == GateDecision::Freeze {",
+   "pkg": "trit-immune",
+   "filter": "unknown_verdict_freezes_even_if_gate_allows"
  }
 ]

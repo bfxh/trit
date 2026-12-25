@@ -302,5 +302,13 @@
     "new": "        0xEB => (OpKind::Jump, rel_target(j + 1)),",
     "pkg": "trit-re",
     "filter": "short_jump_and_jcc_decode_rel8_targets"
+  },
+  {
+    "name": "trit-re: 边界不完整时把未知共现压成 False",
+    "file": "crates/trit-re/src/functions/cooccurrence.rs",
+    "old": "    pub fn cooccurrence(&self, required: &[&str], xref_complete: bool) -> Ternary {\n        if !xref_complete || !self.exact {\n            return Ternary::Unknown;\n        }",
+    "new": "    pub fn cooccurrence(&self, required: &[&str], xref_complete: bool) -> Ternary {\n        if !xref_complete || !self.exact {\n            return Ternary::False;\n        }",
+    "pkg": "trit-re",
+    "filter": "cooccurrence_requires_exact_and_fully_attributed"
   }
 ]
