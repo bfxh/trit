@@ -935,6 +935,7 @@
     "scripts/task_card_lint.py::module::public": 10,
     "scripts/task_evidence.py::module::public": 0,
     "scripts/tech_collide.py::module::public": 12,
+    "scripts/ternary_bias_audit.py::module::public": 7,
     "scripts/test_surface.py::module::public": 10,
     "scripts/train_ffn.py::module::public": 8,
     "scripts/train_guarded.sh::module::functions": 0,

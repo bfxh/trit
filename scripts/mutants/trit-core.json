@@ -182,5 +182,29 @@
     "new": "        if u16::from(byte) > COMBINATIONS {\n            return Err(PackError::InvalidByte(byte));\n        }\n        let digits = &EXPAND[byte as usize];",
     "pkg": "trit-core",
     "filter": "invalid_byte_is_rejected"
+  },
+  {
+    "name": "core: K3 与把 True∧X 压成 False",
+    "file": "crates/trit-core/src/value.rs",
+    "old": "fn k3_and(a: Ternary, b: Ternary) -> Ternary {\n    k3_from_index(k3_index(a).min(k3_index(b)))\n}",
+    "new": "fn k3_and(a: Ternary, b: Ternary) -> Ternary {\n    if a == Ternary::Unknown || b == Ternary::Unknown {\n        Ternary::False\n    } else {\n        k3_from_index(k3_index(a).min(k3_index(b)))\n    }\n}",
+    "pkg": "trit-core",
+    "filter": "operators_use_kleene_and_classic_xor"
+  },
+  {
+    "name": "core: K3 或把 False∨X 压成 True",
+    "file": "crates/trit-core/src/value.rs",
+    "old": "fn k3_or(a: Ternary, b: Ternary) -> Ternary {\n    k3_from_index(k3_index(a).max(k3_index(b)))\n}",
+    "new": "fn k3_or(a: Ternary, b: Ternary) -> Ternary {\n    if a == Ternary::Unknown || b == Ternary::Unknown {\n        Ternary::True\n    } else {\n        k3_from_index(k3_index(a).max(k3_index(b)))\n    }\n}",
+    "pkg": "trit-core",
+    "filter": "operators_use_kleene_and_classic_xor"
+  },
+  {
+    "name": "core: XOR 把 X 当确定值",
+    "file": "crates/trit-core/src/value.rs",
+    "old": "fn k3_xor(a: Ternary, b: Ternary) -> Ternary {\n    if k3_index(a) == 1 || k3_index(b) == 1 {\n        Ternary::Unknown\n    } else if a == b {",
+    "new": "fn k3_xor(a: Ternary, b: Ternary) -> Ternary {\n    if a == b {",
+    "pkg": "trit-core",
+    "filter": "operators_use_kleene_and_classic_xor"
   }
 ]
