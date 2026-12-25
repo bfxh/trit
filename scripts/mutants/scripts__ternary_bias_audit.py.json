@@ -25,5 +25,41 @@
     "pkg": "scripts/ternary_bias_audit.py",
     "filter": "",
     "runner": "python"
+  },
+  {
+    "name": "ternary-bias: 新增 API 缺证据不判红",
+    "file": "scripts/ternary_bias_scan.py",
+    "old": "            if key not in evidence:",
+    "new": "            if False:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "ternary-bias: 未登记布尔外泄不判红",
+    "file": "scripts/ternary_bias_scan.py",
+    "old": "    for key in sorted(set(leaks) - set(allow)):",
+    "new": "    for key in []:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "ternary-bias: API 基线漂移不判红",
+    "file": "scripts/ternary_bias_scan.py",
+    "old": "        if added or changed or removed:",
+    "new": "        if False:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "ternary-bias: 证据符号不存在不判红",
+    "file": "scripts/ternary_bias_scan.py",
+    "old": "            if not re.search(pattern, text):",
+    "new": "            if False:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
   }
 ]
