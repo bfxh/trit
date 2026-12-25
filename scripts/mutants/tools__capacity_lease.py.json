@@ -1,7 +1,7 @@
 [
  {
   "name": "capacity_lease: explicit 状态目录被 and 吞掉",
-  "file": "tools/capacity_lease.py",
+  "file": "tools/capacity_env.py",
   "old": "    raw = explicit or os.environ.get(\"TRIT_CAPACITY_DIR\") or default_state_dir()",
   "new": "    raw = explicit and os.environ.get(\"TRIT_CAPACITY_DIR\") or default_state_dir()",
   "pkg": "tools/capacity_lease.py",
