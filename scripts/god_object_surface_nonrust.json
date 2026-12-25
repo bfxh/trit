@@ -44,6 +44,7 @@
     "crates/trit-re/tests/fixtures/inject_sample.c::module::functions": 1,
     "crates/trit-wspace/examples/export_bert6.py::module::public": 3,
     "crates/trit-wspace/examples/export_bias_activations.py::module::public": 1,
+    "crates/trit-wspace/examples/export_sts_embeddings.py::module::public": 3,
     "docs/research/scripts/wsp_m138/cv_seed_stability.py::module::public": 7,
     "docs/research/scripts/wsp_m138/hate_domain_audit.py::module::public": 5,
     "docs/research/scripts/wsp_m138/make_matched_prior_tsv.py::module::public": 1,

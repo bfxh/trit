@@ -1,6 +1,6 @@
 # 强化学习多步编辑提议器
 
-状态：**已实现**（`crates/trit-wspace/src/learned/rl.rs` + CLI `train-rl-proposer` / `propose-rl`）；
+状态：**已实现**（`crates/trit-wspace/src/learned/rl.rs` + CLI `train-rl-proposer` / `propose-rl`；跨任务共享策略升级见 [WSP-RL-SUITE.md](WSP-RL-SUITE.md)）；
 在 8 个 4→8→1 两处破坏任务上，贪心策略修到零失配 **3/8**，监督式单步贪心 **1/8**，
 梯度贪心 **1/8**，但单任务训练耗时约是监督式的 **300 倍**。3 步任务上只与监督式打平（2/8）。
 

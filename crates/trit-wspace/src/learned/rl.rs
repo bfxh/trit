@@ -24,7 +24,7 @@ pub const RL_VERSION: u32 = 1;
 const MAX_EPISODES: usize = 100_000;
 const MAX_HORIZON: usize = 32;
 const MAX_GRAD_NORM: f64 = 5.0;
-const BASELINE_DECAY: f64 = 0.9;
+pub(crate) const BASELINE_DECAY: f64 = 0.9;
 
 /// REINFORCE 训练配置。
 #[derive(Clone, Debug, PartialEq)]
@@ -66,7 +66,7 @@ impl Default for RlConfig {
 }
 
 impl RlConfig {
-    fn check(&self) -> Result<()> {
+    pub(crate) fn check(&self) -> Result<()> {
         if self.episodes == 0 || self.episodes > MAX_EPISODES {
             return Err(Error::Wire(format!(
                 "RL episodes 必须在 1..={MAX_EPISODES}，得到 {}",
@@ -128,7 +128,7 @@ pub struct RlPolicy {
 }
 
 impl RlPolicy {
-    fn zeros(config: &RlConfig) -> Self {
+    pub(crate) fn zeros(config: &RlConfig) -> Self {
         Self {
             weights: vec![0.0; FEATURE_NAMES.len()],
             bias: 0.0,
@@ -440,20 +440,20 @@ fn eligible_candidates(net: &Net, used: &[Edit]) -> Vec<Edit> {
         .collect()
 }
 
-struct StepTrace {
+pub(crate) struct StepTrace {
     chosen: Vec<f32>,
     expected: Vec<f64>,
     entropy_expected: Vec<f64>,
     reward: f32,
 }
 
-struct Rollout {
-    steps: Vec<StepTrace>,
-    return_total: f32,
-    success: bool,
+pub(crate) struct Rollout {
+    pub(crate) steps: Vec<StepTrace>,
+    pub(crate) return_total: f32,
+    pub(crate) success: bool,
 }
 
-fn rollout_episode(
+pub(crate) fn rollout_episode(
     net: &Net,
     oracle: &Oracle,
     policy: &RlPolicy,
@@ -548,7 +548,8 @@ fn returns(trace: &[StepTrace], gamma: f32) -> Vec<f32> {
     out
 }
 
-fn update_policy(policy: &mut RlPolicy, trace: &[StepTrace], baseline: f64, config: &RlConfig) {
+#[rustfmt::skip]
+pub(crate) fn update_policy(policy: &mut RlPolicy, trace: &[StepTrace], baseline: f64, config: &RlConfig) {
     if trace.is_empty() {
         return;
     }
@@ -603,11 +604,10 @@ fn softmax(logits: &[f64]) -> Result<Vec<f64>> {
     }
     Ok(out)
 }
-
-struct RlRng(u64);
+pub(crate) struct RlRng(u64);
 
 impl RlRng {
-    fn new(seed: u64) -> Self {
+    pub(crate) fn new(seed: u64) -> Self {
         Self(seed.wrapping_add(0x9E37_79B9_7F4A_7C15) | 1)
     }
 

@@ -22,10 +22,10 @@ mod gradient;
 mod guard;
 mod model_check;
 pub mod rl;
+pub mod rl_suite;
 mod samples;
 use features::FeatureTable;
 pub use gradient::gradient_scores;
-
 /// 模型 JSON 的 magic。
 pub const MAGIC: &str = "TRIT-PROPOSER";
 /// 模型 JSON 的版本。
