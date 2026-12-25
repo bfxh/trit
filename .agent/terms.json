@@ -51,7 +51,7 @@
       "mix": "co",
       "anchors": [
         "AGENT-GUARDRAILS.md:846:journal-end 的 verdict 是三分支：`clean`（0）/ `changed`（1）/ `failed`（其余）",
-        "tools/agent_verify.py:2106:\"clean\" if je[\"code\"] == 0 else (\"changed\" if je[\"code\"] == 1 else \"failed\"))"
+        "tools/agent_verify_execution.py:118:\"clean\" if je[\"code\"] == 0 else (\"changed\" if je[\"code\"] == 1 else \"failed\"))"
       ],
       "status": "active"
     },
@@ -85,8 +85,8 @@
       ],
       "mix": "exclusive",
       "anchors": [
-        "tools/agent_verify.py:161:declaration-based gate: the tool layer cannot measure model-side token",
-        "tools/agent_verify.py:263:--budget-token N is a DECLARATION by the caller."
+        "tools/agent_verify_spec.py:27:declaration-based gate: the tool layer cannot measure model-side token",
+        "tools/agent_verify_spec.py:129:--budget-token N is a DECLARATION by the caller."
       ],
       "status": "active"
     },
@@ -105,7 +105,7 @@
       ],
       "anchors": [
         "tools/ledger.py:2:keep token cost and wall-clock cost in separate columns, on purpose",
-        "tools/agent_verify.py:170:wall is tool-measured per command; tokens are caller-declared"
+        "tools/agent_verify_spec.py:36:wall is tool-measured per command; tokens are caller-declared"
       ],
       "status": "active"
     },
@@ -203,7 +203,7 @@
       "mix": "none",
       "anchors": [
         "AGENT-GUARDRAILS.md:827:1. **`verdict`**——只有这几种，各是什么一眼定论：",
-        "tools/agent_verify.py:2191:verdict = (\"command failed\" if not ran_ok else"
+        "tools/agent_verify_execution.py:203:verdict = (\"command failed\" if not ran_ok else"
       ],
       "status": "active"
     },
@@ -1199,6 +1199,41 @@
       "action": "update",
       "term": "ratchet",
       "reason": "split moved definition quote to shifted line; text unchanged",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-25T13:43:19+08:00",
+      "action": "update",
+      "term": "failed",
+      "reason": "agent_verify 拆分：锚点迁到对应职责模块",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-25T13:43:20+08:00",
+      "action": "update",
+      "term": "declared",
+      "reason": "agent_verify 拆分：锚点迁到对应职责模块",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-25T13:43:20+08:00",
+      "action": "update",
+      "term": "declared",
+      "reason": "agent_verify 拆分：锚点迁到对应职责模块",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-25T13:43:20+08:00",
+      "action": "update",
+      "term": "wall",
+      "reason": "agent_verify 拆分：锚点迁到对应职责模块",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-25T13:43:20+08:00",
+      "action": "update",
+      "term": "verdict",
+      "reason": "agent_verify 拆分：锚点迁到对应职责模块",
       "loosened": "drop-anchor"
     }
   ]
