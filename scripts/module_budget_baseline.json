@@ -43,6 +43,26 @@
       "lines": 28
     },
     {
+      "file": "benchmarks/radix-tune/src/main.rs",
+      "lines": 36
+    },
+    {
+      "file": "benchmarks/radix-tune/src/radix_sort.rs",
+      "lines": 101
+    },
+    {
+      "file": "benchmarks/radix-tune/src/sort_bench.rs",
+      "lines": 138
+    },
+    {
+      "file": "benchmarks/radix-tune/src/trie.rs",
+      "lines": 147
+    },
+    {
+      "file": "benchmarks/radix-tune/src/trie_bench.rs",
+      "lines": 136
+    },
+    {
       "file": "benchmarks/wsp-internal-logic/src/addition.rs",
       "lines": 664
     },
