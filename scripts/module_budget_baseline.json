@@ -2807,6 +2807,10 @@
       "lines": 294
     },
     {
+      "file": "crates/trit-core/tests/algebra_truth_table.rs",
+      "lines": 131
+    },
+    {
       "file": "crates/trit-core/tests/core_f3_mod3_anchor.rs",
       "lines": 86
     },
@@ -3705,6 +3709,10 @@
     {
       "file": "crates/trit-eval/src/simplify.rs",
       "lines": 470
+    },
+    {
+      "file": "crates/trit-eval/tests/eval_bitwise_truth_table.rs",
+      "lines": 77
     },
     {
       "file": "crates/trit-eval/tests/eval_semantics.rs",
