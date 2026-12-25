@@ -10135,6 +10135,10 @@
       "lines": 170
     },
     {
+      "file": "crates/trit-wspace/examples/rl_beam_bench.rs",
+      "lines": 216
+    },
+    {
       "file": "crates/trit-wspace/examples/rl_proposer_bench.rs",
       "lines": 282
     },
@@ -10761,6 +10765,10 @@
     {
       "file": "crates/trit-wspace/src/learned/rl.rs",
       "lines": 632
+    },
+    {
+      "file": "crates/trit-wspace/src/learned/rl_beam.rs",
+      "lines": 190
     },
     {
       "file": "crates/trit-wspace/src/learned/rl_suite.rs",
@@ -12065,6 +12073,10 @@
     {
       "file": "crates/trit-wspace/tests/rl.rs",
       "lines": 266
+    },
+    {
+      "file": "crates/trit-wspace/tests/rl_beam.rs",
+      "lines": 170
     },
     {
       "file": "crates/trit-wspace/tests/rl_suite.rs",

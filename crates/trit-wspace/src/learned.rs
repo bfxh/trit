@@ -22,6 +22,7 @@ mod gradient;
 mod guard;
 mod model_check;
 pub mod rl;
+pub mod rl_beam;
 pub mod rl_suite;
 mod samples;
 use features::FeatureTable;
@@ -49,7 +50,6 @@ pub const FEATURE_NAMES: [&str; 16] = [
     "to_matches_bias",
     "row_is_output",
 ];
-
 /// 一个训练样本：特征 + 归一化收益（`gain / before_loss`）。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sample {
