@@ -43,8 +43,12 @@
       "lines": 28
     },
     {
-      "file": "benchmarks/radix-tune/src/main.rs",
+      "file": "benchmarks/radix-tune/src/cli.rs",
       "lines": 36
+    },
+    {
+      "file": "benchmarks/radix-tune/src/main.rs",
+      "lines": 15
     },
     {
       "file": "benchmarks/radix-tune/src/radix_sort.rs",
@@ -55,12 +59,24 @@
       "lines": 138
     },
     {
+      "file": "benchmarks/radix-tune/src/sort_dist_bench.rs",
+      "lines": 228
+    },
+    {
+      "file": "benchmarks/radix-tune/src/sparse_trie.rs",
+      "lines": 571
+    },
+    {
       "file": "benchmarks/radix-tune/src/trie.rs",
       "lines": 147
     },
     {
       "file": "benchmarks/radix-tune/src/trie_bench.rs",
       "lines": 136
+    },
+    {
+      "file": "benchmarks/radix-tune/src/trie_compare.rs",
+      "lines": 227
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/addition.rs",
