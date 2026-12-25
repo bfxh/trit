@@ -323,6 +323,78 @@
       "file": "crates/trit-net/src/infer/tests.rs",
       "symbol": "forward_rejects_unknown_with_index_instead_of_collapsing_to_zero",
       "note": "完整赋值前向遇到 X 返回带下标的 UnknownInput，不静默压成 0"
+    },
+    "crates/trit-core/src/algebra.rs::fn:not": {
+      "kind": "truth_table",
+      "file": "crates/trit-core/tests/algebra_truth_table.rs",
+      "symbol": "not_truth_table_matches_independent_table",
+      "note": "三语义共用的逐格手写 3 项否定表，¬X 保持 X"
+    },
+    "crates/trit-core/src/algebra.rs::fn:and": {
+      "kind": "truth_table",
+      "file": "crates/trit-core/tests/algebra_truth_table.rs",
+      "symbol": "and_truth_table_matches_independent_tables",
+      "note": "K3/Ł3 格序 min 与 B3 毒值吸收的 3×3 独立期望表"
+    },
+    "crates/trit-core/src/algebra.rs::fn:or": {
+      "kind": "truth_table",
+      "file": "crates/trit-core/tests/algebra_truth_table.rs",
+      "symbol": "or_truth_table_matches_independent_tables",
+      "note": "K3/Ł3 格序 max 与 B3 毒值吸收的 3×3 独立期望表"
+    },
+    "crates/trit-core/src/algebra.rs::fn:strong_add": {
+      "kind": "truth_table",
+      "file": "crates/trit-core/tests/algebra_truth_table.rs",
+      "symbol": "strong_add_truth_table_matches_independent_tables",
+      "note": "Ł3 强加法 min(1,a+b) 与 K3/B3 的 3×3 独立期望表"
+    },
+    "crates/trit-core/src/algebra.rs::fn:strong_and": {
+      "kind": "truth_table",
+      "file": "crates/trit-core/tests/algebra_truth_table.rs",
+      "symbol": "strong_and_truth_table_matches_independent_tables",
+      "note": "Ł3 强合取 max(0,a+b-1) 与 K3/B3 的 3×3 独立期望表"
+    },
+    "crates/trit-core/src/algebra.rs::fn:implies": {
+      "kind": "truth_table",
+      "file": "crates/trit-core/tests/algebra_truth_table.rs",
+      "symbol": "implies_truth_table_matches_independent_tables",
+      "note": "K3 材料蕴含、Ł3 MV 蕴含、B3 毒值蕴含的 3×3 独立期望表"
+    },
+    "crates/trit-core/src/algebra.rs::fn:equiv": {
+      "kind": "truth_table",
+      "file": "crates/trit-core/tests/algebra_truth_table.rs",
+      "symbol": "equiv_truth_table_matches_independent_tables",
+      "note": "三语义等价运算的 3×3 独立期望表，覆盖 X 与确定输入混合"
+    },
+    "crates/trit-eval/src/eval.rs::fn:eval": {
+      "kind": "truth_table",
+      "file": "crates/trit-eval/tests/eval_bitwise_truth_table.rs",
+      "symbol": "scalar_and_bitwise_agree_on_all_27_assignments_for_all_algebras",
+      "note": "3^3=27 全赋值 × 3 语义，标量 eval 与位并行结果对拍，外有毒值 X&0 witness"
+    },
+    "crates/trit-eval/src/eval.rs::fn:eval_bitwise": {
+      "kind": "truth_table",
+      "file": "crates/trit-eval/tests/eval_bitwise_truth_table.rs",
+      "symbol": "scalar_and_bitwise_agree_on_all_27_assignments_for_all_algebras",
+      "note": "3^3=27 全赋值 × 3 语义，位并行结果与标量 eval 对拍，外有毒值 X&0 witness"
+    },
+    "crates/trit-ir/src/lib.rs::fn:eval": {
+      "kind": "oracle",
+      "file": "crates/trit-ir/tests/oracle_battery.rs",
+      "symbol": "ir_eval_matches_expression_eval_for_every_assignment",
+      "note": "27 个全赋值 × 3 语义，IR 求值与 trit-eval 标量求值逐点对拍"
+    },
+    "crates/trit-ir/src/enumerate.rs::fn:truth_table": {
+      "kind": "truth_table",
+      "file": "crates/trit-ir/tests/enumeration.rs",
+      "symbol": "truth_table_matches_expression_eval",
+      "note": "3^3=27 全赋值 × 3 语义，真值表逐行对照 trit-eval 标量求值"
+    },
+    "crates/trit-ir/src/enumerate.rs::fn:eval_matrix": {
+      "kind": "oracle",
+      "file": "crates/trit-ir/tests/ir_pipeline_anchor.rs",
+      "symbol": "ir_enumerate_refines_model",
+      "note": "5 个表达式 × 3 语义，矩阵与 truth_table 全长相等并验证预算拒绝"
     }
   },
   "leak_allowlist": {
