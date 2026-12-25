@@ -22,7 +22,7 @@ pub const RL_MAGIC: &str = "TRIT-RL-PROPOSER";
 /// 强化学习模型 JSON 的版本。
 pub const RL_VERSION: u32 = 1;
 const MAX_EPISODES: usize = 100_000;
-const MAX_HORIZON: usize = 32;
+pub(crate) const MAX_HORIZON: usize = 32;
 const MAX_GRAD_NORM: f64 = 5.0;
 pub(crate) const BASELINE_DECAY: f64 = 0.9;
 
@@ -433,7 +433,7 @@ pub fn plan_rl(net: &Net, oracle: &Oracle, policy: &RlPolicy, horizon: usize) ->
     })
 }
 
-fn eligible_candidates(net: &Net, used: &[Edit]) -> Vec<Edit> {
+pub(crate) fn eligible_candidates(net: &Net, used: &[Edit]) -> Vec<Edit> {
     repair::candidates(net, false)
         .into_iter()
         .filter(|candidate| !used.iter().any(|previous| previous.same_coord(candidate)))

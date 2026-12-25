@@ -122,7 +122,7 @@
 | [WSP-LEARNED-PROPOSER.md](research/WSP-LEARNED-PROPOSER.md) | 学习式单点编辑提议器 |
 | [WSP-GRADIENT-PROPOSER.md](research/WSP-GRADIENT-PROPOSER.md) | 从手工特征到梯度提议器 |
 | [WSP-RL-PROPOSER.md](research/WSP-RL-PROPOSER.md) | 强化学习多步编辑提议器（REINFORCE；两处破坏 3/8 vs 监督 1/8） |
-| [WSP-RL-SUITE.md](research/WSP-RL-SUITE.md) | 跨任务强化学习提议器：共享策略 held-out 评测（同宽 -15%，宽网络负迁移） |
+| [WSP-RL-SUITE.md](research/WSP-RL-SUITE.md) | 跨任务强化学习提议器：共享策略 + 束搜索 held-out 评测（同宽 6.55，宽网络 12.68） |
 | [WSP-REAL-STS-TASK-LOOP.md](research/WSP-REAL-STS-TASK-LOOP.md) | 真实 MiniLM STS 任务闭环：三值 query 层编辑 + 保持集证书 |
 | [WSP-GPU-SCALE.md](research/WSP-GPU-SCALE.md) | 更大模型与 GPU 落点 |
 | [WSP-EVOLUTION.md](research/WSP-EVOLUTION.md) | 三值红蓝共同进化：想法进化的多智能体机制 |
