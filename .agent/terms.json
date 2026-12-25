@@ -15,9 +15,9 @@
       ],
       "mix": "co",
       "anchors": [
-        "tools/affected.py:118:fail-safe: a full run is always sound, an unproven subset is not",
-        "tools/affected.py:125:\"proven\": len(unproven) == 0, \"unproven\": unproven,",
-        "AGENT-GUARDRAILS.md:34:出测试计划；没有证明就回退全量（不拒绝，如实标注 unproven）"
+        "AGENT-GUARDRAILS.md:34:出测试计划；没有证明就回退全量（不拒绝，如实标注 unproven）",
+        "tools/affected.py:114:fail-safe: a full run is always sound, an unproven subset is not",
+        "tools/affected.py:121:\"proven\": len(unproven) == 0, \"unproven\": unproven,"
       ],
       "status": "active"
     },
@@ -69,7 +69,7 @@
       "mix": "co",
       "anchors": [
         "tools/affected.py:27:an over-approximation that stays sound under",
-        "tools/affected.py:249:target-level soundness: cfg-gated mods count as reachable"
+        "tools/affected.py:245:target-level soundness: cfg-gated mods count as reachable"
       ],
       "status": "active"
     },
@@ -241,8 +241,8 @@
         "(?:\\bratchet\\b|棘轮|\\bbaselines?\\b)[^\\n]{0,40}(放松|relax|loosen|放宽|抬升|\\braises?\\b)"
       ],
       "anchors": [
-        "tools/declutter.py:698:declutter: budget init REFUSED -- a baseline is only ever tightened",
-        "scripts/privacy_scan.py:8:python scripts/privacy_scan.py --update    # 只减不增"
+        "scripts/privacy_scan.py:8:python scripts/privacy_scan.py --update    # 只减不增",
+        "tools/declutter.py:302:declutter: budget init REFUSED -- a baseline is only ever tightened"
       ],
       "status": "active"
     },
@@ -1171,6 +1171,34 @@
       "action": "update",
       "term": "verdict",
       "reason": "agent_verify 新增 --self-test，函数体整体下移 119 行；引文逐字未变，按 --reason 重新锚定",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-25T08:34:54+08:00",
+      "action": "update",
+      "term": "proven",
+      "reason": "split moved definition quote to shifted line; text unchanged",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-25T08:34:54+08:00",
+      "action": "update",
+      "term": "proven",
+      "reason": "split moved definition quote to shifted line; text unchanged",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-25T08:34:54+08:00",
+      "action": "update",
+      "term": "sound",
+      "reason": "split moved definition quote to shifted line; text unchanged",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-25T08:34:54+08:00",
+      "action": "update",
+      "term": "ratchet",
+      "reason": "split moved definition quote to shifted line; text unchanged",
       "loosened": "drop-anchor"
     }
   ]
