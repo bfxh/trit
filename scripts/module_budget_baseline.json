@@ -13627,8 +13627,40 @@
       "lines": 53
     },
     {
+      "file": "playground/verify/suite_checks.mjs",
+      "lines": 77
+    },
+    {
+      "file": "playground/verify/suite_page.mjs",
+      "lines": 28
+    },
+    {
+      "file": "playground/verify/suite_tables.mjs",
+      "lines": 50
+    },
+    {
       "file": "playground/verify/suites.mjs",
-      "lines": 2771
+      "lines": 56
+    },
+    {
+      "file": "playground/verify/suites_a11y.mjs",
+      "lines": 509
+    },
+    {
+      "file": "playground/verify/suites_core.mjs",
+      "lines": 397
+    },
+    {
+      "file": "playground/verify/suites_modes.mjs",
+      "lines": 629
+    },
+    {
+      "file": "playground/verify/suites_runtime.mjs",
+      "lines": 498
+    },
+    {
+      "file": "playground/verify/suites_visual.mjs",
+      "lines": 582
     },
     {
       "file": "playground/verify/visual.mjs",
