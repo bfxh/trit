@@ -142,5 +142,13 @@
   "new": "    assert_eq!(err.line, 4);",
   "pkg": "trit-machines",
   "filter": "native_text_reports_line_errors"
- }
+ },
+  {
+  "name": "ca: 元胞邻域把 Unknown 折成 False 查表",
+  "file": "crates/trit-machines/src/ca/rule.rs",
+  "old": "        Ternary::Unknown => 1,",
+  "new": "        Ternary::Unknown => 0,",
+  "pkg": "trit-machines",
+  "filter": "ca_step_keeps_unknown_distinct_from_false"
+}
 ]

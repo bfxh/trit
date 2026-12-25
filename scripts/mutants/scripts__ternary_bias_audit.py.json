@@ -61,5 +61,14 @@
     "pkg": "scripts/ternary_bias_audit.py",
     "filter": "",
     "runner": "python"
+  },
+  {
+    "name": "ternary-bias: logic 域 crate 缺塌缩变异不判红",
+    "file": "scripts/ternary_bias_audit.py",
+    "old": "            if missing_logic:",
+    "new": "            if False:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
   }
 ]

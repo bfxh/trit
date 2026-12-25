@@ -94,5 +94,13 @@
     "new": "    let z = days + 719_469;",
     "pkg": "trit-doctor",
     "filter": "known_day_matches_civil_calendar"
+  },
+  {
+    "name": "doctor: 不可用状态 B4::N 压成 B4::F",
+    "file": "crates/trit-doctor/src/status.rs",
+    "old": "            Self::Unavailable => B4::N,",
+    "new": "            Self::Unavailable => B4::F,",
+    "pkg": "trit-doctor",
+    "filter": "four_values_round_trip"
   }
 ]

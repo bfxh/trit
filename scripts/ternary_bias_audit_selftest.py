@@ -51,10 +51,7 @@ fn private_fn(x: Ternary) -> bool { true }
     check("扫描到单行公开函数", any("visible" in s for s in sigs))
     check("扫描到多行公开函数", any("multi_line" in s and "Ternary" in s for s in sigs))
     long_sig = "pub fn long_" + "x" * 130 + "(x: Ternary) -> bool { true }"
-    check(
-        "公开签名不再截断到 120 字符",
-        long_sig.split("{")[0].strip() in public_items(long_sig)[0][1],
-    )
+    check("公开签名不再截断到 120 字符", long_sig.split("{")[0].strip() in public_items(long_sig)[0][1])
     check("扫描到公开字段", any("pub values: Vec<Ternary>" in s for s in sigs))
     check("pub(crate) 不算公开", not any("hidden_visibility" in s for s in sigs))
     check("私有函数与注释不命中", not any("private_fn" in s or "ignored_comment" in s for s in sigs))
@@ -199,6 +196,7 @@ fn private_fn(x: Ternary) -> bool { true }
         check("自测夹具：坏 domain 会红", any("domain" in p for p in problems))
         check("自测夹具：过期条目会红", any("台账过期" in p for p in problems))
         check("自测夹具：缺登记 crate 会红", any("未登记" in p for p in problems))
+        check("自测夹具：logic 缺固定塌缩变异会红", any("缺固定塌缩变异" in p for p in problems))
 
     failed = [label for label, ok in checks if not ok]
     for label, ok in checks:

@@ -150,5 +150,13 @@
     "new": "    let exp = n as u32;",
     "pkg": "trit-codec",
     "filter": "cube_size_bounds_and_huge_n_does_not_wrap"
+  },
+  {
+    "name": "codec: 反量化把 Unknown 权重压成 False(-scale)",
+    "file": "crates/trit-codec/src/quantize.rs",
+    "old": "            Ternary::Unknown => 0.0,",
+    "new": "            Ternary::Unknown => -scale,",
+    "pkg": "trit-codec",
+    "filter": "negative_scale_works_for_symmetric_reconstruction"
   }
 ]

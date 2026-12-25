@@ -38,6 +38,12 @@ from ternary_bias_scan import (  # noqa: E402
 )
 
 
+def _fail(problems: list[str]) -> int:
+    for problem in problems:
+        print(f"FAIL {problem}", file=sys.stderr)
+    return 1
+
+
 def read_ledger(root: pathlib.Path) -> tuple[dict | None, list[str]]:
     path = root / LEDGER
     if not path.is_file():
@@ -114,36 +120,27 @@ def read_ledger(root: pathlib.Path) -> tuple[dict | None, list[str]]:
 def update_api_baseline(root: pathlib.Path) -> int:
     baseline, problems = load_api_baseline(root)
     if baseline is None:
-        for problem in problems:
-            print(f"FAIL {problem}", file=sys.stderr)
-        return 1
+        return _fail(problems)
     records = scan_api(root)
     data, ledger_problems = read_ledger(root)
     if data is None:
-        for problem in ledger_problems:
-            print(f"FAIL {problem}", file=sys.stderr)
-        return 1
+        return _fail(ledger_problems)
     _, evidence_problems = validate_api_evidence(root, data, records)
     if evidence_problems:
-        for problem in evidence_problems:
-            print(f"FAIL {problem}", file=sys.stderr)
-        return 1
+        return _fail(evidence_problems)
     added, changed, removed = baseline_drift(records, baseline)
     evidence = data.get("api_evidence") if isinstance(data.get("api_evidence"), dict) else {}
     missing = [key for key in added + changed if key not in evidence]
     if missing:
-        for key in missing:
-            print(
-                f"FAIL 新增/变更公开三值 API 缺证据：{key}；"
-                f"先在 {LEDGER} 的 api_evidence 登记 witness/truth_table/oracle 证据",
-                file=sys.stderr,
-            )
-        return 1
+        return _fail(
+            [
+                f"新增/变更公开三值 API 缺证据：{key}；"
+                f"先在 {LEDGER} 的 api_evidence 登记 witness/truth_table/oracle 证据"
+                for key in missing
+            ]
+        )
     write_api_baseline(root, records)
-    print(
-        f"API 基线已更新：{len(records)} 项（新增 {len(added)}、签名变更 {len(changed)}、"
-        f"删除 {len(removed)}）"
-    )
+    print(f"API 基线已更新：{len(records)} 项（新增 {len(added)}、签名变更 {len(changed)}、删除 {len(removed)}）")
     return 0
 
 
@@ -190,6 +187,10 @@ def audit(root: pathlib.Path, *, check_anchors: bool = True) -> list[str]:
                 selected.append(entry)
         if selected:
             problems.extend(preflight(selected, root=root))
+            logic = {c for c, s in registered.items() if isinstance(s, dict) and s.get("domain") == "logic"}
+            missing_logic = sorted(logic - {str(e.get("pkg")) for e in selected})
+            if missing_logic:
+                problems.append("logic 域 crate 缺固定塌缩变异：" + "、".join(missing_logic))
 
     problems.extend(api_gate_problems(root, data, records))
     return problems
@@ -235,9 +236,7 @@ def main(argv: list[str]) -> int:
 
     problems = audit(root)
     if problems:
-        for problem in problems:
-            print(f"FAIL {problem}", file=sys.stderr)
-        return 1
+        return _fail(problems)
     data = json.loads((root / LEDGER).read_text(encoding="utf-8"))
     records = scan_api(root)
     baseline, _ = load_api_baseline(root)
