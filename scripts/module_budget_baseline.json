@@ -13368,7 +13368,11 @@
     },
     {
       "file": "lean/TritFormal/WSPPlanSearch.lean",
-      "lines": 871
+      "lines": 789
+    },
+    {
+      "file": "lean/TritFormal/WSPPlanSearchTypes.lean",
+      "lines": 121
     },
     {
       "file": "lean/TritFormal/WSPPlanTypes.lean",
