@@ -972,7 +972,8 @@
         "L125"
       ],
       "scope": [
-        "tools/selftest.ps1"
+        "tools/selftest.ps1",
+        "tools/selftest/*.ps1"
       ],
       "since": "L124",
       "tier": "fast",
@@ -991,7 +992,8 @@
         "L126"
       ],
       "scope": [
-        "tools/selftest.ps1"
+        "tools/selftest.ps1",
+        "tools/selftest/*.ps1"
       ],
       "since": "L118",
       "tier": "fast",
@@ -1009,7 +1011,8 @@
         "L120"
       ],
       "scope": [
-        "tools/selftest.ps1"
+        "tools/selftest.ps1",
+        "tools/selftest/*.ps1"
       ],
       "since": "L120",
       "tier": "fast",
@@ -1027,7 +1030,8 @@
         "L121"
       ],
       "scope": [
-        "tools/selftest.ps1"
+        "tools/selftest.ps1",
+        "tools/selftest/*.ps1"
       ],
       "since": "L121",
       "tier": "fast",
@@ -1045,7 +1049,8 @@
         "L123"
       ],
       "scope": [
-        "tools/selftest.ps1"
+        "tools/selftest.ps1",
+        "tools/selftest/*.ps1"
       ],
       "since": "L123",
       "tier": "fast",
@@ -1063,7 +1068,8 @@
         "L114"
       ],
       "scope": [
-        "tools/selftest.ps1"
+        "tools/selftest.ps1",
+        "tools/selftest/*.ps1"
       ],
       "since": "L114",
       "tier": "fast",
@@ -1081,7 +1087,8 @@
         "L116"
       ],
       "scope": [
-        "tools/selftest.ps1"
+        "tools/selftest.ps1",
+        "tools/selftest/*.ps1"
       ],
       "since": "L116",
       "tier": "fast",
@@ -1099,7 +1106,8 @@
         "L101"
       ],
       "scope": [
-        "tools/selftest.ps1"
+        "tools/selftest.ps1",
+        "tools/selftest/*.ps1"
       ],
       "since": "L101",
       "tier": "fast",
@@ -1118,7 +1126,8 @@
         "L104"
       ],
       "scope": [
-        "tools/selftest.ps1"
+        "tools/selftest.ps1",
+        "tools/selftest/*.ps1"
       ],
       "since": "L103",
       "tier": "fast",
@@ -1136,7 +1145,8 @@
         "L155"
       ],
       "scope": [
-        "tools/selftest.ps1"
+        "tools/selftest.ps1",
+        "tools/selftest/*.ps1"
       ],
       "since": "L155",
       "tier": "fast",
@@ -1154,7 +1164,8 @@
         "L98"
       ],
       "scope": [
-        "tools/selftest.ps1"
+        "tools/selftest.ps1",
+        "tools/selftest/*.ps1"
       ],
       "since": "L98",
       "tier": "fast",
@@ -1172,7 +1183,8 @@
         "L106"
       ],
       "scope": [
-        "tools/selftest.ps1"
+        "tools/selftest.ps1",
+        "tools/selftest/*.ps1"
       ],
       "since": "L106",
       "tier": "fast",
@@ -1190,7 +1202,8 @@
         "L107"
       ],
       "scope": [
-        "tools/selftest.ps1"
+        "tools/selftest.ps1",
+        "tools/selftest/*.ps1"
       ],
       "since": "L107",
       "tier": "fast",
@@ -1208,7 +1221,8 @@
         "L110"
       ],
       "scope": [
-        "tools/selftest.ps1"
+        "tools/selftest.ps1",
+        "tools/selftest/*.ps1"
       ],
       "since": "L110",
       "tier": "fast",
@@ -1252,7 +1266,8 @@
         "L49"
       ],
       "scope": [
-        "tools/selftest.ps1"
+        "tools/selftest.ps1",
+        "tools/selftest/*.ps1"
       ],
       "since": "L02",
       "tier": "heavy",

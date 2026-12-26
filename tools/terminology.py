@@ -144,8 +144,8 @@ def read_lines(root, rel):
 
 
 def default_scan(root):
-    pats = list(DEFAULT_SCAN_DOCS) + list(DEFAULT_SCAN_EXTRA)
-    files, _ = resolve_files(root, pats)
+    extra = ("tools/selftest/*.ps1",) if os.path.isdir(os.path.join(root, "tools", "selftest")) else ()
+    files, _ = resolve_files(root, list(DEFAULT_SCAN_DOCS) + list(DEFAULT_SCAN_EXTRA) + list(extra))
     return files
 
 

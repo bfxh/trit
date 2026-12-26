@@ -15,6 +15,7 @@ pub mod git;
 pub mod ledger;
 pub mod registry;
 pub mod selftest;
+mod selftest_source;
 pub mod simchain;
 pub mod status;
 pub mod time;
@@ -33,11 +34,10 @@ fn read_optional(path: &Path) -> Option<String> {
 pub fn run(root: &Path, refresh: bool) -> Report {
     let ledger_text = read_optional(&root.join("docs").join("ERRORS.md"));
     let ledger = ledger_text.as_deref().map(ledger::parse_ledger);
-    let selftest_text = read_optional(&root.join("tools").join("selftest.ps1"));
+    let selftest_text = selftest_source::read(root);
     let registry = registry::load(root);
     let registry_ids = registry.as_ref().map(|doc| &doc.ids);
     let fingerprint = gates::tree_fingerprint(root);
-
     let faces = vec![
         selftest::face(root),
         ledger::face_ledger(ledger.as_ref(), selftest_text.as_deref(), registry_ids),

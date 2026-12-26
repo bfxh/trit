@@ -473,12 +473,12 @@ def main(argv):
         except Exception:
             entries = d_rows = None
     d_ids = [lid for lid, _ in (d_rows or [])]
-
     selftest_text = None
     st_path = root / "tools" / "selftest.ps1"
     if st_path.is_file():
         try:
-            selftest_text = read_text(st_path)
+            st_paths = [st_path, *sorted((root / "tools" / "selftest").glob("*.ps1"))]
+            selftest_text = "\n".join(read_text(p) for p in st_paths if p.is_file())
         except Exception:
             selftest_text = None
 

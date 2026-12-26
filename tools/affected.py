@@ -291,7 +291,7 @@ _scan_mods = _SCAN._scan_mods
 _parse_rs_file = _SCAN._parse_rs_file
 _walk_target_tree = _SCAN._walk_target_tree
 _follow_mod = _SCAN._follow_mod
-
+_KIND_ORDER = _SCAN._KIND_ORDER
 
 def _sel_target(t):
     kinds = t.get("kind", [])
