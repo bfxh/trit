@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "language": "C",
+  "path": "other-languages/c",
+  "kind": "port",
+  "role": "core 参考切片（header-only）",
+  "scope": "K3 语义与位平面、KGate、pack5（含尾部与错误）",
+  "ci_job": "c",
+  "conformance": "cd other-languages/c && make test && make conformance && cd ../../interop/runner && cargo run --release -- --bridge ../../other-languages/c/build/c-vectors.jsonl --profiles k3,kgate,pack5",
+  "surfaces": {
+    "k3": {"status": "complete", "covered": 21},
+    "k3_bitplane": {"status": "complete", "covered": 7},
+    "kgate": {"status": "complete", "covered": 9},
+    "pack5": {"status": "complete", "covered": 657},
+    "belnap4": {"status": "out_of_scope", "covered": 0, "reason": "opt-in Belnap4 不在 C core 切片范围"},
+    "belnap4_bitplane": {"status": "out_of_scope", "covered": 0, "reason": "opt-in Belnap4 不在 C core 切片范围"},
+    "bulk": {"status": "out_of_scope", "covered": 0, "reason": "experimental bulk profile，仅主仓/Lean 数据桥"}
+  }
+}

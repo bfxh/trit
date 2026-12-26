@@ -6,10 +6,8 @@ on:
     paths:
       - "interop/**"
       - "crates/trit-core/src/bulk.rs"
-      - "other-languages/c/**"
-      - "other-languages/go/**"
-      - "other-languages/asm/**"
-      - "other-languages/asm-arm64/**"
+      - "other-languages/**"
+      - "scripts/other_languages_gate.py"
       - ".github/workflows/conformance.yml"
 
 permissions:
@@ -20,6 +18,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  ports:
+    name: other-languages port contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Port contract self-test + check
+        run: |
+          python3 scripts/other_languages_gate.py --self-test
+          python3 scripts/other_languages_gate.py
+
   runner:
     name: interop runner (stable + bulk)
     runs-on: ubuntu-latest

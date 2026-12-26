@@ -872,6 +872,7 @@
     "scripts/n1_tables.py::module::public": 1,
     "scripts/native_lean_align.py::module::public": 4,
     "scripts/oops.py::module::public": 19,
+    "scripts/other_languages_gate.py::module::public": 12,
     "scripts/output_write_gate.py::module::public": 7,
     "scripts/package_publishable.py::module::public": 5,
     "scripts/parity_scan.py::module::public": 8,
