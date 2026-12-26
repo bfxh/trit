@@ -5,8 +5,8 @@
 
 ## 1. 硬规则
 
-1. **跟随 stable**。CI、release、日常开发都用滚动 stable；`rust-version = "1.89"` 是兼容下限，
-   不因为 stable 前进就抬高 MSRV，也不因为本地某次构建慢就长期固定旧版本。
+1. **跟随 stable**。CI、release、日常开发都用滚动 stable；`rust-version = "1.101"` 是兼容下限，
+   2026-12-27 起随最新 stable 走（依赖 trit 的仓一起对齐），本地某次构建慢也不长期固定旧版本。
 2. **安全更新优先**。有安全公告或点版本发布时，24–48 小时内更新并复验；常规六周版本放到维护窗口。
 3. **每次更新同一套门**：
    - `cargo build --workspace --locked`
@@ -25,7 +25,25 @@
 7. **工具链更新不等于依赖安全**。保留每周 `cargo audit` 与 `security gate (quick)`；审计/模糊测试的
    安装走预编译二进制，不从源码全量编译。
 
-## 2. 2026-11-30 状态
+## 2. 2026-12-27 状态
+
+- 2026-12-27 用户口径：本仓与依赖 trit 的仓一起升到当时最新的 Rust stable，MSRV 不再钉在 1.89。
+- 本仓：`workspace.package.rust-version` 由 1.89 抬到 **1.101**，`crates/trit-immune/Cargo.toml` 同步；
+  CI job 更名 `MSRV (1.101)`（pin `dtolnay/rust-toolchain@4c1076c`，即 1.101 分支），
+  `.github/required-checks.txt` 与分支保护里的必需检查名一并换成 `MSRV (1.101)`。
+- 本机：rustup 1.29.4；默认 `stable-x86_64-pc-windows-gnu` = **1.101.0**（`rustc 1.101.0 (4fe83d837 2026-12-22)`）；
+  MSVC stable = 1.101.0；nightly（gnu / msvc）= 1.103.0-nightly。elan 4.5.0，Lean 默认 v4.37.1（最新正式版）。
+- 1.101.0 验证读数：
+  - `cargo clippy --workspace --all-targets --locked -- -D warnings`：154.6s，rc=0
+  - `cargo test --workspace --locked`：5440 passed / 0 failed / 16 ignored，564 个 `test result:` 行，717s，rc=0
+    （干净 main 浅克隆、`-j 4`；同机另有两个会话的 Lean 进程占内存，未加 `-j` 时曾 OOM 中断，不是代码失败）
+- cargo 1.101 的 manifest lint 新报 unused-dependency 警告（workspace 级若干 + `trit-ops` 的 `trit-log`，
+  后者只在 `bench-tools` 的 bench 二进制里用到）；只是警告，rc 不受影响。
+- 例外（上游钉死，不是本仓可选）：`verus.yml` 的 `toolchain: "1.100.0"` 与 `scripts/verify.py`
+  的 `host_toolchain()` 由 Verus `0.2026.11.22.1ce6a59`（其 `rust-toolchain.toml` 为 1.100.0）绑定；
+  `kani.yml` / `proptest.yml` 的 `toolchain: "1.100.0"` 跟着 `verify.py` 走。Verus 出新版再随它抬。
+
+### 2026-11-30 状态（历史）
 
 - 本机默认 GNU stable 为 **1.99.0**（`rustc 1.99.0` / `cargo 1.99.0`）；曾升到 1.100.1 后按
   当前开发口径退回，1.100.1 仍安装在机器上，但不是默认。

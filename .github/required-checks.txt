@@ -4,7 +4,7 @@
 # Lean 那条能设成必需，靠的是 lean.yml 在 pull_request 上不按 paths 过滤：无关改动由
 # .github/lean-scope.txt 判作用域后明说「没跑证明」，job 本身仍在场（不会永远等不到）。
 
-MSRV (1.89)
+MSRV (1.101)
 fmt + clippy + test (ubuntu-latest)
 fmt + clippy + test (windows-latest)
 docs (rustdoc -D warnings)

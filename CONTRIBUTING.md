@@ -4,7 +4,7 @@
 
 ## 开发环境
 
-- Rust 1.89 及以上（stable；MSRV 由 dev-dependency `proptest` 与 SQLite 依赖决定）
+- Rust 1.101 及以上（stable；MSRV 跟随最新 stable，当前 1.101）
 - `cargo fmt`、`cargo clippy` 组件
 
 ```bash
@@ -33,7 +33,7 @@ python scripts/hazard_gate.py   # 并发/内存高危门（政策见 docs/securi
 | `lean proof triple`（`python scripts/lean_proof_triple.py`） | 每个新 Lean 证明模块必须同时登记正向、反例、加固后三条不同定理（`-- @proof-triple`），缺一即红；历史模块基线只许变短，历史文件新增定理也须补齐 | `--self-test` 8 条（正例 + 缺项/伪造/别名/不存在目标等反证 + 基线豁免） |
 | mutation 前置检查 | 锚点用正斜杠、唯一、不在测试代码里 | 跑测试前一次性报全 |
 | `stress`（`cargo test -p trit-core --release --test stress` 等） | 极端向量 / 跨字边界 / 10 万级载荷的不变量 | release 模式 |
-| 平台面 | Linux / Windows / macOS 三平台 fmt+clippy+test、MSRV 1.89、rustdoc `-D warnings`、package、wasm、action 自测 | CI |
+| 平台面 | Linux / Windows / macOS 三平台 fmt+clippy+test、MSRV 1.101、rustdoc `-D warnings`、package、wasm、action 自测 | CI |
 
 ## 代码约定
 
