@@ -4,15 +4,15 @@
 用法：
 - `python3 scripts/wsp_lean_align.py`：核对
   1. `lean/TritFormal/WspVectors.lean` 及其并行分段
-     `WspVectorsPlan.lean` / `WspVectorsRuntime.lean`（Patch / Journal / Net 前向 / Plan 等）；
+     `WspVectorsPlan*.lean` / `WspVectorsRuntime*.lean`（Patch / Journal / Net 前向 / Plan 等）；
   2. `lean/TritFormal/WSPNetRepairVectors.lean`（Net f32 读数 / 无损状态键 / 小网络 BFS repair）
   是否与当前 Rust 实跑结果逐字一致；不一致退出 1。
 - `python3 scripts/wsp_lean_align.py --write`：重新生成上述文件（改语义后使用）。
 
-`WspVectors` 由同一个 Rust 生成器产出，再按互不依赖的顶层 `section` 分到两个并行编译的
-Lean 模块；`WspVectorsPlan.lean` 同时承接原有顶层定义与收尾定理，`WspVectors.lean`
-只做兼容性导入（窄门 `lake build TritFormal.WspVectors` 仍可用，全量根模块直接导入两个
-分段模块以省去伞模块的重复导入/序列化开销）。
+`WspVectors` 由同一个 Rust 生成器产出，再按互不依赖的顶层 `section` 分到多个并行编译的
+Lean 模块；`WspVectorsPlan.lean` 同时承接原有顶层定义与收尾定理，其余分段分别导入对应
+基础分段，`WspVectors.lean` 只做兼容性导入（窄门 `lake build TritFormal.WspVectors`
+仍可用，全量根模块直接导入各分段模块以省去伞模块的重复导入/序列化开销）。
 
 生成器分别是 `crates/trit-wspace/examples/lean_vectors.rs` 与
 `crates/trit-wspace/examples/net_repair_vectors.rs`，输出格式固定；
@@ -77,37 +77,22 @@ TARGETS = [
 ]
 
 WSP_VECTOR_PARTS = {
-    "WspVectorsPlan": [
-        "PlanVerify",
-        "GaugeAlign",
-        "PlanRow",
-        "PlanLift",
-        "PlanCandidates",
-        "PlanSearch",
-        "Wsp2IndexJsonVectors",
-        "Wsp2WireVectors",
-        "RepairCoreVectors",
-        "GaugeChoices",
-        "PlanSearchDeep",
-        "PlanLiftDeep",
-        "PlanErrors",
-        "PlanTypesVectors",
-        "PlanRowSearchVectors",
-    ],
-    "WspVectorsRuntime": [
-        "Wsp2GeomVectors",
-        "Wsp2ScanVectors",
-        "Wsp2IndexReadVectors",
-        "Wsp2IndexIOVectors",
-        "ProgramVectors",
-        "NetF32Vectors",
-        "NetRestVectors",
-        "RepairSearchVectors",
-        "WeightProgramVectors",
-        "WeightProgramTxVectors",
-        "WeightProgramCertVectors",
-        "WeightProgramEditVectors",
-    ],
+    "WspVectorsPlan": [],
+    "WspVectorsPlanVerify": "PlanVerify GaugeAlign PlanRow PlanLift".split(),
+    "WspVectorsPlanIndex": "Wsp2IndexJsonVectors Wsp2WireVectors RepairCoreVectors GaugeChoices".split(),
+    "WspVectorsPlanDeep": "PlanCandidates PlanSearch PlanSearchDeep PlanLiftDeep PlanErrors PlanTypesVectors PlanRowSearchVectors".split(),
+    "WspVectorsRuntime": "Wsp2GeomVectors Wsp2ScanVectors Wsp2IndexReadVectors Wsp2IndexIOVectors ProgramVectors".split(),
+    "WspVectorsRuntimeNet": "NetF32Vectors NetRestVectors RepairSearchVectors".split(),
+    "WspVectorsRuntimeWeight": "WeightProgramVectors WeightProgramTxVectors WeightProgramCertVectors WeightProgramEditVectors".split(),
+}
+
+# 续篇分段依赖承接顶层定义或基础 section 的分段；基础分段不反向导入，避免环。
+WSP_VECTOR_BASES = {
+    "WspVectorsPlanVerify": ("WspVectorsPlan",),
+    "WspVectorsPlanIndex": ("WspVectorsPlan",),
+    "WspVectorsPlanDeep": ("WspVectorsPlanVerify", "WspVectorsPlanIndex"),
+    "WspVectorsRuntimeNet": ("WspVectorsRuntime",),
+    "WspVectorsRuntimeWeight": ("WspVectorsRuntimeNet",),
 }
 
 
@@ -128,7 +113,7 @@ def render(cmd: list[str]) -> str:
 
 
 def split_wsp_vectors(text: str) -> dict[Path, str]:
-    """把单份 Rust 生成结果拆成伞模块 + 两个可并行编译的 section 模块。"""
+    """把单份 Rust 生成结果拆成伞模块 + 多个可并行编译的 section 模块。"""
     import re
 
     marker = "namespace WspVectors\n\nopen WTrit\n\n"
@@ -170,8 +155,11 @@ def split_wsp_vectors(text: str) -> dict[Path, str]:
         payload = "\n\n".join(selected)
         if part == "WspVectorsPlan":
             payload = pre + "\n\n" + payload + "\n\n" + tail
+        bases = WSP_VECTOR_BASES.get(part, ())
+        part_import = "".join(f"import TritFormal.{base}\n" for base in bases)
         content = (
             comment
+            + part_import
             + imports
             + "\nnamespace WspVectors\n\nopen WTrit\n\n"
             + payload
@@ -182,7 +170,7 @@ def split_wsp_vectors(text: str) -> dict[Path, str]:
     umbrella_imports = "".join(
         f"import TritFormal.{part}\n" for part in WSP_VECTOR_PARTS
     )
-    umbrella = comment + umbrella_imports + imports
+    umbrella = comment + umbrella_imports
     out[target_dir / "WspVectors.lean"] = umbrella
     return out
 
