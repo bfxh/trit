@@ -1,7 +1,7 @@
 [
  {
   "name": "sat: 二值 strong_add 的 Ł3 分支用 AND",
-  "file": "crates/trit-sat/src/symbolic.rs",
+  "file": "crates/trit-sat/src/encoder.rs",
   "old": "            Algebra::Lukasiewicz => self.binary_or(a, b),",
   "new": "            Algebra::Lukasiewicz => self.binary_and(a, b),",
   "pkg": "trit-sat",
