@@ -184,7 +184,7 @@ import TritFormal.WSPPlanSearchTypes
 import TritFormal.WSPPlanSearch
 import TritFormal.WSPPlanRowSearch
 import TritFormal.WSPPlanTypes
-import TritFormal.WSPWeightProgram
+import TritFormal.WSPWeightProgramSemantics
 import TritFormal.WSPProgram
 import TritFormal.WSPPlanErrors
 import TritFormal.WSPRefactor
@@ -195,7 +195,7 @@ import TritFormal.WSPLogicCompileReadout
 import TritFormal.WSPLogicCell
 import TritFormal.WSPLogicCellWords
 import TritFormal.WSPLogicCellAccept
-import TritFormal.WSPLogicCellAny
+import TritFormal.WSPLogicCellAnyStep
 import TritFormal.WSPLogicCellRefine
 import TritFormal.WSPLogicCompileAny
 import TritFormal.WSPLogicCompileExtract

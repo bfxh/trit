@@ -14,7 +14,7 @@ trit-formal / WSPLogicCompileAny.lean
 
 零依赖：只用 Lean 核心库。
 -/
-import TritFormal.WSPLogicCellAny
+import TritFormal.WSPLogicCellAnyStep
 import Init.RCases
 import Init.Omega
 import Init.NotationExtra

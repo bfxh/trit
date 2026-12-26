@@ -13344,7 +13344,11 @@
     },
     {
       "file": "lean/TritFormal/WSPLogicCellAny.lean",
-      "lines": 1194
+      "lines": 690
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicCellAnyStep.lean",
+      "lines": 487
     },
     {
       "file": "lean/TritFormal/WSPLogicCellRefine.lean",
@@ -13500,7 +13504,11 @@
     },
     {
       "file": "lean/TritFormal/WSPWeightProgram.lean",
-      "lines": 1209
+      "lines": 773
+    },
+    {
+      "file": "lean/TritFormal/WSPWeightProgramSemantics.lean",
+      "lines": 461
     },
     {
       "file": "lean/TritFormal/WSPWire.lean",
