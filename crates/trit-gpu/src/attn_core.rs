@@ -285,7 +285,10 @@ impl<'g> AttnCore<'g> {
         // 推理不分配回读区；只有调试读取完整概率矩阵时才扩至 O(T²)。
         let bytes = (len * 4) as u64;
         assert!(bytes <= buf.size());
-        let mut pool = self.stage.lock().expect("attention staging");
+        let mut pool = self
+            .stage
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         if pool.as_ref().is_none_or(|buf| buf.size() < bytes) {
             *pool = Some(self.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("attn-stage"),
