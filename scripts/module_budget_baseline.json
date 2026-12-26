@@ -13108,7 +13108,11 @@
     },
     {
       "file": "lean/TritFormal/WSPCanonicalNetZipper.lean",
-      "lines": 1137
+      "lines": 751
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalNetZipperKeys.lean",
+      "lines": 429
     },
     {
       "file": "lean/TritFormal/WSPCanonicalNormalizeSearch.lean",
@@ -13268,7 +13272,11 @@
     },
     {
       "file": "lean/TritFormal/WSPGaugeRowSort.lean",
-      "lines": 1146
+      "lines": 613
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeRowSortNormalize.lean",
+      "lines": 564
     },
     {
       "file": "lean/TritFormal/WSPGaugeRowTable.lean",

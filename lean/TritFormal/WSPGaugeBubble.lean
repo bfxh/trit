@@ -1,4 +1,4 @@
-import TritFormal.WSPGaugeRowSort
+import TritFormal.WSPGaugeRowSortNormalize
 import Init.RCases
 import Init.Omega
 import TritFormal.WSPNetLayers

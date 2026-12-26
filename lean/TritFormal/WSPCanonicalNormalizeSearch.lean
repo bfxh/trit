@@ -24,9 +24,9 @@ trit-formal / WSPCanonicalNormalizeSearch.lean
 “原始栈与归一化栈最小键相同”已被负结果否定，不应作为待证目标。
 -/
 
-import TritFormal.WSPGaugeRowSort
+import TritFormal.WSPGaugeRowSortNormalize
 import TritFormal.WSPCanonicalStateSearch
-import TritFormal.WSPCanonicalNetZipper
+import TritFormal.WSPCanonicalNetZipperKeys
 import Init.RCases
 import Init.Omega
 import Init.NotationExtra
