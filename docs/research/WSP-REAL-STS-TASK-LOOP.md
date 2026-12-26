@@ -4,7 +4,8 @@
 `sts_beam_loop.rs` + `export_sts_embeddings.py`）；在 `all-MiniLM-L6-v2` 的真实 STS 句向量上，单层 `query`
 三值学生把全量 1379 对判别错误从 242 降到 233（`train_ratio=4`、40/60 切分、32 步，
 seed 7），保持集 1137 对零回归，`certificate.certified=true`。另新增共享 RL 策略预筛 +
-束搜索与随机预筛对照（见 5 节）。
+束搜索与随机预筛对照（见 5 节），以及保持集硬约束 `--guard-keep off|train|all`
+（train-safe 与 oracle 诊断，见 6 节）。
 
 与 [WSP-RL-SUITE.md](WSP-RL-SUITE.md) 配套：本篇验证「真实模型任务 → 三值学生编辑 →
 指标变化 → 保持集证书」的闭环；跨任务 RL 提议器是另一条线。
@@ -32,8 +33,10 @@ seed 7），保持集 1137 对零回归，`certificate.certified=true`。另新�
   `threshold=0.5`，与 `editset_sts` 基线一致。
 - `Certificate` 只证书**保持集**（baseline 判对的 1137 对）不回归；编辑集 242 对里
   被修好的 9 对在报告 `edit` 字段单列，不要求全修完。
-- test 只用于最终复核与报告，不参与候选扫描；train/test 都是同一批真实 STS 对，
-  不是跨数据集泛化。
+- 主结果与 `--guard-keep train` 中，test 只用于最终复核与报告，不参与候选扫描；
+  `--guard-keep all` 是显式标注的全量保持集 oracle 诊断（把 baseline 判对的 test
+  对也用作候选过滤），其读数不能当作 held-out 泛化结论。train/test 都是同一批真实
+  STS 对，不是跨数据集泛化。
 - 没有与监督式/梯度式提议器对照，也没有证明比全量微调更强。
 
 ## 3. 复算
@@ -98,7 +101,7 @@ cargo run --release -p trit-wspace --example sts_task_loop -- \
 
 ## 5. 共享 RL 策略预筛 + 束搜索对照
 
-`crates/trit-wspace/examples/sts_beam_loop.rs`（实现拆到 `sts_beam_loop/search.rs`）把
+`crates/trit-wspace/examples/sts_beam_loop.rs`（实现拆到 `sts_beam_loop/` 下的 `search.rs`、`guard.rs`、`policy.rs`、`cli.rs`、`math.rs`）把
 [WSP-RL-SUITE.md](WSP-RL-SUITE.md) 4.5 的同一份共享 RL 策略（8 个 4→8→1 合成任务、
 8000 回合、`horizon=2`、seed 7，训练一次约 0.77 s）直接用于真实 STS：
 
@@ -110,7 +113,8 @@ cargo run --release -p trit-wspace --example sts_task_loop -- \
 - 外层每轮提交最优叶子并重跑真实 `Net::forward` 全量复核与保持集证书；
 - `--expand 0` 为全候选扫描（294,912 候选），`--ranker random` 为同窗口随机对照
   （用确定性 RNG 给候选打分；无策略先验）。示例允许 `--expand` 到 4096 以观察窗口
-  效应，默认 256 与库 `MAX_EXPAND=256` 对齐。
+  效应，默认 256 与库 `MAX_EXPAND=256` 对齐；`--guard-keep` 默认 `off`（与本组表一致），
+  新增的保持集硬约束见第 6 节。
 
 复算（`train_ratio=4`、seed 7、`--objective margin`、release CPU 单线程）：
 
@@ -175,16 +179,94 @@ cargo run --release -p trit-wspace --example sts_beam_loop -- \
   并列，选出 234（train 96）比旧 `sts_task_loop` 先到先得的 235（train 97）多修 1 对，
   策略 top-256 同设置 237（train 99），证书均通过。
 
-## 6. 未证栏
+## 6. 保持集硬约束：train-safe 与全量 oracle 诊断
+
+`sts_beam_loop` 新增 `--guard-keep off|train|all`：候选若让指定保持集中任一 baseline
+判对的样本判错，就在真实目标评估前直接淘汰并记入 `search.guard_rejects`。默认 `off`
+复现旧行为（与第 5 节 4×2×8 轮 seed 7 的 16 步序列、`final`、`oracle_evals=10240`
+逐项一致）。
+
+- `train`：只保护 train 切分里 baseline 判对的 445–456 对（随切分变化），没有 test
+  标签泄漏，是本协议的 leakage-safe 对照；
+- `all`：保护全部 1137 对 baseline 判对样本（含 test），属 **oracle / transductive
+  诊断**，只用于回答“若保持集可作为候选过滤，搜索能否不回归并继续改善”，不能当作
+  held-out 泛化读数；
+- 约束作用于束搜索产出的候选：每个候选都必须零回归，`beam_width × horizon` 前沿
+  之外不额外判断；外层提交后仍重跑真实 `Net::forward` 与 `Certificate`。
+
+复算（seed 7 示例，`--guard-keep train` 或 `all`）：
+
+```bash
+cargo run --release -p trit-wspace --example sts_beam_loop -- \
+  --pairs /tmp/sts_pairs_embeddings.json \
+  --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7 --objective margin \
+  --rounds 8 --beam-width 4 --horizon 2 --expand 256 --ranker policy \
+  --guard-keep train --out /tmp/sts_guard_train.json
+```
+
+`train` 保持集约束（未列 seed 均为 seed 7、`train_ratio=4`、margin）：
+
+| 配置 | 步数 | 全量失配 | train | test | 保持集回归 | 证书 | guard 淘汰 | 耗时 |
+|---|---:|---:|---:|---:|---:|---|---:|---:|
+| 策略 top-256 4×2×8 轮 | 16 | 238 | 101 | 137 | 0 | ✅ | 1,524 | 2.7 s |
+| 策略 top-256 4×2×8 轮，seed 11 | 16 | 242 | 93 | 149 | 2 | ❌ | 981 | 2.7 s |
+| 策略 top-256 4×2×8 轮，seed 23 | 16 | 240 | 102 | 138 | 2 | ❌ | 1,222 | 2.7 s |
+| 策略 top-1024 4×2×8 轮 | 16 | 242 | 101 | 141 | 3 | ❌ | 10,593 | 3.0 s |
+| 策略 top-4096 4×2×8 轮 | 16 | 242 | 102 | 140 | 2 | ❌ | 29,881 | 4.5 s |
+| 策略 top-256 4×2×16 轮 | 32 | 238 | 101 | 137 | 1 | ❌ | 2,587 | 3.7 s |
+| 随机 top-256 4×2×8 轮 | 16 | 238 | 101 | 137 | 0 | ✅ | 1,891 | 2.7 s |
+| 策略 top-256 4×2×8 轮，misclass | 3 | 237 | 99 | 138 | 0 | ✅ | 844 | 2.0 s |
+
+`all` 保持集约束（oracle 诊断，含 test 标签）：
+
+| 配置 | 步数 | 全量失配 | train | test | 保持集回归 | 证书 | guard 淘汰 | 耗时 |
+|---|---:|---:|---:|---:|---:|---|---:|---:|
+| 策略 top-256 4×2×8 轮 | 16 | 238 | 101 | 137 | 0 | ✅ | 2,520 | 2.8 s |
+| 策略 top-256 4×2×8 轮，seed 11 | 16 | 240 | 93 | 147 | 0 | ✅ | 3,086 | 2.8 s |
+| 策略 top-256 4×2×8 轮，seed 23 | 16 | 239 | 103 | 136 | 0 | ✅ | 2,701 | 2.8 s |
+| 策略 top-1024 4×2×8 轮 | 16 | 239 | 101 | 138 | 0 | ✅ | 15,727 | 3.2 s |
+| 策略 top-4096 4×2×8 轮 | 16 | 240 | 102 | 138 | 0 | ✅ | 48,167 | 5.0 s |
+| 策略 top-256 4×2×16 轮 | 32 | 237 | 101 | 136 | 0 | ✅ | 5,376 | 3.8 s |
+| 策略 top-256 4×2×16 轮，seed 11 | 32 | 239 | 93 | 146 | 0 | ✅ | 6,795 | 3.8 s |
+| 策略 top-256 4×2×16 轮，seed 23 | 32 | 237 | 102 | 135 | 0 | ✅ | 5,575 | 3.7 s |
+| 随机 top-256 4×2×8 轮 | 16 | 238 | 101 | 137 | 0 | ✅ | 2,887 | 2.7 s |
+| 策略 top-256 4×2×8 轮，misclass | 3 | 237 | 99 | 138 | 0 | ✅ | 1,264 | 2.1 s |
+| 全候选 1×1×8 轮 | 8 | 237 | 100 | 137 | 0 | ✅ | 683,788 | 37.0 s |
+
+读法：
+
+- **train-safe 约束能清掉 train 侧回归，但不能保证全量证书**：seed 11 保持 242
+  （2 个回归都在 test 侧），seed 23 从 241/3 回归变为 240/2 回归；top-1024 从
+  243/5 回归变为 242/3 回归，但 top-4096 从 241 变 242，32 步仍有 1 个回归。说明
+  train 保持集看不到 test 保持集，剩余回归是 train/test 泛化边界而不是实现缺陷。
+- **对随机预筛帮助明显但样本不足**：随机 top-256 + train 约束在 seed 7 从 240/2
+  回归/证书失败变为 238/0 回归/证书通过；策略 top-256 seed 7 不变（238/0）。只有
+  单 seed，不能外推成“约束能治随机搜索”。
+- **全量 oracle 约束说明“回归”是当前策略/窗口/长步数的主要瓶颈**：在 `all` 下所有
+  配置证书都通过；相对第 5 节无约束时，seed 11 的 242→240、seed 23 的 241→239、
+  top-1024 的 243→239、top-4096 的 241→240，32 步 seed 7/11/23 为 237/239/237。
+  代价是每步多维护独立保持集增量统计与 guard 淘汰（top-4096 5.0 s、全候选 8 步
+  37.0 s），但 top-256 仍约 2.8 s，未显著变慢。
+- **诚实边界**：`all` 使用 test 保持集标签筛选候选，比第 5 节多了 transductive
+  信息；它只证明搜索算法在“知道保持集”时能保持证书并继续改善，不证明 held-out
+  泛化。下一步若要把这一收益变成可报告的泛化结果，需从 train 内再切一个独立
+  validation 保持集，或做多折交叉验证，报告上只把 test 当最终审计。
+
+## 7. 未证栏
+
 
 - 只测了 `all-MiniLM-L6-v2` 的 384 维 `query` 单层；未测完整 6 层学生、未测
   BitNet b1.58 或更大模型，也未做层 0 输入导出（`export_bert6.py` 路线未用）。
 - 已做全候选/策略预筛束搜索与多步对照（第 5 节），但仍未与全量微调、仅偏置编辑、
   两坐标联合编辑对照；束搜索也只测了 `horizon=1/2`、`beam_width=1/4/16` 与少量窗口，
   没扫联合网格或更长 horizon。
-- 共享策略只在合成 4→8→1 两处破坏任务上训练，未在 STS 上微调；第 5 节的 16 维特征
-  映射是单层近似（activation/column 统计用 train 句向量，未测 test 统计泄漏边界）。
-- 未做 32 步的多 seed 统计与置信区间（只测了 seed 7 与 16 步 seed 11/23）；16 步
-  3 seed 已显示证书有失败案例。
+- 共享策略只在合成 4→8→1 两处破坏任务上训练，未在 STS 上微调；第 5/6 节的 16 维
+  特征映射是单层近似（activation/column 统计用 train 句向量，未测 test 统计泄漏边界）。
+- 保持集硬约束只测了 `off|train|all` 三种范围与 seed 7/11/23；`train` 不能保证
+  全量证书，`all` 是使用 test 标签的 oracle 诊断，二者都不能替代独立 validation
+  保持集或交叉验证结论。未测软惩罚、按回归数分级评分或与 beam 目标加权组合。
+- 32 步已补 seed 7/11/23，但仍只有同一 STS 切分、三个 seed，没有多折切分、置信区间
+  或显著性检验。
 - test/train 来自同一 STS split 随机切分，不是跨领域 held-out；`threshold=0.5` 未调。
 - 没有把该闭环接入 CLI/MCP；目前只作为 release example 复算。

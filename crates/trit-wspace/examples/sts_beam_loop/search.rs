@@ -1,108 +1,17 @@
-//! `sts_beam_loop` 的策略训练、特征映射、候选预筛与束搜索实现。
+//! `sts_beam_loop` 的特征映射、候选预筛与束搜索实现。
 
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
-use trit_wspace::learned::rl::{RlConfig, RlPolicy};
-use trit_wspace::learned::rl_suite::{RlTask, train_rl_suite};
-use trit_wspace::{Edit, Net, Oracle, Patch, Trit};
+use trit_wspace::learned::rl::RlPolicy;
+use trit_wspace::{Edit, Net, Patch, Trit};
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Ranker {
-    Policy,
-    Random,
-}
-
-pub(crate) struct Rng(pub(crate) u64);
-
-impl Rng {
-    pub(crate) fn new(seed: u64) -> Self {
-        Self(seed.wrapping_add(0x9E37_79B9_7F4A_7C15) | 1)
-    }
-    pub(crate) fn next(&mut self) -> u64 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 7;
-        self.0 ^= self.0 << 17;
-        self.0
-    }
-}
-
-fn sign(value: i32) -> i32 {
-    if value > 0 {
-        1
-    } else if value < 0 {
-        -1
-    } else {
-        0
-    }
-}
-
-fn predicted_positive(dot: i64, na2: i64, nb2: i64, threshold_sq: f64) -> bool {
-    dot > 0 && (dot as f64) * (dot as f64) >= threshold_sq * (na2 as f64) * (nb2 as f64)
-}
+use crate::guard::GuardSet;
+use crate::math::{predicted_positive, sign};
+use crate::policy::{Ranker, Rng};
 
 fn apply_weights(net: &mut Net, edit: Edit) {
     Patch::new(vec![edit]).apply(net).expect("apply");
-}
-
-/// 与 `rl_shared_full_bench` 相同的 8 个 4→8→1 合成训练任务，训练共享 RL 策略。
-fn break_trits(net: &Net, oracle: &Oracle, rng: &mut Rng, count: usize) -> Net {
-    let mut used = Vec::new();
-    let mut edits = Vec::new();
-    loop {
-        let layer = (rng.next() as usize) % net.depth();
-        let target = &net.layers()[layer];
-        let row = (rng.next() as usize) % target.rows();
-        let col = (rng.next() as usize) % target.cols();
-        let key = (layer, row, col);
-        if used.contains(&key) {
-            continue;
-        }
-        used.push(key);
-        let current = target.trit(row, col).expect("trit");
-        let to = match current {
-            Trit::Pos => [Trit::Neg, Trit::Zero][(rng.next() % 2) as usize],
-            Trit::Neg => [Trit::Pos, Trit::Zero][(rng.next() % 2) as usize],
-            Trit::Zero => [Trit::Pos, Trit::Neg][(rng.next() % 2) as usize],
-        };
-        edits.push(Edit::SetTrit {
-            layer,
-            row,
-            col,
-            to,
-        });
-        if edits.len() >= count {
-            let mut trial = net.clone();
-            Patch::new(edits.clone()).apply(&mut trial).expect("apply");
-            if oracle.loss(&trial).expect("loss") > 0 {
-                return trial;
-            }
-        }
-    }
-}
-
-pub(crate) fn train_shared_policy(seed: u64, episodes: usize) -> RlPolicy {
-    let tasks: Vec<RlTask> = (0..8)
-        .map(|index| {
-            let task_seed = index as u64;
-            let correct = Net::random(&[4, 8, 1], 100 + task_seed).expect("net");
-            let oracle =
-                Oracle::sampled_behavior(&correct, 4, 64, 0x9e37_79b9 ^ task_seed).expect("oracle");
-            let mut rng = Rng::new(0x5eed ^ task_seed);
-            RlTask::new(
-                format!("train-{index}"),
-                break_trits(&correct, &oracle, &mut rng, 2),
-                oracle,
-            )
-        })
-        .collect();
-    let config = RlConfig {
-        episodes,
-        horizon: 2,
-        seed,
-        ..RlConfig::default()
-    };
-    train_rl_suite(&tasks, &config).expect("shared policy").0
 }
 
 pub(crate) struct Ctx {
@@ -121,6 +30,7 @@ pub(crate) struct Ctx {
     col_nonzero: Vec<f32>,
     bias: Vec<i8>,
     row_scale: Vec<f32>,
+    guard_pairs: Vec<(usize, usize, bool)>,
 }
 
 impl Ctx {
@@ -135,6 +45,7 @@ impl Ctx {
         threshold: f32,
         objective: &str,
         base_net: &Net,
+        guard_pairs: Vec<(usize, usize, bool)>,
     ) -> Self {
         let tr_pairs: Vec<_> = train.iter().map(|&index| pairs[index]).collect();
         let train_want: Vec<_> = train.iter().map(|&index| want[index]).collect();
@@ -187,6 +98,7 @@ impl Ctx {
             col_nonzero,
             bias,
             row_scale,
+            guard_pairs,
         }
     }
 
@@ -242,6 +154,8 @@ pub(crate) struct State {
     pub(crate) wrong: usize,
     pub(crate) steps: Vec<Step>,
     pub(crate) policy_sum: f32,
+    pub(crate) guard: GuardSet,
+    pub(crate) guard_regressions: usize,
 }
 
 pub(crate) fn initial_state(net: Net, ctx: &Ctx) -> State {
@@ -275,6 +189,8 @@ pub(crate) fn initial_state(net: Net, ctx: &Ctx) -> State {
     }
     let wrong = ctx.count_wrong(&dots, &na2, &nb2);
     let cost = ctx.total_cost(&dots, &na2, &nb2);
+    let guard = GuardSet::new(ctx.guard_pairs.clone(), &pre, width, ctx.threshold_sq);
+    let guard_regressions = guard.regressions();
     State {
         net,
         pre,
@@ -285,6 +201,8 @@ pub(crate) fn initial_state(net: Net, ctx: &Ctx) -> State {
         wrong,
         steps: Vec::new(),
         policy_sum: 0.0,
+        guard,
+        guard_regressions,
     }
 }
 
@@ -578,6 +496,10 @@ fn apply_child(parent: &State, child: &Child, ctx: &Ctx) -> State {
     }
     out.wrong = ctx.count_wrong(&out.dots, &out.na2, &out.nb2);
     out.cost = ctx.total_cost(&out.dots, &out.na2, &out.nb2);
+    out.guard = parent
+        .guard
+        .after_edit(&parent.pre, &out.pre, width, child.row);
+    out.guard_regressions = out.guard.regressions();
     out.steps.push(Step {
         row: child.row,
         col: child.col,
@@ -599,10 +521,12 @@ pub(crate) fn plan_round(
     beam_width: usize,
     horizon: usize,
     expand: usize,
-) -> (State, usize) {
+    guard: bool,
+) -> (State, usize, usize) {
     let mut frontier = vec![start.clone()];
     let mut best = start.clone();
     let mut oracle_evals = 0usize;
+    let mut guard_rejects = 0usize;
     let mut depth = 0usize;
     while depth < horizon && best.cost > 1e-12 {
         let mut heap: BinaryHeap<WorstChild> = BinaryHeap::with_capacity(beam_width + 1);
@@ -611,6 +535,20 @@ pub(crate) fn plan_round(
             let candidates = top_candidates(state, ctx, policy, ranker, rng, expand);
             for cand in candidates {
                 let score = cand.score;
+                if guard {
+                    let old = state.net.layers()[0]
+                        .trit(cand.row, cand.col)
+                        .expect("trit")
+                        .to_i8();
+                    let delta = i32::from(cand.new - old);
+                    if !state
+                        .guard
+                        .allows(&state.pre, &ctx.xi, ctx.width, cand.row, cand.col, delta)
+                    {
+                        guard_rejects += 1;
+                        continue;
+                    }
+                }
                 let cutoff = if heap.len() < beam_width {
                     f64::INFINITY
                 } else {
@@ -658,7 +596,7 @@ pub(crate) fn plan_round(
         frontier = next;
         depth += 1;
     }
-    (best, oracle_evals)
+    (best, oracle_evals, guard_rejects)
 }
 
 fn child_better_state(a: &State, b: &State) -> bool {

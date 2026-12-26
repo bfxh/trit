@@ -7,6 +7,10 @@
 //! 或 misclass）复核，并在 `horizon × beam_width` 内保留最优束；外层每轮提交最优
 //! 编辑并重跑真实 `Net::forward` 全量复核与保持集证书。
 //!
+//! `--guard-keep train` 只在 train 切分里 baseline 判对的保持集上做硬约束（候选让其中
+//! 任一对回归即淘汰，无 test 标签泄漏）；`--guard-keep all` 用全量 baseline 判对保持集
+//! （含 test，属 oracle 诊断，不能当泛化读数）；默认 `off` 复现旧行为。
+//!
 //! 运行示例：
 //! `cargo run --release -p trit-wspace --example sts_beam_loop -- \
 //!   --pairs sts_pairs_embeddings.json --safetensors model.safetensors \
@@ -20,92 +24,19 @@ use trit_wspace::certify::{Certificate, KeepReport};
 use trit_wspace::safetensors::{self, Weights};
 use trit_wspace::{Net, Trit};
 
+#[path = "sts_beam_loop/cli.rs"]
+mod cli;
+#[path = "sts_beam_loop/guard.rs"]
+mod guard;
+#[path = "sts_beam_loop/math.rs"]
+mod math;
+#[path = "sts_beam_loop/policy.rs"]
+mod policy;
 #[path = "sts_beam_loop/search.rs"]
 mod search;
-use search::{Ctx, Ranker, Rng, initial_state, plan_round, train_shared_policy};
-
-const QUERY: &str = "encoder.layer.0.attention.self.query.weight";
-const DEFAULT_EPISODES: usize = 8000;
-const DEFAULT_POLICY_SEED: u64 = 7;
-const MAX_EXPAND: usize = 4096;
-
-struct Args {
-    pairs: String,
-    safetensors: String,
-    query: String,
-    threshold: f32,
-    rounds: usize,
-    beam_width: usize,
-    horizon: usize,
-    expand: usize,
-    ranker: String,
-    train_ratio: usize,
-    seed: u64,
-    episodes: usize,
-    policy_seed: u64,
-    objective: String,
-    out: Option<String>,
-}
-
-#[allow(clippy::too_many_lines)]
-fn parse_args() -> Args {
-    let mut args = Args {
-        pairs: String::new(),
-        safetensors: String::new(),
-        query: QUERY.to_string(),
-        threshold: 0.5,
-        rounds: 8,
-        beam_width: 4,
-        horizon: 2,
-        expand: 256,
-        ranker: "policy".to_string(),
-        train_ratio: 4,
-        seed: 7,
-        episodes: DEFAULT_EPISODES,
-        policy_seed: DEFAULT_POLICY_SEED,
-        objective: "margin".to_string(),
-        out: None,
-    };
-    let mut it = std::env::args().skip(1);
-    while let Some(arg) = it.next() {
-        let mut next = || it.next().expect("缺少参数值");
-        match arg.as_str() {
-            "--pairs" => args.pairs = next(),
-            "--safetensors" => args.safetensors = next(),
-            "--query" => args.query = next(),
-            "--threshold" => args.threshold = next().parse().expect("threshold"),
-            "--rounds" => args.rounds = next().parse().expect("rounds"),
-            "--beam-width" => args.beam_width = next().parse().expect("beam-width"),
-            "--horizon" => args.horizon = next().parse().expect("horizon"),
-            "--expand" => args.expand = next().parse().expect("expand"),
-            "--ranker" => args.ranker = next(),
-            "--train-ratio" => args.train_ratio = next().parse().expect("train-ratio"),
-            "--seed" => args.seed = next().parse().expect("seed"),
-            "--episodes" => args.episodes = next().parse().expect("episodes"),
-            "--policy-seed" => args.policy_seed = next().parse().expect("policy-seed"),
-            "--objective" => args.objective = next(),
-            "--out" => args.out = Some(next()),
-            other => panic!("未知参数 {other}"),
-        }
-    }
-    assert!(!args.pairs.is_empty() && !args.safetensors.is_empty());
-    assert!((2..=9).contains(&args.train_ratio));
-    assert!(args.threshold > 0.0 && args.threshold <= 1.0);
-    assert!(args.rounds >= 1 && args.rounds <= 64);
-    assert!(args.beam_width >= 1 && args.beam_width <= 64);
-    assert!(args.horizon >= 1 && args.horizon <= 32);
-    assert!(
-        args.expand == 0 || (1..=MAX_EXPAND).contains(&args.expand),
-        "--expand 只支持 0（全候选）或 1..={MAX_EXPAND}"
-    );
-    assert!(args.episodes >= 1 && args.episodes <= 100_000);
-    assert!(args.objective == "margin" || args.objective == "misclass");
-    assert!(
-        args.ranker == "policy" || args.ranker == "random",
-        "--ranker 只支持 policy / random"
-    );
-    args
-}
+use cli::parse_args;
+use policy::{Ranker, Rng, train_shared_policy};
+use search::{Ctx, initial_state, plan_round};
 
 fn trit_row(values: &[f32]) -> Vec<Trit> {
     let layer = Weights {
@@ -239,6 +170,20 @@ fn main() {
         .iter()
         .map(|row| row.iter().map(|trit| trit.to_i8()).collect())
         .collect();
+    let base_pred = judge(&base_net, &pairs, &sentences, args.threshold);
+    let guard_indices: Vec<usize> = match args.guard_keep.as_str() {
+        "train" => train
+            .iter()
+            .copied()
+            .filter(|&index| base_pred[index] == want[index])
+            .collect(),
+        "all" => (0..n)
+            .filter(|&index| base_pred[index] == want[index])
+            .collect(),
+        _ => Vec::new(),
+    };
+    let guard_pairs: Vec<_> = guard_indices.iter().map(|&index| pairs[index]).collect();
+    let guard_len = guard_pairs.len();
     let ctx = Ctx::new(
         xi,
         pairs.clone(),
@@ -249,11 +194,13 @@ fn main() {
         args.threshold,
         &args.objective,
         &base_net,
+        guard_pairs,
     );
-    let base_pred = judge(&base_net, &pairs, &sentences, args.threshold);
     let mut state = initial_state(base_net.clone(), &ctx);
     let base_cost = state.cost;
     let base_wrong = state.wrong;
+    let base_guard_regressions = state.guard_regressions;
+    let mut total_guard_rejects = 0usize;
     let mut before_exact = base_pred.clone();
     let mut rounds = Vec::new();
     let mut total_oracle_evals = 0usize;
@@ -267,7 +214,7 @@ fn main() {
         let round_started = Instant::now();
         let before_steps = state.steps.len();
         let before_cost = state.cost;
-        let (next, evals) = plan_round(
+        let (next, evals, guard_rejects) = plan_round(
             &state,
             &ctx,
             &policy,
@@ -276,8 +223,10 @@ fn main() {
             args.beam_width,
             args.horizon,
             args.expand,
+            args.guard_keep != "off",
         );
         total_oracle_evals += evals;
+        total_guard_rejects += guard_rejects;
         if next.cost >= before_cost - 1e-12 || next.steps.len() == before_steps {
             break;
         }
@@ -306,6 +255,8 @@ fn main() {
             "search_cost_after_fast": state.cost,
             "search_wrong_after_fast": state.wrong,
             "oracle_evals": evals,
+            "guard_rejects": guard_rejects,
+            "guard_regressions": state.guard_regressions,
             "train": train_after,
             "test": test_after,
             "train_wrong_delta": train_after["wrong"].as_u64().unwrap() as i64
@@ -354,6 +305,7 @@ fn main() {
             "horizon": args.horizon,
             "expand": args.expand,
             "ranker": args.ranker,
+            "guard_keep": args.guard_keep,
             "train_ratio": args.train_ratio,
             "episodes": args.episodes,
             "policy_seed": args.policy_seed,
@@ -380,6 +332,10 @@ fn main() {
             "final_fast_cost": state.cost,
             "baseline_fast_wrong": base_wrong,
             "final_fast_wrong": state.wrong,
+            "guard_pairs": guard_len,
+            "baseline_guard_regressions": base_guard_regressions,
+            "final_guard_regressions": state.guard_regressions,
+            "guard_rejects": total_guard_rejects,
             "oracle_evals": total_oracle_evals,
         },
         "rounds": rounds,
