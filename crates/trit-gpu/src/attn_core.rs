@@ -13,6 +13,8 @@
 //! 内存布局 `[bh][seq][d]`（s/p/dp/ds 为 `[bh][seq][seq]`），与 `matmul_wf32`
 //! 的 `[m][n]` 口径无关——attention 这两步的 M/N 都是 seq，先独立于三值矩阵乘。
 
+mod readback;
+
 use bytemuck::{Pod, Zeroable};
 use std::borrow::Cow;
 
@@ -279,40 +281,6 @@ impl<'g> AttnCore<'g> {
         pass.set_pipeline(&k.pipe);
         pass.set_bind_group(0, &k.bg, &[]);
         pass.dispatch_workgroups(threads.div_ceil(k.wg) as u32, 1, 1);
-    }
-
-    fn read(&self, buf: &wgpu::Buffer, len: usize) -> Vec<f32> {
-        // 推理不分配回读区；只有调试读取完整概率矩阵时才扩至 O(T²)。
-        let bytes = (len * 4) as u64;
-        assert!(bytes <= buf.size());
-        let mut pool = self
-            .stage
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if pool.as_ref().is_none_or(|buf| buf.size() < bytes) {
-            *pool = Some(self.device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some("attn-stage"),
-                size: bytes,
-                usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
-                mapped_at_creation: false,
-            }));
-        }
-        let stage = pool.as_ref().unwrap();
-        let mut enc = self.device.create_command_encoder(&Default::default());
-        enc.copy_buffer_to_buffer(buf, 0, stage, 0, bytes);
-        enc.map_buffer_on_submit(stage, wgpu::MapMode::Read, ..bytes, |_| {});
-        let index = self.queue.submit([enc.finish()]);
-        self.device
-            .poll(wgpu::PollType::Wait {
-                submission_index: Some(index),
-                timeout: None,
-            })
-            .expect("attention poll");
-        let data = stage.slice(..bytes).get_mapped_range().expect("map attn");
-        let out = bytemuck::cast_slice(&data).to_vec();
-        drop(data);
-        stage.unmap();
-        out
     }
 
     /// `O = softmax(scale·Q·Kᵀ)·V`。一次 encoder、一次提交、一次同步。

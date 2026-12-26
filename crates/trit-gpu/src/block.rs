@@ -164,10 +164,9 @@ pub struct Grad {
     pub dso: Vec<f32>,
     pub ds1: Vec<f32>,
     pub ds3: Vec<f32>,
-    pub dgain1: Vec<f32>,
-    pub dbias1: Vec<f32>,
-    pub dgain2: Vec<f32>,
-    pub dbias2: Vec<f32>,
+    /// LayerNorm parameter gradients, indexed by layer (LN1, LN2).
+    pub dgain: [Vec<f32>; 2],
+    pub dbias: [Vec<f32>; 2],
 }
 
 /// 一个常驻的 WF32 计划，按 `(m, k)` 认领。`n` 恒等于 `cfg.tokens`。
@@ -544,16 +543,16 @@ impl<'g> Block<'g> {
         // submit + 三次等待（P9-72 在反向侧量过，每次约 0.13 ms）。
         let planes = [&self.proj[0].fwd, &self.proj[1].fwd, &self.proj[2].fwd];
         for pl in &planes {
-            pl.begin_map_now();
+            pl.begin_map();
         }
         self.gpu
             .device()
             .poll(wgpu::PollType::wait_indefinitely())
             .expect("poll 前向 qkv 回读");
         Some([
-            planes[0].take_mapped(),
-            planes[1].take_mapped(),
-            planes[2].take_mapped(),
+            planes[0].finish_map(),
+            planes[1].finish_map(),
+            planes[2].finish_map(),
         ])
     }
 
@@ -573,7 +572,7 @@ impl<'g> Block<'g> {
             s.fwd.encode_readback(&mut enc);
             self.gpu.queue().submit([enc.finish()]);
             self.fresh.set(self.fresh.get() | (1 << idx));
-            return s.fwd.read_back_pub();
+            return s.fwd.read_back();
         }
         // 显存端路径：lat 就在显存里，量化内核直接读，主机零拷贝。
         if let Some(dl) = &pw.lat_dev
@@ -593,7 +592,7 @@ impl<'g> Block<'g> {
             ps.plan.encode_run(&mut enc);
             ps.plan.encode_readback(&mut enc);
             self.gpu.queue().submit([enc.finish()]);
-            return ps.plan.read_back_pub();
+            return ps.plan.read_back();
         }
         // 设备端路径：量化在 GPU 上做，主机一个权重都不碰。
         if let Some(lat) = &pw.lat
@@ -651,14 +650,14 @@ impl<'g> Block<'g> {
         }
         self.gpu.queue().submit([enc.finish()]);
         for p in &plans {
-            p.begin_map_now();
+            p.begin_map();
         }
         self.gpu
             .device()
             .poll(wgpu::PollType::wait_indefinitely())
             .expect("poll 批量回读");
         // 顺序必须与串行路径一致：(q + k) + o，逐位相同。
-        let mut it = plans.iter().map(|p| p.take_mapped());
+        let mut it = plans.iter().map(|p| p.finish_map());
         let mut acc = it.next()?;
         for part in it {
             for (dst, src) in acc.iter_mut().zip(part) {

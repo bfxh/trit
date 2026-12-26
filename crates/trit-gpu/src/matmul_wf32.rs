@@ -6,6 +6,8 @@
 use crate::bench::{storage, storage_with, uniform};
 use crate::matmul_wf32_plan::{Wf32Kernel, Wf32Plan};
 
+mod device;
+
 pub const WORKGROUP: u32 = 64;
 
 /// 复用 device / pipeline 的 WF32 执行器；每次 `run` 只建数据缓冲。
@@ -27,15 +29,6 @@ pub struct Wf32Gpu {
 impl Wf32Gpu {
     pub fn new() -> Option<Self> {
         pollster::block_on(Self::new_async())
-    }
-
-    /// 借用底层 device / queue（给同卡上的其它 plan 用，避免另开逻辑设备）。
-    pub fn device(&self) -> &wgpu::Device {
-        &self.device
-    }
-
-    pub fn queue(&self) -> &wgpu::Queue {
-        &self.queue
     }
 
     async fn new_async() -> Option<Self> {

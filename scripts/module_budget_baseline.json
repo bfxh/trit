@@ -4212,11 +4212,15 @@
     },
     {
       "file": "crates/trit-gpu/src/attn_core.rs",
-      "lines": 454
+      "lines": 425
     },
     {
       "file": "crates/trit-gpu/src/attn_core.wgsl",
       "lines": 210
+    },
+    {
+      "file": "crates/trit-gpu/src/attn_core/readback.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-gpu/src/bench.rs",
@@ -4228,11 +4232,11 @@
     },
     {
       "file": "crates/trit-gpu/src/block.rs",
-      "lines": 795
+      "lines": 794
     },
     {
       "file": "crates/trit-gpu/src/block/passes.rs",
-      "lines": 365
+      "lines": 363
     },
     {
       "file": "crates/trit-gpu/src/block/training.rs",
@@ -4416,11 +4420,15 @@
     },
     {
       "file": "crates/trit-gpu/src/matmul_wf32.rs",
-      "lines": 244
+      "lines": 237
     },
     {
       "file": "crates/trit-gpu/src/matmul_wf32.wgsl",
       "lines": 52
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32/device.rs",
+      "lines": 12
     },
     {
       "file": "crates/trit-gpu/src/matmul_wf32/tests.rs",
@@ -4428,7 +4436,7 @@
     },
     {
       "file": "crates/trit-gpu/src/matmul_wf32_plan.rs",
-      "lines": 407
+      "lines": 387
     },
     {
       "file": "crates/trit-gpu/src/matmul_wf32_plan/adaptive.rs",
@@ -4596,7 +4604,11 @@
     },
     {
       "file": "crates/trit-gpu/tests/resident.rs",
-      "lines": 281
+      "lines": 187
+    },
+    {
+      "file": "crates/trit-gpu/tests/resident/bench.rs",
+      "lines": 100
     },
     {
       "file": "crates/trit-gpu/tests/texture_decode.rs",

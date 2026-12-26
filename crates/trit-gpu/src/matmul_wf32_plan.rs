@@ -98,7 +98,7 @@ impl<'g> Wf32Plan<'g> {
     ///
     /// 给「量化内核直接写这里」用：这样量化结果不回主机，直接就是下一次 matmul 的输入。
     /// **写这两个缓冲必须与 `set_weights` 二选一**，否则两边的写入会互相覆盖。
-    pub fn weight_buffers(&self) -> (&wgpu::Buffer, &wgpu::Buffer) {
+    pub(crate) fn weight_buffers(&self) -> (&wgpu::Buffer, &wgpu::Buffer) {
         (&self.a_pos, &self.a_neg)
     }
 
@@ -208,19 +208,19 @@ impl<'g> Wf32Plan<'g> {
     }
 
     /// 只把这一次计算写进 encoder，**不回读**。中间量留在 [`out_buffer`](Self::out_buffer) 里。
-    pub fn encode_run(&self, encoder: &mut wgpu::CommandEncoder) {
+    pub(crate) fn encode_run(&self, encoder: &mut wgpu::CommandEncoder) {
         let chosen = self.kernel_for(None);
         let grid = self.grid(chosen);
         self.encode_compute(encoder, chosen, grid);
     }
 
     /// 输出缓冲：`[m][n]` 行主序 f32。给下游内核直接读。
-    pub fn out_buffer(&self) -> &wgpu::Buffer {
+    pub(crate) fn out_buffer(&self) -> &wgpu::Buffer {
         &self.out
     }
 
     /// 激活缓冲：列主序、每列补齐到 `words * 32`。给上游内核直接写。
-    pub fn b_buffer(&self) -> &wgpu::Buffer {
+    pub(crate) fn b_buffer(&self) -> &wgpu::Buffer {
         &self.b
     }
 
@@ -320,28 +320,8 @@ impl<'g> Wf32Plan<'g> {
         )
     }
 
-    /// 等调用者已提交的那批工作完成并读回（会 poll）。
-    pub fn read_back_pub(&self) -> Vec<f32> {
-        self.read_back()
-    }
-
-    /// 带三段计时的回读：`[映射+等, 取数, 解映射]`（毫秒）。
-    ///
-    /// 存在的理由：`read_back` 搬 262 KB 要 0.37 ms，而按带宽只值 0.05 ms，多出来的
-    /// 0.3 ms 不知道花在哪儿。这一段只为归因，训练路径也走它（三个 `Instant::now()`
-    /// 是 20 ns 量级，可以忽略）。
-    /// 只发起映射请求、不等。批量回读用：几个 plan 各自 `begin_map_now`，调用方
-    /// `poll` 一次，再逐个 `take_mapped`。
-    pub fn begin_map_now(&self) {
-        self.begin_map();
-    }
-
-    /// 取出已映射的 staging（含转成 f32）。必须在这一批 `poll` 之后调用。
-    pub fn take_mapped(&self) -> Vec<f32> {
-        self.finish_map()
-    }
-
-    pub fn read_back_split(&self) -> (Vec<f32>, [f64; 3]) {
+    /// Timings in ms: wait for mapping, copy, unmap.
+    pub(crate) fn read_back_split(&self) -> (Vec<f32>, [f64; 3]) {
         let t0 = std::time::Instant::now();
         self.begin_map();
         self.gpu
@@ -383,20 +363,20 @@ impl<'g> Wf32Plan<'g> {
         self.read_back()
     }
 
-    fn begin_map(&self) {
+    pub(crate) fn begin_map(&self) {
         self.staging
             .slice(..)
             .map_async(wgpu::MapMode::Read, |_| {});
     }
 
-    fn finish_map(&self) -> Vec<f32> {
+    pub(crate) fn finish_map(&self) -> Vec<f32> {
         let mut out = Vec::new();
         stream::read_mapped(&self.staging, &mut out);
         out
     }
 
     /// 等 GPU 把 staging 写完后读回（会 poll 到完成）。
-    fn read_back(&self) -> Vec<f32> {
+    pub(crate) fn read_back(&self) -> Vec<f32> {
         self.begin_map();
         self.gpu
             .device

@@ -356,10 +356,8 @@ impl Block<'_> {
             dso,
             ds1,
             ds3,
-            dgain1,
-            dbias1,
-            dgain2,
-            dbias2,
+            dgain: [dgain1, dgain2],
+            dbias: [dbias1, dbias2],
         }
     }
 }

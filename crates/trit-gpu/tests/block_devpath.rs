@@ -125,7 +125,7 @@ fn device_quant_matches_host() {
         ("dw3", &gd.dw3, &gh.dw3),
         ("dsq", &gd.dsq, &gh.dsq),
         ("ds1", &gd.ds1, &gh.ds1),
-        ("dgain1", &gd.dgain1, &gh.dgain1),
+        ("dgain1", &gd.dgain[0], &gh.dgain[0]),
     ] {
         let e = worst(a, b);
         println!("  {name}: {e:.3e}");

@@ -23,7 +23,7 @@ impl Wf32Plan<'_> {
             .tuning
             .0
             .read()
-            .expect("tuning cache")
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .get(&self.shape())
             .copied()
     }
@@ -76,7 +76,7 @@ impl Wf32Plan<'_> {
             .tuning
             .0
             .write()
-            .expect("tuning cache")
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .entry(self.shape())
             .or_insert(best)
     }

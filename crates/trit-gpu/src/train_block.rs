@@ -363,10 +363,10 @@ impl<'g> Trainer<'g> {
 
     /// LayerNorm 的 4 组参数（主机 Adam）。两条更新路径都要走这一步。
     fn update_ln(&mut self, g: &Grad) {
-        self.gain1 = self.a_g1.step(&self.gain1, &g.dgain1);
-        self.bias1 = self.a_b1.step(&self.bias1, &g.dbias1);
-        self.gain2 = self.a_g2.step(&self.gain2, &g.dgain2);
-        self.bias2 = self.a_b2.step(&self.bias2, &g.dbias2);
+        self.gain1 = self.a_g1.step(&self.gain1, &g.dgain[0]);
+        self.bias1 = self.a_b1.step(&self.bias1, &g.dbias[0]);
+        self.gain2 = self.a_g2.step(&self.gain2, &g.dgain[1]);
+        self.bias2 = self.a_b2.step(&self.bias2, &g.dbias[1]);
     }
 
     /// 一步：均方误差 `L = Σ(y-target)² / (T·D)`，返回 (L, y)。
