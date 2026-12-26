@@ -12,39 +12,9 @@
 //!   sts_pairs_embeddings.json --safetensors model.safetensors --train-ratio 4 --seed 7`
 
 use std::time::Instant;
-#[path = "sts_beam_loop/args.rs"]
-mod args;
-#[path = "sts_beam_loop/args_validate.rs"]
-mod args_validate;
-#[cfg(test)]
-#[path = "sts_beam_loop/args_validate_tests.rs"]
-mod args_validate_tests;
-#[path = "sts_beam_loop/cli.rs"]
-mod cli;
-#[path = "sts_beam_loop/cv.rs"]
-mod cv;
-#[path = "sts_beam_loop/data.rs"]
-mod data;
-#[path = "sts_beam_loop/external.rs"]
-mod external;
-#[path = "sts_beam_loop/features.rs"]
-mod features;
-#[path = "sts_beam_loop/guard.rs"]
-mod guard;
-#[path = "sts_beam_loop/guard_soft.rs"]
-mod guard_soft;
-#[path = "sts_beam_loop/math.rs"]
-mod math;
-#[path = "sts_beam_loop/policy.rs"]
-mod policy;
-#[path = "sts_beam_loop/report.rs"]
-mod report;
-#[path = "sts_beam_loop/run.rs"]
-mod run;
-#[path = "sts_beam_loop/search.rs"]
-mod search;
-#[path = "sts_beam_loop/single.rs"]
-mod single;
+#[path = "sts_beam_loop/modules.rs"]
+mod modules;
+pub(crate) use modules::*;
 
 use cli::parse_args;
 use policy::train_shared_policy;
