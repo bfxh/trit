@@ -1,7 +1,6 @@
-//! `sts_beam_loop` 的命令行参数类型（解析在 `args_parse.rs`，校验在 `args_validate.rs`）。
-
+#[path = "gen_args.rs"]
+mod gen_args;
 pub(crate) use crate::args_parse::parse_args;
-
 pub(crate) struct Args {
     pub(crate) pairs: String,
     pub(crate) safetensors: String,
@@ -24,6 +23,7 @@ pub(crate) struct Args {
     pub(crate) guard_terminal_zero: bool,
     pub(crate) edit_space: String,
     pub(crate) pair_pool: usize,
+    pub(crate) gen_opts: gen_args::GenArgs,
     pub(crate) eval_pairs: Option<String>,
     pub(crate) out: Option<String>,
 }

@@ -3517,7 +3517,10 @@
     "crates/trit-gpu/src/train_block/window.rs::type::Slot": 0,
     "crates/trit-gpu/src/train_block/window.rs::type::TrainingWindow": 0,
     "crates/trit-gpu/tests/attn_grad.rs::type::Ref": 0,
-    "crates/trit-gpu/tests/ln_grad.rs::type::Fwd": 0
+    "crates/trit-gpu/tests/ln_grad.rs::type::Fwd": 0,
+    "crates/trit-wspace/examples/sts_beam_loop/gen_args.rs::impl::GenArgs": 0,
+    "crates/trit-wspace/examples/sts_beam_loop/gen_args.rs::type::GenArgs": 0,
+    "crates/trit-wspace/examples/sts_beam_loop/objective.rs::impl::Ctx": 0
   },
   "limit": 16,
   "note": "单类型职责面棘轮：key = <相对路径>::type|impl::<名字>，value = pub 字段数（struct/enum）或同一类型所有 impl 块的 pub fn 总数（词法清洗后计数）。只减不增；新类型首次登记不得高于 limit。",

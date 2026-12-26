@@ -1,7 +1,6 @@
-//! `sts_beam_loop` 的命令行参数解析。
-
+#[path = "args_parse_gen.rs"]
+mod args_parse_gen;
 use crate::cli::Args;
-
 impl Default for Args {
     fn default() -> Self {
         Self {
@@ -26,17 +25,20 @@ impl Default for Args {
             guard_terminal_zero: false,
             edit_space: "weights".to_string(),
             pair_pool: 32,
+            gen_opts: Default::default(),
             eval_pairs: None,
             out: None,
         }
     }
 }
-
 #[allow(clippy::too_many_lines)]
 pub(crate) fn parse_args() -> Args {
     let mut args = Args::default();
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
+        if args_parse_gen::try_parse(&mut args, &arg, &mut it) {
+            continue;
+        }
         let mut next = || it.next().expect("缺少参数值");
         match arg.as_str() {
             "--pairs" => args.pairs = next(),
@@ -56,10 +58,6 @@ pub(crate) fn parse_args() -> Args {
             "--objective" => args.objective = next(),
             "--guard-keep" => args.guard_keep = next(),
             "--guard-penalty" => args.guard_penalty = next().parse().expect("guard-penalty"),
-            "--guard-margin-penalty" => {
-                args.guard_margin_penalty = next().parse().expect("guard-margin-penalty");
-            }
-            "--guard-terminal-zero" => args.guard_terminal_zero = true,
             "--edit-space" => args.edit_space = next(),
             "--pair-pool" => args.pair_pool = next().parse().expect("pair-pool"),
             "--eval-pairs" => args.eval_pairs = Some(next()),

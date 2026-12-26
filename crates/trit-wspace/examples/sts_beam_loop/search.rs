@@ -1,5 +1,6 @@
 //! `sts_beam_loop` 的搜索状态、代价与编辑应用（束搜索在 `beam.rs`）。
-
+#[path = "objective.rs"]
+mod objective;
 use crate::guard::GuardSet;
 use crate::guard_soft;
 use crate::math::{predicted_positive, sign};
@@ -22,6 +23,9 @@ pub(crate) struct Ctx {
     pub(crate) width: usize,
     pub(crate) threshold_sq: f64,
     pub(crate) margin_target: f64,
+    pub(crate) threshold: f64,
+    margin_buffer: f64,
+    legacy_margin: bool,
     pub(crate) misclass: bool,
     pub(crate) feat_sents: Vec<usize>,
     pub(crate) col_mean: Vec<f32>,
@@ -45,6 +49,7 @@ impl Ctx {
         cols: usize,
         threshold: f32,
         objective: &str,
+        margin_buffer: f32,
         base_net: &Net,
         guard_pairs: Vec<(usize, usize, bool)>,
         guard_penalty: f64,
@@ -108,7 +113,10 @@ impl Ctx {
             pair_pool: if edit_space == "pair" { pair_pool } else { 0 },
             width: rows,
             threshold_sq: t2,
-            margin_target: f64::from(threshold) + 0.05,
+            margin_target: f64::from(threshold) + f64::from(margin_buffer),
+            threshold: f64::from(threshold),
+            margin_buffer: f64::from(margin_buffer),
+            legacy_margin: objective == "margin",
             misclass: objective == "misclass",
             feat_sents,
             col_mean,
@@ -152,27 +160,6 @@ impl Ctx {
             self.guard_penalty,
             self.guard_margin_penalty,
         )
-    }
-
-    pub(crate) fn pair_cost(&self, k: usize, ndot: i64, nna: i64, nnb: i64) -> f64 {
-        let denom = ((nna as f64) * (nnb as f64)).sqrt();
-        let signed = if self.train_want[k] {
-            ndot as f64
-        } else {
-            -(ndot as f64)
-        };
-        (self.margin_target - signed / denom).max(0.0)
-    }
-
-    pub(crate) fn count_wrong(&self, dots: &[i64], na2: &[i64], nb2: &[i64]) -> usize {
-        let mut wrong = 0usize;
-        for k in 0..dots.len() {
-            if predicted_positive(dots[k], na2[k], nb2[k], self.threshold_sq) != self.train_want[k]
-            {
-                wrong += 1;
-            }
-        }
-        wrong
     }
 
     pub(crate) fn total_cost(&self, dots: &[i64], na2: &[i64], nb2: &[i64]) -> f64 {

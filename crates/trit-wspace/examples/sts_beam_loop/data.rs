@@ -1,14 +1,13 @@
 //! `sts_beam_loop` 的数据加载、切分、预测、指标与输出小工具。
-
+use crate::cli::Args;
+use crate::policy::Rng;
+pub(crate) use crate::steps::steps_json;
 use serde_json::{Value, json};
 use trit_wspace::certify::KeepReport;
 use trit_wspace::safetensors::{self, Weights};
 use trit_wspace::{Net, Trit};
-
-use crate::cli::Args;
-use crate::policy::Rng;
-pub(crate) use crate::steps::steps_json;
-
+#[path = "data_extra.rs"]
+pub(crate) mod data_extra;
 pub(crate) struct Loaded {
     pub(crate) sentences: Vec<Vec<Trit>>,
     pub(crate) pairs: Vec<(usize, usize, bool)>,
@@ -16,10 +15,11 @@ pub(crate) struct Loaded {
     pub(crate) xi: Vec<Vec<i8>>,
     pub(crate) base_net: Net,
     pub(crate) base_pred: Vec<bool>,
+    pub(crate) base_count: usize,
+    pub(crate) extra_train: Vec<usize>,
     pub(crate) rows: usize,
     pub(crate) cols: usize,
 }
-
 pub(crate) fn trit_row(values: &[f32]) -> Vec<Trit> {
     let layer = Weights {
         rows: 1,
@@ -32,7 +32,6 @@ pub(crate) fn trit_row(values: &[f32]) -> Vec<Trit> {
         .map(|col| layer.trit(0, col).expect("trit"))
         .collect()
 }
-
 /// 与 fast 路径共用的精确平方阈值判定，避免 f32 开方在边界上翻转标签。
 fn trit_positive(left: &[Trit], right: &[Trit], threshold_sq: f64) -> bool {
     let (mut dot, mut na, mut nb) = (0i64, 0i64, 0i64);
@@ -44,7 +43,6 @@ fn trit_positive(left: &[Trit], right: &[Trit], threshold_sq: f64) -> bool {
     }
     crate::math::predicted_positive(dot, na, nb, threshold_sq)
 }
-
 pub(crate) fn floats(item: &Value, key: &str) -> Vec<f32> {
     item.get(key)
         .and_then(Value::as_array)
@@ -53,7 +51,6 @@ pub(crate) fn floats(item: &Value, key: &str) -> Vec<f32> {
         .map(|value| value.as_f64().expect("浮点数") as f32)
         .collect()
 }
-
 pub(crate) fn label_of(item: &Value, a: &[f32], b: &[f32], threshold: f32) -> bool {
     let threshold_sq = f64::from(threshold) * f64::from(threshold);
     match item.get("label").and_then(Value::as_str) {
@@ -62,7 +59,6 @@ pub(crate) fn label_of(item: &Value, a: &[f32], b: &[f32], threshold: f32) -> bo
         _ => trit_positive(&trit_row(a), &trit_row(b), threshold_sq),
     }
 }
-
 pub(crate) fn judge(
     net: &Net,
     pairs: &[(usize, usize, bool)],
@@ -81,7 +77,6 @@ pub(crate) fn judge(
         })
         .collect()
 }
-
 pub(crate) fn reports(want: &[bool], before: &[bool], after: &[bool]) -> (KeepReport, KeepReport) {
     let (mut keep, mut edit) = (Vec::new(), Vec::new());
     for index in 0..want.len() {
@@ -142,6 +137,9 @@ pub(crate) fn load(args: &Args) -> Loaded {
         pairs.push((2 * pairs.len(), 2 * pairs.len() + 1, label));
         want.push(label);
     }
+    let base_count = pairs.len();
+    let extra_train =
+        data_extra::append_extra(args, query.cols, &mut pairs, &mut want, &mut sentences);
     let xi: Vec<Vec<i8>> = sentences
         .iter()
         .map(|row| row.iter().map(|trit| trit.to_i8()).collect())
@@ -154,6 +152,8 @@ pub(crate) fn load(args: &Args) -> Loaded {
         xi,
         base_net,
         base_pred,
+        base_count,
+        extra_train,
         rows: query.rows,
         cols: query.cols,
     }

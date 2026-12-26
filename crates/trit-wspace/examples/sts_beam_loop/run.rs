@@ -1,5 +1,4 @@
 //! `sts_beam_loop` 的单次搜索循环（单切分与 CV fold 共用）。
-
 use std::time::Instant;
 
 use crate::beam::plan_round;
@@ -42,6 +41,7 @@ pub(crate) fn run_search(
         data.cols,
         args.threshold,
         &args.objective,
+        args.gen_opts.margin_buffer,
         &data.base_net,
         guard_pairs,
         args.guard_penalty,

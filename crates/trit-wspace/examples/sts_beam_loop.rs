@@ -26,7 +26,7 @@ fn main() {
     let policy = train_shared_policy(args.policy_seed, args.episodes);
     let policy_ms = policy_started.elapsed().as_secs_f64() * 1000.0;
     let data = data::load(&args);
-    let (train, test) = data::split_indices(data.pairs.len(), args.train_ratio, args.seed);
+    let (train, test) = data::data_extra::all_test_or_split(&args, &data);
     let report = if args.cv_folds >= 2 {
         cv::run(&data, &args, &policy, policy_ms, &train, &test, started)
     } else {
