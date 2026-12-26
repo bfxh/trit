@@ -17,7 +17,7 @@ import TritFormal.WSPPlanSearch
 import TritFormal.WSPPlanCandidates
 import TritFormal.WSPPlanRowSearch
 import TritFormal.WSPPlanTypes
-import TritFormal.WSPWeightProgram
+import TritFormal.WSPWeightProgramSemantics
 import TritFormal.WSPProgram
 import TritFormal.WSP2Geom
 import TritFormal.WSP2Scan
