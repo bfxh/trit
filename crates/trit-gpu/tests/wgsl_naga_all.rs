@@ -163,7 +163,7 @@ fn all_standalone_wgsl_modules_validate_without_gpu() {
             &[("main", [64, 1, 1])],
         ),
     ];
-    for (label, source, caps, expected) in cases {
+    for (label, source, caps, expected) in cases.iter().chain(TRAINING) {
         assert_compute_entries(label, source, *caps, expected);
     }
 }
@@ -274,22 +274,9 @@ fn naga_rejects_broken_wgsl_not_vacuous() {
     assert!(rejected, "类型错误的 WGSL 必须被 Naga 拒绝");
 }
 
-fn collect_wgsl(dir: &std::path::Path, root: &std::path::Path, out: &mut Vec<String>) {
-    for entry in std::fs::read_dir(dir).expect("读取 WGSL 目录") {
-        let entry = entry.expect("读取 WGSL 目录项");
-        let path = entry.path();
-        if path.is_dir() {
-            collect_wgsl(&path, root, out);
-        } else if path.extension().and_then(|e| e.to_str()) == Some("wgsl") {
-            out.push(
-                path.strip_prefix(root)
-                    .expect("相对路径")
-                    .to_string_lossy()
-                    .replace('\\', "/"),
-            );
-        }
-    }
-}
+#[path = "wgsl_naga_all/training.rs"]
+mod training;
+use training::{TRAINING, collect_wgsl};
 
 #[test]
 fn every_wgsl_file_is_validated_or_a_known_fragment() {
@@ -314,6 +301,7 @@ fn every_wgsl_file_is_validated_or_a_known_fragment() {
         "raster_entry.wgsl",
     ]
     .into_iter()
+    .chain(TRAINING.iter().map(|case| case.0))
     .collect();
     let fragments: std::collections::BTreeSet<&str> = [
         "matmul/mask2/arith_core.wgsl",

@@ -20,8 +20,8 @@ struct Params {
 @group(0) @binding(3) var<storage, read_write> out: array<f32>;
 @group(0) @binding(4) var<uniform> params: Params;
 
-var<workgroup> apos: array<u32, 16>;
-var<workgroup> aneg: array<u32, 16>;
+// 每行的 32 个三值只展开一次，供同一行的 16 个线程复用。
+var<workgroup> atile: array<vec4<f32>, 128>;
 // 16 列 × 8 个 vec4（32 个 f32）
 var<workgroup> btile: array<vec4<f32>, 144>; // 16 列 × 9（填充 1 个 vec4，避开 bank 冲突）
 
@@ -48,15 +48,20 @@ fn main(
     var acc = vec4<f32>(0.0);
 
     for (var w = 0u; w < params.words; w = w + 1u) {
-        // A：16 行 × 当前 word 的位
+        // A：16 行，每行由一个线程把 32 位展开成 32 个 f32
         if (lid < 16u) {
             let global_m = tile_m * 16u + lid;
+            var ap = 0u;
+            var an = 0u;
             if (global_m < params.m) {
-                apos[lid] = a_pos[global_m * params.words + w];
-                aneg[lid] = a_neg[global_m * params.words + w];
-            } else {
-                apos[lid] = 0u;
-                aneg[lid] = 0u;
+                ap = a_pos[global_m * params.words + w];
+                an = a_neg[global_m * params.words + w];
+            }
+            for (var u = 0u; u < 8u; u = u + 1u) {
+                let pp = bit4(ap, u * 4u);
+                let nn = bit4(an, u * 4u);
+                atile[lid * 8u + u] = select(vec4<f32>(0.0), vec4<f32>(1.0), pp)
+                    - select(vec4<f32>(0.0), vec4<f32>(1.0), nn);
             }
         }
         // B：16 列 × 8 个 vec4（32 个 k）
@@ -72,13 +77,8 @@ fn main(
         }
         workgroupBarrier();
 
-        let ap = apos[row];
-        let an = aneg[row];
         for (var j = 0u; j < 8u; j = j + 1u) {
-            let pp = bit4(ap, j * 4u);
-            let nn = bit4(an, j * 4u);
-            let v = btile[col * 9u + j];
-            acc += select(vec4<f32>(0.0), v, pp) - select(vec4<f32>(0.0), v, nn);
+            acc += atile[row * 8u + j] * btile[col * 9u + j];
         }
         workgroupBarrier();
     }

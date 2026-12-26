@@ -1,3 +1,5 @@
+import TritFormal.Wf32Queue
+import TritFormal.Wf32Resident
 import TritFormal.Trit
 import TritFormal.K3
 import TritFormal.L3
@@ -362,16 +364,14 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `signedCandidate` 的两段直接实例化；`candidateLayer_mem_layerCandidates` 证每个界内
 编号都落在 `signedOrbit (range rows)` 的物化像里；`mem_layerCandidates` 给出反向的
 精确成员刻画——表里每个层都恰好是某个带正确长度 `(p, s)` 的 `signedLayer` 像。
-`signedLayer_keyShape` /
-`layerCandidates_keyShape` 进一步证任意候选层与本层层键等长
+`signedLayer_keyShape` / `layerCandidates_keyShape` 进一步证任意候选层与本层层键等长
 （`KeyLengthShape`），于是 `WSPCanonicalKey` 的逐层过滤前提对真实候选成立，不再
 是外部假设；`candidateLayer_zero` 证编号 0 在 `w` / `b` / `s` 长度一致时就是原层，
 `layerCandidates_length` 证物化候选表仍恰有 `rows!·2^rows` 个元素，
 `candidateLayer_w_decomp` + `candidate_first_row_filter` 把首行预筛实例化到真实
 候选：带符号首行严格更大的候选整条层键也严格更大。这几条只有
 `[propext, Quot.sound]`。Rust 侧新增
-`candidate_layer_gather_matches_production_transform` 与
-`signed_candidate_zero_is_the_identity_transform`：前者用 `perm` / `signs` 独立按
+`candidate_layer_gather_matches_production_transform` 与 `signed_candidate_zero_is_the_identity_transform`：前者用 `perm` / `signs` 独立按
 “输出第 `r` 行取源第 `perm[r]` 行”物化，和生产 `signed_permutation_layer` 的
 逐步 swap + negate 逐位对拍；后者核对编号 0 的恒等变换。
 
