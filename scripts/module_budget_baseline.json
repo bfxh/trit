@@ -10096,7 +10096,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/weight_program_tx.rs",
-      "lines": 180
+      "lines": 179
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/wsp2_wire.rs",
@@ -13768,15 +13768,35 @@
     },
     {
       "file": "lean/TritFormal/WspVectors.lean",
-      "lines": 35
+      "lines": 11
     },
     {
       "file": "lean/TritFormal/WspVectorsPlan.lean",
-      "lines": 1857
+      "lines": 537
+    },
+    {
+      "file": "lean/TritFormal/WspVectorsPlanDeep.lean",
+      "lines": 411
+    },
+    {
+      "file": "lean/TritFormal/WspVectorsPlanIndex.lean",
+      "lines": 512
+    },
+    {
+      "file": "lean/TritFormal/WspVectorsPlanVerify.lean",
+      "lines": 520
     },
     {
       "file": "lean/TritFormal/WspVectorsRuntime.lean",
-      "lines": 1451
+      "lines": 548
+    },
+    {
+      "file": "lean/TritFormal/WspVectorsRuntimeNet.lean",
+      "lines": 603
+    },
+    {
+      "file": "lean/TritFormal/WspVectorsRuntimeWeight.lean",
+      "lines": 379
     },
     {
       "file": "lean/lakefile.lean",
@@ -14724,7 +14744,7 @@
     },
     {
       "file": "scripts/wsp_lean_align.py",
-      "lines": 240
+      "lines": 228
     },
     {
       "file": "scripts/wsp_retrieval_eval.py",
