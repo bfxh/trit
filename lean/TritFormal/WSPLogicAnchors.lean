@@ -14,7 +14,7 @@ trit-formal / WSPLogicAnchors.lean
 `WSPLogicCell` / `WSPLogicCompile` 只保留定义、形状、单步锚点和通用代数引理。
 -/
 
-import TritFormal.WSPLogicCompileAny
+import TritFormal.WSPLogicCompileAnyOut
 import Init.Omega
 import TritFormal.WSPNetLayers
 

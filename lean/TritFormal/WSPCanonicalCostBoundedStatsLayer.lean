@@ -22,7 +22,7 @@ trit-formal / WSPCanonicalCostBoundedStatsLayer.lean
 -/
 
 import TritFormal.WSPCanonicalBoundedStats
-import TritFormal.WSPCanonicalCostSearch
+import TritFormal.WSPCanonicalCostSearchBounds
 import Init.RCases
 import Init.Omega
 import Init.NotationExtra
