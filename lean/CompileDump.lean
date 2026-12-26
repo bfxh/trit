@@ -1,4 +1,4 @@
-import TritFormal.WSPLogicCompileAny
+import TritFormal.WSPLogicCompileAnyOut
 
 open TritFormal.WSP
 open TritFormal.WSP.Logic

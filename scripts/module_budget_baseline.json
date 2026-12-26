@@ -13088,7 +13088,15 @@
     },
     {
       "file": "lean/TritFormal/WSPCanonicalCostSearch.lean",
-      "lines": 1587
+      "lines": 757
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalCostSearchBounds.lean",
+      "lines": 453
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalCostSearchExact.lean",
+      "lines": 447
     },
     {
       "file": "lean/TritFormal/WSPCanonicalCostTree.lean",
@@ -13384,7 +13392,15 @@
     },
     {
       "file": "lean/TritFormal/WSPLogicCompileAny.lean",
-      "lines": 1635
+      "lines": 713
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicCompileAnyOr.lean",
+      "lines": 466
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicCompileAnyOut.lean",
+      "lines": 499
     },
     {
       "file": "lean/TritFormal/WSPLogicCompileExtract.lean",

@@ -1,4 +1,4 @@
-import TritFormal.WSPLogicCompileAny
+import TritFormal.WSPLogicCompileAnyOut
 import Init.RCases
 import Init.Omega
 import TritFormal.WSPNetLayers

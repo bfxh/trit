@@ -138,7 +138,7 @@ import TritFormal.WSPCanonicalDedupSearch
 import TritFormal.WSPCanonicalFuelSearchCore
 import TritFormal.WSPCanonicalFuelSearch
 import TritFormal.WSPCanonicalCostTree
-import TritFormal.WSPCanonicalCostSearch
+import TritFormal.WSPCanonicalCostSearchBounds
 import TritFormal.WSPCanonicalCostZipper
 import TritFormal.WSPCanonicalBoundedSearch
 import TritFormal.WSPCanonicalBoundedStats
@@ -197,7 +197,7 @@ import TritFormal.WSPLogicCellWords
 import TritFormal.WSPLogicCellAccept
 import TritFormal.WSPLogicCellAnyStep
 import TritFormal.WSPLogicCellRefine
-import TritFormal.WSPLogicCompileAny
+import TritFormal.WSPLogicCompileAnyOut
 import TritFormal.WSPLogicCompileExtract
 import TritFormal.WSPLogicAddition
 import TritFormal.BalancedString

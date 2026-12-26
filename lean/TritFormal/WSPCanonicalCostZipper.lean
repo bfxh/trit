@@ -14,7 +14,7 @@ trit-formal / WSPCanonicalCostZipper.lean
 无预算层下界折叠，选中状态等于原 `searchBest`。
 -/
 
-import TritFormal.WSPCanonicalCostSearch
+import TritFormal.WSPCanonicalCostSearchBounds
 import TritFormal.WSPCanonicalDedupSearch
 import TritFormal.WSPCanonicalCostBoundedStats
 import Init.RCases
