@@ -10147,6 +10147,10 @@
       "lines": 282
     },
     {
+      "file": "crates/trit-wspace/examples/rl_shared_full_bench.rs",
+      "lines": 167
+    },
+    {
       "file": "crates/trit-wspace/examples/rl_suite_bench.rs",
       "lines": 275
     },
