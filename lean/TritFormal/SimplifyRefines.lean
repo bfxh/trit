@@ -30,42 +30,6 @@ open IrSemantics
 open IrFold
 open SimplifySpec
 
-theorem absorbAnd_some_eq {x y r : Expr} (h : absorbAnd x y = some r) : r = x := by
-  cases y with
-  | const v => simp [absorbAnd] at h
-  | var i => simp [absorbAnd] at h
-  | not a => simp [absorbAnd] at h
-  | bin op p q =>
-      cases op with
-      | and => simp [absorbAnd] at h
-      | or =>
-          by_cases hc : p = x ∨ q = x
-          · simp only [absorbAnd, if_pos hc] at h
-            injection h with hx
-            exact hx.symm
-          · simp [absorbAnd, hc] at h
-      | xor => simp [absorbAnd] at h
-      | implies => simp [absorbAnd] at h
-      | equiv => simp [absorbAnd] at h
-
-theorem absorbOr_some_eq {x y r : Expr} (h : absorbOr x y = some r) : r = x := by
-  cases y with
-  | const v => simp [absorbOr] at h
-  | var i => simp [absorbOr] at h
-  | not a => simp [absorbOr] at h
-  | bin op p q =>
-      cases op with
-      | and =>
-          by_cases hc : p = x ∨ q = x
-          · simp only [absorbOr, if_pos hc] at h
-            injection h with hx
-            exact hx.symm
-          · simp [absorbOr, hc] at h
-      | or => simp [absorbOr] at h
-      | xor => simp [absorbOr] at h
-      | implies => simp [absorbOr] at h
-      | equiv => simp [absorbOr] at h
-
 theorem exprSize_pos (e : Expr) : 1 ≤ exprSize e := by
   induction e with
   | const v => simp [exprSize]
@@ -302,6 +266,41 @@ theorem exprSize_rewrite (alg : Alg) (opts : SimplifyOptions) (e : Expr)
           omega
 
 
+theorem evalOp_implies_k3_eq_or_not (a b : Ternary) :
+    evalOp .k3 .implies a b = evalOp .k3 .or (Ternary.knot a) b := by
+  cases a <;> cases b <;> rfl
+
+theorem evalExpr_rewrite (alg : Alg) (opts : SimplifyOptions) (assign : List Ternary) (e : Expr) :
+    evalExpr alg assign (rewrite alg opts e) = evalExpr alg assign e := by
+  induction e with
+  | const v => rfl
+  | var i => rfl
+  | not a ih =>
+      simp only [rewrite, evalExpr_rewriteNot, ih, evalExpr]
+  | bin op a b iha ihb =>
+      cases op with
+      | and =>
+          simp only [rewrite, evalExpr_rewriteAnd, iha, ihb, evalExpr]
+      | or =>
+          simp only [rewrite, evalExpr_rewriteOr, iha, ihb, evalExpr]
+      | xor =>
+          simp only [rewrite, evalExpr_rewriteXor, iha, ihb, evalExpr]
+      | equiv =>
+          simp only [rewrite, evalExpr_rewriteEquiv, iha, ihb, evalExpr]
+      | implies =>
+          cases h : opts.expand_implies with
+          | false =>
+              simp only [rewrite, h, evalExpr_rewriteImplies, iha, ihb, evalExpr]
+          | true =>
+              cases alg with
+              | k3 =>
+                  simp only [rewrite, h, evalExpr_rewriteOr, iha, ihb, evalExpr]
+                  exact (evalOp_implies_k3_eq_or_not _ _).symm
+              | l3 =>
+                  simp only [rewrite, h, evalExpr_rewriteImplies, iha, ihb, evalExpr]
+              | b3 =>
+                  simp only [rewrite, h, evalExpr_rewriteImplies, iha, ihb, evalExpr]
+
 theorem semanticConst?_sound {alg : Alg} {e : Expr} {v : Ternary}
     (h : semanticConst? alg e = some v) :
     ∀ assign : List Ternary, evalExpr alg assign e = v := by
@@ -368,7 +367,7 @@ theorem bochvar_no_absorption :
   refine ⟨[.False, .Unknown], ?_⟩
   decide
 
--- @proof-triple positive: evalExpr_simplifyWith
+-- @proof-triple positive: evalExpr_rewrite
 -- @proof-triple negative: bochvar_no_absorption
 -- @proof-triple hardened: simplifyWith_refines
 

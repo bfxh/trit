@@ -2,9 +2,10 @@
 trit-formal / SimplifyRefinesSemantics.lean
 
 `SimplifyRefines` 的模型与结构重写语义保持层：与 Rust 化简器逐条对齐的结构重写模型
-（`rewrite` / `simplifyWith`）、代数小引理，以及各重写规则与整棵递归重写
-`evalExpr_rewrite` 的语义保持。主文件 `SimplifyRefines` 保留表达式大小不增与最终
-refinement 结论。
+（`rewrite` / `simplifyWith`）、代数小引理，以及各重写规则（`rewriteNot` /
+`rewriteAnd` / `rewriteOr` / `rewriteXor` / `rewriteImplies` / `rewriteEquiv`）
+的语义保持。主文件 `SimplifyRefines` 保留整棵递归重写 `evalExpr_rewrite`、表达式
+大小不增与最终 refinement 结论。
 -/
 
 import TritFormal.Spec.SimplifySpec
@@ -74,6 +75,42 @@ def absorbOr (x y : Expr) : Option Expr :=
   match y with
   | .bin .and p q => if p = x ∨ q = x then some x else none
   | _ => none
+
+theorem absorbAnd_some_eq {x y r : Expr} (h : absorbAnd x y = some r) : r = x := by
+  cases y with
+  | const v => simp [absorbAnd] at h
+  | var i => simp [absorbAnd] at h
+  | not a => simp [absorbAnd] at h
+  | bin op p q =>
+      cases op with
+      | and => simp [absorbAnd] at h
+      | or =>
+          by_cases hc : p = x ∨ q = x
+          · simp only [absorbAnd, if_pos hc] at h
+            injection h with hx
+            exact hx.symm
+          · simp [absorbAnd, hc] at h
+      | xor => simp [absorbAnd] at h
+      | implies => simp [absorbAnd] at h
+      | equiv => simp [absorbAnd] at h
+
+theorem absorbOr_some_eq {x y r : Expr} (h : absorbOr x y = some r) : r = x := by
+  cases y with
+  | const v => simp [absorbOr] at h
+  | var i => simp [absorbOr] at h
+  | not a => simp [absorbOr] at h
+  | bin op p q =>
+      cases op with
+      | and =>
+          by_cases hc : p = x ∨ q = x
+          · simp only [absorbOr, if_pos hc] at h
+            injection h with hx
+            exact hx.symm
+          · simp [absorbOr, hc] at h
+      | or => simp [absorbOr] at h
+      | xor => simp [absorbOr] at h
+      | implies => simp [absorbOr] at h
+      | equiv => simp [absorbOr] at h
 
 /-- `∧` 的重写规则（常量、毒值、单位元、幂等、吸收、交换律规范化）。 -/
 def rewriteAnd (alg : Alg) (x y : Expr) : Expr :=
@@ -716,43 +753,6 @@ theorem evalExpr_rewriteEquiv (alg : Alg) (assign : List Ternary) (x y : Expr) :
           simp only [evalExpr]
 
 
-theorem evalOp_implies_k3_eq_or_not (a b : Ternary) :
-    evalOp .k3 .implies a b = evalOp .k3 .or (Ternary.knot a) b := by
-  cases a <;> cases b <;> rfl
-
-theorem evalExpr_rewrite (alg : Alg) (opts : SimplifyOptions) (assign : List Ternary) (e : Expr) :
-    evalExpr alg assign (rewrite alg opts e) = evalExpr alg assign e := by
-  induction e with
-  | const v => rfl
-  | var i => rfl
-  | not a ih =>
-      simp only [rewrite, evalExpr_rewriteNot, ih, evalExpr]
-  | bin op a b iha ihb =>
-      cases op with
-      | and =>
-          simp only [rewrite, evalExpr_rewriteAnd, iha, ihb, evalExpr]
-      | or =>
-          simp only [rewrite, evalExpr_rewriteOr, iha, ihb, evalExpr]
-      | xor =>
-          simp only [rewrite, evalExpr_rewriteXor, iha, ihb, evalExpr]
-      | equiv =>
-          simp only [rewrite, evalExpr_rewriteEquiv, iha, ihb, evalExpr]
-      | implies =>
-          cases h : opts.expand_implies with
-          | false =>
-              simp only [rewrite, h, evalExpr_rewriteImplies, iha, ihb, evalExpr]
-          | true =>
-              cases alg with
-              | k3 =>
-                  simp only [rewrite, h, evalExpr_rewriteOr, iha, ihb, evalExpr]
-                  exact (evalOp_implies_k3_eq_or_not _ _).symm
-              | l3 =>
-                  simp only [rewrite, h, evalExpr_rewriteImplies, iha, ihb, evalExpr]
-              | b3 =>
-                  simp only [rewrite, h, evalExpr_rewriteImplies, iha, ihb, evalExpr]
-
-
-
 /-- 反例锚点：Bočvar 代数下吸收律不成立。 -/
 theorem semantics_bochvar_no_absorption :
     ∃ assign : List Ternary,
@@ -761,7 +761,7 @@ theorem semantics_bochvar_no_absorption :
   refine ⟨[.False, .Unknown], ?_⟩
   decide
 
--- @proof-triple positive: evalExpr_rewrite
+-- @proof-triple positive: evalExpr_rewriteAnd
 -- @proof-triple negative: semantics_bochvar_no_absorption
 -- @proof-triple hardened: evalExpr_rewriteOr
 

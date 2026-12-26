@@ -12660,7 +12660,7 @@
     },
     {
       "file": "lean/TritFormal/SimplifyRefines.lean",
-      "lines": 376
+      "lines": 375
     },
     {
       "file": "lean/TritFormal/SimplifyRefinesSemantics.lean",
