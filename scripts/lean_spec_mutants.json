@@ -91,7 +91,7 @@
     {
       "name": "simplify-proof-wrong-implies-k3",
       "spec": "lean/TritFormal/Spec/SimplifySpec.lean",
-      "proof": "lean/TritFormal/SimplifyRefines.lean",
+      "proof": "lean/TritFormal/SimplifyRefinesSemantics.lean",
       "old": "evalOp .k3 .implies a b = evalOp .k3 .or (Ternary.knot a) b",
       "new": "evalOp .k3 .implies a b = evalOp .k3 .or a b",
       "expect": "reject"
