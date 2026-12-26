@@ -1,4 +1,4 @@
-import TritFormal.WSPCanonicalStateSearch
+import TritFormal.WSPCanonicalStateSearchRules
 import Init.RCases
 import Init.Omega
 import TritFormal.WSPNetLayers

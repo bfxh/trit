@@ -25,7 +25,7 @@ trit-formal / WSPCanonicalNormalizeSearch.lean
 -/
 
 import TritFormal.WSPGaugeRowSortNormalize
-import TritFormal.WSPCanonicalStateSearch
+import TritFormal.WSPCanonicalStateSearchRules
 import TritFormal.WSPCanonicalNetZipperKeys
 import Init.RCases
 import Init.Omega

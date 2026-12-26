@@ -10235,10 +10235,6 @@
       "lines": 102
     },
     {
-      "file": "crates/trit-wspace/examples/sts_beam_loop/validate.rs",
-      "lines": 39
-    },
-    {
       "file": "crates/trit-wspace/examples/sts_task_loop.rs",
       "lines": 452
     },
@@ -13172,7 +13168,27 @@
     },
     {
       "file": "lean/TritFormal/WSPCanonicalStateSearch.lean",
-      "lines": 3387
+      "lines": 409
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalStateSearchDedup.lean",
+      "lines": 777
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalStateSearchLayers.lean",
+      "lines": 459
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalStateSearchRules.lean",
+      "lines": 465
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalStateSearchScale.lean",
+      "lines": 787
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalStateSearchShaped.lean",
+      "lines": 632
     },
     {
       "file": "lean/TritFormal/WSPCanonicalTrace.lean",

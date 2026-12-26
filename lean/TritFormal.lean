@@ -120,7 +120,7 @@ import TritFormal.WSPGaugeFullKeyScan
 import TritFormal.WSPCanonicalSearch
 import TritFormal.WSPCanonicalPrefix
 import TritFormal.WSPCanonicalLayerSearch
-import TritFormal.WSPCanonicalStateSearch
+import TritFormal.WSPCanonicalStateSearchRules
 import TritFormal.WSPCanonicalNetKey
 import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
