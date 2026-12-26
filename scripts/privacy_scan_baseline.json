@@ -62,12 +62,7 @@
       "tools/seed-memory-trit.ps1",
       "tools/seed-memory-trit.ps1",
       "tools/seed-memory-trit.ps1",
-      "tools/seed-memory-trit.ps1",
-      "tools/selftest.ps1",
-      "tools/selftest.ps1",
-      "tools/selftest.ps1",
-      "tools/selftest.ps1",
-      "tools/selftest.ps1"
+      "tools/seed-memory-trit.ps1"
     ],
     "task-doc": [
       "docs/AGENT-TASKS/S-YARA-FULL.md",
