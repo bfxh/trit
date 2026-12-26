@@ -11,6 +11,10 @@
 //! 任一对回归即淘汰，无 test 标签泄漏）；`--guard-keep all` 用全量 baseline 判对保持集
 //! （含 test，属 oracle 诊断，不能当泛化读数）；默认 `off` 复现旧行为。
 //!
+//! `--cv-folds K` 在外层 train 内做 K 折交叉验证：每折用 K-1 折做搜索目标、留 1 折
+//! 做 validation，`--guard-keep val` 只保护当前折 baseline 判对的 validation pairs；
+//! 外层 test 始终只作最终审计。
+//!
 //! 运行示例：
 //! `cargo run --release -p trit-wspace --example sts_beam_loop -- \
 //!   --pairs sts_pairs_embeddings.json --safetensors model.safetensors \
@@ -19,112 +23,30 @@
 
 use std::time::Instant;
 
-use serde_json::{Value, json};
-use trit_wspace::certify::{Certificate, KeepReport};
-use trit_wspace::safetensors::{self, Weights};
-use trit_wspace::{Net, Trit};
+use serde_json::json;
+use trit_wspace::certify::Certificate;
 
 #[path = "sts_beam_loop/cli.rs"]
 mod cli;
+#[path = "sts_beam_loop/cv.rs"]
+mod cv;
+#[path = "sts_beam_loop/data.rs"]
+mod data;
 #[path = "sts_beam_loop/guard.rs"]
 mod guard;
 #[path = "sts_beam_loop/math.rs"]
 mod math;
 #[path = "sts_beam_loop/policy.rs"]
 mod policy;
+#[path = "sts_beam_loop/run.rs"]
+mod run;
 #[path = "sts_beam_loop/search.rs"]
 mod search;
+#[path = "sts_beam_loop/validate.rs"]
+mod validate;
+
 use cli::parse_args;
 use policy::{Ranker, Rng, train_shared_policy};
-use search::{Ctx, initial_state, plan_round};
-
-fn trit_row(values: &[f32]) -> Vec<Trit> {
-    let layer = Weights {
-        rows: 1,
-        cols: values.len(),
-        values: values.to_vec(),
-    }
-    .to_layer()
-    .expect("ternarize sentence");
-    (0..values.len())
-        .map(|col| layer.trit(0, col).expect("trit"))
-        .collect()
-}
-
-fn cos_trit(left: &[Trit], right: &[Trit]) -> f32 {
-    let (mut dot, mut na, mut nb) = (0i32, 0i32, 0i32);
-    for (a, b) in left.iter().zip(right) {
-        let (x, y) = (a.to_i8() as i32, b.to_i8() as i32);
-        dot += x * y;
-        na += x * x;
-        nb += y * y;
-    }
-    let denom = (na as f32).sqrt() * (nb as f32).sqrt();
-    if denom == 0.0 {
-        0.0
-    } else {
-        dot as f32 / denom
-    }
-}
-
-fn floats(item: &Value, key: &str) -> Vec<f32> {
-    item.get(key)
-        .and_then(Value::as_array)
-        .expect("a/b 必须是数组")
-        .iter()
-        .map(|value| value.as_f64().expect("浮点数") as f32)
-        .collect()
-}
-
-fn label_of(item: &Value, a: &[f32], b: &[f32], threshold: f32) -> bool {
-    match item.get("label").and_then(Value::as_str) {
-        Some("positive") => true,
-        Some("negative") => false,
-        _ => cos_trit(&trit_row(a), &trit_row(b)) >= threshold,
-    }
-}
-
-fn judge(
-    net: &Net,
-    pairs: &[(usize, usize, bool)],
-    sentences: &[Vec<Trit>],
-    threshold: f32,
-) -> Vec<bool> {
-    pairs
-        .iter()
-        .map(|&(a, b, _)| {
-            cos_trit(
-                &net.forward(&sentences[a]).expect("forward a"),
-                &net.forward(&sentences[b]).expect("forward b"),
-            ) >= threshold
-        })
-        .collect()
-}
-
-fn reports(want: &[bool], before: &[bool], after: &[bool]) -> (KeepReport, KeepReport) {
-    let (mut keep, mut edit) = (Vec::new(), Vec::new());
-    for index in 0..want.len() {
-        let bucket = if before[index] == want[index] {
-            &mut keep
-        } else {
-            &mut edit
-        };
-        bucket.push((want[index], before[index], after[index]));
-    }
-    let build = |items: &[(bool, bool, bool)]| {
-        let pick = |f: fn(&(bool, bool, bool)) -> bool| items.iter().map(f).collect::<Vec<_>>();
-        KeepReport::from_verdicts(&pick(|i| i.0), &pick(|i| i.1), &pick(|i| i.2), 64)
-    };
-    (build(&keep), build(&edit))
-}
-
-fn metrics(pred: &[bool], want: &[bool], indices: &[usize]) -> Value {
-    let mut right = 0usize;
-    for &index in indices {
-        right += usize::from(pred[index] == want[index]);
-    }
-    json!({"pairs": indices.len(), "right": right, "wrong": indices.len() - right})
-}
 
 fn main() {
     let args = parse_args();
@@ -132,166 +54,49 @@ fn main() {
     let policy_started = Instant::now();
     let policy = train_shared_policy(args.policy_seed, args.episodes);
     let policy_ms = policy_started.elapsed().as_secs_f64() * 1000.0;
-
-    let payload: Value =
-        serde_json::from_str(&std::fs::read_to_string(&args.pairs).expect("pairs")).expect("json");
-    let items = payload
-        .get("pairs")
-        .and_then(Value::as_array)
-        .expect("pairs 数组");
-    let query = safetensors::read_tensor(&args.safetensors, &args.query).expect("query tensor");
-    assert!(query.rows == query.cols && query.rows > 0);
-    let base_net = Net::new(vec![query.to_layer().expect("ternary query")]).expect("student net");
-    let mut sentences = Vec::with_capacity(items.len() * 2);
-    let mut pairs = Vec::with_capacity(items.len());
-    let mut want = Vec::with_capacity(items.len());
-    for item in items {
-        let (a, b) = (floats(item, "a"), floats(item, "b"));
-        assert_eq!(a.len(), query.cols);
-        assert_eq!(b.len(), query.cols);
-        let label = label_of(item, &a, &b, args.threshold);
-        sentences.push(trit_row(&a));
-        sentences.push(trit_row(&b));
-        pairs.push((2 * pairs.len(), 2 * pairs.len() + 1, label));
-        want.push(label);
+    let data = data::load(&args);
+    let (train, test) = data::split_indices(data.pairs.len(), args.train_ratio, args.seed);
+    if args.cv_folds >= 2 {
+        let report = cv::run(&data, &args, &policy, policy_ms, &train, &test, started);
+        data::emit(&report, args.out.as_deref());
+        return;
     }
-    let n = pairs.len();
-    let mut order: Vec<usize> = (0..n).collect();
-    let mut rng = Rng::new(args.seed);
-    for i in (1..n).rev() {
-        let j = (rng.next() as usize) % (i + 1);
-        order.swap(i, j);
-    }
-    let split = n * args.train_ratio / 10;
-    let train: Vec<usize> = order[..split].to_vec();
-    let test: Vec<usize> = order[split..].to_vec();
-    let all: Vec<usize> = (0..n).collect();
-    let xi: Vec<Vec<i8>> = sentences
-        .iter()
-        .map(|row| row.iter().map(|trit| trit.to_i8()).collect())
-        .collect();
-    let base_pred = judge(&base_net, &pairs, &sentences, args.threshold);
-    let guard_indices: Vec<usize> = match args.guard_keep.as_str() {
-        "train" => train
-            .iter()
-            .copied()
-            .filter(|&index| base_pred[index] == want[index])
-            .collect(),
-        "all" => (0..n)
-            .filter(|&index| base_pred[index] == want[index])
-            .collect(),
-        _ => Vec::new(),
-    };
-    let guard_pairs: Vec<_> = guard_indices.iter().map(|&index| pairs[index]).collect();
-    let guard_len = guard_pairs.len();
-    let ctx = Ctx::new(
-        xi,
-        pairs.clone(),
-        want.clone(),
-        &train,
-        query.rows,
-        query.cols,
-        args.threshold,
-        &args.objective,
-        &base_net,
-        guard_pairs,
-    );
-    let mut state = initial_state(base_net.clone(), &ctx);
-    let base_cost = state.cost;
-    let base_wrong = state.wrong;
-    let base_guard_regressions = state.guard_regressions;
-    let mut total_guard_rejects = 0usize;
-    let mut before_exact = base_pred.clone();
-    let mut rounds = Vec::new();
-    let mut total_oracle_evals = 0usize;
     let ranker = if args.ranker == "random" {
         Ranker::Random
     } else {
         Ranker::Policy
     };
-    let mut search_rng = Rng::new(args.seed ^ 0x5eed_5eed);
-    for round in 0..args.rounds {
-        let round_started = Instant::now();
-        let before_steps = state.steps.len();
-        let before_cost = state.cost;
-        let (next, evals, guard_rejects) = plan_round(
-            &state,
-            &ctx,
-            &policy,
-            ranker,
-            &mut search_rng,
-            args.beam_width,
-            args.horizon,
-            args.expand,
-            args.guard_keep != "off",
-        );
-        total_oracle_evals += evals;
-        total_guard_rejects += guard_rejects;
-        if next.cost >= before_cost - 1e-12 || next.steps.len() == before_steps {
-            break;
-        }
-        let applied: Vec<Value> = next.steps[before_steps..]
-            .iter()
-            .map(|step| {
-                json!({
-                    "row": step.row,
-                    "col": step.col,
-                    "from": step.from,
-                    "to": step.to,
-                    "policy_score": step.score,
-                })
-            })
-            .collect();
-        state = next;
-        let after_exact = judge(&state.net, &pairs, &sentences, args.threshold);
-        let train_after = metrics(&after_exact, &want, &train);
-        let test_after = metrics(&after_exact, &want, &test);
-        let before_train = metrics(&before_exact, &want, &train);
-        let before_test = metrics(&before_exact, &want, &test);
-        rounds.push(json!({
-            "round": round + 1,
-            "edits": applied,
-            "search_cost_before_fast": before_cost,
-            "search_cost_after_fast": state.cost,
-            "search_wrong_after_fast": state.wrong,
-            "oracle_evals": evals,
-            "guard_rejects": guard_rejects,
-            "guard_regressions": state.guard_regressions,
-            "train": train_after,
-            "test": test_after,
-            "train_wrong_delta": train_after["wrong"].as_u64().unwrap() as i64
-                - before_train["wrong"].as_u64().unwrap() as i64,
-            "test_wrong_delta": test_after["wrong"].as_u64().unwrap() as i64
-                - before_test["wrong"].as_u64().unwrap() as i64,
-            "round_ms": round_started.elapsed().as_secs_f64() * 1000.0,
-        }));
-        before_exact = after_exact;
-    }
-    let final_pred = judge(&state.net, &pairs, &sentences, args.threshold);
-    let (keep, edit_report) = reports(&want, &base_pred, &final_pred);
+    let guard_pairs = data::guard_pairs(&data, &args.guard_keep, &train, &[]);
+    let guard_len = guard_pairs.len();
+    let mut rng = Rng::new(args.seed ^ 0x5eed_5eed);
+    let run = run::run_search(
+        &data,
+        &args,
+        &policy,
+        ranker,
+        &mut rng,
+        &train,
+        guard_pairs,
+        &[("train", &train), ("test", &test)],
+    );
+    let all: Vec<usize> = (0..data.pairs.len()).collect();
+    let base_pred = &data.base_pred;
+    let final_pred = &run.final_pred;
+    let (keep, edit_report) = data::reports(&data.want, base_pred, final_pred);
+    let edited_state = run.state.net.state_hash();
     let certificate = Certificate {
         keep,
         edit: None,
         patch: None,
         allow: 0,
-        base_state: base_net.state_hash(),
-        edited_state: state.net.state_hash(),
+        base_state: data.base_net.state_hash(),
+        edited_state,
     };
-    let steps_json: Vec<Value> = state
-        .steps
-        .iter()
-        .enumerate()
-        .map(|(index, step)| {
-            json!({
-                "step": index + 1,
-                "row": step.row,
-                "col": step.col,
-                "from": step.from,
-                "to": step.to,
-                "policy_score": step.score,
-            })
-        })
-        .collect();
+    let final_fast_cost = run.state.cost;
+    let final_fast_wrong = run.state.wrong;
+    let final_guard_regressions = run.state.guard_regressions;
+    let steps_taken = run.state.steps.len();
+    let steps_json = data::steps_json(&run.state.steps);
     let report = json!({
         "pairs_file": args.pairs,
         "model": args.safetensors,
@@ -317,36 +122,32 @@ fn main() {
         },
         "split": {"train": train.len(), "test": test.len(), "train_ratio": args.train_ratio},
         "baseline": {
-            "all": metrics(&base_pred, &want, &all),
-            "train": metrics(&base_pred, &want, &train),
-            "test": metrics(&base_pred, &want, &test),
+            "all": data::metrics(base_pred, &data.want, &all),
+            "train": data::metrics(base_pred, &data.want, &train),
+            "test": data::metrics(base_pred, &data.want, &test),
         },
         "final": {
-            "all": metrics(&final_pred, &want, &all),
-            "train": metrics(&final_pred, &want, &train),
-            "test": metrics(&final_pred, &want, &test),
+            "all": data::metrics(final_pred, &data.want, &all),
+            "train": data::metrics(final_pred, &data.want, &train),
+            "test": data::metrics(final_pred, &data.want, &test),
         },
         "edit": edit_report.to_json(),
         "search": {
-            "baseline_fast_cost": base_cost,
-            "final_fast_cost": state.cost,
-            "baseline_fast_wrong": base_wrong,
-            "final_fast_wrong": state.wrong,
+            "baseline_fast_cost": run.base_cost,
+            "final_fast_cost": final_fast_cost,
+            "baseline_fast_wrong": run.base_wrong,
+            "final_fast_wrong": final_fast_wrong,
             "guard_pairs": guard_len,
-            "baseline_guard_regressions": base_guard_regressions,
-            "final_guard_regressions": state.guard_regressions,
-            "guard_rejects": total_guard_rejects,
-            "oracle_evals": total_oracle_evals,
+            "baseline_guard_regressions": run.base_guard_regressions,
+            "final_guard_regressions": final_guard_regressions,
+            "guard_rejects": run.guard_rejects,
+            "oracle_evals": run.oracle_evals,
         },
-        "rounds": rounds,
-        "steps_taken": state.steps.len(),
+        "rounds": run.rounds,
+        "steps_taken": steps_taken,
         "steps": steps_json,
         "certificate": certificate.to_json(),
         "elapsed_ms": started.elapsed().as_secs_f64() * 1000.0,
     });
-    let text = serde_json::to_string_pretty(&report).expect("json");
-    if let Some(path) = &args.out {
-        std::fs::write(path, &text).expect("write report");
-    }
-    println!("{text}");
+    data::emit(&report, args.out.as_deref());
 }
