@@ -12424,7 +12424,7 @@
     },
     {
       "file": "lean/TritFormal.lean",
-      "lines": 919
+      "lines": 765
     },
     {
       "file": "lean/TritFormal/AssignmentMetaRefines.lean",
