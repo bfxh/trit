@@ -1,5 +1,24 @@
 # 已知未证明面：未证明路径逐行登记在下方。
 #
 # 纳入 .github/lean-scope.txt 的证明面路径都已有 Lean 模型与 Rust↔Lean 向量对拍。
-# 本文件保留为空清单，供 CI 的缺口 notice 与 `scripts/lean_scope.py --verify` 继续检查：
+# 本文件供 CI 的缺口 notice 与 `scripts/lean_scope.py --verify` 持续检查：
 # 新增未证明路径时逐行登记（每行一个路径；`#` 开头为注释；空文件表示无已知缺口）。
+
+# trit-ir / trit-ops 进入 proven 后暴露出的同入口未建模模块：
+# 这些模块没有 Lean 模型，证明域只认领上面已建模的 pack/simd/MASK_LUT 与 IR 入口。
+crates/trit-ir/src/skeleton.rs
+crates/trit-ops/src/bench.rs
+crates/trit-ops/src/ecc_packed.rs
+crates/trit-ops/src/frame.rs
+crates/trit-ops/src/frame/**
+crates/trit-ops/src/gemv.rs
+crates/trit-ops/src/gf3.rs
+crates/trit-ops/src/golay.rs
+crates/trit-ops/src/interval.rs
+crates/trit-ops/src/pool.rs
+crates/trit-ops/src/pool/**
+crates/trit-ops/src/quant.rs
+crates/trit-ops/src/quant/**
+crates/trit-ops/src/shape.rs
+crates/trit-ops/src/trit.rs
+crates/trit-ops/src/simd/**
