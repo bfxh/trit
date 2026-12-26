@@ -10180,11 +10180,19 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop.rs",
-      "lines": 352
+      "lines": 153
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/cli.rs",
-      "lines": 91
+      "lines": 74
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/cv.rs",
+      "lines": 316
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/data.rs",
+      "lines": 222
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/guard.rs",
@@ -10199,8 +10207,16 @@
       "lines": 85
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/run.rs",
+      "lines": 127
+    },
+    {
       "file": "crates/trit-wspace/examples/sts_beam_loop/search.rs",
       "lines": 614
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/validate.rs",
+      "lines": 39
     },
     {
       "file": "crates/trit-wspace/examples/sts_task_loop.rs",
