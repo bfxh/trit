@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- trit-gpu：新增 WF32 稀疏核、自适应调度与异步训练窗口，前反向和 Adam 共享驻留缓冲，每步只回读 loss；补充 FIFO 与槽位复用的 Lean 证明。
+
 ### Added（P/E 绑核与线程池诊断）
 
 - `trit-ops` 增加 `bench_affinity`（Windows）：`single` 逐核扫频率与单线程速率，`bench` 按 CPU 集合绑核 + `--prio` 跑 measure_rounds，`pool` 量派发开销与定工作量下的最慢核效应。

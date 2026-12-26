@@ -144,7 +144,7 @@ Issue 明确反对记录大状态块。M1 只记录选定神经元的可解释�
 | `trit-learn::TernaryDense` | 批量三值 QAT、前向/反向与外部优化器分工（`crates/trit-learn/src/dense.rs:1`） | 是可发布的 L3 训练原语，可叠层；不是脉冲神经元 scheduler，也不记录单神经元事件。P4 真做梯度学习时再评估 |
 | `trit-attn::TernaryMemory` | 整数矩阵上的三值键值编码/解码（`crates/trit-attn/src/memory.rs:28`） | `publish=false` 实验层，不作 M1 运行时依赖；可作未来记忆语义参照，不等于可回放的神经元证据账本 |
 | `trit-graph::TriMpnn` | 三态转移表、入边消息与多轮传播（`crates/trit-graph/src/mpnn.rs:94`） | 同属 `publish=false` 实验层；是一层图消息传递，没有层拓扑、神经元定位或跨层散射协议 |
-| `trit-gpu::run_chain` | 有依赖的若干层在同一设备、同一 submit 内链式执行（`crates/trit-gpu/src/matmul_wf32_plan.rs:401`） | 是单卡前向链，不是神经元通信或多卡调度；M1 不引入 |
+| `trit-gpu::run_chain` | 有依赖的若干层在同一设备、同一 submit 内链式执行（`crates/trit-gpu/src/matmul_wf32_plan/chain.rs:72`） | 是单卡前向链，不是神经元通信或多卡调度；M1 不引入 |
 | `scripts/depth_sweep.py` | 进程级 GPU 租约、并发槽与确定性选卡（`scripts/depth_sweep.py:73`） | 是实验进程编排，不是进程内神经/SNN scheduler；不能据此宣称已有神经网络多卡交换 |
 
 [Issue #167](https://github.com/bfxh/trit/issues/167) 的“没有 GPU 后端”旧前提已经过期：当前主线有 GPU
