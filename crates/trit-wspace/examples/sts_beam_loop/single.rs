@@ -39,7 +39,7 @@ pub(crate) fn run(
         guard_pairs,
         &[("train", train), ("test", test)],
     );
-    let all: Vec<usize> = (0..data.pairs.len()).collect();
+    let all: Vec<usize> = (0..data.base_count).collect();
     let external = external::audit(args, data, &run.state.net);
     let base_pred = &data.base_pred;
     let final_pred = &run.final_pred;

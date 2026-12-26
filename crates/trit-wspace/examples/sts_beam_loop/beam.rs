@@ -1,5 +1,4 @@
 //! `sts_beam_loop` 的束搜索规划器（支持单坐标、仅偏置与双坐标联合编辑）。
-
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
@@ -411,6 +410,7 @@ mod tests {
             4,
             0.5,
             "margin",
+            0.05,
             &net,
             Vec::new(),
             0.0,

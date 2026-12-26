@@ -1,10 +1,7 @@
-//! `sts_beam_loop` 报告的公共 JSON 构造。
-use serde_json::{Map, Value, json};
-
 use crate::cli::Args;
 use crate::data::metrics;
 use crate::search::State;
-
+use serde_json::{Map, Value, json};
 pub(crate) fn config(args: &Args, cv_folds: Option<usize>) -> Value {
     let mut value = json!({
         "rounds": args.rounds,
@@ -21,6 +18,9 @@ pub(crate) fn config(args: &Args, cv_folds: Option<usize>) -> Value {
         "train_ratio": args.train_ratio,
         "episodes": args.episodes,
         "policy_seed": args.policy_seed,
+        "margin_buffer": args.gen_opts.margin_buffer,
+        "extra_train_pairs": args.gen_opts.extra_train_pairs,
+        "all_test": args.gen_opts.all_test,
     });
     if let Some(folds) = cv_folds {
         value["cv_folds"] = json!(folds);

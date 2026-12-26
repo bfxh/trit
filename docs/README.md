@@ -123,7 +123,7 @@
 | [WSP-GRADIENT-PROPOSER.md](research/WSP-GRADIENT-PROPOSER.md) | 从手工特征到梯度提议器 |
 | [WSP-RL-PROPOSER.md](research/WSP-RL-PROPOSER.md) | 强化学习多步编辑提议器（REINFORCE；两处破坏 3/8 vs 监督 1/8） |
 | [WSP-RL-SUITE.md](research/WSP-RL-SUITE.md) | 跨任务强化学习提议器：共享策略 + 全候选预筛束搜索（32×256 同宽/宽均 8/8 零失配，无需逐任务训练） |
-| [WSP-REAL-STS-TASK-LOOP.md](research/WSP-REAL-STS-TASK-LOOP.md) | 真实 MiniLM STS 任务闭环：三值 query 层编辑 + 保持集证书；含共享 RL 策略预筛/束搜索对照、保持集硬约束（train-safe 与全量 oracle）、train 内 K 折交叉验证、保持集软惩罚/分级 margin 风险评分、终态零回归与跨数据集/跨切分外部审计、统一精确阈值判定与仅偏置/双坐标/非三值线性微调基线对照 |
+| [WSP-REAL-STS-TASK-LOOP.md](research/WSP-REAL-STS-TASK-LOOP.md) | 真实 MiniLM STS 任务闭环：三值 query 层编辑 + 保持集证书；含共享 RL 策略预筛/束搜索对照、保持集硬约束（train-safe 与全量 oracle）、train 内 K 折交叉验证、保持集软惩罚/分级 margin 风险评分、终态零回归与跨数据集/跨切分外部审计、统一精确阈值判定与仅偏置/双坐标/非三值线性微调基线对照、held-out 泛化专项（对称 margin/官方 STS-B 切分/负结果） |
 | [WSP-GPU-SCALE.md](research/WSP-GPU-SCALE.md) | 更大模型与 GPU 落点 |
 | [WSP-EVOLUTION.md](research/WSP-EVOLUTION.md) | 三值红蓝共同进化：想法进化的多智能体机制 |
 | [WSP-ADV-TRAIN.md](research/WSP-ADV-TRAIN.md) | 对抗训练：蓝方吃进化攻击样本（RowDropout 行级注入） |

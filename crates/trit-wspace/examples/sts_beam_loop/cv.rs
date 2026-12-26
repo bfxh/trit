@@ -78,7 +78,7 @@ pub(crate) fn run(
     started: Instant,
 ) -> Value {
     let k = args.cv_folds;
-    let all: Vec<usize> = (0..data.pairs.len()).collect();
+    let all: Vec<usize> = (0..data.base_count).collect();
     let base_pred = &data.base_pred;
     let baseline_all = data::metrics(base_pred, &data.want, &all);
     let baseline_train = data::metrics(base_pred, &data.want, train);

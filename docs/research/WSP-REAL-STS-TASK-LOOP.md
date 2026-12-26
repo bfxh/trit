@@ -592,6 +592,61 @@ SICK-R 自身切分均已按新判定重跑。域内结论仍是 train 稳定改
   与 baseline 相比也没有稳定的 held-out 收益；当前主要瓶颈是 held-out 泛化/小样本过拟合，
   不是候选搜索机制本身。
 
+### 10.1 held-out 泛化专项：对称 margin、官方切分与负结果
+
+第 10 节说明主要瓶颈在 held-out 泛化后，补了三项可复现实验能力与一组负结果。
+代码只保留有用且中性的协议/目标开关，探索性正则不进入正式 CLI：
+
+- **对称 margin 目标**：旧 `--objective margin` 的逐对目标是
+  `max(0, threshold + 0.05 - signed)`，其中 `signed = want ? cos : -cos`，因此负类实际
+  被推到 `cos <= -0.55`，不是以 `0.5` 为中心的对称间隔。为保留旧读数可复现，旧
+  `margin` 语义不变；新增 `--objective margin_sym --margin-buffer B`，按
+  `margin = want ? cos - threshold : threshold - cos`、`loss = max(0, B - margin)`
+  计算逐对代价（`B` 默认 `0.05`，范围 `0..=1`）。
+- **官方 STS-B 切分协议**：新增 `--extra-train-pairs PATH`（读取与 `sts_pairs_embeddings.json`
+  同形的额外训练 pairs，按同一 `label_of`/三值行加载）与 `--all-test`
+  （主 pairs 文件全部作为 test，不做随机切分；必须配 `--extra-train-pairs`，暂不兼容
+  `--cv-folds`）。用 `mteb/stsbenchmark-sts` 的官方 train（5749 对）作额外训练集、
+  官方 test（1379 对，baseline wrong 242）作测试集；单测配置为 `--guard-keep train`、
+  `--policy-seed 7`、`--episodes 8000`、`--beam-width 4`、`--horizon 2`、`--expand 256`、
+  `--pair-pool 32`、`--threshold 0.5`。
+- **官方切分读数**（最终代码复核）：
+
+| 目标/配置 | 轮数 | 实际步数 | train wrong | test wrong | final guard reg |
+|---|---|---|---|---|---|
+| baseline（`--objective margin`） | — | 0 | 1300 | 242 | 0 |
+| legacy `margin` | 8 | 16 | 1287 | 244（+2） | 0 |
+| `margin_sym --margin-buffer 0.05` | 64 | 60 | 1272 | 241（-1） | 0 |
+| `margin_sym --margin-buffer 0.1` | 64 | 59 | 1283 | 239（-3，单次观察） | 0 |
+
+  `margin_sym` 的 buffer 网格 0.06/0.08/0.1/0.12/0.15/0.2 对应 test 246/241/239/
+  242/247/245，非单调；0.1 的 239 是当前观察最好点，但相邻 buffer 即回退，不能当作
+  稳定收益，也不能据此调参选 0.1 后宣称泛化提升。
+
+- **已探索并否证的泛化手段**：
+  - train 内 K 折 fold-robust 目标 `(1-λ)mean_fold_loss + λ*worst_fold_loss`：扩大
+    10 seed 后约 5 改善/2 持平/3 变差，平均约 -0.9 对；官方切分 `K=10, λ=0.5` 为
+    test 242→249，不稳定。
+  - baseline 正确对 margin 降幅硬 guard（D=0.01..0.2）：结果与原硬 guard 逐位一致，
+    无可复现收益。
+  - 句向量激活 sign 翻转比例（activation churn）惩罚：p=0.01..0.3 基本等价原目标，
+    p=1.0 只走 0..2 步；三 seed 无稳定改善。
+  - 5 折 CV 多数投票集成：OOF 改善（如官方大训练集 OOF 1300→1295），但 held-out
+    test 不转化，官方切分 ensemble test 244 vs baseline 242。
+  - 额外 STS-B validation 1500 对加入训练（551+1500）：多轮数仍无稳定 test 改善，
+    说明不只是训练样本量问题。
+  - validation 早停：`margin_sym buffer=0.1` 按 validation 选最优 round 2（val 238→237）
+    时 test 仍 242（持平），未见早停收益。
+  - 连续线性微调诊断（官方 train 5749 从原始 f32 `query` 初始化，AdamW 500 步）：
+    train 近 0 错，test 最好 245-247，差于 baseline 242，仍严重过拟合。
+  - 利用连续 STS score 的 score-aware margin：原三 seed 无可复现收益，已放弃。
+
+结论：现有单层三值单坐标编辑 + 轻量正则/重切分/集成，没有找到稳定、可复现的
+held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码级收获是修正了旧目标
+负类不对称的语义并保留兼容开关，同时把官方 STS-B 切分固化为可复现协议。下一步
+需要更强的结构参数化（低秩/共享 edit、block/row 编辑、梯度或连续松弛再投影）、
+更多有效监督/数据增强，以及显著性检验，而不是继续调单个 buffer 或 seed。
+
 ## 11. 未证栏
 
 - 只测了 `all-MiniLM-L6-v2` 的 384 维 `query` 单层；未测完整 6 层学生、未测
@@ -605,11 +660,16 @@ SICK-R 自身切分均已按新判定重跑。域内结论仍是 train 稳定改
 - 保持集硬约束与 CV 测了 `off|train|all|val`、5 折、seed 7/11/23 主配置和 seed 7
   大窗口/32 步；未测 2/10 折、重复 CV/嵌套超参选择、置信区间或显著性检验。
 - 软惩罚测了单切分三 seed 的 `P`/`M`/组合网格与 5 折 CV 的少量组合（`P=0.5/1/2`、
-  `M=0.5,P=0.5`、`M=0.05,P=1` 等），未做完整联合网格、自适应/退火惩罚、其他
-  margin 缓冲（仅 `0.05`）或与 `horizon`/`beam_width` 的交互；margin 软模式下
-  test 回归仍存在，不能声称软惩罚已解决泛化边界。`val` 是 train 内 validation
-  保持集（用 val 标签过滤），不是独立测试集，不能当泛化结论。
-- test/train 来自同一 STS split 随机切分，不是跨领域 held-out；`threshold=0.5` 未调。
+  `M=0.5,P=0.5`、`M=0.05,P=1` 等），未做完整联合网格、自适应/退火惩罚或与
+  `horizon`/`beam_width` 的交互；margin 软模式下 test 回归仍存在，不能声称软惩罚已
+  解决泛化边界。`val` 是 train 内 validation 保持集（用 val 标签过滤），不是独立
+  测试集，不能当泛化结论。第 10.1 节把 `margin_sym` 的 buffer 扫到 0.06..0.2，但只
+  在官方切分单 seed 上观察，未做多 seed 分布、置信区间或显著性检验；fold-robust、
+  activation churn、margin-drop、CV 集成、validation 早停等只作为探索性实验，未进入
+  正式 CLI，不能作为已证能力。
+- 第 10 节原切分为同一 STS split 随机切分，不是跨领域 held-out；第 10.1 节改用官方
+  STS-B train/test 切分，仍限于 `all-MiniLM-L6-v2` 单层 `query` 与 `threshold=0.5`，
+  未做跨数据集联合训练、模型选择或阈值调参，不能把单次 test -1/-3 当作泛化已解决。
 - `--guard-terminal-zero` 只测了 STS-B 单切分三 seed 与 5 折 CV 少量组合，未测
   其他 horizon/beam 网格、随机 ranker 或更长步数；`--eval-pairs` 仅单切分后审计，
   未接入 CV、未参与搜索/早停，也未做多外部集合的联合选择或预注册审计协议。
