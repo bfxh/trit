@@ -14396,7 +14396,47 @@
     },
     {
       "file": "scripts/gitflow.py",
-      "lines": 5581
+      "lines": 83
+    },
+    {
+      "file": "scripts/gitflow_parts/01_foundation.py",
+      "lines": 488
+    },
+    {
+      "file": "scripts/gitflow_parts/02_branch_stack.py",
+      "lines": 740
+    },
+    {
+      "file": "scripts/gitflow_parts/03_pr_publish.py",
+      "lines": 783
+    },
+    {
+      "file": "scripts/gitflow_parts/04_watch_lock.py",
+      "lines": 794
+    },
+    {
+      "file": "scripts/gitflow_parts/05_cli.py",
+      "lines": 167
+    },
+    {
+      "file": "scripts/gitflow_parts/06_selftest_driver.py",
+      "lines": 68
+    },
+    {
+      "file": "scripts/gitflow_parts/07_selftest_01.py",
+      "lines": 636
+    },
+    {
+      "file": "scripts/gitflow_parts/08_selftest_02.py",
+      "lines": 606
+    },
+    {
+      "file": "scripts/gitflow_parts/09_selftest_03.py",
+      "lines": 637
+    },
+    {
+      "file": "scripts/gitflow_parts/10_selftest_04.py",
+      "lines": 641
     },
     {
       "file": "scripts/god_object_surface_nonrust.py",
