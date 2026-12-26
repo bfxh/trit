@@ -134,6 +134,7 @@ import TritFormal.WSPCanonicalNormalizeSearch
 import TritFormal.WSPCanonicalStatePath
 import TritFormal.WSPCanonicalNetZipper
 import TritFormal.WSPCanonicalDedupSearch
+import TritFormal.WSPCanonicalFuelSearchCore
 import TritFormal.WSPCanonicalFuelSearch
 import TritFormal.WSPCanonicalCostTree
 import TritFormal.WSPCanonicalCostSearch
@@ -238,6 +239,7 @@ import TritFormal.SyncMerge
 import TritFormal.KeyRotation
 import TritFormal.HybridTranscript
 import TritFormal.TritMDD
+import TritFormal.TritMod3Core
 import TritFormal.TritMod3
 import TritFormal.TritParity
 import TritFormal.TritSketch
@@ -307,10 +309,8 @@ import TritFormal.TriStateRefines
 模块图见 [`MODULES.md`](MODULES.md)（完整导入以本文件 import 列表为准）。
 `TritFormal.WSPSkip` 是残差**跳连**（`y = sign(act + x)`）的语义锚点，`WSPSkipVectors`
 是它的生成物（`lean_vectors.rs --skip`，`scripts/wsp_lean_align.py` 第四项比对）。
-
 `TritFormal.WSPRefactor` 把两条重构路径的保真约束抬成定理：`merge_vote` 的
 逐层 `resid` 一致/保留，以及 `artifact_shard` 的 `split → join` 取回原层。
-
 `TritFormal.WSPGaugePerm` 补上“规则序列覆盖置换轨道”这一半：`applySwaps` 把下标表
 折成相邻换位的复合，`perm_reachable_by_adjacent_swaps` 证 `List.Perm l l'` 蕴含存在
 下标表把 `l` 换成 `l'`——所以 `swap-adjacent-row` 规则能复现任意行置换（符号位由

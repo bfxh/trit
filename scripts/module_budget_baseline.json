@@ -12980,7 +12980,11 @@
     },
     {
       "file": "lean/TritFormal/TritMod3.lean",
-      "lines": 1070
+      "lines": 660
+    },
+    {
+      "file": "lean/TritFormal/TritMod3Core.lean",
+      "lines": 443
     },
     {
       "file": "lean/TritFormal/TritParity.lean",
@@ -13080,7 +13084,11 @@
     },
     {
       "file": "lean/TritFormal/WSPCanonicalFuelSearch.lean",
-      "lines": 1075
+      "lines": 422
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalFuelSearchCore.lean",
+      "lines": 696
     },
     {
       "file": "lean/TritFormal/WSPCanonicalKey.lean",
