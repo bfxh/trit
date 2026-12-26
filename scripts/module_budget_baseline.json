@@ -13448,7 +13448,11 @@
     },
     {
       "file": "lean/TritFormal/WgslMask2.lean",
-      "lines": 850
+      "lines": 608
+    },
+    {
+      "file": "lean/TritFormal/WgslMask2Slots.lean",
+      "lines": 261
     },
     {
       "file": "lean/TritFormal/WgslMask2Source.lean",

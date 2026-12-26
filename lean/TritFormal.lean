@@ -255,6 +255,7 @@ import TritFormal.WgslTiled2VW16
 import TritFormal.WgslPackSource
 import TritFormal.WgslPack
 import TritFormal.WgslMask2Source
+import TritFormal.WgslMask2Slots
 import TritFormal.WgslMask2
 import TritFormal.WgslTernarySource
 import TritFormal.WgslTernary
@@ -288,7 +289,6 @@ import TritFormal.TriStateRefines
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
-
 与 `verus/`（trit-verified）同位：用 Lean 4 这套**独立证明系统**交叉核对
 `trit-core` 的 K3 / Ł3 / B3 真值表，补上 verus 已覆盖的四值 B4、位平面
 `TriBit` 单 lane 语义、`TriVec` 整向量逐 lane 语义，以及 `TriPlane` 位平面
