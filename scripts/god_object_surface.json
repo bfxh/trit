@@ -3423,7 +3423,15 @@
     "crates/trit-wspace/examples/sts_beam_loop/policy.rs::impl::Rng": 0,
     "crates/trit-wspace/examples/sts_beam_loop/policy.rs::type::Ranker": 0,
     "crates/trit-wspace/examples/sts_beam_loop/policy.rs::type::Rng": 0,
-    "crates/trit-wspace/examples/sts_beam_loop/run.rs::type::RunOutcome": 0
+    "crates/trit-wspace/examples/sts_beam_loop/run.rs::type::RunOutcome": 0,
+    "crates/trit-wspace/examples/sts_beam_loop/args_parse.rs::impl::Args": 0,
+    "crates/trit-wspace/examples/sts_beam_loop/beam.rs::impl::WorstChild": 0,
+    "crates/trit-wspace/examples/sts_beam_loop/beam.rs::type::Child": 0,
+    "crates/trit-wspace/examples/sts_beam_loop/beam.rs::type::WorstChild": 0,
+    "crates/trit-wspace/examples/sts_beam_loop/feature_parts.rs::type::Parts": 0,
+    "crates/trit-wspace/examples/sts_beam_loop/search.rs::impl::Action": 0,
+    "crates/trit-wspace/examples/sts_beam_loop/search.rs::type::Action": 0,
+    "crates/trit-wspace/examples/sts_beam_loop/search.rs::type::Change": 0
   },
   "limit": 16,
   "note": "单类型职责面棘轮：key = <相对路径>::type|impl::<名字>，value = pub 字段数（struct/enum）或同一类型所有 impl 块的 pub fn 总数（词法清洗后计数）。只减不增；新类型首次登记不得高于 limit。",

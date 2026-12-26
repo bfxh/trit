@@ -3,7 +3,6 @@
 use crate::cli::Args;
 
 const MAX_EXPAND: usize = 4096;
-
 pub(crate) fn validate(args: &Args) {
     assert!(!args.pairs.is_empty() && !args.safetensors.is_empty());
     assert!((2..=9).contains(&args.train_ratio));
@@ -54,4 +53,5 @@ pub(crate) fn validate(args: &Args) {
             "{name} > 0 需要 --guard-keep 非 off"
         );
     }
+    crate::args_validate_baseline::validate_baseline(args);
 }
