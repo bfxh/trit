@@ -170,11 +170,19 @@ gh attestation verify SHA256SUMS --repo bfxh/trit
 
 ## 其他语言参考实现（非默认）
 
-`other-languages/` 存放跨语言**参考实现**，只用于借鉴语义与边界；**不进入 Cargo 工作区、不参与默认 CI/发布、不作为本仓默认实现**。
+`other-languages/` 存放跨语言**参考实现**，只用于借鉴语义与边界；**不进入 Cargo 工作区、不被 Rust crate 依赖、不参与默认发布、不作为本仓默认实现**。
 
-| 语言 | 路径 | 范围 | 状态 |
-|---|---|---|---|
-| Go | `other-languages/go/` | 平衡三进制整数 + K3 + 5 trits/byte + 准入表 | 参考实现，`go test` 通过 |
+<!-- OTHER-LANGUAGES:START -->
+| 语言 | 路径 | 定位 | stable 覆盖 | 缺口 |
+|---|---|---|---|---|
+| Lean 4 | `interop/lean/` | 形式语义锚点（无 Mathlib） | 738/738 | 无 |
+| asm | `other-languages/asm/` | 三进制热内核验证（scalar/intrinsics/asm） | 699/738 | `pack5` 缺 15 条：错误向量由标量/主仓覆盖，asm 快路径跳过；`belnap4_bitplane`(8)、`k3_bitplane`(7) 未承诺：不提供 interop 位平面编解码入口；`kgate`(9) 未承诺：准入表不在汇编热点范围 |
+| asm-arm64 | `other-languages/asm-arm64/` | GF(3) NEON 内核基准 | —（内核基准） | 仅内核基准，不承诺 interop profile |
+| C | `other-languages/c/` | core 参考切片（header-only） | 694/738 | `belnap4`(36)、`belnap4_bitplane`(8) 未承诺：opt-in Belnap4 不在 C core 切片范围 |
+| Go | `other-languages/go/` | K3/KGate/pack5 参考实现 | 687/738 | `belnap4`(36)、`belnap4_bitplane`(8) 未承诺：README 明确不实现 Belnap4；`k3_bitplane`(7) 未承诺：未提供 K3 位平面编解码 API |
+<!-- OTHER-LANGUAGES:END -->
+
+表由各实现的 `port.json` 生成（`python3 scripts/other_languages_gate.py --write`）；缺口按 golden vectors 逐条对账。
 
 新增语言前先读 [other-languages/README.md](other-languages/README.md)：只有存在明确消费方或生态桥接时才加，避免把维护面摊大。
 

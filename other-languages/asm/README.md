@@ -194,9 +194,10 @@ cargo run --release
 # AVX-512 GF(3) 路径：本机无 AVX-512 会打印 AVAILABLE=false；CI Ubuntu runner 实跑
 cargo run --release -- --avx512
 
-# 互操作 conformance：K3/Belnap4/pack5（701 pass / 0 fail / 15 skipped）
+# 互操作 conformance：K3/Belnap4/pack5
+# 699 条向量 + 2 条长序列自检 = 701 pass / 0 fail / 15 skipped
 cargo run --release -- --conformance
-# 错误向量跳过；asm 快路径假设合法输入，错误语义由 runner/Go 覆盖
+# 15 条跳过均为 pack5 错误向量，逐条列在 port.json；asm 快路径假设合法输入
 
 # ARM64：CI conformance workflow 的 `arm64-neon` job 在 ubuntu-24.04-arm 上跑 `cargo run --release`
 # 本地 x86-64 只能做交叉编译检查

@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "language": "asm-arm64",
+  "path": "other-languages/asm-arm64",
+  "kind": "kernel-bench",
+  "role": "GF(3) NEON 内核基准",
+  "scope": "仅 GF(3) add/mul NEON 实机验证与基准",
+  "ci_job": "arm64-neon",
+  "conformance": "cd other-languages/asm-arm64 && cargo run --release",
+  "surfaces": {
+    "k3": {"status": "out_of_scope", "covered": 0, "reason": "仅 GF(3) NEON 内核基准，不实现 interop v0 profile"},
+    "k3_bitplane": {"status": "out_of_scope", "covered": 0, "reason": "仅 GF(3) NEON 内核基准，不实现 interop v0 profile"},
+    "kgate": {"status": "out_of_scope", "covered": 0, "reason": "仅 GF(3) NEON 内核基准，不实现 interop v0 profile"},
+    "pack5": {"status": "out_of_scope", "covered": 0, "reason": "仅 GF(3) NEON 内核基准，不实现 interop v0 profile"},
+    "belnap4": {"status": "out_of_scope", "covered": 0, "reason": "仅 GF(3) NEON 内核基准，不实现 interop v0 profile"},
+    "belnap4_bitplane": {"status": "out_of_scope", "covered": 0, "reason": "仅 GF(3) NEON 内核基准，不实现 interop v0 profile"},
+    "bulk": {"status": "out_of_scope", "covered": 0, "reason": "仅 GF(3) NEON 内核基准，不实现 interop v0 profile"}
+  }
+}

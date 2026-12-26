@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "language": "Go",
+  "path": "other-languages/go",
+  "kind": "port",
+  "role": "K3/KGate/pack5 参考实现",
+  "scope": "K3 语义、KGate、pack5；另含平衡三进制整数教学 API",
+  "ci_job": "go",
+  "conformance": "cd other-languages/go && go test ./...",
+  "surfaces": {
+    "k3": {"status": "complete", "covered": 21},
+    "k3_bitplane": {"status": "out_of_scope", "covered": 0, "reason": "未提供 K3 位平面编解码 API"},
+    "kgate": {"status": "complete", "covered": 9},
+    "pack5": {"status": "complete", "covered": 657},
+    "belnap4": {"status": "out_of_scope", "covered": 0, "reason": "README 明确不实现 Belnap4"},
+    "belnap4_bitplane": {"status": "out_of_scope", "covered": 0, "reason": "README 明确不实现 Belnap4"},
+    "bulk": {"status": "out_of_scope", "covered": 0, "reason": "experimental bulk profile，不承诺"}
+  }
+}

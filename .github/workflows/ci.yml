@@ -447,6 +447,10 @@ jobs:
         run: python3 scripts/docs_hygiene.py --self-test
       - name: Docs hygiene (CHANGELOG shape, no new machine paths)
         run: python3 scripts/docs_hygiene.py
+      - name: Other-languages port gate self-test (port.json counterexamples)
+        run: python3 scripts/other_languages_gate.py --self-test
+      - name: Other-languages port contract (vectors / skipped / CI jobs / README tables)
+        run: python3 scripts/other_languages_gate.py
       - name: Doc rules self-test (rule-in-prose counterexamples)
         run: python3 scripts/doc_gate.py --self-test
       - name: Doc rules (每条规矩都得指到门禁上，台账只许收紧)

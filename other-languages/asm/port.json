@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "language": "asm",
+  "path": "other-languages/asm",
+  "kind": "port",
+  "role": "三进制热内核验证（scalar/intrinsics/asm）",
+  "scope": "K3/Belnap4/pack5/GF(3) 热内核；快路径假设合法输入",
+  "ci_job": "asm",
+  "conformance": "cd other-languages/asm && cargo run --release -- --conformance",
+  "surfaces": {
+    "k3": {"status": "complete", "covered": 21},
+    "k3_bitplane": {"status": "out_of_scope", "covered": 0, "reason": "不提供 interop 位平面编解码入口"},
+    "kgate": {"status": "out_of_scope", "covered": 0, "reason": "准入表不在汇编热点范围"},
+    "pack5": {
+      "status": "partial",
+      "covered": 642,
+      "gap": "错误向量由标量/主仓覆盖，asm 快路径跳过",
+      "skipped": [
+        "pack5.unpack.invalid.243",
+        "pack5.unpack.invalid.244",
+        "pack5.unpack.invalid.245",
+        "pack5.unpack.invalid.246",
+        "pack5.unpack.invalid.247",
+        "pack5.unpack.invalid.248",
+        "pack5.unpack.invalid.249",
+        "pack5.unpack.invalid.250",
+        "pack5.unpack.invalid.251",
+        "pack5.unpack.invalid.252",
+        "pack5.unpack.invalid.253",
+        "pack5.unpack.invalid.254",
+        "pack5.unpack.invalid.255",
+        "pack5.unpack.short_input.006.001",
+        "pack5.pack.invalid_trit.2"
+      ]
+    },
+    "belnap4": {"status": "complete", "covered": 36},
+    "belnap4_bitplane": {"status": "out_of_scope", "covered": 0, "reason": "不提供 interop 位平面编解码入口"},
+    "bulk": {"status": "out_of_scope", "covered": 0, "reason": "experimental bulk profile，不承诺"}
+  }
+}
