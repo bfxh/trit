@@ -2,7 +2,7 @@ import Init.Data.List.Sort.Impl
 import TritFormal.WSPCanonicalStateSearch
 import TritFormal.WSPCanonicalNetKey
 import TritFormal.WSPGaugeRuleAlg
-import TritFormal.WSPGaugeRuleSafe
+import TritFormal.WSPGaugeRuleSafeNormalize
 import Init.RCases
 import Init.Omega
 import Init.NotationExtra

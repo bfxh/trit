@@ -126,6 +126,7 @@ import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet
 import TritFormal.WSPGaugeRuleSafe
+import TritFormal.WSPGaugeRuleSafeNormalize
 import TritFormal.WSPGaugeRuleCheck
 import TritFormal.WSPGaugeScaleCheck
 import TritFormal.WSPGaugeRuleCandidateCheck
@@ -234,6 +235,7 @@ import TritFormal.EvalRefines
 import TritFormal.Spec.IrPassSpec
 import TritFormal.IrPassRefines
 import TritFormal.Spec.SimplifySpec
+import TritFormal.SimplifyRefinesSemantics
 import TritFormal.SimplifyRefines
 import TritFormal.SyncMerge
 import TritFormal.KeyRotation
@@ -331,7 +333,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 “原表的排列 ∧ 长度正确的符号模式”。注意：这条链没有证 `permsOf` 无重复，
 去重由 Rust 侧 `signed_permutation_enumeration_is_a_bijection` 在 `rows ≤ 8`
 穷举断言。
-
 `TritFormal.WSPGaugeIndex` 把 Rust `permutation_at` 的 factoradic 反排名抬成模型：
 `removeAt` 删掉第 `q` 个剩余元素（`removeAt_length_of_lt` 证长度恰好减一，
 `removeAt_nodup` 保无重复），`unrank` 按 `r / (n-1)!` 选首位、余数递归；
@@ -341,7 +342,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 的符号模式（`maskBits_getElem?` 证第 `i` 位就是 `(mask >> i) & 1`），
 `permAt_mem_signedOrbit` 把 `(置换, 掩码)` 落回 `signedOrbit`
 （用 `mem_signedOrbit` 的“排列 ∧ 长度”判据）。
-
 顺序也已经补齐：`unrank_zero` 给编号 0 返回原表，`unrank_lex_strict` /
 `permAt_lex_strict` 证编号越大字典序越靠后；`permAt_surjective` 与
 `permAt_enumerates_lex` 证 `0 .. n!-1` 的编号覆盖 `range n` 的全部排列。

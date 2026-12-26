@@ -12660,7 +12660,11 @@
     },
     {
       "file": "lean/TritFormal/SimplifyRefines.lean",
-      "lines": 1107
+      "lines": 375
+    },
+    {
+      "file": "lean/TritFormal/SimplifyRefinesSemantics.lean",
+      "lines": 769
     },
     {
       "file": "lean/TritFormal/Spec/AssignmentMetaSpec.lean",
@@ -13292,7 +13296,11 @@
     },
     {
       "file": "lean/TritFormal/WSPGaugeRuleSafe.lean",
-      "lines": 1116
+      "lines": 762
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeRuleSafeNormalize.lean",
+      "lines": 387
     },
     {
       "file": "lean/TritFormal/WSPGaugeScaleCheck.lean",
