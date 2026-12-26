@@ -1,9 +1,10 @@
 # 真实 MiniLM STS 任务编辑闭环
 
 状态：**已实现**（`crates/trit-wspace/examples/sts_task_loop.rs` +
-`export_sts_embeddings.py`）；在 `all-MiniLM-L6-v2` 的真实 STS 句向量上，单层 `query`
+`sts_beam_loop.rs` + `export_sts_embeddings.py`）；在 `all-MiniLM-L6-v2` 的真实 STS 句向量上，单层 `query`
 三值学生把全量 1379 对判别错误从 242 降到 233（`train_ratio=4`、40/60 切分、32 步，
-seed 7），保持集 1137 对零回归，`certificate.certified=true`。
+seed 7），保持集 1137 对零回归，`certificate.certified=true`。另新增共享 RL 策略预筛 +
+束搜索与随机预筛对照（见 5 节）。
 
 与 [WSP-RL-SUITE.md](WSP-RL-SUITE.md) 配套：本篇验证「真实模型任务 → 三值学生编辑 →
 指标变化 → 保持集证书」的闭环；跨任务 RL 提议器是另一条线。
@@ -95,11 +96,95 @@ cargo run --release -p trit-wspace --example sts_task_loop -- \
 - `objective=misclass` 在 `train_ratio=2`（20% train）的部分 seed 上也出现 1 个保持集
   回归（证书 `certified=false`）；对应报告保留在 `/tmp/sts_r*_s*.json`，未纳入仓库。
 
-## 5. 未证栏
+## 5. 共享 RL 策略预筛 + 束搜索对照
+
+`crates/trit-wspace/examples/sts_beam_loop.rs`（实现拆到 `sts_beam_loop/search.rs`）把
+[WSP-RL-SUITE.md](WSP-RL-SUITE.md) 4.5 的同一份共享 RL 策略（8 个 4→8→1 合成任务、
+8000 回合、`horizon=2`、seed 7，训练一次约 0.77 s）直接用于真实 STS：
+
+- 对 384×384 `query` 层的 147,456 个坐标 × 2 个替代 trit 共 294,912 个单点候选，按
+  与 `FeatureTable` 相同的 16 维特征（train 句向量输入统计；单层 `layer_frac=0`、
+  `is_bias=0`、`row_is_output=1`）计算策略分数，预筛 top-`expand` 候选；
+- 对保留候选用真实 STS train 目标（`margin` 或 `misclass`）增量复核，按
+  `(loss asc, policy_sum desc, steps asc)` 做 `beam_width × horizon` 束搜索；
+- 外层每轮提交最优叶子并重跑真实 `Net::forward` 全量复核与保持集证书；
+- `--expand 0` 为全候选扫描（294,912 候选），`--ranker random` 为同窗口随机对照
+  （用确定性 RNG 给候选打分；无策略先验）。示例允许 `--expand` 到 4096 以观察窗口
+  效应，默认 256 与库 `MAX_EXPAND=256` 对齐。
+
+复算（`train_ratio=4`、seed 7、`--objective margin`、release CPU 单线程）：
+
+```bash
+cargo run --release -p trit-wspace --example sts_beam_loop -- \
+  --pairs /tmp/sts_pairs_embeddings.json \
+  --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7 --objective margin \
+  --rounds 8 --beam-width 4 --horizon 2 --expand 256 --ranker policy \
+  --out /tmp/sts_beam_loop.json
+```
+
+| 配置（均 seed 7、`train_ratio=4`、margin） | 步数 | 全量失配 | train | test | 保持集回归 | 证书 | 耗时 |
+|---|---:|---:|---:|---:|---:|---|---:|
+| 基线（未编辑） | 0 | 242 | 104 | 138 | — | — | — |
+| `sts_task_loop` 16 步贪心（旧） | 16 | 236 | 100 | 136 | 0 | ✅ | — |
+| 新示例全候选 1×1 × 16 轮（复现贪心） | 16 | 236 | 100 | 136 | 0 | ✅ | 32.3 s |
+| 新示例全候选 1×1 × 8 轮 | 8 | 237 | 100 | 137 | 0 | ✅ | 17.2 s |
+| 新示例全候选 4×2 × 4 轮 | 8 | 237 | 100 | 137 | 0 | ✅ | 38.8 s |
+| 新示例策略 top-256 4×2 × 8 轮 | 16 | 238 | 101 | 137 | 0 | ✅ | 2.7 s |
+| 新示例策略 top-256 16×2 × 8 轮 | 16 | 238 | 101 | 137 | 0 | ✅ | 4.7 s |
+| 新示例策略 top-1024 4×2 × 8 轮 | 16 | 243 | 103 | 140 | 5 | ❌ | 2.9 s |
+| 新示例策略 top-4096 4×2 × 8 轮 | 16 | 241 | 101 | 140 | 3 | ❌ | 3.7 s |
+| 随机 top-256 4×2 × 8 轮（对照） | 16 | 240 | 102 | 138 | 2 | ❌ | 2.6 s |
+| 策略 top-256 4×2 × 16 轮 | 32 | 238 | 101 | 137 | 1 | ❌ | 3.6 s |
+| 随机 top-256 4×2 × 16 轮（对照） | 32 | 238 | 98 | 140 | 5 | ❌ | 3.6 s |
+
+多 seed 与 `misclass`：
+
+| 配置 | 步数 | 全量失配 | train | test | 保持集回归 | 证书 |
+|---|---:|---:|---:|---:|---:|---|
+| 策略 top-256 4×2 × 8 轮，seed 11 | 16 | 242 | 93 | 149 | 2 | ❌ |
+| 策略 top-256 4×2 × 8 轮，seed 23 | 16 | 241 | 104 | 137 | 3 | ❌ |
+| 全候选 1×1 × 8 轮，misclass seed 7 | 3 | 234 | 96 | 138 | 0 | ✅ |
+| 策略 top-256 4×2 × 8 轮，misclass seed 7 | 3 | 237 | 99 | 138 | 0 | ✅ |
+
+读法：
+
+- **全候选束搜索没有超过单步贪心**：全候选 `4×2 × 4 轮`（8 步）与单步贪心 8 步的
+  最终读数、轨迹完全一致（237 / train 100 / test 137，证书通过），只是多花 2.3×
+  时间，说明在这条真实 STS margin 路径上 horizon=2 的束没有走出一条不同于贪心的
+  两步改善，瓶颈不在束宽/多步视野。
+- **共享 RL 策略预筛在真实任务上可用且快**：top-256 `4×2 × 8 轮` 用 2.7 s（含 0.77 s
+  策略训练与 8 次真实全量复核）拿到 242→238、train 104→101、test 138→137，保持集
+  0 回归；把束宽从 4 增到 16 选出完全相同 16 步序列（4.7 s），说明限制来自 top-256
+  预筛集合与策略排序，而非束宽。同等 16 步全候选贪心为 236（32.3 s），策略预筛约
+  快 12×但少修 2 对。
+- **策略与随机对照的取舍**：top-256 随机预筛 16 步只修到 240 且保持集 2 个回归；
+  策略预筛同 16 步为 238 且证书通过，说明 16 维策略分数在真实任务上仍带来有效先验，
+  而不是随便选 256 个候选就有同样效果。但随机预筛把 train margin 降得更多
+  （360.405→359.273，策略为 →359.950），只是把 train 过拟合得更厉害；margin 下降
+  与保持集不回归并不一致。
+- **窗口越大不一定越好**：top-1024/4096 在 16 步时全量失配反而升到 243/241，保持集
+  分别 5/3 个回归；窗口包含更多“train margin 更好但泛化更差”的候选，证书复核不能省。
+- **策略先验偏向单一动作模式**：共享策略权重偏好 `to=+1`/`current=+1`，top-256 基本
+  只选高列区间的 `0→+1` 候选，动作多样性有限；这解释了它稳健但增益弱于全候选贪心，
+  也是后续可改进点（按行/列分层预筛或加入探索混合）。
+- **证书与多 seed**：策略 top-256 在 seed 11/23 的 16 步均出现 2–3 个保持集回归
+  （与旧贪心 16 步在 seed 11/23 失败的现象一致）；seed 7 跑到 32 步也从 0 回归变成
+  1 个回归且全量准确率不再提高，说明继续优化 train margin 必须由保持集证书截断。
+- **`misclass` 目标**：两侧都在 3 步早停；新示例全候选因按 `policy_sum` 打破等代价
+  并列，选出 234（train 96）比旧 `sts_task_loop` 先到先得的 235（train 97）多修 1 对，
+  策略 top-256 同设置 237（train 99），证书均通过。
+
+## 6. 未证栏
 
 - 只测了 `all-MiniLM-L6-v2` 的 384 维 `query` 单层；未测完整 6 层学生、未测
   BitNet b1.58 或更大模型，也未做层 0 输入导出（`export_bert6.py` 路线未用）。
-- 未与全量微调、仅偏置编辑、两坐标联合编辑、beam/多步代理搜索对照。
-- 未做 32 步的多 seed 统计与置信区间（只测了 seed 7）；16 步 3 seed 已显示证书有失败案例。
+- 已做全候选/策略预筛束搜索与多步对照（第 5 节），但仍未与全量微调、仅偏置编辑、
+  两坐标联合编辑对照；束搜索也只测了 `horizon=1/2`、`beam_width=1/4/16` 与少量窗口，
+  没扫联合网格或更长 horizon。
+- 共享策略只在合成 4→8→1 两处破坏任务上训练，未在 STS 上微调；第 5 节的 16 维特征
+  映射是单层近似（activation/column 统计用 train 句向量，未测 test 统计泄漏边界）。
+- 未做 32 步的多 seed 统计与置信区间（只测了 seed 7 与 16 步 seed 11/23）；16 步
+  3 seed 已显示证书有失败案例。
 - test/train 来自同一 STS split 随机切分，不是跨领域 held-out；`threshold=0.5` 未调。
 - 没有把该闭环接入 CLI/MCP；目前只作为 release example 复算。

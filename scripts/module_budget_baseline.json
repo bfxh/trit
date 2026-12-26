@@ -10179,6 +10179,14 @@
       "lines": 170
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop.rs",
+      "lines": 396
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/search.rs",
+      "lines": 676
+    },
+    {
       "file": "crates/trit-wspace/examples/sts_task_loop.rs",
       "lines": 452
     },
