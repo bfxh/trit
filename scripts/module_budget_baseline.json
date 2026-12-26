@@ -13052,7 +13052,11 @@
     },
     {
       "file": "lean/TritFormal/WSPCanonicalCostBoundedStats.lean",
-      "lines": 931
+      "lines": 461
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalCostBoundedStatsLayer.lean",
+      "lines": 517
     },
     {
       "file": "lean/TritFormal/WSPCanonicalCostSearch.lean",
@@ -13396,7 +13400,11 @@
     },
     {
       "file": "lean/TritFormal/WSPPlanGauge.lean",
-      "lines": 1038
+      "lines": 674
+    },
+    {
+      "file": "lean/TritFormal/WSPPlanGaugeDefs.lean",
+      "lines": 401
     },
     {
       "file": "lean/TritFormal/WSPPlanLift.lean",
