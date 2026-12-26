@@ -12,6 +12,8 @@
   `Shape` / `Safe` / 候选规则序列与三件套锚点。新模块补独立三件套锚点；
   `WSPGaugeRowSort.lean` 的导入改指组合层模块。
 - `lean/TritFormal.lean` 显式导入两个新模块，并压缩模块文档空行保持 765 行。
+- `scripts/lean_proof_triple.py` 生成规格反向变异临时模块时，递归内联间接 import
+  规格的本地依赖（如 `SimplifyRefinesSemantics`），避免拆分后控制组重复声明规格定义。
 - module budget 超限债务 13 → 11；`lake build TritFormal`（614 jobs）、
   `lean_proof_triple.py`、`module_budget.py`、`god_object_surface_nonrust.py`
   均通过。

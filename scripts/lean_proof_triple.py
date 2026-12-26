@@ -377,25 +377,25 @@ def _spec_module(rel: str) -> str:
 
 
 def combined_source(root: pathlib.Path, spec_rel: str | None, proof_rel: str) -> str:
-    """把规格与证明合并成自包含临时模块，并去掉对原规格模块的 import。"""
-    proof_text = (root / proof_rel).read_text(encoding="utf-8")
-    spec_imports: list[str] = []
-    spec_rest = ""
-    if spec_rel:
-        spec_text = (root / spec_rel).read_text(encoding="utf-8")
-        spec_imports = re.findall(r"(?m)^[ \t]*import[ \t]+(\S+)[ \t]*$", spec_text)
-        spec_rest = re.sub(r"(?m)^[ \t]*import[ \t]+\S+[ \t]*$\n?", "", spec_text)
-    proof_imports = re.findall(r"(?m)^[ \t]*import[ \t]+(\S+)[ \t]*$", proof_text)
-    proof_rest = re.sub(r"(?m)^[ \t]*import[ \t]+\S+[ \t]*$\n?", "", proof_text)
+    """把规格与证明合并成自包含临时模块，并内联间接 import 规格的本地依赖。"""
+    imp = lambda text: re.findall(r"(?m)^[ \t]*import[ \t]+(\S+)[ \t]*$", text)
+    strip = lambda text: re.sub(r"(?m)^[ \t]*import[ \t]+\S+[ \t]*$\n?", "", text)
     spec_module = _spec_module(spec_rel) if spec_rel else None
-    imports: list[str] = []
-    for item in spec_imports + proof_imports:
-        if item == spec_module or item in imports:
-            continue
-        imports.append(item)
-    head = "\n".join(f"import {item}" for item in imports)
-    body = "\n\n".join(part.strip() for part in (spec_rest, proof_rest) if part.strip())
-    return (head + "\n\n" if head else "") + body + "\n"
+    proof_text = (root / proof_rel).read_text(encoding="utf-8")
+    spec_text = (root / spec_rel).read_text(encoding="utf-8") if spec_rel else ""
+    imports: list[str] = []; inlined: list[str] = []; done: set[str] = set()
+    path_of = lambda mod: root / "lean" / (mod.replace(".", "/") + ".lean")
+    def depends(mod: str, seen: set[str]) -> bool:
+        if mod == spec_module or mod in seen: return mod == spec_module
+        seen.add(mod)
+        return path_of(mod).is_file() and any(depends(c, seen) for c in imp(path_of(mod).read_text(encoding="utf-8")))
+    def collect(mod: str) -> None:
+        if mod == spec_module: return
+        if spec_module and mod not in done and depends(mod, set()):
+            done.add(mod); text = path_of(mod).read_text(encoding="utf-8"); [collect(c) for c in imp(text)]; inlined.append(strip(text))
+        elif mod not in imports: imports.append(mod)
+    for item in imp(spec_text) + imp(proof_text): collect(item)
+    return ("\n".join(f"import {item}" for item in imports) + "\n\n" if imports else "") + "\n\n".join(part.strip() for part in [strip(spec_text), *inlined, strip(proof_text)] if part.strip()) + "\n"
 
 
 def load_spec_mutants(root: pathlib.Path) -> tuple[list[dict], str]:
