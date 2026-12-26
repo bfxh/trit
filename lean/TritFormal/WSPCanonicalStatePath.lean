@@ -17,7 +17,7 @@ trit-formal / WSPCanonicalStatePath.lean
 `layerBranches` 的剩余后缀恢复完整网需要 zipper/累积前缀模型，见后续模块。
 -/
 
-import TritFormal.WSPCanonicalStateSearch
+import TritFormal.WSPCanonicalStateSearchRules
 import TritFormal.WSPGaugeChoice
 import Init.RCases
 import TritFormal.WSPNetLayers

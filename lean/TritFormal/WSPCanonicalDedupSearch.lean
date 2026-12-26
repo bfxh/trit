@@ -1,5 +1,5 @@
 import TritFormal.WSPCanonicalBestSearch
-import TritFormal.WSPCanonicalStateSearch
+import TritFormal.WSPCanonicalStateSearchRules
 import Init.RCases
 import Init.NotationExtra
 import TritFormal.WSPNetLayers

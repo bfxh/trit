@@ -28,7 +28,7 @@ trit-formal / WSPGaugeRuleSafe.lean
 
 import TritFormal.WSPGaugeRuleNet
 import TritFormal.WSPGaugeDsl
-import TritFormal.WSPCanonicalStateSearch
+import TritFormal.WSPCanonicalStateSearchRules
 import Init.RCases
 import Init.Omega
 import Init.NotationExtra

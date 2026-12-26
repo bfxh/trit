@@ -1,5 +1,5 @@
 import Init.Data.List.Sort.Impl
-import TritFormal.WSPCanonicalStateSearch
+import TritFormal.WSPCanonicalStateSearchRules
 import TritFormal.WSPCanonicalNetKey
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleSafeNormalize
