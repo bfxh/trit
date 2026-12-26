@@ -3635,6 +3635,10 @@
       "lines": 110
     },
     {
+      "file": "crates/trit-doctor/src/selftest_source.rs",
+      "lines": 31
+    },
+    {
       "file": "crates/trit-doctor/src/simchain.rs",
       "lines": 217
     },
@@ -3657,6 +3661,10 @@
     {
       "file": "crates/trit-doctor/tests/run.rs",
       "lines": 42
+    },
+    {
+      "file": "crates/trit-doctor/tests/split_source.rs",
+      "lines": 22
     },
     {
       "file": "crates/trit-dot/src/bipolar.rs",
@@ -15496,7 +15504,43 @@
     },
     {
       "file": "tools/selftest.ps1",
-      "lines": 5945
+      "lines": 85
+    },
+    {
+      "file": "tools/selftest/a-p.ps1",
+      "lines": 715
+    },
+    {
+      "file": "tools/selftest/aa-ad.ps1",
+      "lines": 760
+    },
+    {
+      "file": "tools/selftest/ae-af.ps1",
+      "lines": 626
+    },
+    {
+      "file": "tools/selftest/ag-ah.ps1",
+      "lines": 452
+    },
+    {
+      "file": "tools/selftest/ai-aj.ps1",
+      "lines": 663
+    },
+    {
+      "file": "tools/selftest/ak.ps1",
+      "lines": 420
+    },
+    {
+      "file": "tools/selftest/al.ps1",
+      "lines": 703
+    },
+    {
+      "file": "tools/selftest/q-z.ps1",
+      "lines": 726
+    },
+    {
+      "file": "tools/selftest/st-sv.ps1",
+      "lines": 749
     },
     {
       "file": "tools/signal.ps1",
