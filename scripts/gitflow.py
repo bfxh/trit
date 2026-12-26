@@ -65,19 +65,19 @@ import merge_gate  # noqa: E402
 
 # 按职责分段装入同一模块命名空间：CLI 仍是单一入口，`--self-test` 对 globals() 的补丁也照旧生效。
 _PARTS_DIR = pathlib.Path(__file__).resolve().parent / "gitflow_parts"
-_PARTS = (
-    "01_foundation.py",
-    "02_branch_stack.py",
-    "03_pr_publish.py",
-    "04_watch_lock.py",
-    "05_cli.py",
-    "06_selftest_driver.py",
-)
+_PARTS = ("01_foundation.py", "02_branch_stack.py", "03_pr_publish.py", "04_watch_lock.py", "05_cli.py", "06_selftest_driver.py")
 for _part in _PARTS:
     _part_path = _PARTS_DIR / _part
     exec(compile(_part_path.read_text(encoding="utf-8"), str(_part_path), "exec"), globals())
 del _part, _part_path
 
+
+def _install_selftest():
+    def self_test() -> int:
+        assert callable(_selftest_driver), "self_test driver 未装载"
+        return _selftest_driver()
+    return self_test
+self_test = _install_selftest()
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

@@ -8,7 +8,7 @@ _SELFTEST_PARTS = (
 )
 
 
-def self_test() -> int:
+def _selftest_driver() -> int:
     failures: list[str] = []
     total = [0]
 
