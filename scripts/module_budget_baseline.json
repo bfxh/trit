@@ -10139,6 +10139,10 @@
       "lines": 216
     },
     {
+      "file": "crates/trit-wspace/examples/rl_beam_scale_bench.rs",
+      "lines": 176
+    },
+    {
       "file": "crates/trit-wspace/examples/rl_proposer_bench.rs",
       "lines": 282
     },
