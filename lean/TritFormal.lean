@@ -140,6 +140,7 @@ import TritFormal.WSPCanonicalCostSearch
 import TritFormal.WSPCanonicalCostZipper
 import TritFormal.WSPCanonicalBoundedSearch
 import TritFormal.WSPCanonicalBoundedStats
+import TritFormal.WSPCanonicalCostBoundedStatsLayer
 import TritFormal.WSPCanonicalCostBoundedStats
 import TritFormal.WSPCanonicalTrace
 import TritFormal.WSPCanonicalSearchLoop
@@ -172,6 +173,7 @@ import TritFormal.WSPDiffExactLayer
 import TritFormal.WSPDiffExactRow
 import TritFormal.WSPDiffExactRowLayer
 import TritFormal.WSPPlanVerify
+import TritFormal.WSPPlanGaugeDefs
 import TritFormal.WSPPlanGauge
 import TritFormal.WSPPlanRow
 import TritFormal.WSPPlanCandidates
@@ -302,9 +304,7 @@ import TritFormal.TriStateRefines
 `scripts/lean_align.py` 负责比对。
 本目录是验证锚点，不是运行时依赖：主库 `cargo build/test` 不构建它，
 验证由本目录的 `lake build` 单独驱动。
-
 模块图见 [`MODULES.md`](MODULES.md)（完整导入以本文件 import 列表为准）。
-
 `TritFormal.WSPSkip` 是残差**跳连**（`y = sign(act + x)`）的语义锚点，`WSPSkipVectors`
 是它的生成物（`lean_vectors.rs --skip`，`scripts/wsp_lean_align.py` 第四项比对）。
 
