@@ -176,6 +176,7 @@ import TritFormal.WSPPlanGauge
 import TritFormal.WSPPlanRow
 import TritFormal.WSPPlanCandidates
 import TritFormal.WSPPlanLift
+import TritFormal.WSPPlanSearchTypes
 import TritFormal.WSPPlanSearch
 import TritFormal.WSPPlanRowSearch
 import TritFormal.WSPPlanTypes
@@ -299,7 +300,6 @@ import TritFormal.TriStateRefines
 **L-数制层**（平衡三进制求值唯一性、行波加法器正确性、`encode` / `decode`
 全域往返、字符层空串/非法字符/i64 溢出）。三值表由 `GeneratedTables` 自动从 Rust 生成，
 `scripts/lean_align.py` 负责比对。
-
 本目录是验证锚点，不是运行时依赖：主库 `cargo build/test` 不构建它，
 验证由本目录的 `lake build` 单独驱动。
 
