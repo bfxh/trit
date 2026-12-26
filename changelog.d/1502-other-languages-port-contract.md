@@ -10,7 +10,8 @@
   只列 Go/C、把 asm 的 2 条长序列自检混进 644 条向量计数的口径；新增
   `other-languages/CONTRACT.md` 给新语言留统一槽位。
 - 默认 CI 的 conformance 触发路径由四个固定语言目录改为 `other-languages/**`，新语言无需
-  再改触发器。
+  再改触发器。门脚本纳入 self-update 零参门清单、test surface 台账与 5 条变异自测，
+  `ports` job 在 `unrequired-gates.txt` 说明为路径过滤触发。
 
 ### Fixed（Go 参考实现）
 

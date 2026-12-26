@@ -1,0 +1,47 @@
+[
+ {
+  "name": "other_languages_gate: complete 覆盖数不足也照收",
+  "file": "scripts/other_languages_gate.py",
+  "old": "        if covered != total or skipped not in (None, []):",
+  "new": "        if False:",
+  "pkg": "scripts/other_languages_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "other_languages_gate: skipped 可以写不存在的 vector id",
+  "file": "scripts/other_languages_gate.py",
+  "old": "        elif any(not isinstance(x, str) or x not in surface[\"ids\"] for x in skipped):",
+  "new": "        elif False:",
+  "pkg": "scripts/other_languages_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "other_languages_gate: partial 覆盖数与 skipped 不对账也照收",
+  "file": "scripts/other_languages_gate.py",
+  "old": "        elif covered != total - len(skipped):",
+  "new": "        elif False:",
+  "pkg": "scripts/other_languages_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "other_languages_gate: 新语言目录缺 port.json 不报",
+  "file": "scripts/other_languages_gate.py",
+  "old": "            if not manifest.is_file():\n                errors.append(f\"{child.relative_to(root)}: 缺 port.json（新增语言必须登记覆盖表）\")\n            else:\n                manifests.append(manifest)",
+  "new": "            if manifest.is_file():\n                manifests.append(manifest)",
+  "pkg": "scripts/other_languages_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "other_languages_gate: README 生成表过期不报",
+  "file": "scripts/other_languages_gate.py",
+  "old": "        if new_text != text:",
+  "new": "        if False:",
+  "pkg": "scripts/other_languages_gate.py",
+  "filter": "",
+  "runner": "python"
+ }
+]
