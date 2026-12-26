@@ -264,21 +264,11 @@ impl Pipeline {
     }
 }
 
-/// 双求解器 + 有界枚举的等价复核（枚举在变量过多时自动跳过，由前两条兜底）。
+/// SAT 证书 + BDD + 有界枚举的等价复核（枚举在变量过多时自动跳过，由前两条兜底）。
 fn verify(before: &Ir, after: &Ir, alg: Algebra, pass: &'static str) -> Result<(), IrError> {
     let left = before.to_expr()?;
     let right = after.to_expr()?;
-    let symbolic =
-        trit_sat::equivalent_symbolic(&left, &right, alg).map_err(|err| IrError::Oracle {
-            pass,
-            detail: format!("trit-sat: {err}"),
-        })?;
-    if !symbolic.equivalent {
-        return Err(IrError::NotEquivalent {
-            pass,
-            oracle: "trit-sat",
-        });
-    }
+    crate::oracle::verify_sat(&left, &right, alg, pass)?;
     let bdd = trit_bdd::equivalent_bdd(&left, &right, alg, &HashSet::new()).map_err(|err| {
         IrError::Oracle {
             pass,

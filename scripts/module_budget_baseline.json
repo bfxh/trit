@@ -5391,8 +5391,12 @@
       "lines": 400
     },
     {
+      "file": "crates/trit-ir/src/oracle.rs",
+      "lines": 79
+    },
+    {
       "file": "crates/trit-ir/src/passes.rs",
-      "lines": 432
+      "lines": 422
     },
     {
       "file": "crates/trit-ir/src/skeleton.rs",
@@ -5437,6 +5441,10 @@
     {
       "file": "crates/trit-ir/tests/oracle_battery.rs",
       "lines": 160
+    },
+    {
+      "file": "crates/trit-ir/tests/oracle_cert.rs",
+      "lines": 54
     },
     {
       "file": "crates/trit-ir/tests/skeleton.rs",
@@ -8727,12 +8735,24 @@
       "lines": 222
     },
     {
+      "file": "crates/trit-sat/src/cert.rs",
+      "lines": 616
+    },
+    {
+      "file": "crates/trit-sat/src/encoder.rs",
+      "lines": 426
+    },
+    {
       "file": "crates/trit-sat/src/lib.rs",
       "lines": 10
     },
     {
       "file": "crates/trit-sat/src/symbolic.rs",
-      "lines": 720
+      "lines": 320
+    },
+    {
+      "file": "crates/trit-sat/tests/cert.rs",
+      "lines": 234
     },
     {
       "file": "crates/trit-sat/tests/crosscheck.rs",
