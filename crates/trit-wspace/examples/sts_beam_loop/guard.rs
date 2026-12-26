@@ -4,12 +4,12 @@ use crate::math::{predicted_positive, sign};
 
 #[derive(Clone)]
 pub(crate) struct GuardSet {
-    pairs: Vec<(usize, usize, bool)>,
-    dots: Vec<i64>,
-    na2: Vec<i64>,
-    nb2: Vec<i64>,
+    pub(crate) pairs: Vec<(usize, usize, bool)>,
+    pub(crate) dots: Vec<i64>,
+    pub(crate) na2: Vec<i64>,
+    pub(crate) nb2: Vec<i64>,
     regressions: usize,
-    threshold_sq: f64,
+    pub(crate) threshold_sq: f64,
 }
 
 impl GuardSet {

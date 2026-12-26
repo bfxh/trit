@@ -2,12 +2,13 @@
 
 use std::time::Instant;
 
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use trit_wspace::learned::rl::RlPolicy;
 
 use crate::cli::Args;
-use crate::data::{Loaded, judge, metrics};
+use crate::data::{Loaded, judge};
 use crate::policy::{Ranker, Rng};
+use crate::report::round_entry;
 use crate::search::{Ctx, State, initial_state, plan_round};
 
 pub(crate) struct RunOutcome {
@@ -43,6 +44,8 @@ pub(crate) fn run_search(
         &args.objective,
         &data.base_net,
         guard_pairs,
+        args.guard_penalty,
+        args.guard_margin_penalty,
     );
     let mut state = initial_state(data.base_net.clone(), &ctx);
     let base_cost = state.cost;
@@ -56,6 +59,7 @@ pub(crate) fn run_search(
         let round_started = Instant::now();
         let before_steps = state.steps.len();
         let before_cost = state.cost;
+        let before_selection = state.selection_cost;
         let (next, evals, rejects) = plan_round(
             &state,
             &ctx,
@@ -69,7 +73,7 @@ pub(crate) fn run_search(
         );
         oracle_evals += evals;
         guard_rejects += rejects;
-        if next.cost >= before_cost - 1e-12 || next.steps.len() == before_steps {
+        if next.selection_cost >= before_selection - 1e-12 || next.steps.len() == before_steps {
             break;
         }
         let applied: Vec<Value> = next.steps[before_steps..]
@@ -86,31 +90,20 @@ pub(crate) fn run_search(
             .collect();
         state = next;
         let after_exact = judge(&state.net, &data.pairs, &data.sentences, args.threshold);
-        let mut entry = Map::new();
-        entry.insert("round".to_string(), json!(round + 1));
-        entry.insert("edits".to_string(), Value::Array(applied));
-        entry.insert("search_cost_before_fast".to_string(), json!(before_cost));
-        entry.insert("search_cost_after_fast".to_string(), json!(state.cost));
-        entry.insert("search_wrong_after_fast".to_string(), json!(state.wrong));
-        entry.insert("oracle_evals".to_string(), json!(evals));
-        entry.insert("guard_rejects".to_string(), json!(rejects));
-        entry.insert(
-            "guard_regressions".to_string(),
-            json!(state.guard_regressions),
-        );
-        for &(label, indices) in eval_sets {
-            let before = metrics(&before_exact, &data.want, indices);
-            let after = metrics(&after_exact, &data.want, indices);
-            let delta = after["wrong"].as_u64().unwrap_or(0) as i64
-                - before["wrong"].as_u64().unwrap_or(0) as i64;
-            entry.insert(label.to_string(), after);
-            entry.insert(format!("{label}_wrong_delta"), json!(delta));
-        }
-        entry.insert(
-            "round_ms".to_string(),
-            json!(round_started.elapsed().as_secs_f64() * 1000.0),
-        );
-        rounds.push(Value::Object(entry));
+        rounds.push(round_entry(
+            round + 1,
+            applied,
+            before_cost,
+            before_selection,
+            &state,
+            evals,
+            rejects,
+            eval_sets,
+            &before_exact,
+            &after_exact,
+            &data.want,
+            round_started.elapsed().as_secs_f64() * 1000.0,
+        ));
         before_exact = after_exact;
     }
     let final_pred = judge(&state.net, &data.pairs, &data.sentences, args.threshold);
