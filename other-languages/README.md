@@ -2,9 +2,11 @@
 
 本目录存放 `trit` 的跨语言**参考实现**与**互操作契约草案**，目的是让其他语言直接读懂三值语义、平衡三进制、5 trits/byte 与准入表，并保证不同实现之间能互相验证，而不是把 Rust 工作区整体移植一遍。
 
+机器可读的覆盖账本、逐条 `skipped` 与新增语言步骤见 [CONTRACT.md](CONTRACT.md)。
+
 ## 硬规则
 
-1. **非默认**：不进入 Cargo 工作区，不被任何 Rust crate 依赖，不参与默认 CI、发布和版本号。
+1. **非默认**：不进入 Cargo 工作区，不被任何 Rust crate 依赖，不参与默认发布和版本号；conformance 与端口契约门单独跑。
 2. **非稳定 API**：参考实现的 API 没有兼容性承诺，可以随时改写或删除。
 3. **统一互操作**：稳定语义与字节格式必须遵守 [interop 契约](../interop/spec/v0.md)；前沿想法只能进实验 profile，不得污染稳定核心。
 4. **零外部依赖**：参考实现只依赖标准库；不引入模型、训练框架或二进制现成件。
@@ -71,10 +73,22 @@ Lean 4 形式化入口：[`interop/lean/`](../interop/lean/)（K3/KGate/Belnap4/
 
 ## 当前实现
 
-| 语言 | 路径 | 范围 | 运行 |
-|---|---|---|---|
-| C | [`c/`](c/) | K3、KGate、5 trits/byte（含尾部/错误），header-only | `cd c && make test`；conformance 见 [`c/README.md`](c/README.md) |
-| Go | [`go/`](go/) | 平衡三进制整数、K3、5 trits/byte、KGate | `cd go && go test ./...` |
+每个实现目录放一份 `port.json`，逐个 golden vector 文件登记 `complete` / `partial`（必须逐条列出 `skipped`）/ `out_of_scope`。下表与 `port.json`、`interop/vectors/` 由 `scripts/other_languages_gate.py` 对账生成：
+
+<!-- PORT-TABLE:START -->
+| 语言 | 路径 | 定位 | belnap4 | belnap4_bitplane | bulk | k3 | k3_bitplane | kgate | pack5 | CI job |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Lean 4 | `interop/lean/` | 形式语义锚点（无 Mathlib） | 36/36 | 8/8 | 30/30 | 21/21 | 7/7 | 9/9 | 657/657 | `lean` |
+| asm | `other-languages/asm/` | 三进制热内核验证（scalar/intrinsics/asm） | 36/36 | — | — | 21/21 | — | — | **642/657** | `asm` |
+| asm-arm64 | `other-languages/asm-arm64/` | GF(3) NEON 内核基准 | — | — | — | — | — | — | — | `arm64-neon` |
+| C | `other-languages/c/` | core 参考切片（header-only） | — | — | — | 21/21 | 7/7 | 9/9 | 657/657 | `c` |
+| Go | `other-languages/go/` | K3/KGate/pack5 参考实现 | — | — | — | 21/21 | — | 9/9 | 657/657 | `go` |
+
+部分覆盖：
+- **asm** `pack5`：642/657，缺 15 条（错误向量由标量/主仓覆盖，asm 快路径跳过；逐条 id 见 `other-languages/asm/port.json`）。
+
+`—` = `out_of_scope`（未承诺该 profile）；`**x/y**` = partial；y/x 全等即 complete。
+<!-- PORT-TABLE:END -->
 
 ## 其余语言评估
 
@@ -93,6 +107,8 @@ Lean 4 形式化入口：[`interop/lean/`](../interop/lean/)（K3/KGate/Belnap4/
 ## 新增语言的最低要求
 
 - 一个可读的 `README.md`：范围、非目标、与 Rust/Lean 语义的映射、运行方式。
+- 一份 `port.json`（格式见 [CONTRACT.md](CONTRACT.md)）：每个 golden vector 文件明确登记
+  `complete` / `partial`（逐条 `skipped`）/ `out_of_scope`，并绑定 CI job。
 - 一个最小测试集：K3 真值表、平衡三进制往返、5 trits/byte、边界与溢出。
 - 必须通过互操作 golden vectors；不得自创语义或字节顺序。
 - 不引入外部依赖；不复制 Rust 的内部实现细节。

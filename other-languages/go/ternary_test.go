@@ -4,6 +4,7 @@ import (
 	"errors"
 	"math"
 	"math/rand"
+	"slices"
 	"testing"
 )
 
@@ -152,17 +153,14 @@ func TestPack5(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Unpack5(len=%d): %v", n, err)
 		}
-		if len(got) != n {
-			t.Fatalf("Unpack5 len = %d, want %d", len(got), n)
-		}
-		for i := range ts {
-			if got[i] != ts[i] {
-				t.Fatalf("round trip at %d: %v != %v", i, got[i], ts[i])
-			}
+		if !slices.Equal(got, ts) {
+			t.Fatalf("round trip mismatch at len %d", n)
 		}
 	}
-	if _, err := Unpack5([]byte{243}, 1); !errors.Is(err, ErrPackRange) {
-		t.Fatalf("invalid packed byte: got %v", err)
+	for _, data := range [][]byte{{243}, {0, 243}} {
+		if _, err := Unpack5(data, 1); !errors.Is(err, ErrPackRange) {
+			t.Fatalf("invalid packed bytes %v: got %v", data, err)
+		}
 	}
 	if _, err := Unpack5(nil, 1); !errors.Is(err, ErrShortData) {
 		t.Fatalf("short data: got %v", err)

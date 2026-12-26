@@ -13724,11 +13724,11 @@
     },
     {
       "file": "other-languages/go/ternary.go",
-      "lines": 315
+      "lines": 314
     },
     {
       "file": "other-languages/go/ternary_test.go",
-      "lines": 188
+      "lines": 186
     },
     {
       "file": "playground/verify/cdp.mjs",
@@ -14153,6 +14153,10 @@
     {
       "file": "scripts/oops.py",
       "lines": 549
+    },
+    {
+      "file": "scripts/other_languages_gate.py",
+      "lines": 509
     },
     {
       "file": "scripts/output_write_gate.py",
