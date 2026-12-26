@@ -14,6 +14,8 @@ pub const WORKGROUP: u32 = 64;
 pub struct Wf32Gpu {
     pub(crate) device: wgpu::Device,
     pub(crate) queue: wgpu::Queue,
+    pub(crate) tuning: crate::matmul_wf32_plan::Tuning,
+    pub(crate) pipeline_sparse: wgpu::ComputePipeline,
     pub(crate) pipeline: wgpu::ComputePipeline,
     pub(crate) pipeline_reg4: wgpu::ComputePipeline,
     pub(crate) pipeline_tiled: wgpu::ComputePipeline,
@@ -27,14 +29,29 @@ impl Wf32Gpu {
         pollster::block_on(Self::new_async())
     }
 
+    /// 借用底层 device / queue（给同卡上的其它 plan 用，避免另开逻辑设备）。
+    pub fn device(&self) -> &wgpu::Device {
+        &self.device
+    }
+
+    pub fn queue(&self) -> &wgpu::Queue {
+        &self.queue
+    }
+
     async fn new_async() -> Option<Self> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let adapter = instance
             .request_adapter(&wgpu::RequestAdapterOptions::default())
             .await
             .ok()?;
+        // 用 adapter 的真实上限，不要 `DeviceDescriptor::default()`：后者是 wgpu 的
+        // 保守默认（单缓冲 256 MB、storage 绑定 128 MB），H=4096 时 w1 的 dW 就是
+        // 11008×4096×4 = 180 MB，建缓冲直接 panic（P9-75）。
         let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor::default())
+            .request_device(&wgpu::DeviceDescriptor {
+                required_limits: adapter.limits(),
+                ..Default::default()
+            })
             .await
             .ok()?;
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -60,6 +77,18 @@ impl Wf32Gpu {
             label: Some("matmul-wf32"),
             layout: Some(&pipeline_layout),
             module: &shader,
+            entry_point: Some("main"),
+            compilation_options: Default::default(),
+            cache: None,
+        });
+        let sparse = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("wf32-sparse"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("matmul_wf32_sparse.wgsl").into()),
+        });
+        let pipeline_sparse = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some("wf32-sparse"),
+            layout: Some(&pipeline_layout),
+            module: &sparse,
             entry_point: Some("main"),
             compilation_options: Default::default(),
             cache: None,
@@ -113,6 +142,8 @@ impl Wf32Gpu {
         Some(Self {
             device,
             queue,
+            tuning: Default::default(),
+            pipeline_sparse,
             pipeline,
             pipeline_reg4,
             pipeline_tiled,
@@ -183,7 +214,7 @@ impl Wf32Gpu {
             .run(Some(Wf32Kernel::Tiled))
     }
 
-    /// 自动选核：m,n 都够大走 tiled；否则 n>=4 走四列；再否则标量。
+    /// 自动选核：第一次按形状规则，调用 `Wf32Plan::autotune` 后复用实测结果。
     pub fn run_auto(
         &self,
         m: usize,
@@ -193,8 +224,7 @@ impl Wf32Gpu {
         a_neg: &[u32],
         b: &[f32],
     ) -> Vec<f32> {
-        let kernel = Wf32Kernel::pick(m, n);
-        self.plan(m, n, k, a_pos, a_neg, b).run(Some(kernel))
+        self.plan(m, n, k, a_pos, a_neg, b).run(None)
     }
 }
 
@@ -211,87 +241,4 @@ pub fn matmul_wf32(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn pack_rows(vals: &[i32], k: usize) -> (Vec<u32>, Vec<u32>) {
-        let words = k.div_ceil(32);
-        let rows = vals.len() / k;
-        let mut pos = vec![0u32; rows * words];
-        let mut neg = vec![0u32; rows * words];
-        for r in 0..rows {
-            for c in 0..k {
-                match vals[r * k + c] {
-                    1 => pos[r * words + c / 32] |= 1u32 << (c % 32),
-                    -1 => neg[r * words + c / 32] |= 1u32 << (c % 32),
-                    _ => {}
-                }
-            }
-        }
-        (pos, neg)
-    }
-
-    #[test]
-    fn gpu_wf32_matches_cpu() {
-        let (m, n, k) = (7usize, 9usize, 100usize);
-        let words = k.div_ceil(32);
-        let a: Vec<i32> = (0..m * k).map(|i| ((i * 7 + 1) % 3) as i32 - 1).collect();
-        let b: Vec<f32> = (0..n * words * 32)
-            .map(|i| ((i * 13 % 17) as f32) / 17.0)
-            .collect();
-        let (a_pos, a_neg) = pack_rows(&a, k);
-        let Some(out) = matmul_wf32(m, n, k, &a_pos, &a_neg, &b) else {
-            trit_log::warn!("无 GPU adapter，跳过");
-            return;
-        };
-        for r in 0..m {
-            for c in 0..n {
-                let mut want = 0f32;
-                for kk in 0..k {
-                    want += a[r * k + kk] as f32 * b[c * words * 32 + kk];
-                }
-                let got = out[r * n + c];
-                assert!(
-                    (got - want).abs() < 1e-4,
-                    "r={r} c={c} got={got} want={want}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn gpu_wf32_reg4_matches_cpu_and_scalar() {
-        let Some(gpu) = Wf32Gpu::new() else {
-            trit_log::warn!("无 GPU adapter，跳过");
-            return;
-        };
-        for (m, n, k) in [(7usize, 9usize, 100usize), (5, 8, 37), (4, 64, 100)] {
-            let words = k.div_ceil(32);
-            let a: Vec<i32> = (0..m * k).map(|i| ((i * 7 + 1) % 3) as i32 - 1).collect();
-            let b: Vec<f32> = (0..n * words * 32)
-                .map(|i| ((i * 13 % 17) as f32) / 17.0)
-                .collect();
-            let (a_pos, a_neg) = pack_rows(&a, k);
-            let old = gpu.run(m, n, k, &a_pos, &a_neg, &b);
-            let new = gpu.run_reg4(m, n, k, &a_pos, &a_neg, &b);
-            let tiled = gpu.run_tiled(m, n, k, &a_pos, &a_neg, &b);
-            assert_eq!(old.len(), m * n);
-            assert_eq!(new.len(), m * n);
-            assert_eq!(tiled.len(), m * n);
-            for r in 0..m {
-                for c in 0..n {
-                    let mut want = 0f32;
-                    for kk in 0..k {
-                        want += a[r * k + kk] as f32 * b[c * words * 32 + kk];
-                    }
-                    let o = old[r * n + c];
-                    let v = new[r * n + c];
-                    let t = tiled[r * n + c];
-                    assert!((o - want).abs() < 1e-4, "old r={r} c={c} {o} != {want}");
-                    assert!((v - want).abs() < 1e-4, "reg4 r={r} c={c} {v} != {want}");
-                    assert!((t - want).abs() < 1e-4, "tiled r={r} c={c} {t} != {want}");
-                }
-            }
-        }
-    }
-}
+mod tests;
