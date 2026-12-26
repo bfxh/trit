@@ -7,7 +7,7 @@ use trit_wspace::{Net, Trit};
 
 use crate::cli::Args;
 use crate::policy::Rng;
-use crate::search::Step;
+pub(crate) use crate::steps::steps_json;
 
 pub(crate) struct Loaded {
     pub(crate) sentences: Vec<Vec<Trit>>,
@@ -33,20 +33,16 @@ pub(crate) fn trit_row(values: &[f32]) -> Vec<Trit> {
         .collect()
 }
 
-fn cos_trit(left: &[Trit], right: &[Trit]) -> f32 {
-    let (mut dot, mut na, mut nb) = (0i32, 0i32, 0i32);
+/// 与 fast 路径共用的精确平方阈值判定，避免 f32 开方在边界上翻转标签。
+fn trit_positive(left: &[Trit], right: &[Trit], threshold_sq: f64) -> bool {
+    let (mut dot, mut na, mut nb) = (0i64, 0i64, 0i64);
     for (a, b) in left.iter().zip(right) {
-        let (x, y) = (a.to_i8() as i32, b.to_i8() as i32);
+        let (x, y) = (i64::from(a.to_i8()), i64::from(b.to_i8()));
         dot += x * y;
         na += x * x;
         nb += y * y;
     }
-    let denom = (na as f32).sqrt() * (nb as f32).sqrt();
-    if denom == 0.0 {
-        0.0
-    } else {
-        dot as f32 / denom
-    }
+    crate::math::predicted_positive(dot, na, nb, threshold_sq)
 }
 
 pub(crate) fn floats(item: &Value, key: &str) -> Vec<f32> {
@@ -59,10 +55,11 @@ pub(crate) fn floats(item: &Value, key: &str) -> Vec<f32> {
 }
 
 pub(crate) fn label_of(item: &Value, a: &[f32], b: &[f32], threshold: f32) -> bool {
+    let threshold_sq = f64::from(threshold) * f64::from(threshold);
     match item.get("label").and_then(Value::as_str) {
         Some("positive") => true,
         Some("negative") => false,
-        _ => cos_trit(&trit_row(a), &trit_row(b)) >= threshold,
+        _ => trit_positive(&trit_row(a), &trit_row(b), threshold_sq),
     }
 }
 
@@ -72,13 +69,15 @@ pub(crate) fn judge(
     sentences: &[Vec<Trit>],
     threshold: f32,
 ) -> Vec<bool> {
+    let threshold_sq = f64::from(threshold) * f64::from(threshold);
     pairs
         .iter()
         .map(|&(a, b, _)| {
-            cos_trit(
+            trit_positive(
                 &net.forward(&sentences[a]).expect("forward a"),
                 &net.forward(&sentences[b]).expect("forward b"),
-            ) >= threshold
+                threshold_sq,
+            )
         })
         .collect()
 }
@@ -194,23 +193,6 @@ pub(crate) fn guard_pairs(
         _ => Vec::new(),
     };
     indices.into_iter().map(|index| data.pairs[index]).collect()
-}
-
-pub(crate) fn steps_json(steps: &[Step]) -> Vec<Value> {
-    steps
-        .iter()
-        .enumerate()
-        .map(|(index, step)| {
-            json!({
-                "step": index + 1,
-                "row": step.row,
-                "col": step.col,
-                "from": step.from,
-                "to": step.to,
-                "policy_score": step.score,
-            })
-        })
-        .collect()
 }
 
 pub(crate) fn emit(report: &Value, out: Option<&str>) {

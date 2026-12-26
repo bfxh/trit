@@ -2,12 +2,13 @@
 
 use std::time::Instant;
 
+use crate::beam::plan_round;
 use crate::cli::Args;
 use crate::data::{Loaded, judge};
 use crate::policy::{Ranker, Rng};
 use crate::report::round_entry;
-use crate::search::{Ctx, State, initial_state, plan_round};
-use serde_json::{Value, json};
+use crate::search::{Ctx, State, initial_state};
+use serde_json::Value;
 use trit_wspace::learned::rl::RlPolicy;
 
 pub(crate) struct RunOutcome {
@@ -46,11 +47,13 @@ pub(crate) fn run_search(
         args.guard_penalty,
         args.guard_margin_penalty,
         args.guard_terminal_zero,
+        &args.edit_space,
+        args.pair_pool,
     );
     let mut state = initial_state(data.base_net.clone(), &ctx);
-    let base_cost = state.cost;
-    let base_wrong = state.wrong;
-    let base_guard_regressions = state.guard_regressions;
+    crate::baseline_check::check_initial(data, &state, objective);
+    let (base_cost, base_wrong, base_guard_regressions) =
+        (state.cost, state.wrong, state.guard_regressions);
     let mut oracle_evals = 0usize;
     let mut guard_rejects = 0usize;
     let mut before_exact = data.base_pred.clone();
@@ -76,18 +79,7 @@ pub(crate) fn run_search(
         if next.selection_cost >= before_selection - 1e-12 || next.steps.len() == before_steps {
             break;
         }
-        let applied: Vec<Value> = next.steps[before_steps..]
-            .iter()
-            .map(|step| {
-                json!({
-                    "row": step.row,
-                    "col": step.col,
-                    "from": step.from,
-                    "to": step.to,
-                    "policy_score": step.score,
-                })
-            })
-            .collect();
+        let applied: Vec<Value> = crate::steps::round_changes_json(&next.steps, before_steps);
         state = next;
         let after_exact = judge(&state.net, &data.pairs, &data.sentences, args.threshold);
         rounds.push(round_entry(

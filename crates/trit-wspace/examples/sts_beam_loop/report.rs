@@ -1,5 +1,4 @@
 //! `sts_beam_loop` 报告的公共 JSON 构造。
-
 use serde_json::{Map, Value, json};
 
 use crate::cli::Args;
@@ -17,6 +16,8 @@ pub(crate) fn config(args: &Args, cv_folds: Option<usize>) -> Value {
         "guard_penalty": args.guard_penalty,
         "guard_margin_penalty": args.guard_margin_penalty,
         "guard_terminal_zero": args.guard_terminal_zero,
+        "edit_space": args.edit_space,
+        "pair_pool": args.pair_pool,
         "train_ratio": args.train_ratio,
         "episodes": args.episodes,
         "policy_seed": args.policy_seed,
@@ -26,7 +27,6 @@ pub(crate) fn config(args: &Args, cv_folds: Option<usize>) -> Value {
     }
     value
 }
-
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn round_entry(
     round: usize,

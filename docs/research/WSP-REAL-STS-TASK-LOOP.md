@@ -7,7 +7,8 @@ seed 7），保持集 1137 对零回归，`certificate.certified=true`。另新�
 束搜索与随机预筛对照（见 5 节），保持集硬约束 `--guard-keep off|train|all`
 （train-safe 与 oracle 诊断，见 6 节），以及 train 内 K 折交叉验证
 `--cv-folds K` 与 validation 保持集 `--guard-keep val`（见 7 节），以及保持集软惩罚 /
-分级 margin 风险评分 `--guard-penalty` / `--guard-margin-penalty`（见 8 节）。
+分级 margin 风险评分 `--guard-penalty` / `--guard-margin-penalty`（见 8 节），以及统一精确平方阈值判定、
+仅偏置/双坐标联合/非三值线性微调基线对照（见 10 节）。
 
 与 [WSP-RL-SUITE.md](WSP-RL-SUITE.md) 配套：本篇验证「真实模型任务 → 三值学生编辑 →
 指标变化 → 保持集证书」的闭环；跨任务 RL 提议器是另一条线。
@@ -42,7 +43,8 @@ seed 7），保持集 1137 对零回归，`certificate.certified=true`。另新�
 - `--cv-folds K` 的 K 折只切外层 train，test 仍只作最终审计；`--guard-keep val`
   用当前 validation 折里 baseline 判对的样本过滤候选（开发集用法），所以
   `cv.oof_val` 的零回归是约束构造结果，不是独立泛化估计，外层 test 才是审计。
-- 没有与监督式/梯度式提议器对照，也没有证明比全量微调更强。
+- 已补 query 层非三值线性微调与仅偏置/双坐标联合编辑基线（见 10 节），但未做完整 6 层
+  MiniLM backbone 全量微调或监督式/梯度式提议器对照。
 
 ## 3. 复算
 
@@ -57,6 +59,22 @@ cargo run --release -p trit-wspace --example sts_task_loop -- \
   --safetensors /path/to/model.safetensors \
   --train-ratio 4 --seed 7 --steps 32 --objective margin \
   --out /tmp/sts_task_loop.json
+
+# 3) 共享 RL 预筛束搜索与简单基线（第 10 节；bias / pair 分别替换 --edit-space）
+cargo run --release -p trit-wspace --example sts_beam_loop -- \
+  --pairs /tmp/sts_pairs_embeddings.json --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7 --objective margin --guard-keep train
+cargo run --release -p trit-wspace --example sts_beam_loop -- \
+  --pairs /tmp/sts_pairs_embeddings.json --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7 --objective margin --guard-keep train \
+  --edit-space bias --expand 0
+cargo run --release -p trit-wspace --example sts_beam_loop -- \
+  --pairs /tmp/sts_pairs_embeddings.json --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7 --objective margin --guard-keep train \
+  --edit-space pair --pair-pool 32
+python3 crates/trit-wspace/examples/sts_linear_finetune.py \
+  --pairs /tmp/sts_pairs_embeddings.json --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7
 ```
 
 本机导出校验：`mteb/stsbenchmark-sts:test` 1379 对、384 维、338 positive / 1041 negative；
@@ -107,7 +125,8 @@ cargo run --release -p trit-wspace --example sts_task_loop -- \
 ## 5. 共享 RL 策略预筛 + 束搜索对照
 
 `crates/trit-wspace/examples/sts_beam_loop.rs`（实现拆到 `sts_beam_loop/` 下的
-`args.rs`、`cli.rs`、`search.rs`、`features.rs`、`guard.rs`、`guard_soft.rs`、
+`args.rs`、`args_parse.rs`、`args_validate.rs`、`cli.rs`、`beam.rs`、`search.rs`、
+`features.rs`、`feature_parts.rs`、`steps.rs`、`guard.rs`、`guard_soft.rs`、
 `policy.rs`、`math.rs`、`run.rs`、`single.rs`、`report.rs`、`data.rs`、`cv.rs`）把
 [WSP-RL-SUITE.md](WSP-RL-SUITE.md) 4.5 的同一份共享 RL 策略（8 个 4→8→1 合成任务、
 8000 回合、`horizon=2`、seed 7，训练一次约 0.77 s）直接用于真实 STS：
@@ -474,20 +493,23 @@ CV 中 test 回归是外层 test 折中 baseline 判对的 pair，不在训练 g
 147→146 改善保留，margin 无稳定收益。
 
 跨数据集外部审计（在 STS-B test 切分上搜索，最终网络直接审计 STS-B validation 与
-SICK-R test；`Δ/kr` 为外部 wrong 变化与外部 baseline 判对 pair 的回归数）：
+SICK-R test；统一精确平方阈值判定后重跑；`Δ/kr` 为外部 wrong 变化与外部 baseline
+判对 pair 的回归数）：
 
-| 训练源策略 | seed 7：STS-B val（base 238）/ SICK-R（base 2340） | seed 11 | seed 23 |
+| 训练源策略 | seed 7：STS-B val（base 238）/ SICK-R（base 2341） | seed 11 | seed 23 |
 |---|---|---|---|
-| margin 硬约束 | -2/kr1 ； +1/kr22 | -3/kr1 ； +14/kr32 | -2/kr2 ； +4/kr22 |
-| margin 组合 + tz | -2/kr1 ； +6/kr23 | -2/kr1 ； +8/kr23 | -2/kr2 ； +4/kr22 |
-| misclass 硬约束 | +1/kr1 ； -3/kr7 | 0/kr0 ； +1/kr5 | 0/kr0 ； -1/kr10 |
-| misclass 软 `P=0.5` + tz | +1/kr1 ； -3/kr7 | 0/kr1 ； +3/kr11 | 0/kr0 ； -1/kr10 |
+| margin 硬约束 | -2/kr1 ； -1/kr22 | -3/kr1 ； +13/kr31 | -2/kr2 ； +4/kr22 |
+| margin 组合 + tz | -2/kr1 ； +5/kr23 | -2/kr1 ； +7/kr22 | -2/kr2 ； +5/kr22 |
+| misclass 硬约束 | +1/kr1 ； -4/kr7 | 0/kr0 ； +1/kr5 | 0/kr0 ； -1/kr10 |
+| misclass 软 `P=0.5` + tz | +1/kr1 ； -4/kr7 | 0/kr1 ； +1/kr10 | 0/kr0 ； -1/kr10 |
 
 读法：同为 STS-B 的 validation 上 margin 硬约束稳定改善 2–3 对，但同一网络转到
-SICK-R 却退化 1–14 对且带 22–32 个外部回归；misclass 的 3 步小幅编辑在 SICK-R 上
-为 -3/+1/-1、在 validation 上为 +1/0/0。加 tz 后组合 margin 仍带外部回归
-（validation 1–2、SICK-R 22–23），说明 train guard 的终态零回归不等于外部零回归。
-没有任何一种策略同时改善两个外部数据集。
+SICK-R 时 margin 硬约束 seed 11/23 退化 +13/+4、combo tz 三 seed 均退化 +5..+7
+且带 22–31 个外部回归；misclass 三 seed 在 SICK-R 上为 -4/+1/-1、在 validation 上
+为 +1/0/0。只有 margin 硬约束 seed 7 同时改善两个外部面（val -2、SICK-R -1），
+其余 8/9 个组合都不能同时改善两面。misclass 的 3 步小幅编辑在 SICK-R 上为 -4/+1/-1、在
+validation 上为 +1/0/0。加 tz 后组合 margin 仍带外部回归（validation 1–2、
+SICK-R 22–23），说明 train guard 的终态零回归不等于外部零回归。
 
 跨切分审计（在 STS-B validation 上按 `train_ratio=4` 切 600 train / 900 test 搜索，
 外部审计原 STS-B test，1379 对、base wrong 242；表内为域内 train/test/all 与外部
@@ -503,30 +525,81 @@ SICK-R 却退化 1–14 对且带 22–32 个外部回归；misclass 的 3 步�
 seed 7 改善 1 对，其余 7/9 个配置无变化或退化）并带 1–6 个回归，说明上一节
 STS-B validation 上的 -2/-3 并非稳健跨切分收益。
 
-SICK-R 自身切分（9927 对按 `train_ratio=4` 切 3970 train / 5957 test，base all wrong
-2340）：硬 margin seed 7 16 步 train 932→920、test 1408→1409（+1）、all 2340→2329、
-final reg 0；seed 11 16 步 train 915→906、test 1425→1427（+2）、all 2340→2333、reg 0；
-seed 23 0 步全部不变、final reg 1。这里暴露一个已有边界：SICK-R 基线三 seed 的
-`baseline_guard_regressions` 均为 1，因为有一对在真实 `cos_trit`（f32 开方比较）下
-baseline 判对、在 fast 路径的精确平方阈值（f64）下判错，而 guard pairs 按真实
-`base_pred` 过滤，于是初始状态就带 1 个 guard 回归。硬 guard 下 seed 7/11 的首个
-接受编辑把它修到 0；`--guard-terminal-zero` 的 `reg==0` 绝对条件则让起点本身不可
-当选，combo+tz seed 7 因此 0 步停在基线（reg 1），seed 23 硬 guard 也因 256 次拒绝
-无候选可评（0 次 oracle eval）。本轮未改 guard 构造或 fast/真实前向的浮点边界；
-`--guard-terminal-zero` 的语义是 guard 集上的绝对零回归，而不是相对 baseline 的增量。
+SICK-R 自身切分（9927 对按 `train_ratio=4` 切 3970 train / 5957 test，统一判定后
+base all wrong 2341）：硬 margin seed 7 16 步 train 933→923、test 1408→1411（+3）、
+all 2341→2334、final reg 0；seed 11 16 步 train 916→910、test 1425→1430（+5）、
+all 2341→2340、reg 0；seed 23 16 步 train 947→936、test 1394→1402（+8）、
+all 2341→2338、reg 0。组合软 `P=0.5,M=0.25` + tz 三 seed 现在都能从零回归起点开走：
+seed 7 9 步 train 933→927、test 1408→1412（+4）、all 2339、reg 0；
+seed 11 13 步 train 916→910、test 1425→1424（-1）、all 2334、reg 0；
+seed 23 16 步 train 947→940、test 1394→1395（+1）、all 2335、reg 0。
+
+判定边界修复：旧 `sts_beam_loop/data.rs` 的真实 `judge` 用 `cos_trit`（f32 开方比较），
+与 fast 路径的精确平方阈值（f64）不一致；SICK-R 上有 1 对样本真实判对、fast 判错，
+使 guard pairs 过滤后初始状态就带 `baseline_guard_regressions=1`，旧 combo+tz seed 7
+因此在起点 0 步停住、旧三 seed 的 SICK-R 读数（base 2340）不能采用。本次把
+`sts_beam_loop/data.rs` 与 `sts_task_loop.rs` 的 `judge`/fallback `label_of` 都改成
+整数点积累加后调用 `math::predicted_positive` 的精确平方阈值，真实 `base_pred` 与
+fast 路径完全一致（SICK-R train wrong 933/916/947、all 2341），三 seed 的
+`baseline_guard_regressions` 均为 0，terminal-zero 不再拒绝起点；上表外部审计与本节
+SICK-R 自身切分均已按新判定重跑。域内结论仍是 train 稳定改善（-6..-11）、test 混合
+（硬 margin +3/+5/+8，combo +4/-1/+1），不能把 train/guard 内收益当作外部泛化。
 
 结论：`--guard-terminal-zero` 把“过程可松、终态必须硬”落到了叶子资格上，但不会
 自动带来泛化收益；软惩罚若已让终态零回归则它是 no-op，若靠它压掉回归则可能早停。
 跨数据集与跨切分外部审计都显示域内/guard 内收益不能稳定外推，外部数据集、切分与
 目标之间仍表现为混合甚至反向。
 
-## 10. 未证栏
+## 10. 统一判定与简单编辑基线对照
+
+同一 STS-B test 切分（`train_ratio=4`，551 train / 828 test）、`threshold=0.5`、
+`--objective margin`、`--guard-keep train`、seed 7/11/23 下补三种简单基线，与第 5 节
+共享 RL 预筛束搜索（`weights`，top-256、`beam_width=4`、`horizon=2`、8 轮）比较；
+表中均为 `train/test/all` 的 wrong 数，箭头左为 baseline（三 seed 均为 242 all）：
+
+| 方法 | seed 7 | seed 11 | seed 23 |
+|---|---|---|---|
+| baseline | 104 / 138 / 242 | 95 / 147 / 242 | 106 / 136 / 242 |
+| 三值 weights 搜索（16 步） | 101 / 137 / 238 | 93 / 149 / 242 | 102 / 138 / 240 |
+| 仅偏置 `--edit-space bias --expand 0`（16 步） | 102 / 139 / 241 | 94 / 148 / 242 | 106 / 135 / 241 |
+| 双坐标联合 `--edit-space pair --pair-pool 32`（6/13/11 动作） | 103 / 139 / 242 | 95 / 148 / 243 | 105 / 138 / 243 |
+| 非三值线性微调 `sts_linear_finetune.py` | 0 / 227 / 227 | 0 / 247 / 247 | 0 / 219 / 219 |
+
+协议说明：
+
+- `bias` 把每行偏置当作虚拟第 385 列（同一套三值前向/代价/硬 guard），`--expand 0`
+  穷举 384 行 × 2 个 bias trit 翻转，共 768 个候选；与 weights 配置同为 8 轮、
+  horizon=2、beam_width=4，三 seed 总步数均为 16 个单点动作。
+- `pair` 用同一共享策略对该状态所有单点候选打分，取 top-32 单点候选两两组合
+  （最多 C(32,2)=496 对，跳过同坐标），每动作同时改两个 `SetTrit` 坐标，动作数
+  6/13/11 即 12/26/22 个原子坐标编辑；代价、硬 guard 与真实 `judge` 复核复用同一套。
+- `sts_linear_finetune.py` 复现同一 RNG 切分与三值化输入，把 `query` 384×384 权重
+  （147,840 参数含 bias）从原始 f32 权重初始化后全量连续训练 500 步（AdamW，
+  lr=0.01，full-batch，`BCEWithLogits((cos-0.5)*20)`），输出连续余弦阈值判定；
+  这是 query 层非三值线性微调，不是完整 6 层 MiniLM backbone 全量微调。
+
+读法：
+
+- 三值 weights 搜索复现第 6 节硬 margin 旧读数（train 三 seed 均改善 3–4 对），
+  但 test 变化为 -1/+2/+2，并不稳定优于 baseline。
+- 仅偏置基线在 2/3 seed 略降 all（241/242/241），test 为 +1/+1/-1；双坐标 pair-32
+  test 三 seed 全部退化（+1/+1/+2），all 为 242/243/243，没有显示联合两坐标更强。
+- 非三值线性微调把 train 压到 0，但 test 为 227/247/219（比 baseline 退化
+  89/100/83 对），在 551 个 train 对的小样本下严重过拟合；all 数字变低主要来自
+  train 被完全拟合，不能当作泛化收益。
+- 直接回答“受限三值单坐标编辑是否真的强于简单基线”：**不比简单基线差，但没有
+  稳定优势**。test 上 weights 只在 seed 7 最好，seed 11/23 反而比 bias 差 1 对；
+  与 baseline 相比也没有稳定的 held-out 收益；当前主要瓶颈是 held-out 泛化/小样本过拟合，
+  不是候选搜索机制本身。
+
+## 11. 未证栏
 
 - 只测了 `all-MiniLM-L6-v2` 的 384 维 `query` 单层；未测完整 6 层学生、未测
   BitNet b1.58 或更大模型，也未做层 0 输入导出（`export_bert6.py` 路线未用）。
-- 已做全候选/策略预筛束搜索与多步对照（第 5 节），但仍未与全量微调、仅偏置编辑、
-  两坐标联合编辑对照；束搜索也只测了 `horizon=1/2`、`beam_width=1/4/16` 与少量窗口，
-  没扫联合网格或更长 horizon。
+- 已做全候选/策略预筛束搜索与多步对照（第 5 节），并补仅偏置、top-32 双坐标联合与
+  query 层非三值线性微调基线（第 10 节）；但仍未做完整 6 层 MiniLM backbone 全量
+  微调、监督式/梯度式提议器、bias+weight 联合编辑或 pair 全空间/更大 pool 扫描。
+  束搜索也只测了 `horizon=1/2`、`beam_width=1/4/16` 与少量窗口，没扫联合网格或更长 horizon。
 - 共享策略只在合成 4→8→1 两处破坏任务上训练，未在 STS 上微调；第 5/6/7 节的 16 维
   特征映射是单层近似（activation/column 统计用 train/fit 句向量，未测 test 统计泄漏边界）。
 - 保持集硬约束与 CV 测了 `off|train|all|val`、5 折、seed 7/11/23 主配置和 seed 7
@@ -544,7 +617,8 @@ baseline 判对、在 fast 路径的精确平方阈值（f64）下判错，而 g
   仍限于 `all-MiniLM-L6-v2` 单层 `query` 与 `threshold=0.5`；未测其他句向量模型、
   其他 STS 数据集、多 seed 网络初始化或完整多层；不能据此声称终态约束或软惩罚已
   解决跨领域泛化。
-- SICK-R 自身切分暴露 fast 平方阈值与真实 `cos_trit` 的 1 对浮点边界不一致，使
-  `baseline_guard_regressions=1`；本轮未修 guard 构造、未把 terminal-zero 改成
-  相对 baseline 的增量语义，因此 SICK-R 域内三 seed/terminal-zero 结论不完整。
+- 已把真实 `judge`/fallback `label_of` 与 fast 路径统一为精确平方阈值，SICK-R 三 seed
+  `baseline_guard_regressions` 均为 0 且 combo+tz 可正常开走；但 SICK-R 自身切分仍以
+  train 改善为主、test 混合（硬 margin +3/+5/+8、combo +4/-1/+1），外部审计仍带
+  22–31 个 SICK-R 回归；结论仍限单层 `query`、`threshold=0.5`、单一数据集切分。
 - 没有把该闭环接入 CLI/MCP；目前只作为 release example 复算。
