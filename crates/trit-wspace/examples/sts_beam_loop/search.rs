@@ -3,19 +3,16 @@
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
-use trit_wspace::learned::rl::RlPolicy;
-use trit_wspace::{Edit, Net, Patch, Trit};
-
 use crate::features::top_candidates;
 use crate::guard::GuardSet;
 use crate::guard_soft;
 use crate::math::{predicted_positive, sign};
 use crate::policy::{Ranker, Rng};
-
+use trit_wspace::learned::rl::RlPolicy;
+use trit_wspace::{Edit, Net, Patch, Trit};
 fn apply_weights(net: &mut Net, edit: Edit) {
     Patch::new(vec![edit]).apply(net).expect("apply");
 }
-
 pub(crate) struct Ctx {
     pub(crate) xi: Vec<Vec<i8>>,
     pub(crate) tr_pairs: Vec<(usize, usize, bool)>,
@@ -35,8 +32,8 @@ pub(crate) struct Ctx {
     guard_pairs: Vec<(usize, usize, bool)>,
     guard_penalty: f64,
     guard_margin_penalty: f64,
+    guard_terminal_zero: bool,
 }
-
 impl Ctx {
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
@@ -52,6 +49,7 @@ impl Ctx {
         guard_pairs: Vec<(usize, usize, bool)>,
         guard_penalty: f64,
         guard_margin_penalty: f64,
+        guard_terminal_zero: bool,
     ) -> Self {
         let tr_pairs: Vec<_> = train.iter().map(|&index| pairs[index]).collect();
         let train_want: Vec<_> = train.iter().map(|&index| want[index]).collect();
@@ -107,13 +105,15 @@ impl Ctx {
             guard_pairs,
             guard_penalty,
             guard_margin_penalty,
+            guard_terminal_zero,
         }
     }
-
     fn soft_guard(&self) -> bool {
         guard_soft::soft_enabled(self.guard_penalty, self.guard_margin_penalty)
     }
-
+    fn leaf_allowed(&self, state: &State) -> bool {
+        !self.guard_terminal_zero || state.guard_regressions == 0
+    }
     fn selection_cost(&self, fit_cost: f64, guard_regressions: usize, guard_risk: f64) -> f64 {
         guard_soft::selection_cost(
             fit_cost,
@@ -466,7 +466,7 @@ pub(crate) fn plan_round(
         let mut next = Vec::with_capacity(children.len());
         for child in &children {
             let state = apply_child(&frontier[child.parent], child, ctx);
-            if child_better_state(&state, &best) {
+            if ctx.leaf_allowed(&state) && child_better_state(&state, &best) {
                 best = state.clone();
             }
             next.push(state);

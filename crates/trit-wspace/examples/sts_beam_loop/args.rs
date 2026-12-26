@@ -1,18 +1,35 @@
-//! `sts_beam_loop` 的命令行解析与参数校验。
+//! `sts_beam_loop` 的命令行参数类型与解析（校验在 `args_validate.rs`）。
 
-use crate::cli::Args;
-
-const QUERY: &str = "encoder.layer.0.attention.self.query.weight";
-const DEFAULT_EPISODES: usize = 8000;
-const DEFAULT_POLICY_SEED: u64 = 7;
-const MAX_EXPAND: usize = 4096;
+pub(crate) struct Args {
+    pub(crate) pairs: String,
+    pub(crate) safetensors: String,
+    pub(crate) query: String,
+    pub(crate) threshold: f32,
+    pub(crate) rounds: usize,
+    pub(crate) beam_width: usize,
+    pub(crate) horizon: usize,
+    pub(crate) expand: usize,
+    pub(crate) ranker: String,
+    pub(crate) train_ratio: usize,
+    pub(crate) cv_folds: usize,
+    pub(crate) seed: u64,
+    pub(crate) episodes: usize,
+    pub(crate) policy_seed: u64,
+    pub(crate) objective: String,
+    pub(crate) guard_keep: String,
+    pub(crate) guard_penalty: f64,
+    pub(crate) guard_margin_penalty: f64,
+    pub(crate) guard_terminal_zero: bool,
+    pub(crate) eval_pairs: Option<String>,
+    pub(crate) out: Option<String>,
+}
 
 #[allow(clippy::too_many_lines)]
 pub(crate) fn parse_args() -> Args {
     let mut args = Args {
         pairs: String::new(),
         safetensors: String::new(),
-        query: QUERY.to_string(),
+        query: "encoder.layer.0.attention.self.query.weight".to_string(),
         threshold: 0.5,
         rounds: 8,
         beam_width: 4,
@@ -22,12 +39,14 @@ pub(crate) fn parse_args() -> Args {
         train_ratio: 4,
         cv_folds: 0,
         seed: 7,
-        episodes: DEFAULT_EPISODES,
-        policy_seed: DEFAULT_POLICY_SEED,
+        episodes: 8000,
+        policy_seed: 7,
         objective: "margin".to_string(),
         guard_keep: "off".to_string(),
         guard_penalty: 0.0,
         guard_margin_penalty: 0.0,
+        guard_terminal_zero: false,
+        eval_pairs: None,
         out: None,
     };
     let mut it = std::env::args().skip(1);
@@ -54,54 +73,12 @@ pub(crate) fn parse_args() -> Args {
             "--guard-margin-penalty" => {
                 args.guard_margin_penalty = next().parse().expect("guard-margin-penalty");
             }
+            "--guard-terminal-zero" => args.guard_terminal_zero = true,
+            "--eval-pairs" => args.eval_pairs = Some(next()),
             "--out" => args.out = Some(next()),
             other => panic!("未知参数 {other}"),
         }
     }
-    validate(&args);
+    crate::args_validate::validate(&args);
     args
-}
-
-pub(crate) fn validate(args: &Args) {
-    assert!(!args.pairs.is_empty() && !args.safetensors.is_empty());
-    assert!((2..=9).contains(&args.train_ratio));
-    assert!(args.threshold > 0.0 && args.threshold <= 1.0);
-    assert!((1..=64).contains(&args.rounds));
-    assert!((1..=64).contains(&args.beam_width));
-    assert!((1..=32).contains(&args.horizon));
-    assert!(
-        args.expand == 0 || (1..=MAX_EXPAND).contains(&args.expand),
-        "--expand 只支持 0（全候选）或 1..={MAX_EXPAND}"
-    );
-    assert!((1..=100_000).contains(&args.episodes));
-    assert!(args.objective == "margin" || args.objective == "misclass");
-    assert!(
-        args.ranker == "policy" || args.ranker == "random",
-        "--ranker 只支持 policy / random"
-    );
-    assert!(
-        ["off", "train", "all", "val"].contains(&args.guard_keep.as_str()),
-        "--guard-keep 只支持 off / train / all / val"
-    );
-    assert!(
-        args.cv_folds == 0 || (2..=10).contains(&args.cv_folds),
-        "--cv-folds 只支持 0（关闭）或 2..=10"
-    );
-    assert!(
-        args.guard_keep != "val" || args.cv_folds >= 2,
-        "--guard-keep val 只在 --cv-folds >= 2 时有效"
-    );
-    for (name, value) in [
-        ("--guard-penalty", args.guard_penalty),
-        ("--guard-margin-penalty", args.guard_margin_penalty),
-    ] {
-        assert!(
-            value.is_finite() && (0.0..=1_000_000.0).contains(&value),
-            "{name} 必须在 0..=1e6 内"
-        );
-        assert!(
-            value == 0.0 || args.guard_keep != "off",
-            "{name} > 0 需要 --guard-keep 非 off"
-        );
-    }
 }

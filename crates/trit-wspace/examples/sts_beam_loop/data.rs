@@ -20,7 +20,7 @@ pub(crate) struct Loaded {
     pub(crate) cols: usize,
 }
 
-fn trit_row(values: &[f32]) -> Vec<Trit> {
+pub(crate) fn trit_row(values: &[f32]) -> Vec<Trit> {
     let layer = Weights {
         rows: 1,
         cols: values.len(),
@@ -49,7 +49,7 @@ fn cos_trit(left: &[Trit], right: &[Trit]) -> f32 {
     }
 }
 
-fn floats(item: &Value, key: &str) -> Vec<f32> {
+pub(crate) fn floats(item: &Value, key: &str) -> Vec<f32> {
     item.get(key)
         .and_then(Value::as_array)
         .expect("a/b 必须是数组")
@@ -58,7 +58,7 @@ fn floats(item: &Value, key: &str) -> Vec<f32> {
         .collect()
 }
 
-fn label_of(item: &Value, a: &[f32], b: &[f32], threshold: f32) -> bool {
+pub(crate) fn label_of(item: &Value, a: &[f32], b: &[f32], threshold: f32) -> bool {
     match item.get("label").and_then(Value::as_str) {
         Some("positive") => true,
         Some("negative") => false,

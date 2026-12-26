@@ -1,0 +1,7 @@
+### Added（真实 STS 束搜索的终态零回归与外部 held-out 审计）
+
+- `sts_beam_loop` 新增 `--guard-terminal-zero`：软模式下束内仍允许暂态 guard 回归，但只有 `state.guard_regressions == 0` 的叶子可当选并提交；要求 `--guard-keep` 非 `off`，硬约束下为 no-op。新增 `--eval-pairs PATH`：单切分搜索结束后用最终网络审计额外 STS JSON，报告顶层 `external` 含 baseline/final 错误、`wrong_delta`、`keep_regressions`、`fixed_regressed_pairs` 与 `certified`，不参与搜索/guard，且与 `--cv-folds` 互斥。
+- 为守住模块行数预算，`Args` 定义移到 `args.rs`、校验拆到 `args_validate.rs`、单测拆到 `args_validate_tests.rs`、外部审计在 `external.rs`；配置报告新增 `guard_terminal_zero`，模块预算与职责面台账同步。
+- 真实 STS-B test 单切分三 seed：STS-B 基线 `baseline_guard_regressions` 均为 0，margin 组合 `M=0.25,P=0.5` 与 misclass 软 `P=0.5` 加 tz 读数逐位相同（终态已零回归时为 no-op）；仅 margin 风险 `M=0.25` 加 tz 消掉 seed 23 的 1 个终态回归但 seed 7 提前停在 2 步并变差（104/139/243 vs 102/136/238）。5 折 CV 中 misclass seed 11 的 1 折改善（test 均值 146.4→146.2、0 回归、5/5 通过）保留，margin 的 test 回归仍为 4/12/5–6，无稳定收益。
+- 外部审计：STS-B test 上训练的网络在 STS-B validation 上 margin 硬约束改善 2–3 对，但在 SICK-R 上退化 1–14 对且带 22–32 个外部回归；misclass 三 seed 在 SICK-R 为 -3/+1/-1、validation 为 +1/0/0，无策略同时改善两者；反转切分（validation 训练→test 审计）外部 test 为 -1..+5 且仅 1 个配置改善 1 对，1–6 个回归。SICK-R 自身切分硬 margin seed 7/11 域内 train 改善但 test 分别 +1/+2，且其基线存在 1 对 fast 平方阈值与真实 `cos_trit` 的浮点边界不一致导致 `baseline_guard_regressions=1`，`--guard-terminal-zero` 的绝对零回归语义会让起点不可当选（0 步），本轮未改 guard 构造。
+- 更新 `docs/research/WSP-REAL-STS-TASK-LOOP.md`（新增第 9 节、未证栏移到第 10 节并补充新边界）、`docs/research/WSP-RL-SUITE.md`、`docs/README.md`。

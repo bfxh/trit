@@ -425,7 +425,102 @@ cargo run --release -p trit-wspace --example sts_beam_loop -- \
   validation/train 外的 test 回归；它更适合作为证书/硬约束之外的搜索引导项，而不是
   替代保持集证书。
 
-## 9. 未证栏
+## 9. 终态零回归与外部 held-out 审计
+
+第 8 节把软惩罚作为搜索引导，但最终叶子仍可能带保持集回归。本节补两项能力：
+
+- `--guard-terminal-zero`：外层可选最优叶子的条件增加 `state.guard_regressions == 0`；
+  束内前沿仍保留带回归状态，因此允许 horizon 内暂态回归后修复，但最终提交的叶子必须
+  零回归。该旗标要求 `--guard-keep` 非 `off`；在硬约束下是 no-op（硬 guard 本就只接受
+  零回归候选），在软模式下只是过滤叶子，不改变束内代价。
+- `--eval-pairs PATH`：单切分搜索结束后用最终 `state.net` 在额外 STS JSON 上重算
+  baseline/final 错误、`keep_regressions`、`fixed_regressed_pairs` 与 `certified`
+  （后者仅表示外部数据零回归），不参与候选排序或 guard；与 `--cv-folds` 互斥。
+  报告在顶层新增 `external` 字段，未传时为 `null`。
+
+为守住模块行数预算，`Args` 定义从 `cli.rs` 移到 `args.rs`，参数校验拆到
+`args_validate.rs`，单测在 `args_validate_tests.rs`（覆盖 terminal-zero 需要 guard
+非 off、eval-pairs 不兼容 CV），外部审计在 `external.rs`。真实 STS-B test 单切分
+（`train_ratio=4`、top-256、4×2×8 轮、三 seed；train/test/all，final guard 回归）：
+
+| 目标 / 配置 | seed 7 | seed 11 | seed 23 |
+|---|---|---|---|
+| margin 硬约束（基准） | 16 步 101/137/238，0 | 16 步 93/149/242，0 | 16 步 102/138/240，0 |
+| margin 仅 `M=0.25`，不加 tz | 16 步 102/136/238，0 | 16 步 94/149/243，0 | 16 步 103/137/240，**1** |
+| margin 仅 `M=0.25` + tz | 2 步 104/139/243，0 | 16 步 94/149/243，0 | 7 步 105/137/242，0 |
+| margin 组合 `M=0.25,P=0.5`（±tz 相同） | 16 步 102/136/238，0 | 16 步 94/149/243，0 | 16 步 102/138/240，0 |
+| misclass 软 `P=0.5`（±tz 相同） | 3 步 99/138/237，0 | 3 步 92/146/238，0 | 3 步 103/136/239，0 |
+
+读法：
+
+- 三 seed 的 STS-B 基线 `baseline_guard_regressions` 均为 0；组合惩罚的软模式本身已在
+  三 seed 终态零回归，`--guard-terminal-zero` 逐位 no-op，未改变任何读数或步数。
+- 仅 margin 风险 `M=0.25` 时，tz 把 seed 23 的终态回归 1 消成 0，但 seed 7 从 16 步
+  提前停在 2 步且变差（102/136/238 → 104/139/243），seed 23 也变差（103/137/240 →
+  105/137/242）。也就是说“终态必须硬”能阻止带回归叶子，却不会改善拟合并可能早停。
+- misclass 软 `P=0.5` 中 seed 11 的暂态回归后修复路径在加 tz 后逐位保留，说明叶子过滤
+  不破坏 horizon 内的合法修复路径。
+
+5 折 CV（同前配置，`--guard-keep train`；test 列为外层 test 折错误均值 / 外层 test
+回归数 / 通过折数）：
+
+| 目标 / 软配置 | seed 7 硬 → +tz | seed 11 硬 → +tz | seed 23 硬 → +tz |
+|---|---|---|---|
+| misclass `P=0.5` | 138.0/0/5 → 相同 | 146.4/0/5 → **146.2**/0/5 | 135.8/0/5 → 相同 |
+| margin `M=0.25,P=0.5` | 137.8/4/1 → 137.8/4/1 | 148.8/12/0 → 148.6/12/0 | 137.0/5/0 → 137.2/6/0 |
+
+CV 中 test 回归是外层 test 折中 baseline 判对的 pair，不在训练 guard 内，因此 terminal-zero
+不能消除它们（seed 7/11/23 的 margin test 回归仍为 4/12/5–6）；misclass seed 11 的 1 折
+147→146 改善保留，margin 无稳定收益。
+
+跨数据集外部审计（在 STS-B test 切分上搜索，最终网络直接审计 STS-B validation 与
+SICK-R test；`Δ/kr` 为外部 wrong 变化与外部 baseline 判对 pair 的回归数）：
+
+| 训练源策略 | seed 7：STS-B val（base 238）/ SICK-R（base 2340） | seed 11 | seed 23 |
+|---|---|---|---|
+| margin 硬约束 | -2/kr1 ； +1/kr22 | -3/kr1 ； +14/kr32 | -2/kr2 ； +4/kr22 |
+| margin 组合 + tz | -2/kr1 ； +6/kr23 | -2/kr1 ； +8/kr23 | -2/kr2 ； +4/kr22 |
+| misclass 硬约束 | +1/kr1 ； -3/kr7 | 0/kr0 ； +1/kr5 | 0/kr0 ； -1/kr10 |
+| misclass 软 `P=0.5` + tz | +1/kr1 ； -3/kr7 | 0/kr1 ； +3/kr11 | 0/kr0 ； -1/kr10 |
+
+读法：同为 STS-B 的 validation 上 margin 硬约束稳定改善 2–3 对，但同一网络转到
+SICK-R 却退化 1–14 对且带 22–32 个外部回归；misclass 的 3 步小幅编辑在 SICK-R 上
+为 -3/+1/-1、在 validation 上为 +1/0/0。加 tz 后组合 margin 仍带外部回归
+（validation 1–2、SICK-R 22–23），说明 train guard 的终态零回归不等于外部零回归。
+没有任何一种策略同时改善两个外部数据集。
+
+跨切分审计（在 STS-B validation 上按 `train_ratio=4` 切 600 train / 900 test 搜索，
+外部审计原 STS-B test，1379 对、base wrong 242；表内为域内 train/test/all 与外部
+`Δ/kr`）：
+
+| 配置 | seed 7 | seed 11 | seed 23 |
+|---|---|---|---|
+| margin 硬约束 | 98/140/238，外部 0/kr2 | 98/135/233，外部 +5/kr6 | 84/150/234，外部 +1/kr2 |
+| margin 组合 + tz | 98/136/234，外部 -1/kr1 | 98/135/233，外部 +4/kr6 | 84/150/234，外部 +1/kr2 |
+| misclass 软 `P=0.5` + tz | 1 步 98/139/237，外部 +1/kr1 | 5 步 96/137/233，外部 +3/kr4 | 5 步 81/151/232，外部 +1/kr3 |
+
+域内 train/all 仍在改善（0–5 对），但反转切分后外部 test 为 -1..+5（只有 combo
+seed 7 改善 1 对，其余 7/9 个配置无变化或退化）并带 1–6 个回归，说明上一节
+STS-B validation 上的 -2/-3 并非稳健跨切分收益。
+
+SICK-R 自身切分（9927 对按 `train_ratio=4` 切 3970 train / 5957 test，base all wrong
+2340）：硬 margin seed 7 16 步 train 932→920、test 1408→1409（+1）、all 2340→2329、
+final reg 0；seed 11 16 步 train 915→906、test 1425→1427（+2）、all 2340→2333、reg 0；
+seed 23 0 步全部不变、final reg 1。这里暴露一个已有边界：SICK-R 基线三 seed 的
+`baseline_guard_regressions` 均为 1，因为有一对在真实 `cos_trit`（f32 开方比较）下
+baseline 判对、在 fast 路径的精确平方阈值（f64）下判错，而 guard pairs 按真实
+`base_pred` 过滤，于是初始状态就带 1 个 guard 回归。硬 guard 下 seed 7/11 的首个
+接受编辑把它修到 0；`--guard-terminal-zero` 的 `reg==0` 绝对条件则让起点本身不可
+当选，combo+tz seed 7 因此 0 步停在基线（reg 1），seed 23 硬 guard 也因 256 次拒绝
+无候选可评（0 次 oracle eval）。本轮未改 guard 构造或 fast/真实前向的浮点边界；
+`--guard-terminal-zero` 的语义是 guard 集上的绝对零回归，而不是相对 baseline 的增量。
+
+结论：`--guard-terminal-zero` 把“过程可松、终态必须硬”落到了叶子资格上，但不会
+自动带来泛化收益；软惩罚若已让终态零回归则它是 no-op，若靠它压掉回归则可能早停。
+跨数据集与跨切分外部审计都显示域内/guard 内收益不能稳定外推，外部数据集、切分与
+目标之间仍表现为混合甚至反向。
+
+## 10. 未证栏
 
 - 只测了 `all-MiniLM-L6-v2` 的 384 维 `query` 单层；未测完整 6 层学生、未测
   BitNet b1.58 或更大模型，也未做层 0 输入导出（`export_bert6.py` 路线未用）。
@@ -442,4 +537,14 @@ cargo run --release -p trit-wspace --example sts_beam_loop -- \
   test 回归仍存在，不能声称软惩罚已解决泛化边界。`val` 是 train 内 validation
   保持集（用 val 标签过滤），不是独立测试集，不能当泛化结论。
 - test/train 来自同一 STS split 随机切分，不是跨领域 held-out；`threshold=0.5` 未调。
+- `--guard-terminal-zero` 只测了 STS-B 单切分三 seed 与 5 折 CV 少量组合，未测
+  其他 horizon/beam 网格、随机 ranker 或更长步数；`--eval-pairs` 仅单切分后审计，
+  未接入 CV、未参与搜索/早停，也未做多外部集合的联合选择或预注册审计协议。
+- 外部审计只用了 STS-B validation 与原 test 的反转切分、以及 SICK-R 两个外部面，
+  仍限于 `all-MiniLM-L6-v2` 单层 `query` 与 `threshold=0.5`；未测其他句向量模型、
+  其他 STS 数据集、多 seed 网络初始化或完整多层；不能据此声称终态约束或软惩罚已
+  解决跨领域泛化。
+- SICK-R 自身切分暴露 fast 平方阈值与真实 `cos_trit` 的 1 对浮点边界不一致，使
+  `baseline_guard_regressions=1`；本轮未修 guard 构造、未把 terminal-zero 改成
+  相对 baseline 的增量语义，因此 SICK-R 域内三 seed/terminal-zero 结论不完整。
 - 没有把该闭环接入 CLI/MCP；目前只作为 release example 复算。
