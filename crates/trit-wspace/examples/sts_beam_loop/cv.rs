@@ -198,6 +198,7 @@ pub(crate) fn run(
                 "final_fast_wrong": final_fast_wrong,
                 "baseline_guard_regressions": outcome.base_guard_regressions,
                 "final_guard_regressions": final_guard_regressions,
+                "final_guard_margin_risk": outcome.state.guard_risk,
             },
             "certificate": {
                 "certified": certified,
@@ -240,18 +241,7 @@ pub(crate) fn run(
         "threshold": args.threshold,
         "seed": args.seed,
         "objective": args.objective,
-        "config": {
-            "rounds": args.rounds,
-            "beam_width": args.beam_width,
-            "horizon": args.horizon,
-            "expand": args.expand,
-            "ranker": args.ranker,
-            "guard_keep": args.guard_keep,
-            "train_ratio": args.train_ratio,
-            "cv_folds": k,
-            "episodes": args.episodes,
-            "policy_seed": args.policy_seed,
-        },
+        "config": crate::report::config(args, Some(k)),
         "shared_policy_training_ms": policy_ms,
         "policy": {
             "weights": &policy.weights,

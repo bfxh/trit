@@ -6,7 +6,8 @@
 seed 7），保持集 1137 对零回归，`certificate.certified=true`。另新增共享 RL 策略预筛 +
 束搜索与随机预筛对照（见 5 节），保持集硬约束 `--guard-keep off|train|all`
 （train-safe 与 oracle 诊断，见 6 节），以及 train 内 K 折交叉验证
-`--cv-folds K` 与 validation 保持集 `--guard-keep val`（见 7 节）。
+`--cv-folds K` 与 validation 保持集 `--guard-keep val`（见 7 节），以及保持集软惩罚 /
+分级 margin 风险评分 `--guard-penalty` / `--guard-margin-penalty`（见 8 节）。
 
 与 [WSP-RL-SUITE.md](WSP-RL-SUITE.md) 配套：本篇验证「真实模型任务 → 三值学生编辑 →
 指标变化 → 保持集证书」的闭环；跨任务 RL 提议器是另一条线。
@@ -106,8 +107,8 @@ cargo run --release -p trit-wspace --example sts_task_loop -- \
 ## 5. 共享 RL 策略预筛 + 束搜索对照
 
 `crates/trit-wspace/examples/sts_beam_loop.rs`（实现拆到 `sts_beam_loop/` 下的
-`search.rs`、`guard.rs`、`policy.rs`、`cli.rs`、`math.rs`、`run.rs`、`data.rs`、
-`cv.rs`、`validate.rs`）把
+`args.rs`、`cli.rs`、`search.rs`、`features.rs`、`guard.rs`、`guard_soft.rs`、
+`policy.rs`、`math.rs`、`run.rs`、`single.rs`、`report.rs`、`data.rs`、`cv.rs`）把
 [WSP-RL-SUITE.md](WSP-RL-SUITE.md) 4.5 的同一份共享 RL 策略（8 个 4→8→1 合成任务、
 8000 回合、`horizon=2`、seed 7，训练一次约 0.77 s）直接用于真实 STS：
 
@@ -337,7 +338,94 @@ cargo run --release -p trit-wspace --example sts_beam_loop -- \
   `all` oracle test 零回归的纯 train 内验证方案；要报告“不回归且持有泛化”的结果，
   下一步需要从候选生成约束、软惩罚/分级评分或更强正则入手，而不是继续细切 train。
 
-## 8. 未证栏
+## 8. 保持集软惩罚与分级 margin 风险评分
+
+`sts_beam_loop` 新增 `--guard-penalty P`（按保持集判错数计）与
+`--guard-margin-penalty M`（按 signed margin 风险计），默认均为 `0`；两者同时为 0
+时保持第 6/7 节的硬约束行为，候选让任一保持集 pair 回归即淘汰并记入
+`search.guard_rejects`。任一 `> 0` 时切换软模式：不再硬淘汰候选，束内比较与外层
+每轮接受条件改用
+
+`selection_cost = fit_cost + P * guard_regressions + M * guard_risk`
+
+其中 `guard_risk` 对每个 baseline 判对的 guard pair 计算 signed margin：want=true 时
+为 `cos - threshold`，want=false 时为 `threshold - cos`；单个 pair 风险为
+`max(0, 0.05 - margin)`，对所有 guard pairs 求和（因此已判对但贴近阈值的 pair 也会
+计入常量风险）。`fit_cost` 与 `search.final_fast_cost` 仍保留真实目标代价；报告新增
+`config.guard_penalty` / `config.guard_margin_penalty`、单切分与 CV 每折的
+`search.final_guard_margin_risk`、每轮 `search_selection_before_fast` /
+`search_selection_after_fast` / `guard_margin_risk`。参数要求有限且落在 `0..=1e6`，
+任一惩罚 `> 0` 时 `--guard-keep` 不能为 `off`。
+
+为守住模块行数预算，示例拆出 `args.rs`（参数解析与校验）、`features.rs`（特征与候选
+预筛）、`guard_soft.rs`（软模式代价与 margin 风险）、`report.rs`（公共 JSON 构造）与
+`single.rs`（单切分主流程），`cli.rs` 只保留 `Args` 与导出，`guard.rs` 保留原硬约束
+实现。默认行为复核：seed 7、top-256 4×2×8、`--guard-keep off` 与硬约束 `train`
+均复现旧结果（238 / train 101 / test 137、16 步、`baseline_fast_cost=360.405188`、
+`final_fast_cost=359.949762`；`off` 的 `oracle_evals=10240`，`train` 为 8716 且
+`guard_rejects=1524`、`final_guard_margin_risk=1.336950`）。
+
+复算（以 seed 7、margin、`--guard-keep train`、组合惩罚为例）：
+
+```bash
+cargo run --release -p trit-wspace --example sts_beam_loop -- \
+  --pairs /tmp/sts_pairs_embeddings.json \
+  --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7 --objective margin \
+  --rounds 8 --beam-width 4 --horizon 2 --expand 256 --ranker policy \
+  --guard-keep train --guard-penalty 0.5 --guard-margin-penalty 0.25 \
+  --out /tmp/sts_soft_combo.json
+```
+
+真实 STS 单切分对照（`train_ratio=4`、top-256、4×2×8 轮、三 seed）：
+
+| 目标 / 配置 | seed 7（train/test/all，test 回归） | seed 11 | seed 23 |
+|---|---|---|---|
+| margin 硬约束（基准） | 101/137/238，0 | 93/149/242，2 | 102/138/240，2 |
+| margin 仅 `P=0.005` | 与硬约束同 | 与硬约束同 | 103/137/240，2（仅 train/test 互换） |
+| margin 仅 `M=0.25/0.5` | 102/136/238，0 | M=0.05：94/147/241，1 | 103/137/240，2（guard_reg=1） |
+| margin 组合 `M=0.25,P=0.5` 或 `M=0.5,P=0.5` | 102/136/238，0 | `M=0.5,P=0.5`：93/148/241，2 | 与硬约束同 |
+| misclass 硬约束 | 3 步 99/138/237，0 | 2 步 93/147/240，0 | 3 步 103/136/239，0 |
+| misclass 软 `P=0.5` | 3 步同硬约束 | 3 步 92/146/238，0（证书通过） | 3 步同硬约束 |
+
+读法：
+
+- **按回归数软惩罚（仅 `P`）没有稳定收益**：margin 上只有极低权重（seed 23
+  `P=0.005`）出现 train/test 互换，`P=0.001` 更差，`P>=0.01` 基本回到硬约束结果；
+  seed 7/11 与硬约束几乎完全一致。
+- **仅按 margin 风险加权（仅 `M`）方向有波动**：seed 7 在 `M=0.25/0.5` 把 train
+  101→102、test 137→136 且保持零 test 回归；但 seed 11 仍留 1 个回归（全量从 242
+  降到 241），seed 23 仍 2 个回归且训练态出现 1 个 guard 回归。不能保证所有 seed
+  零回归。
+- **组合惩罚在单 seed 上可取但也不普遍**：seed 7 `M=0.25/0.5 + P=0.5` 拿到
+  train 102 / test 136 / all 238 / 0 回归 / `guard_reg=0`；seed 11 最好仍 1–2 个
+  test 回归；seed 23 各组合与硬约束基本一致（102/138/240，2 回归）。
+- **misclass 上的主要机制价值是允许束内暂态回归再修复**：软 `P=0.5` 在 seed 11
+  走了与硬约束不同的第一轮编辑序列，先暂时放宽 guard、3 步内回到 `guard_reg=0`
+  并拿到 train 92 / test 146 / all 238（硬约束 2 步 93/147/240），证书通过；
+  seed 7/23 与硬约束相同。也就是说软惩罚放宽的是 horizon 内的搜索路径，终态仍应
+  以证书/零回归为准，而不是放宽最终保持集约束。
+- **5 折 CV misclass（top-256、4×2×8）**：`--guard-keep val` 下硬约束与 `P=0.5/1/2`
+  全部相同且 0 test 回归、5/5 折通过（seed 7 test 均值 138.0 / 全量 238.0；seed 11
+  146.2 / 238.8；seed 23 135.8 / 239.8）。`--guard-keep train` 下 seed 11 硬约束
+  test 折 `[146,146,146,147,147]` 均值 146.4 / 全量 239.2，软 `P=0.5/1/2` 变为
+  `[146,146,146,146,147]` 均值 146.2 / 全量 238.8（改善 1 折），seed 7/23 不变；
+  全部 0 回归、5/5 折通过。
+- **5 折 CV margin（`--guard-keep train`）结果混合**：seed 7 硬约束均值 137.8 /
+  4 回归 / 1 折通过，`M=0.5,P=0.5` 为 138.2 / 3 回归 / 2 折通过，`M=0.05,P=1`
+  与硬约束相同；seed 11 硬约束 148.8 / 12 回归，`M=0.5,P=0.5` 149.0 / 13 回归，
+  `M=0.05,P=1` 148.4 / 11 回归；seed 23 硬约束 137.0 / 5 回归，`M=0.5,P=0.5`
+  137.0 / 6 回归，另一个组合同硬约束。CV margin 的 `val` 下 seed 7 组合与硬 val
+  读数一致（137.8 / 4 回归 / 1 折通过）。
+- **早停不是普适修复**：硬 margin `--guard-keep train` 把 `rounds` 降到 1/2/4 可
+  减少部分 seed 的回归，但 seed 11 第 1 轮就已出现 test 回归；另外三 seed 的硬
+  margin 接受编辑全部是 `0→+1` 动作，动作空间仍单一。
+- **结论**：软惩罚/分级 margin 风险补上了“可微风格”的保持集选择代价，并在
+  misclass seed 11 与 CV 的 1 折上拿到真实小幅改善，但尚未在 margin 上稳定消除
+  validation/train 外的 test 回归；它更适合作为证书/硬约束之外的搜索引导项，而不是
+  替代保持集证书。
+
+## 9. 未证栏
 
 - 只测了 `all-MiniLM-L6-v2` 的 384 维 `query` 单层；未测完整 6 层学生、未测
   BitNet b1.58 或更大模型，也未做层 0 输入导出（`export_bert6.py` 路线未用）。
@@ -347,8 +435,11 @@ cargo run --release -p trit-wspace --example sts_beam_loop -- \
 - 共享策略只在合成 4→8→1 两处破坏任务上训练，未在 STS 上微调；第 5/6/7 节的 16 维
   特征映射是单层近似（activation/column 统计用 train/fit 句向量，未测 test 统计泄漏边界）。
 - 保持集硬约束与 CV 测了 `off|train|all|val`、5 折、seed 7/11/23 主配置和 seed 7
-  大窗口/32 步；未测 2/10 折、重复 CV/嵌套超参选择、置信区间或显著性检验，也未测
-  软惩罚、按回归数分级评分或与 beam 目标加权组合。`val` 是 train 内 validation
+  大窗口/32 步；未测 2/10 折、重复 CV/嵌套超参选择、置信区间或显著性检验。
+- 软惩罚测了单切分三 seed 的 `P`/`M`/组合网格与 5 折 CV 的少量组合（`P=0.5/1/2`、
+  `M=0.5,P=0.5`、`M=0.05,P=1` 等），未做完整联合网格、自适应/退火惩罚、其他
+  margin 缓冲（仅 `0.05`）或与 `horizon`/`beam_width` 的交互；margin 软模式下
+  test 回归仍存在，不能声称软惩罚已解决泛化边界。`val` 是 train 内 validation
   保持集（用 val 标签过滤），不是独立测试集，不能当泛化结论。
 - test/train 来自同一 STS split 随机切分，不是跨领域 held-out；`threshold=0.5` 未调。
 - 没有把该闭环接入 CLI/MCP；目前只作为 release example 复算。

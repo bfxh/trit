@@ -1,4 +1,4 @@
-//! `sts_beam_loop` 的特征映射、候选预筛与束搜索实现。
+//! `sts_beam_loop` 的束搜索实现（特征映射/候选预筛在 `features.rs`）。
 
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
@@ -6,7 +6,9 @@ use std::collections::BinaryHeap;
 use trit_wspace::learned::rl::RlPolicy;
 use trit_wspace::{Edit, Net, Patch, Trit};
 
+use crate::features::top_candidates;
 use crate::guard::GuardSet;
+use crate::guard_soft;
 use crate::math::{predicted_positive, sign};
 use crate::policy::{Ranker, Rng};
 
@@ -15,22 +17,24 @@ fn apply_weights(net: &mut Net, edit: Edit) {
 }
 
 pub(crate) struct Ctx {
-    xi: Vec<Vec<i8>>,
-    tr_pairs: Vec<(usize, usize, bool)>,
-    train_want: Vec<bool>,
-    nsent: usize,
-    rows: usize,
-    cols: usize,
-    width: usize,
-    threshold_sq: f64,
-    margin_target: f64,
-    misclass: bool,
-    feat_sents: Vec<usize>,
-    col_mean: Vec<f32>,
-    col_nonzero: Vec<f32>,
-    bias: Vec<i8>,
-    row_scale: Vec<f32>,
+    pub(crate) xi: Vec<Vec<i8>>,
+    pub(crate) tr_pairs: Vec<(usize, usize, bool)>,
+    pub(crate) train_want: Vec<bool>,
+    pub(crate) nsent: usize,
+    pub(crate) rows: usize,
+    pub(crate) cols: usize,
+    pub(crate) width: usize,
+    pub(crate) threshold_sq: f64,
+    pub(crate) margin_target: f64,
+    pub(crate) misclass: bool,
+    pub(crate) feat_sents: Vec<usize>,
+    pub(crate) col_mean: Vec<f32>,
+    pub(crate) col_nonzero: Vec<f32>,
+    pub(crate) bias: Vec<i8>,
+    pub(crate) row_scale: Vec<f32>,
     guard_pairs: Vec<(usize, usize, bool)>,
+    guard_penalty: f64,
+    guard_margin_penalty: f64,
 }
 
 impl Ctx {
@@ -46,6 +50,8 @@ impl Ctx {
         objective: &str,
         base_net: &Net,
         guard_pairs: Vec<(usize, usize, bool)>,
+        guard_penalty: f64,
+        guard_margin_penalty: f64,
     ) -> Self {
         let tr_pairs: Vec<_> = train.iter().map(|&index| pairs[index]).collect();
         let train_want: Vec<_> = train.iter().map(|&index| want[index]).collect();
@@ -99,7 +105,23 @@ impl Ctx {
             bias,
             row_scale,
             guard_pairs,
+            guard_penalty,
+            guard_margin_penalty,
         }
+    }
+
+    fn soft_guard(&self) -> bool {
+        guard_soft::soft_enabled(self.guard_penalty, self.guard_margin_penalty)
+    }
+
+    fn selection_cost(&self, fit_cost: f64, guard_regressions: usize, guard_risk: f64) -> f64 {
+        guard_soft::selection_cost(
+            fit_cost,
+            guard_regressions,
+            guard_risk,
+            self.guard_penalty,
+            self.guard_margin_penalty,
+        )
     }
 
     fn pair_cost(&self, k: usize, ndot: i64, nna: i64, nnb: i64) -> f64 {
@@ -151,11 +173,13 @@ pub(crate) struct State {
     pub(crate) na2: Vec<i64>,
     pub(crate) nb2: Vec<i64>,
     pub(crate) cost: f64,
+    pub(crate) selection_cost: f64,
     pub(crate) wrong: usize,
     pub(crate) steps: Vec<Step>,
     pub(crate) policy_sum: f32,
     pub(crate) guard: GuardSet,
     pub(crate) guard_regressions: usize,
+    pub(crate) guard_risk: f64,
 }
 
 pub(crate) fn initial_state(net: Net, ctx: &Ctx) -> State {
@@ -191,6 +215,8 @@ pub(crate) fn initial_state(net: Net, ctx: &Ctx) -> State {
     let cost = ctx.total_cost(&dots, &na2, &nb2);
     let guard = GuardSet::new(ctx.guard_pairs.clone(), &pre, width, ctx.threshold_sq);
     let guard_regressions = guard.regressions();
+    let guard_risk = guard_soft::risk_sum(&guard);
+    let selection_cost = ctx.selection_cost(cost, guard_regressions, guard_risk);
     State {
         net,
         pre,
@@ -198,181 +224,14 @@ pub(crate) fn initial_state(net: Net, ctx: &Ctx) -> State {
         na2,
         nb2,
         cost,
+        selection_cost,
         wrong,
         steps: Vec::new(),
         policy_sum: 0.0,
         guard,
         guard_regressions,
+        guard_risk,
     }
-}
-
-#[derive(Clone)]
-struct Parts {
-    row_part: Vec<f32>,
-    col_part: Vec<f32>,
-    base: f32,
-    w3: f32,
-    w4: f32,
-    w14: f32,
-}
-
-fn feature_parts(state: &State, ctx: &Ctx, policy: &RlPolicy) -> Parts {
-    let w = &policy.weights;
-    let layer = &state.net.layers()[0];
-    let rows_f = ctx.rows.saturating_sub(1).max(1) as f32;
-    let cols_f = ctx.cols.saturating_sub(1).max(1) as f32;
-    let cols_den = ctx.cols.max(1) as f32;
-    let n = ctx.feat_sents.len().max(1) as f64;
-    let mut row_part = vec![0.0f32; ctx.rows];
-    for row in 0..ctx.rows {
-        let trits = layer.row(row).expect("row");
-        let nonzero = trits.iter().filter(|trit| **trit != Trit::Zero).count() as f32;
-        let abs_sum = trits
-            .iter()
-            .map(|trit| f32::from(trit.to_i8().abs()))
-            .sum::<f32>();
-        let mut abs_pre = 0.0f64;
-        let mut active = 0usize;
-        for &s in &ctx.feat_sents {
-            let value = state.pre[s * ctx.width + row];
-            abs_pre += f64::from(value.abs()) / ctx.cols.max(1) as f64;
-            active += usize::from(value != 0);
-        }
-        let act_mean = (abs_pre / n) as f32;
-        let act_active = active as f32 / n as f32;
-        row_part[row] = w[1] * (row as f32 / rows_f)
-            + w[6] * (nonzero / cols_den)
-            + w[7] * (abs_sum / cols_den)
-            + w[8] * ctx.row_scale[row]
-            + w[9] * f32::from(ctx.bias[row])
-            + w[10] * act_mean
-            + w[11] * act_active;
-    }
-    let col_part: Vec<f32> = (0..ctx.cols)
-        .map(|col| {
-            w[2] * (col as f32 / cols_f) + w[12] * ctx.col_mean[col] + w[13] * ctx.col_nonzero[col]
-        })
-        .collect();
-    Parts {
-        row_part,
-        col_part,
-        base: policy.bias + w[15],
-        w3: w[3],
-        w4: w[4],
-        w14: w[14],
-    }
-}
-
-fn candidate_score(parts: &Parts, ctx: &Ctx, row: usize, col: usize, old: i8, new: i8) -> f32 {
-    parts.base
-        + parts.row_part[row]
-        + parts.col_part[col]
-        + parts.w3 * f32::from(new)
-        + parts.w4 * f32::from(old)
-        + if new == ctx.bias[row] { parts.w14 } else { 0.0 }
-}
-
-#[derive(Clone, Copy)]
-struct Scored {
-    score: f32,
-    row: usize,
-    col: usize,
-    new: i8,
-}
-
-fn scored_key_cmp(a: &Scored, b: &Scored) -> Ordering {
-    a.score
-        .total_cmp(&b.score)
-        .then_with(|| a.row.cmp(&b.row))
-        .then_with(|| a.col.cmp(&b.col))
-        .then_with(|| a.new.cmp(&b.new))
-}
-
-#[derive(Clone, Copy)]
-struct MinScored(Scored);
-
-impl PartialEq for MinScored {
-    fn eq(&self, other: &Self) -> bool {
-        scored_key_cmp(&self.0, &other.0) == Ordering::Equal
-    }
-}
-impl Eq for MinScored {}
-impl Ord for MinScored {
-    fn cmp(&self, other: &Self) -> Ordering {
-        scored_key_cmp(&other.0, &self.0)
-    }
-}
-impl PartialOrd for MinScored {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-fn top_candidates(
-    state: &State,
-    ctx: &Ctx,
-    policy: &RlPolicy,
-    ranker: Ranker,
-    rng: &mut Rng,
-    expand: usize,
-) -> Vec<Scored> {
-    let parts = feature_parts(state, ctx, policy);
-    let layer = &state.net.layers()[0];
-    let mut score_of = |row: usize, col: usize, old: i8, new: i8| -> f32 {
-        if ranker == Ranker::Random {
-            (rng.next() >> 11) as f32 / ((1u64 << 53) as f32)
-        } else {
-            candidate_score(&parts, ctx, row, col, old, new)
-        }
-    };
-    if expand == 0 {
-        let mut out = Vec::with_capacity(ctx.rows * ctx.cols * 2);
-        for row in 0..ctx.rows {
-            for col in 0..ctx.cols {
-                let old = layer.trit(row, col).expect("trit").to_i8();
-                for new in [-1i8, 0, 1] {
-                    if new != old {
-                        let score = score_of(row, col, old, new);
-                        out.push(Scored {
-                            score,
-                            row,
-                            col,
-                            new,
-                        });
-                    }
-                }
-            }
-        }
-        return out;
-    }
-    let mut heap: BinaryHeap<MinScored> = BinaryHeap::with_capacity(expand + 1);
-    for row in 0..ctx.rows {
-        for col in 0..ctx.cols {
-            let old = layer.trit(row, col).expect("trit").to_i8();
-            for new in [-1i8, 0, 1] {
-                if new == old {
-                    continue;
-                }
-                let item = Scored {
-                    score: score_of(row, col, old, new),
-                    row,
-                    col,
-                    new,
-                };
-                if heap.len() < expand {
-                    heap.push(MinScored(item));
-                } else if let Some(worst) = heap.peek()
-                    && scored_key_cmp(&item, &worst.0) == Ordering::Greater
-                {
-                    heap.pop();
-                    heap.push(MinScored(item));
-                }
-            }
-        }
-    }
-    let mut out: Vec<Scored> = heap.into_iter().map(|item| item.0).collect();
-    out.sort_by(|a, b| scored_key_cmp(b, a));
-    out
 }
 
 fn eval_candidate(state: &State, ctx: &Ctx, row: usize, col: usize, new: i8, cutoff: f64) -> f64 {
@@ -500,6 +359,8 @@ fn apply_child(parent: &State, child: &Child, ctx: &Ctx) -> State {
         .guard
         .after_edit(&parent.pre, &out.pre, width, child.row);
     out.guard_regressions = out.guard.regressions();
+    out.guard_risk = guard_soft::risk_sum(&out.guard);
+    out.selection_cost = ctx.selection_cost(out.cost, out.guard_regressions, out.guard_risk);
     out.steps.push(Step {
         row: child.row,
         col: child.col,
@@ -528,20 +389,33 @@ pub(crate) fn plan_round(
     let mut oracle_evals = 0usize;
     let mut guard_rejects = 0usize;
     let mut depth = 0usize;
-    while depth < horizon && best.cost > 1e-12 {
+    while depth < horizon && best.selection_cost > 1e-12 {
         let mut heap: BinaryHeap<WorstChild> = BinaryHeap::with_capacity(beam_width + 1);
         let mut seen = false;
         for (parent_index, state) in frontier.iter().enumerate() {
             let candidates = top_candidates(state, ctx, policy, ranker, rng, expand);
             for cand in candidates {
                 let score = cand.score;
+                let mut guard_regressions = 0usize;
+                let mut guard_risk = state.guard_risk;
                 if guard {
                     let old = state.net.layers()[0]
                         .trit(cand.row, cand.col)
                         .expect("trit")
                         .to_i8();
                     let delta = i32::from(cand.new - old);
-                    if !state
+                    if ctx.soft_guard() {
+                        (guard_regressions, guard_risk) = guard_soft::soft_terms_after(
+                            &state.guard,
+                            state.guard_risk,
+                            &state.pre,
+                            &ctx.xi,
+                            ctx.width,
+                            cand.row,
+                            cand.col,
+                            delta,
+                        );
+                    } else if !state
                         .guard
                         .allows(&state.pre, &ctx.xi, ctx.width, cand.row, cand.col, delta)
                     {
@@ -554,8 +428,12 @@ pub(crate) fn plan_round(
                 } else {
                     heap.peek().map_or(f64::INFINITY, |worst| worst.0.cost)
                 };
-                let cost = eval_candidate(state, ctx, cand.row, cand.col, cand.new, cutoff);
+                let fit_cost = eval_candidate(state, ctx, cand.row, cand.col, cand.new, cutoff);
                 oracle_evals += 1;
+                if fit_cost > cutoff {
+                    continue;
+                }
+                let cost = ctx.selection_cost(fit_cost, guard_regressions, guard_risk);
                 if cost > cutoff {
                     continue;
                 }
@@ -600,7 +478,7 @@ pub(crate) fn plan_round(
 }
 
 fn child_better_state(a: &State, b: &State) -> bool {
-    match a.cost.total_cmp(&b.cost) {
+    match a.selection_cost.total_cmp(&b.selection_cost) {
         Ordering::Less => return true,
         Ordering::Greater => return false,
         Ordering::Equal => {}
