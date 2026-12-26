@@ -2,16 +2,15 @@
 
 use std::time::Instant;
 
-use serde_json::{Value, json};
-use trit_wspace::certify::Certificate;
-use trit_wspace::learned::rl::RlPolicy;
-
 use crate::cli::Args;
 use crate::data::{self, Loaded};
+use crate::external;
 use crate::policy::{Ranker, Rng};
 use crate::report;
 use crate::run;
-
+use serde_json::{Value, json};
+use trit_wspace::certify::Certificate;
+use trit_wspace::learned::rl::RlPolicy;
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn run(
     args: &Args,
@@ -41,6 +40,7 @@ pub(crate) fn run(
         &[("train", train), ("test", test)],
     );
     let all: Vec<usize> = (0..data.pairs.len()).collect();
+    let external = external::audit(args, data, &run.state.net);
     let base_pred = &data.base_pred;
     let final_pred = &run.final_pred;
     let (keep, edit_report) = data::reports(&data.want, base_pred, final_pred);
@@ -53,8 +53,6 @@ pub(crate) fn run(
         base_state: data.base_net.state_hash(),
         edited_state,
     };
-    let final_guard_regressions = run.state.guard_regressions;
-    let steps_taken = run.state.steps.len();
     let steps_json = data::steps_json(&run.state.steps);
     json!({
         "pairs_file": args.pairs,
@@ -88,14 +86,15 @@ pub(crate) fn run(
             "final_fast_wrong": run.state.wrong,
             "guard_pairs": guard_len,
             "baseline_guard_regressions": run.base_guard_regressions,
-            "final_guard_regressions": final_guard_regressions,
+            "final_guard_regressions": run.state.guard_regressions,
             "final_guard_margin_risk": run.state.guard_risk,
             "guard_rejects": run.guard_rejects,
             "oracle_evals": run.oracle_evals,
         },
         "rounds": run.rounds,
-        "steps_taken": steps_taken,
+        "steps_taken": run.state.steps.len(),
         "steps": steps_json,
+        "external": external,
         "certificate": certificate.to_json(),
         "elapsed_ms": started.elapsed().as_secs_f64() * 1000.0,
     })

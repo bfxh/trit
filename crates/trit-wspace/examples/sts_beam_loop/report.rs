@@ -7,25 +7,24 @@ use crate::data::metrics;
 use crate::search::State;
 
 pub(crate) fn config(args: &Args, cv_folds: Option<usize>) -> Value {
-    let mut map = Map::new();
-    map.insert("rounds".to_string(), json!(args.rounds));
-    map.insert("beam_width".to_string(), json!(args.beam_width));
-    map.insert("horizon".to_string(), json!(args.horizon));
-    map.insert("expand".to_string(), json!(args.expand));
-    map.insert("ranker".to_string(), json!(args.ranker));
-    map.insert("guard_keep".to_string(), json!(args.guard_keep));
-    map.insert("guard_penalty".to_string(), json!(args.guard_penalty));
-    map.insert(
-        "guard_margin_penalty".to_string(),
-        json!(args.guard_margin_penalty),
-    );
-    map.insert("train_ratio".to_string(), json!(args.train_ratio));
+    let mut value = json!({
+        "rounds": args.rounds,
+        "beam_width": args.beam_width,
+        "horizon": args.horizon,
+        "expand": args.expand,
+        "ranker": args.ranker,
+        "guard_keep": args.guard_keep,
+        "guard_penalty": args.guard_penalty,
+        "guard_margin_penalty": args.guard_margin_penalty,
+        "guard_terminal_zero": args.guard_terminal_zero,
+        "train_ratio": args.train_ratio,
+        "episodes": args.episodes,
+        "policy_seed": args.policy_seed,
+    });
     if let Some(folds) = cv_folds {
-        map.insert("cv_folds".to_string(), json!(folds));
+        value["cv_folds"] = json!(folds);
     }
-    map.insert("episodes".to_string(), json!(args.episodes));
-    map.insert("policy_seed".to_string(), json!(args.policy_seed));
-    Value::Object(map)
+    value
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -44,34 +43,28 @@ pub(crate) fn round_entry(
     round_ms: f64,
 ) -> Value {
     let mut entry = Map::new();
-    entry.insert("round".to_string(), json!(round));
-    entry.insert("edits".to_string(), Value::Array(applied));
-    entry.insert("search_cost_before_fast".to_string(), json!(before_cost));
-    entry.insert("search_cost_after_fast".to_string(), json!(state.cost));
-    entry.insert(
-        "search_selection_before_fast".to_string(),
-        json!(before_selection),
-    );
-    entry.insert(
-        "search_selection_after_fast".to_string(),
-        json!(state.selection_cost),
-    );
-    entry.insert("search_wrong_after_fast".to_string(), json!(state.wrong));
-    entry.insert("oracle_evals".to_string(), json!(evals));
-    entry.insert("guard_rejects".to_string(), json!(rejects));
-    entry.insert(
-        "guard_regressions".to_string(),
-        json!(state.guard_regressions),
-    );
-    entry.insert("guard_margin_risk".to_string(), json!(state.guard_risk));
+    let mut put = |key: &str, value: Value| {
+        entry.insert(key.to_string(), value);
+    };
+    put("round", json!(round));
+    put("edits", Value::Array(applied));
+    put("search_cost_before_fast", json!(before_cost));
+    put("search_cost_after_fast", json!(state.cost));
+    put("search_selection_before_fast", json!(before_selection));
+    put("search_selection_after_fast", json!(state.selection_cost));
+    put("search_wrong_after_fast", json!(state.wrong));
+    put("oracle_evals", json!(evals));
+    put("guard_rejects", json!(rejects));
+    put("guard_regressions", json!(state.guard_regressions));
+    put("guard_margin_risk", json!(state.guard_risk));
     for &(label, indices) in eval_sets {
         let before = metrics(before_exact, want, indices);
         let after = metrics(after_exact, want, indices);
         let delta = after["wrong"].as_u64().unwrap_or(0) as i64
             - before["wrong"].as_u64().unwrap_or(0) as i64;
-        entry.insert(label.to_string(), after);
-        entry.insert(format!("{label}_wrong_delta"), json!(delta));
+        put(label, after);
+        put(&format!("{label}_wrong_delta"), json!(delta));
     }
-    entry.insert("round_ms".to_string(), json!(round_ms));
+    put("round_ms", json!(round_ms));
     Value::Object(entry)
 }

@@ -2,14 +2,13 @@
 
 use std::time::Instant;
 
-use serde_json::{Value, json};
-use trit_wspace::learned::rl::RlPolicy;
-
 use crate::cli::Args;
 use crate::data::{Loaded, judge};
 use crate::policy::{Ranker, Rng};
 use crate::report::round_entry;
 use crate::search::{Ctx, State, initial_state, plan_round};
+use serde_json::{Value, json};
+use trit_wspace::learned::rl::RlPolicy;
 
 pub(crate) struct RunOutcome {
     pub(crate) state: State,
@@ -46,6 +45,7 @@ pub(crate) fn run_search(
         guard_pairs,
         args.guard_penalty,
         args.guard_margin_penalty,
+        args.guard_terminal_zero,
     );
     let mut state = initial_state(data.base_net.clone(), &ctx);
     let base_cost = state.cost;
