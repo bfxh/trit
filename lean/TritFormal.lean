@@ -130,10 +130,10 @@ import TritFormal.WSPGaugeRuleSafeNormalize
 import TritFormal.WSPGaugeRuleCheck
 import TritFormal.WSPGaugeScaleCheck
 import TritFormal.WSPGaugeRuleCandidateCheck
-import TritFormal.WSPGaugeRowSort
+import TritFormal.WSPGaugeRowSortNormalize
 import TritFormal.WSPCanonicalNormalizeSearch
 import TritFormal.WSPCanonicalStatePath
-import TritFormal.WSPCanonicalNetZipper
+import TritFormal.WSPCanonicalNetZipperKeys
 import TritFormal.WSPCanonicalDedupSearch
 import TritFormal.WSPCanonicalFuelSearchCore
 import TritFormal.WSPCanonicalFuelSearch

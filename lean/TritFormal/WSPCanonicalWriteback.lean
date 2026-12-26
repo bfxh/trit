@@ -21,10 +21,10 @@ zipper 的每个候选编号补上显式索引路径：
 所有定理无 `Classical.choice`。
 -/
 
-import TritFormal.WSPCanonicalNetZipper
+import TritFormal.WSPCanonicalNetZipperKeys
 import TritFormal.WSPCanonicalNormalizeSearch
 import TritFormal.WSPGaugeRuleSafe
-import TritFormal.WSPGaugeRowSort
+import TritFormal.WSPGaugeRowSortNormalize
 import Init.RCases
 import Init.NotationExtra
 import TritFormal.WSPNetLayers
