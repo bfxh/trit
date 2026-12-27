@@ -3,15 +3,27 @@
 //! `steps[i]` 同时持有写 `saved` 与丢弃 `saved` 两份绑定；推理（不读 tape）走后者，
 //! 避免为不用的中间量付出显存带宽。
 
-use crate::block::{Block, Cfg};
-use std::cell::OnceCell;
+#[path = "direct.rs"]
+mod direct;
+#[path = "ln2.rs"]
+mod ln2;
+#[path = "qkv.rs"]
+mod qkv;
+use crate::block::{Block, Cfg, Params, ProjW};
+use direct::DirectAttn;
+use ln2::FusedLn2;
+use qkv::Qkv;
+use std::cell::{OnceCell, RefCell};
 use wgpu::{Buffer, CommandEncoder, util::DeviceExt};
 
 pub(crate) struct Graph {
     pipe: wgpu::ComputePipeline,
-    qkv: (wgpu::ComputePipeline, wgpu::BindGroup, u32),
+    qkv: Qkv,
     steps: [(wgpu::BindGroup, wgpu::BindGroup, u32); 4],
+    direct: Option<DirectAttn>,
+    ln2: Option<FusedLn2>,
     scales: Vec<Buffer>,
+    cached: RefCell<Vec<Vec<f32>>>,
     full: OnceCell<Buffer>,
 }
 
@@ -36,73 +48,7 @@ impl Graph {
                 })
             })
             .collect();
-        let qkv_shader = dev.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("qkv-bridge"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("../resident_qkv.wgsl").into()),
-        });
-        let qkv_pipe = dev.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some("qkv-bridge"),
-            layout: None,
-            module: &qkv_shader,
-            entry_point: Some("qkv"),
-            compilation_options: Default::default(),
-            cache: None,
-        });
-        let qkv_layout = qkv_pipe.get_bind_group_layout(0);
-        let qkv_shape = dev.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("qkv-shape"),
-            contents: bytemuck::cast_slice(&[t as u32, d as u32, b.cfg.dh() as u32, 0]),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
-        let q_src = b.proj[0].fwd.out_buffer();
-        let k_src = b.proj[1].fwd.out_buffer();
-        let v_src = b.proj[2].fwd.out_buffer();
-        let qkv_bind = dev.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("qkv-bridge"),
-            layout: &qkv_layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: qkv_shape.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: q_src.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: k_src.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: v_src.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 4,
-                    resource: b.attn.q.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 5,
-                    resource: b.attn.k.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 6,
-                    resource: b.attn.v.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 7,
-                    resource: scales[0].as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 8,
-                    resource: scales[1].as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 9,
-                    resource: scales[2].as_entire_binding(),
-                },
-            ],
-        });
+        let qkv = Qkv::new(b, &scales);
 
         let shader = dev.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("block-bridges"),
@@ -200,17 +146,59 @@ impl Graph {
                 Some(&b.attn.dk),
             ),
         ];
+        let direct = DirectAttn::new(b);
+        let ln2 = FusedLn2::new(b, &scales);
         Self {
             pipe,
-            qkv: (qkv_pipe, qkv_bind, ((3 * t * d) as u32).div_ceil(128)),
+            qkv,
             steps,
+            direct,
+            ln2,
             scales,
+            cached: RefCell::new((0..10).map(|_| Vec::new()).collect()),
             full: OnceCell::new(),
         }
     }
 
     pub(super) fn scales(&self) -> &[Buffer] {
         &self.scales
+    }
+
+    pub(super) fn sync(
+        &self,
+        queue: &wgpu::Queue,
+        b: &Block<'_>,
+        weights: [&ProjW; 6],
+        p: &Params,
+        x: &[f32],
+    ) {
+        queue.write_buffer(&b.ln1.x, 0, bytemuck::cast_slice(x));
+        let mut cache = self.cached.borrow_mut();
+        for (i, w) in weights.iter().enumerate() {
+            if cache[i].as_slice() != w.s.as_slice() {
+                queue.write_buffer(&self.scales[i], 0, bytemuck::cast_slice(&w.s));
+                cache[i].clone_from(&w.s);
+            }
+        }
+        let lns: [(&wgpu::Buffer, &[f32]); 4] = [
+            (&b.ln1.gain, &p.gain1),
+            (&b.ln1.bias, &p.bias1),
+            (&b.ln2.gain, &p.gain2),
+            (&b.ln2.bias, &p.bias2),
+        ];
+        for (i, (buf, vals)) in lns.into_iter().enumerate() {
+            let slot = &mut cache[6 + i];
+            if slot.as_slice() != vals {
+                queue.write_buffer(buf, 0, bytemuck::cast_slice(vals));
+                *slot = vals.to_vec();
+            }
+        }
+    }
+
+    pub(super) fn invalidate(&self) {
+        for slot in self.cached.borrow_mut().iter_mut() {
+            slot.clear();
+        }
     }
 
     pub(super) fn full(&self) -> &OnceCell<Buffer> {
@@ -226,9 +214,14 @@ impl Graph {
     }
 
     pub(super) fn run_qkv(&self, enc: &mut CommandEncoder) {
-        let mut pass = enc.begin_compute_pass(&Default::default());
-        pass.set_pipeline(&self.qkv.0);
-        pass.set_bind_group(0, &self.qkv.1, &[]);
-        pass.dispatch_workgroups(self.qkv.2, 1, 1);
+        self.qkv.run(enc);
+    }
+
+    pub(super) fn run_direct_attn(&self, enc: &mut CommandEncoder) -> bool {
+        self.direct.as_ref().is_some_and(|d| d.encode(enc))
+    }
+
+    pub(super) fn run_ln2(&self, enc: &mut CommandEncoder) -> bool {
+        self.ln2.as_ref().is_some_and(|l| l.encode(enc))
     }
 }

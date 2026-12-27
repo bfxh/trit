@@ -4,7 +4,6 @@ use wgpu::{Buffer, CommandEncoder};
 mod graph;
 pub(crate) use graph::Graph;
 impl Block<'_> {
-    /// 只取最终输出；与 forward 一样会替换上一次前向的设备状态。
     pub fn infer(&self, x: &[f32], p: &Params) -> Vec<f32> {
         self.resident(x, p, false)
             .map(|mut v| v.pop().unwrap())
@@ -65,15 +64,9 @@ impl Block<'_> {
         }
         assert_eq!(x.len(), t * d);
         let graph = self.graph.get_or_init(|| Graph::new(self));
-        let queue = self.gpu.queue();
-        queue.write_buffer(&self.ln1.x, 0, bytemuck::cast_slice(x));
+        graph.sync(self.gpu.queue(), self, weights, p, x);
         let mut enc = dev.create_command_encoder(&Default::default());
         let plans: [_; 6] = std::array::from_fn(|i| &self.proj[i].fwd);
-        for (i, w) in weights.iter().enumerate() {
-            queue.write_buffer(&graph.scales()[i], 0, bytemuck::cast_slice(&w.s));
-        }
-        self.ln1.load_params(&p.gain1, &p.bias1);
-        self.ln2.load_params(&p.gain2, &p.bias2);
         self.encode_graph(
             &mut enc,
             weights.map(|w| {
@@ -81,6 +74,7 @@ impl Block<'_> {
                 (&dl.lat, &dl.s)
             }),
             tape,
+            true,
         );
         let all = [
             &self.ln1.y,
@@ -116,12 +110,9 @@ impl Block<'_> {
             end += buf.size();
         }
         enc.map_buffer_on_submit(stage, wgpu::MapMode::Read, ..end, |_| {});
-        let index = queue.submit([enc.finish()]);
-        dev.poll(wgpu::PollType::Wait {
-            submission_index: Some(index),
-            timeout: None,
-        })
-        .expect("forward poll");
+        self.gpu.queue().submit([enc.finish()]);
+        dev.poll(wgpu::PollType::wait_indefinitely())
+            .expect("forward poll");
         let view = stage.slice(..end).get_mapped_range().expect("forward map");
         let mut data = bytemuck::cast_slice::<u8, f32>(&view);
         let out = tensors
@@ -144,8 +135,12 @@ impl Block<'_> {
         enc: &mut CommandEncoder,
         weights: [(&Buffer, &Buffer); 6],
         tape: bool,
+        keep: bool,
     ) {
         let graph = self.graph.get_or_init(|| Graph::new(self));
+        if !keep {
+            graph.invalidate();
+        }
         let plans: [_; 6] = std::array::from_fn(|i| &self.proj[i].fwd);
         let fresh = self.fresh.get();
         let project = |i: usize, enc: &mut CommandEncoder| {
@@ -167,11 +162,15 @@ impl Block<'_> {
             project(i, enc);
         }
         graph.run_qkv(enc);
-        fused.encode_attn(enc, &self.attn);
-        graph.run(enc, 0, tape);
+        if tape || !graph.run_direct_attn(enc) {
+            fused.encode_attn(enc, &self.attn);
+            graph.run(enc, 0, tape);
+        }
         project(3, enc);
-        graph.run(enc, 1, tape);
-        fused.encode_ln2(enc, tape);
+        if tape || !graph.run_ln2(enc) {
+            graph.run(enc, 1, tape);
+            fused.encode_ln2(enc, tape);
+        }
         project(4, enc);
         graph.run(enc, 2, tape);
         project(5, enc);

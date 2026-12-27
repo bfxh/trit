@@ -163,11 +163,10 @@ fn all_standalone_wgsl_modules_validate_without_gpu() {
             &[("qkv", [128, 1, 1])],
         ),
     ];
-    for (label, source, caps, expected) in cases.iter().chain(TR).chain(EX).chain(TL) {
+    for (label, source, caps, expected) in cases.iter().chain(TR).chain(EX).chain(TL).chain(DI) {
         assert_compute_entries(label, source, *caps, expected);
     }
 }
-
 #[test]
 fn mask2_rendered_wgsl_validates_without_gpu() {
     let empty = Capabilities::empty();
@@ -227,6 +226,8 @@ fn mask2_rendered_wgsl_validates_without_gpu() {
         }
     }
 }
+#[path = "wgsl_naga_all/direct.rs"]
+mod direct;
 #[path = "wgsl_naga_all/extra.rs"]
 mod extra;
 #[path = "wgsl_naga_all/tiled.rs"]
@@ -234,8 +235,7 @@ mod tiled;
 #[path = "wgsl_naga_all/training.rs"]
 mod training;
 use training::{TRAINING as TR, collect_wgsl};
-use {extra::EXTRA as EX, tiled::TILED as TL};
-
+use {direct::DIRECT as DI, extra::EXTRA as EX, tiled::TILED as TL};
 #[test]
 fn every_wgsl_file_is_validated_or_a_known_fragment() {
     let validated: std::collections::BTreeSet<&str> = [
@@ -258,7 +258,7 @@ fn every_wgsl_file_is_validated_or_a_known_fragment() {
         "resident_qkv.wgsl",
     ]
     .into_iter()
-    .chain(TR.iter().chain(EX).chain(TL).map(|case| case.0))
+    .chain(TR.iter().chain(EX).chain(TL).chain(DI).map(|case| case.0))
     .collect();
     let fragments: std::collections::BTreeSet<&str> = [
         "matmul/mask2/arith_core.wgsl",

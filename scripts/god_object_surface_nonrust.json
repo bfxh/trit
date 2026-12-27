@@ -43,6 +43,8 @@
     "crates/trit-gpu/src/quant.wgsl::module::functions": 4,
     "crates/trit-gpu/src/raster_entry.wgsl::module::functions": 2,
     "crates/trit-gpu/src/resident.wgsl::module::functions": 1,
+    "crates/trit-gpu/src/resident_attn.wgsl::module::functions": 2,
+    "crates/trit-gpu/src/resident_ln2.wgsl::module::functions": 1,
     "crates/trit-gpu/src/resident_qkv.wgsl::module::functions": 1,
     "crates/trit-gpu/src/row_scale.wgsl::module::functions": 1,
     "crates/trit-gpu/src/sampler_common.wgsl::module::functions": 7,

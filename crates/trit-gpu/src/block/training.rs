@@ -169,7 +169,7 @@ impl Training {
             enc.copy_buffer_to_buffer(s, 0, dst, 0, dst.size());
         }
         b.begin_step();
-        b.encode_graph(enc, weights, true);
+        b.encode_graph(enc, weights, true, false);
         self.mse.run(enc);
         enc.copy_buffer_to_buffer(&self.loss, 0, stage, 0, 4);
         let project = |i: usize, enc: &mut CommandEncoder| {
