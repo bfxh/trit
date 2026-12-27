@@ -1,0 +1,4 @@
+### Added（STS12/STS13 外部未触碰预注册确认）
+
+- 新增 `scripts/sts_external_prereg.py`：在运行前冻结 STS12（3,108 对，主确认集）与 STS13（1,500 对，重复集）外部评估协议；训练固定为官方 STS-B train 5,749 对、`--all-test --guard-keep off`，比较 baseline、block G=4/r=8（6,144 参数）与 lowrank r=64（49,152 参数），10 seed（7..151），汇总 seed 级 bootstrap CI、符号检验、逐 seed exact McNemar 与 changed trits。
+- 预注册结果：STS12 block baseline wrong 850 → 815.0±13.5（平均改善 35.0 对 / 1.13pp，10/10 seed 改善，bootstrap 95% CI [26.8,42.7]，符号检验 p=0.00195，逐 seed McNemar 5/10 p<0.05）；STS12 lowrank 850 → 722.7±11.6（+127.3 对 / 4.10pp，10/10）；STS13 block 280 → 234.8±5.6（+45.2 对 / 3.01pp，10/10，10/10 逐 seed p<0.05）；STS13 lowrank 280 → 170.4±11.2（+109.6 对 / 7.31pp，10/10）。协议冻结提交 `ae557e696` 早于外部运行；事后仅修正 lowrank `params` 汇总补算，未改预测/统计/协议。同步更新 `docs/research/WSP-REAL-STS-TASK-LOOP.md`（第 12 节与未证栏）和 `docs/README.md`。

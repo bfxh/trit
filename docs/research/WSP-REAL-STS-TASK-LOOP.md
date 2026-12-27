@@ -750,14 +750,13 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
   activation churn、margin-drop、CV 集成、validation 早停等只作为探索性实验，未进入
   正式 CLI，不能作为已证能力。第 10.2 节的 `--edit-space row` 只测了整行清零/取反、
   官方切分 seed 7 与无 guard 的确定性重复；第 10.3/10.4 节补了单层 `--edit-space lowrank` 与 `--edit-space block`
-  的连续低秩松弛 + 行 absmean 投影与 10 seed 显著性；`block` 只测了 `G=4,r=8`
-  的块对角低秩形式（validation seed 7/11 选型未读 test，但同一 test 已在此前
-  lowrank 研究中被看过，仍非未触碰预注册确认），仍未测块行/带状/选择块等其他
-  block 形式、其他低秩参数化（如共享基/稀疏因子）、其他数据集/阈值、CV 显著性、
-  嵌套超参选择或完整多层 backbone；`row`/`lowrank`/`block` 模式均忽略
-  beam/horizon/ranker、暂不接软惩罚，`lowrank`/`block` 只在
-  `--cv-folds 0 --guard-keep off` 下运行，且 lowrank 超参在 Python 原型探索中看过
-  validation/test，Rust 粗筛也记录了 test，其 test 结果不应当作未触碰的预注册确认。10 seed 复核只覆盖 legacy 与 `margin_sym` 0.05/0.1 三配置，仍属探索性
+  的连续低秩松弛 + 行 absmean 投影与 10 seed 显著性；第 12 节在运行前冻结协议，
+  用此前未进入本项目评估的 STS12/STS13 外部 test 对 block `G=4,r=8` 与 lowrank
+  `rank=64` 做 10 seed 预注册确认（训练仍只用官方 STS-B train，外部标签不参与
+  训练/选型）；但仍未测块行/带状/选择块等其他 block 形式、其他低秩参数化（如共享基/稀疏因子）、
+  STS12/STS13 之外的更多外部数据集或阈值、CV 显著性、嵌套超参选择或完整多层 backbone；
+  `row`/`lowrank`/`block` 模式均忽略 beam/horizon/ranker、暂不接软惩罚，`lowrank`/`block` 只在
+  `--cv-folds 0 --guard-keep off` 下运行（STS-B 官方 test 与超参探索的边界仍见第 10 节），10 seed 复核只覆盖 legacy 与 `margin_sym` 0.05/0.1 三配置，仍属探索性
   证据，不能据此声称任何配置已解决 held-out 泛化；额外 train+validation 监督也只跑
   了 3 seed。
 - 第 10 节原切分为同一 STS split 随机切分，不是跨领域 held-out；第 10.1 节改用官方
@@ -766,12 +765,102 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
 - `--guard-terminal-zero` 只测了 STS-B 单切分三 seed 与 5 折 CV 少量组合，未测
   其他 horizon/beam 网格、随机 ranker 或更长步数；`--eval-pairs` 仅单切分后审计，
   未接入 CV、未参与搜索/早停，也未做多外部集合的联合选择或预注册审计协议。
-- 外部审计只用了 STS-B validation 与原 test 的反转切分、以及 SICK-R 两个外部面，
-  仍限于 `all-MiniLM-L6-v2` 单层 `query` 与 `threshold=0.5`；未测其他句向量模型、
-  其他 STS 数据集、多 seed 网络初始化或完整多层；不能据此声称终态约束或软惩罚已
-  解决跨领域泛化。
+- 外部审计除 STS-B validation、原 test 的反转切分与 SICK-R 两个外部面外，第 12 节
+  补了 STS12/STS13 两个英文 STS 外部 test 的 10 seed 预注册确认；结论仍限于
+  `all-MiniLM-L6-v2` 单层 `query` 与 `threshold=0.5`，未测其他句向量模型、更多
+  外部数据集、多 seed 网络初始化或完整多层；基础编码模型预训练语料是否接触过这些
+  STS 文本未审计，不能外推成完全未见文本或跨领域泛化已解决。
 - 已把真实 `judge`/fallback `label_of` 与 fast 路径统一为精确平方阈值，SICK-R 三 seed
   `baseline_guard_regressions` 均为 0 且 combo+tz 可正常开走；但 SICK-R 自身切分仍以
   train 改善为主、test 混合（硬 margin +3/+5/+8、combo +4/-1/+1），外部审计仍带
   22–31 个 SICK-R 回归；结论仍限单层 `query`、`threshold=0.5`、单一数据集切分。
 - 没有把该闭环接入 CLI/MCP；目前只作为 release example 复算。
+## 12. 外部未触碰 STS 预注册确认协议（先冻结）
+
+第 10.3/10.4 节的官方 STS-B test 已在前期探索中多次观察，不能充当项目级未触碰确认。
+为回答这一外部效度缺口，在运行任何外部数据集推理之前，先把下列协议冻结在仓库中；
+`scripts/sts_external_prereg.py` 只是该协议的复算入口，外部结果出来前不得据其结果修改
+数据集、模型、超参、种子或成功标准。
+
+- **外部数据集（全部英文 MTEB STS，未参与本项目的模型选择或超参调参）**：
+  - 主确认集：`mteb/sts12-sts` 的 `test` split（3,108 对）；
+  - 重复集：`mteb/sts13-sts` 的 `test` split（1,500 对）。
+  两者均用 `export_sts_embeddings.py` 以 `sentence-transformers/all-MiniLM-L6-v2`
+  mean pooling + L2 normalize 导出，`score >= 4.0` 为 positive，学生相似度阈值固定
+  `0.5`。诚实边界：这表示“本项目编辑流程未看过外部标签”，不等于基础编码模型预训练
+  语料完全没接触过这些文本或 STS 数据。
+- **训练与评估隔离**：训练 pairs 固定为官方 STS-B `train`（5,749 对），从既有
+  `sts_train_embeddings.json` 读取；评估用 `--pairs` 指向外部数据集、`--all-test`
+  把外部全部样本作为 test，外部标签不参与训练、早停或超参选择。`--guard-keep off`。
+- **冻结方法与种子**：比较 baseline、块对角低秩 `--edit-space block`（`blocks=4,
+  rank=8, steps=100, lr=0.01, weight_decay=1.0`，6,144 参数）与 dense 低秩
+  `--edit-space lowrank`（`rank=64, steps=100, lr=0.01, weight_decay=1.0`，49,152
+  参数），其余默认 `margin_buffer=0.05`。种子固定为 10 个：
+  `7, 11, 23, 37, 53, 71, 89, 101, 131, 151`，与第 10 节的种子列表一致，但不依据
+  外部结果挑选。
+- **终点与统计**：
+  - 主终点（确认性）：STS12 上 block 的 10-seed 平均改善 `baseline_wrong -
+    final_wrong`；同时报告 seed 均值 bootstrap 95% CI、双侧符号检验 p 值、改善/持平/
+    变差 seed 数、逐 seed exact McNemar p 值、fixed/regressed 总数与 changed trits。
+  - 次要终点：STS12 上 lowrank 的同一组读数；STS13 上 block 作为同协议重复；STS13
+    上 lowrank 作为探索性对照。所有方向的结果（包括负结果）都完整报告，不做事后
+    切换主终点或选择性删 seed。
+  - 预注册成功判据（描述性）：主终点平均改善 > 0，且 seed 级 bootstrap 95% CI 下界
+    > 0、双侧符号检验 p < 0.05。其余终点按同一口径展示，不因多重比较而宣称确认性显著。
+- **复算命令**：
+  `python3 scripts/sts_external_prereg.py export --data-dir <miniLM-sts>`
+  导出外部嵌入；
+  `python3 scripts/sts_external_prereg.py run --data-dir <miniLM-sts> --out-dir <dir>`
+  逐 seed 运行并写原始 JSON；
+  `python3 scripts/sts_external_prereg.py summarize --out-dir <dir>` 汇总上述统计。
+- **冻结后纪律**：若运行中发现协议缺陷，只能记录为事后偏离并在结果节单列；本节的
+  数据集、方法、种子与主终点不再改动。
+
+### 12.1 预注册确认结果（协议冻结提交 `ae557e696` 之后运行）
+
+按第 12 节冻结协议导出并运行：STS12 `test` 3,108 对（score>=4.0 为 positive：
+1,498 / 3,108），STS13 `test` 1,500 对（positive 326 / 1,500）；训练 pairs 固定为
+官方 STS-B train 5,749 对，`--all-test --guard-keep off`，baseline wrong 分别为
+STS12 850 / 3,108、STS13 280 / 1,500。原始报告位于实验数据目录
+`exp_external_prereg/{sts12,sts13}_{block,lowrank}_s*.json`，汇总为 `summary.json`。
+事后只修复汇总脚本对 lowrank `params` 字段的补算（原报告摘要无该字段，首次汇总显示
+0，现按冻结 rank=64 显示 49,152）；该修复不改变任何预测、指标或统计，协议本身未改。
+
+| 数据集（pairs） | 方法（params） | baseline wrong | final wrong（mean±SD） | 平均改善 pairs（mean±SD） | 改善 pp | seed 均值 bootstrap 95% CI | 双侧符号检验 p | 改善 seeds | 逐 seed McNemar p<0.05 |
+|---|---|---:|---:|---:|---:|---|---:|---:|---:|
+| STS12 (3,108) | block (6,144) | 850 | 815.0±13.5 | 35.0±13.5 | 1.13 | [26.8, 42.7] | 0.00195 | 10/10 | 5/10 |
+| STS12 (3,108) | lowrank (49,152) | 850 | 722.7±11.6 | 127.3±11.6 | 4.10 | [120.8, 134.7] | 0.00195 | 10/10 | 10/10 |
+| STS13 (1,500) | block (6,144) | 280 | 234.8±5.6 | 45.2±5.6 | 3.01 | [42.0, 48.5] | 0.00195 | 10/10 | 10/10 |
+| STS13 (1,500) | lowrank (49,152) | 280 | 170.4±11.2 | 109.6±11.2 | 7.31 | [103.1, 116.1] | 0.00195 | 10/10 | 10/10 |
+
+主终点 STS12 block 的逐 seed 读数（seed 7,11,23,37,53,71,89,101,131,151）：
+
+| seed | baseline wrong | final wrong | 改善 | fixed / regressed | exact McNemar p | changed trits |
+|---|---:|---:|---:|---:|---:|---:|
+| 7 | 850 | 818 | 32 | 177 / 145 | 0.0839 | 15,015 |
+| 11 | 850 | 845 | 5 | 168 / 163 | 0.8260 | 15,004 |
+| 23 | 850 | 806 | 44 | 171 / 127 | 0.0126 | 14,942 |
+| 37 | 850 | 811 | 39 | 184 / 145 | 0.0360 | 15,358 |
+| 53 | 850 | 820 | 30 | 172 / 142 | 0.1016 | 14,965 |
+| 71 | 850 | 818 | 32 | 166 / 134 | 0.0733 | 14,721 |
+| 89 | 850 | 814 | 36 | 170 / 134 | 0.0445 | 14,806 |
+| 101 | 850 | 793 | 57 | 184 / 127 | 0.0015 | 14,773 |
+| 131 | 850 | 820 | 30 | 184 / 154 | 0.1146 | 14,829 |
+| 151 | 850 | 805 | 45 | 172 / 127 | 0.0108 | 15,280 |
+
+- **主终点达成**：STS12 上 block 10/10 seed 改善，平均改善 35.0 对（1.13 个百分点），
+  seed 级 bootstrap 95% CI 下界 26.8 > 0，符号检验 p=0.00195；逐 seed exact McNemar
+  有 5/10 单独 p<0.05。block 的 changed trits 均值在两个外部集上均为 14,969，与
+  STS-B 相同（训练 seed/配置固定），单 seed 均值耗时 STS12 25.3 s、STS13 23.6 s。
+- **次要与重复终点同向**：STS12 上低秩平均改善 127.3 对（4.10pp，10/10 seed 改善，
+  10/10 逐 seed McNemar p<0.05）；STS13 上 block 平均改善 45.2 对（3.01pp，10/10
+  seed 改善，逐 seed p<0.05），lowrank 平均改善 109.6 对（7.31pp，10/10 seed 改善，
+  逐 seed p<0.05）。STS12 block/lowrank 的累计 fixed/regressed 为
+  1,748/1,398 与 3,264/1,991，STS13 为 791/339 与 1,503/407，均为逐 seed 汇总的
+  描述性读数，不把累计对数当独立样本检验。
+- **边界**：这组结果补上了“官方 STS-B test 已被看过、非未触碰预注册确认”的外部效度
+  缺口，且没有把外部标签用于训练或选型；但仍限于 `all-MiniLM-L6-v2` 单层 `query`、
+  固定 `threshold=0.5`、两个英文 STS 数据集与从 STS-B 冻结的超参，没有 guard /
+  certificate 或 CV；`all-MiniLM-L6-v2` 预训练语料是否见过 STS12/STS13 文本没有
+  审计。因此可以说“在这两个外部 STS test 上按预注册协议复现了 held-out 改善”，
+  不能说已解决任意数据集、阈值、多层 backbone 或完全未见文本的泛化。
