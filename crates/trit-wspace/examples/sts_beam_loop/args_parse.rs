@@ -1,5 +1,5 @@
 #[path = "args_parse_gen.rs"]
-mod args_parse_gen;
+pub(crate) mod args_parse_gen;
 use crate::cli::Args;
 impl Default for Args {
     fn default() -> Self {

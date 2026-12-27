@@ -1,16 +1,13 @@
 //! 泛化专项 CLI 解析。
-
+#[path = "lowrank_args.rs"]
+pub(crate) mod lowrank_args;
 use crate::cli::Args;
-
 pub(crate) fn try_parse(args: &mut Args, arg: &str, it: &mut impl Iterator<Item = String>) -> bool {
+    if lowrank_args::try_parse(args, arg, it) {
+        return true;
+    }
     match arg {
-        "--margin-buffer" => {
-            args.gen_opts.margin_buffer = it
-                .next()
-                .expect("margin-buffer")
-                .parse()
-                .expect("margin-buffer");
-        }
+        "--margin-buffer" => args.gen_opts.margin_buffer = it.next().unwrap().parse().unwrap(),
         "--extra-train-pairs" => {
             args.gen_opts.extra_train_pairs = Some(it.next().expect("extra-train-pairs"))
         }

@@ -2,8 +2,8 @@
 
 pub(crate) fn validate_baseline(args: &crate::cli::Args) {
     assert!(
-        ["weights", "bias", "pair", "row"].contains(&args.edit_space.as_str()),
-        "--edit-space 只支持 weights / bias / pair / row"
+        ["weights", "bias", "pair", "row", "lowrank"].contains(&args.edit_space.as_str()),
+        "--edit-space 只支持 weights / bias / pair / row / lowrank"
     );
     assert!(
         (2..=512).contains(&args.pair_pool),
