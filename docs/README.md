@@ -168,7 +168,7 @@
 | 文档 | 一句话 |
 |---|---|
 | [BUILD-PERF.md](engineering/BUILD-PERF.md) | 构建性能：本机 / CI 实测、缓存边界、采纳与未采纳项 |
-| [RUST-UPDATES.md](engineering/RUST-UPDATES.md) | Rust stable 更新策略：安全优先、全量重编是预期成本、CI 版本记录与 1.100 首轮读数 |
+| [RUST-UPDATES.md](engineering/RUST-UPDATES.md) | Rust stable 更新策略：安全优先、全量重编是预期成本、CI 版本记录与 1.101 读数 |
 | [GPU-TEST-VECTORS.md](engineering/GPU-TEST-VECTORS.md) | GPU 精确穷举门：可选后端、Windows 自托管 runner、读数与边界 |
 | [HARDWARE-H1.md](engineering/HARDWARE-H1.md) | H1 嵌入式底座：no_std tryte GEMV、Cortex-M4 QEMU 读数与板级边界 |
 | [HARDWARE-H2.md](engineering/HARDWARE-H2.md) | H2 RTL 原型：串行 tryte GEMV、ECP5 综合 / PnR、fmax 18.36 MHz 与未上板边界 |

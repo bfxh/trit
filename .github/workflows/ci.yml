@@ -575,6 +575,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      # 2026-12-27 起 workspace MSRV 是 1.101，而 ubuntu-latest 镜像预装的 Rust 还是 1.100.1；
+      # registry 里的 Rust 测试（C052 / C053 / C081…）要真编译，先装当前 stable。
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
       # 机制自测：scope 失配判红、台账断链判红、规则字面串不当正则。
       - name: Registry self-test
         run: bash tools/checks.sh selftest
@@ -884,7 +887,7 @@ jobs:
           engine: sat
 
   msrv:
-    name: MSRV (1.89)
+    name: MSRV (1.101)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -907,7 +910,7 @@ jobs:
           fi
           { echo "args="; echo "only_docs=false"; } >> "$GITHUB_OUTPUT"
           echo "收窄不可用，走全量"
-      - uses: dtolnay/rust-toolchain@d92bbbb03544f480ed5c7ba4b54020e4ed2c4f65 # 1.89
+      - uses: dtolnay/rust-toolchain@4c1076c8ca0c844a9e464ff36e47574445b0b40a # 1.101
         if: steps.crates.outputs.only_docs != 'true'
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         if: steps.crates.outputs.only_docs != 'true'

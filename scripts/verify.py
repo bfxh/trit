@@ -387,10 +387,9 @@ def run_proptest(report: dict[str, object], env: dict[str, str], args: argparse.
         env["RUSTUP_TOOLCHAIN"] = "1.100.0-x86_64-pc-windows-gnu"
     for target in PROPTEST_TARGETS:
         started = time.monotonic()
-        result = run(
-            [cargo, "test", "-p", "trit-core", "--test", "proptest_algebra", target],
-            env,
-            ROOT,
+        result = run(  # --ignore-rust-version：跑在 Verus 钉的 1.100.0（< MSRV 1.101），只验代数律、非 MSRV 门
+            [cargo, "test", "--ignore-rust-version", "-p", "trit-core", "--test", "proptest_algebra", target],
+            env, ROOT,
         )
         output = result.stdout + result.stderr
         if not args.json:
@@ -528,7 +527,7 @@ def main() -> int:
     if "bridge" in steps:
         started = time.monotonic()
         cargo = find_tool("cargo")
-        result = run([cargo, "test"], env, VERUS_DIR)
+        result = run([cargo, "test", "--ignore-rust-version"], env, VERUS_DIR)  # 非 MSRV 门：跟着 Verus 钉的 1.100.0 跑
         output = result.stdout + result.stderr
         if not args.json:
             sys.stdout.write(output)
