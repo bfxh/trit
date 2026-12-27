@@ -1,14 +1,23 @@
 //! WF32 的「持久缓冲计划」：同一 `(m, n, k)` 形状只分配一次设备缓冲。
-//!
-//! [`crate::matmul_wf32`] 的 `run*` 每次都重建 A/B/out/staging，适合一次性调用，
-//! 但生成器逐层推理会反复用同一形状：权重是常量、激活每帧换。这里把缓冲留住，
-//! 每轮只剩「写激活 → 派发 → 回读」三段，并允许把多个层合进一个 submit（[`run_batch`]）。
-
+//! [`crate::matmul_wf32`] 的 `run*` 每次都重建 A/B/out/staging，适合一次性调用；
+//! 生成器逐层推理反复用同一形状：权重常量、激活每帧换。这里把缓冲留住，
+//! 每轮只剩「写激活 → 派发 → 回读」三段，多层可合进一个 submit（[`run_batch`]）。
 use wgpu::util::DeviceExt;
+mod adaptive;
+mod chain;
+mod resident;
+mod resident_pass;
+mod state;
+mod stream;
+mod tune;
+pub use adaptive::{AdaptivePlan, Backend};
+pub use chain::{TRANSPOSE_WORKGROUP, run_batch, run_chain};
+pub use stream::Wf32Stream;
+pub(crate) use tune::Tuning;
 
 use crate::matmul_wf32::{WORKGROUP, Wf32Gpu};
 
-/// 三种 WF32 内核，与 [`Wf32Gpu`] 里的三条 pipeline 一一对应。
+/// WF32 内核，与 [`Wf32Gpu`] 里的 pipeline 一一对应。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Wf32Kernel {
     /// 一线程一输出（基线）。
@@ -17,6 +26,8 @@ pub enum Wf32Kernel {
     Reg4,
     /// 16×16 共享内存 tile。
     Tiled,
+    /// 只遍历非零位。
+    Sparse,
 }
 
 impl Wf32Kernel {
@@ -33,7 +44,7 @@ impl Wf32Kernel {
 
     fn grid(self, m: usize, n: usize) -> (u32, u32, u32) {
         match self {
-            Self::Scalar => ((((m * n) as u32).div_ceil(WORKGROUP)), 1, 1),
+            Self::Scalar | Self::Sparse => ((((m * n) as u32).div_ceil(WORKGROUP)), 1, 1),
             Self::Reg4 => (
                 ((m as u32) * (n as u32).div_ceil(4)).div_ceil(WORKGROUP),
                 1,
@@ -46,6 +57,7 @@ impl Wf32Kernel {
     fn pipeline(self, gpu: &Wf32Gpu) -> &wgpu::ComputePipeline {
         match self {
             Self::Scalar => &gpu.pipeline,
+            Self::Sparse => &gpu.pipeline_sparse,
             Self::Reg4 => &gpu.pipeline_reg4,
             Self::Tiled => &gpu.pipeline_tiled,
         }
@@ -82,6 +94,14 @@ pub struct Wf32Plan<'g> {
 }
 
 impl<'g> Wf32Plan<'g> {
+    /// 权重位平面缓冲的句柄（克隆是引用计数，不复制数据）。
+    ///
+    /// 给「量化内核直接写这里」用：这样量化结果不回主机，直接就是下一次 matmul 的输入。
+    /// **写这两个缓冲必须与 `set_weights` 二选一**，否则两边的写入会互相覆盖。
+    pub(crate) fn weight_buffers(&self) -> (&wgpu::Buffer, &wgpu::Buffer) {
+        (&self.a_pos, &self.a_neg)
+    }
+
     /// 建缓冲并一次性灌入权重与激活。
     pub fn new(
         gpu: &'g Wf32Gpu,
@@ -101,7 +121,9 @@ impl<'g> Wf32Plan<'g> {
             let buffer = gpu.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some(label),
                 size: contents.len() as u64,
-                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                usage: wgpu::BufferUsages::STORAGE
+                    | wgpu::BufferUsages::COPY_DST
+                    | wgpu::BufferUsages::COPY_SRC,
                 mapped_at_creation: false,
             });
             gpu.queue.write_buffer(&buffer, 0, contents);
@@ -134,7 +156,7 @@ impl<'g> Wf32Plan<'g> {
                 usage: wgpu::BufferUsages::UNIFORM,
             });
 
-        // 三条 pipeline 共用一个 bind group layout，所以 bind group 也可复用。
+        // 各 pipeline 共用一个 bind group layout，所以 bind group 也可复用。
         let bind = gpu.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: None,
             layout: &gpu.layout,
@@ -185,6 +207,23 @@ impl<'g> Wf32Plan<'g> {
         self.words
     }
 
+    /// 只把这一次计算写进 encoder，**不回读**。中间量留在 [`out_buffer`](Self::out_buffer) 里。
+    pub(crate) fn encode_run(&self, encoder: &mut wgpu::CommandEncoder) {
+        let chosen = self.kernel_for(None);
+        let grid = self.grid(chosen);
+        self.encode_compute(encoder, chosen, grid);
+    }
+
+    /// 输出缓冲：`[m][n]` 行主序 f32。给下游内核直接读。
+    pub(crate) fn out_buffer(&self) -> &wgpu::Buffer {
+        &self.out
+    }
+
+    /// 激活缓冲：列主序、每列补齐到 `words * 32`。给上游内核直接写。
+    pub(crate) fn b_buffer(&self) -> &wgpu::Buffer {
+        &self.b
+    }
+
     /// 换权重（长度必须与建计划时一致）。
     pub fn set_weights(&self, a_pos: &[u32], a_neg: &[u32]) {
         assert_eq!(a_pos.len(), self.m * self.words, "a_pos 长度");
@@ -222,11 +261,6 @@ impl<'g> Wf32Plan<'g> {
     pub fn encode_readback(&self, encoder: &mut wgpu::CommandEncoder) {
         let bytes = (self.m * self.n * 4) as u64;
         encoder.copy_buffer_to_buffer(&self.out, 0, &self.staging, 0, bytes);
-    }
-
-    /// `kernel` 为 `None` 时按形状自动选核。
-    pub fn kernel_for(&self, kernel: Option<Wf32Kernel>) -> Wf32Kernel {
-        kernel.unwrap_or_else(|| Wf32Kernel::pick(self.m, self.n))
     }
 
     fn grid(&self, kernel: Wf32Kernel) -> (u32, u32, u32) {
@@ -286,6 +320,38 @@ impl<'g> Wf32Plan<'g> {
         )
     }
 
+    /// Timings in ms: wait for mapping, copy, unmap.
+    pub(crate) fn read_back_split(&self) -> (Vec<f32>, [f64; 3]) {
+        let t0 = std::time::Instant::now();
+        self.begin_map();
+        self.gpu
+            .device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .expect("poll map");
+        let t1 = std::time::Instant::now();
+        let data = {
+            let view = self.staging.slice(..).get_mapped_range().expect("map");
+            view.to_vec()
+        };
+        let t2 = std::time::Instant::now();
+        self.staging.unmap();
+        let t3 = std::time::Instant::now();
+        let v = data
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|c| f32::from_le_bytes(*c))
+            .collect();
+        (
+            v,
+            [
+                t1.duration_since(t0).as_secs_f64() * 1e3,
+                t2.duration_since(t1).as_secs_f64() * 1e3,
+                t3.duration_since(t2).as_secs_f64() * 1e3,
+            ],
+        )
+    }
+
     /// `copy out→staging` + 映射读回（自带一次 submit）。
     pub fn copy_and_read(&self) -> Vec<f32> {
         let mut encoder = self
@@ -297,29 +363,20 @@ impl<'g> Wf32Plan<'g> {
         self.read_back()
     }
 
-    fn begin_map(&self) {
+    pub(crate) fn begin_map(&self) {
         self.staging
             .slice(..)
             .map_async(wgpu::MapMode::Read, |_| {});
     }
 
-    fn finish_map(&self) -> Vec<f32> {
-        let data = {
-            let view = self.staging.slice(..).get_mapped_range().expect("map");
-            view.to_vec()
-        };
-        // wgpu 30：BufferView 的 Drop 只摘掉 host 侧映射记录，显存侧要显式
-        // `unmap()`，否则下一次 submit 判「staging 仍 mapped」。
-        self.staging.unmap();
-        data.as_chunks::<4>()
-            .0
-            .iter()
-            .map(|c| f32::from_le_bytes(*c))
-            .collect()
+    pub(crate) fn finish_map(&self) -> Vec<f32> {
+        let mut out = Vec::new();
+        stream::read_mapped(&self.staging, &mut out);
+        out
     }
 
     /// 等 GPU 把 staging 写完后读回（会 poll 到完成）。
-    fn read_back(&self) -> Vec<f32> {
+    pub(crate) fn read_back(&self) -> Vec<f32> {
         self.begin_map();
         self.gpu
             .device
@@ -327,129 +384,4 @@ impl<'g> Wf32Plan<'g> {
             .expect("poll map");
         self.finish_map()
     }
-}
-
-/// 布局搬运内核的 workgroup 大小，与 `matmul_wf32_transpose.wgsl` 一致。
-pub const TRANSPOSE_WORKGROUP: u32 = 64;
-
-impl<'g> Wf32Plan<'g> {
-    /// 把上一层的 `out` 直接搬进本层的 `b`（device→device，中间结果不过 host）。
-    ///
-    /// 只在这种形状关系下成立：本层 `k == 上一层 m`（通道数接上）且
-    /// `n` 不变（像素数不变，即 1×1 conv / 逐通道线性）。带空间的 3×3 需要
-    /// im2col 邻域展开，不是单纯重排，不接这条链。
-    pub fn encode_layout_from(&self, prev: &Wf32Plan<'_>, encoder: &mut wgpu::CommandEncoder) {
-        assert_eq!(
-            self.k, prev.m,
-            "链式要求本层 k(={}) 等于上一层 m({})",
-            self.k, prev.m
-        );
-        assert_eq!(
-            self.n, prev.n,
-            "链式要求像素数不变（本层 n={} vs 上层 n={}）",
-            self.n, prev.n
-        );
-        let total = self.n * self.words * 32;
-        let params: [u32; 4] = [
-            prev.m as u32,
-            prev.n as u32,
-            self.words as u32,
-            total as u32,
-        ];
-        let params_buf = self
-            .gpu
-            .device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("wf32-transpose-params"),
-                contents: bytemuck::cast_slice(&params),
-                usage: wgpu::BufferUsages::UNIFORM,
-            });
-        let bind = self
-            .gpu
-            .device
-            .create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("wf32-transpose"),
-                layout: &self.gpu.layout_transpose,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: prev.out.as_entire_binding(),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: self.b.as_entire_binding(),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 2,
-                        resource: params_buf.as_entire_binding(),
-                    },
-                ],
-            });
-        let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
-        pass.set_pipeline(&self.gpu.pipeline_transpose);
-        pass.set_bind_group(0, &bind, &[]);
-        pass.dispatch_workgroups((total as u32).div_ceil(TRANSPOSE_WORKGROUP), 1, 1);
-        drop(pass);
-    }
-}
-
-/// 一整条前向链：中间结果不出显存，只上传第一层、只回读最后一层。
-///
-/// 与 [`run_batch`] 的区别：`run_batch` 是「互相独立的几层挤进一个 submit」，
-/// 这里是「有依赖的几层挤进一个 submit」——层的顺序就是执行顺序，
-/// 每层的 `b` 由上一层的 `out` 在显存里重排而来。
-pub fn run_chain(plans: &[&Wf32Plan<'_>], kernel: Option<Wf32Kernel>) -> Vec<f32> {
-    assert!(!plans.is_empty(), "空链没有输出");
-    let first = plans[0];
-    let mut encoder = first
-        .gpu
-        .device
-        .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("wf32-chain"),
-        });
-    for (idx, plan) in plans.iter().enumerate() {
-        if idx > 0 {
-            plan.encode_layout_from(plans[idx - 1], &mut encoder);
-        }
-        let chosen = plan.kernel_for(kernel);
-        let grid = plan.grid(chosen);
-        plan.encode_compute(&mut encoder, chosen, grid);
-    }
-    let last = plans[plans.len() - 1];
-    last.encode_readback(&mut encoder);
-    last.gpu.queue.submit([encoder.finish()]);
-    last.read_back()
-}
-
-/// 多个层合进一个 submit：所有内核派发 + 所有回读拷贝，再一次映射等待。
-///
-/// `kernel` 为 `None` 时每个层各自按形状选核。返回顺序与 `plans` 一致。
-pub fn run_batch(plans: &[&Wf32Plan<'_>], kernel: Option<Wf32Kernel>) -> Vec<Vec<f32>> {
-    let Some(first) = plans.first() else {
-        return Vec::new();
-    };
-    let mut encoder = first
-        .gpu
-        .device
-        .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("wf32-batch"),
-        });
-    for plan in plans {
-        let chosen = plan.kernel_for(kernel);
-        let grid = plan.grid(chosen);
-        plan.encode_compute(&mut encoder, chosen, grid);
-    }
-    for plan in plans {
-        plan.encode_readback(&mut encoder);
-    }
-    first.gpu.queue.submit([encoder.finish()]);
-    for plan in plans {
-        plan.begin_map();
-    }
-    first
-        .gpu
-        .device
-        .poll(wgpu::PollType::wait_indefinitely())
-        .expect("poll batch");
-    plans.iter().map(|plan| plan.finish_map()).collect()
 }

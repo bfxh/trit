@@ -1,10 +1,10 @@
 //! MCP HTTP 安全回归：重复/非法 Content-Length、畸形头、截断体、Origin 伪造与连接超时。
 
+use super::request::origin_allowed;
 use std::io::{Read, Write};
 use std::net::{Shutdown, SocketAddr, TcpStream};
 use std::thread;
 use std::time::Duration;
-
 fn start() -> SocketAddr {
     let (listener, addr) = super::bind("127.0.0.1:0").expect("bind");
     thread::spawn(move || super::serve_on(listener));
@@ -92,7 +92,7 @@ fn origin_parser_rejects_lookalikes() {
         "https://127.0.0.1:8080",
         "http://[::1]:9000",
     ] {
-        assert!(super::origin_allowed(allowed), "{allowed} 应放行");
+        assert!(origin_allowed(allowed), "{allowed} 应放行");
     }
     for rejected in [
         "null",
@@ -105,7 +105,7 @@ fn origin_parser_rejects_lookalikes() {
         "http://localhost:99999",
         "https://localhost/path",
     ] {
-        assert!(!super::origin_allowed(rejected), "{rejected} 必须拒绝");
+        assert!(!origin_allowed(rejected), "{rejected} 必须拒绝");
     }
     let addr = start();
     let reply = raw_call(

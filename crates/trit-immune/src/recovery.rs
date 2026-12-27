@@ -19,6 +19,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+#[path = "recovery_guard.rs"]
+mod guard;
+
 /// 保留策略：双上限，任一触线即回收（gc 时生效）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Retention {
@@ -98,10 +101,10 @@ impl BackupVault {
         fs::create_dir_all(&tmp)?;
         let mut copied = 0usize;
         for rel in &rels {
-            let src = base.join(rel);
-            if !src.is_file() {
-                continue; // 不存在/不是文件：跳过（capture 只管"将要动"的）
+            if !guard::source_is_regular(base, rel)? {
+                continue; // 不存在/符号链接/非普通文件：不跟随、不备份
             }
+            let src = base.join(rel);
             let dst = tmp.join(rel);
             if let Some(parent) = dst.parent() {
                 fs::create_dir_all(parent)?;
@@ -126,12 +129,12 @@ impl BackupVault {
             let entry = entry?;
             let name = entry.file_name().to_string_lossy().to_string();
             let path = entry.path();
-            if !path.is_dir() || name.ends_with(".tmp") {
-                continue; // 散文件与操作残留（.tmp）不算快照；残留由 gc 清理
+            if !entry.file_type()?.is_dir() || name.ends_with(".tmp") {
+                continue; // 散文件/符号链接与操作残留（.tmp）不算快照；残留由 gc 清理
             }
             match name.parse::<u64>() {
                 Ok(stamp) => {
-                    let files = count_files(&path)?;
+                    let files = guard::count_files(&path)?;
                     inv.snapshots.push(SnapshotInfo {
                         stamp_ms: stamp,
                         files,
@@ -149,14 +152,24 @@ impl BackupVault {
     /// 返回恢复的文件数。
     pub fn restore(&self, base: &Path, stamp_ms: u64) -> io::Result<usize> {
         let dir = self.root.join(stamp_ms.to_string());
-        if !dir.is_dir() {
-            return Err(io::Error::new(
-                io::ErrorKind::NotFound,
-                format!("快照 {stamp_ms} 不存在"),
-            ));
+        match fs::symlink_metadata(&dir) {
+            Ok(meta) if meta.file_type().is_dir() => {}
+            Ok(_) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("快照 {stamp_ms} 不是真实目录"),
+                ))
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return Err(io::Error::new(
+                    io::ErrorKind::NotFound,
+                    format!("快照 {stamp_ms} 不存在"),
+                ))
+            }
+            Err(error) => return Err(error),
         }
         // 恢复前先拍照：现场里将被覆盖的文件先进备份库
-        let victims = collect_rel_paths(&dir)?;
+        let victims = guard::collect_rel_paths(&dir)?;
         let victim_paths: Vec<PathBuf> = victims.iter().map(|r| base.join(r)).collect();
         let refs: Vec<&Path> = victim_paths.iter().map(|p| p.as_path()).collect();
         if !refs.is_empty() {
@@ -263,30 +276,6 @@ impl BackupVault {
         }
         Ok(rel)
     }
-}
-
-/// 递归收集目录下的相对路径（文件）。
-fn collect_rel_paths(dir: &Path) -> io::Result<Vec<PathBuf>> {
-    let mut out = Vec::new();
-    fn walk(root: &Path, cur: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
-        for entry in fs::read_dir(cur)? {
-            let entry = entry?;
-            let p = entry.path();
-            if p.is_dir() {
-                walk(root, &p, out)?;
-            } else {
-                out.push(p.strip_prefix(root).unwrap_or(&p).to_path_buf());
-            }
-        }
-        Ok(())
-    }
-    walk(dir, dir, &mut out)?;
-    out.sort();
-    Ok(out)
-}
-
-fn count_files(dir: &Path) -> io::Result<usize> {
-    Ok(collect_rel_paths(dir)?.len())
 }
 
 #[cfg(test)]

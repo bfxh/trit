@@ -5,3 +5,4 @@
 # 语法：<workflow 文件名> <job id> <理由≥4字>
 
 agent-quality.yml agent-quality 只在触碰 agent 工作面的 PR 上按 paths 过滤触发；设成必需检查会让其余 PR 永远等不到这个 check，由 PR diff 复核
+conformance.yml ports 默认 docs-gates 已在每个 PR 跑同一端口契约；conformance 的 ports job 只随路径过滤触发，设成必需会让无关 PR 永远等不到

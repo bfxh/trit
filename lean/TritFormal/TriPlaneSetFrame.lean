@@ -16,6 +16,7 @@ trit-formal / TriPlaneSetFrame.lean
 -/
 
 import TritFormal.TriPlaneSetAt
+import Init.Omega
 
 namespace TriPlane
 namespace HeapVec
@@ -190,3 +191,7 @@ theorem get?_setAt_ne (h : HeapVec) (i j : Nat) (x : Ternary)
 
 end HeapVec
 end TriPlane
+
+-- @proof-triple positive: get_eq_of_bits_eq
+-- @proof-triple negative: unknownBit_setAt_ne
+-- @proof-triple hardened: heapBitAt_of_allZero

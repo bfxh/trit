@@ -35,6 +35,11 @@ trit-formal / TritMDD.lean
 -/
 
 import TritFormal.Trit
+import Init.RCases
+import Init.Data.Fin.Basic
+import Init.Data.Nat.Lemmas
+import Init.NotationExtra
+import Init.Data.Fin.Lemmas
 
 namespace TritFormal
 namespace TritMDD
@@ -327,3 +332,7 @@ theorem two_trit_level (k : Nat) : (3 ^ 2) ^ k = 3 ^ (2 * k) := by
 
 end TritMDD
 end TritFormal
+
+-- @proof-triple positive: norm_eq_iff
+-- @proof-triple negative: eval_node_false
+-- @proof-triple hardened: invalidCodes_pos

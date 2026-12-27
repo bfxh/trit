@@ -22,6 +22,8 @@ trit-formal / WspPatch.lean
 -/
 
 import TritFormal.WspCore
+import Init.RCases
+import Init.NotationExtra
 
 /-- 一条只写权重的原子编辑。 -/
 structure TritEdit where
@@ -134,3 +136,7 @@ theorem applyAll_some_of_valid (L : WLayer) (es : List TritEdit)
       unfold applyAll applyOne
       rw [hL']
       exact hL''
+
+-- @proof-triple positive: setTrit_isSome_iff
+-- @proof-triple negative: applyAll_none_of_invalid
+-- @proof-triple hardened: setTrit_rows

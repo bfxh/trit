@@ -29,6 +29,9 @@ Rust `choices_at_min_layer_key` 的 `rows × 2` 行键表压缩；行键表等�
 -/
 
 import TritFormal.WSPGaugeScan
+import Init.RCases
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 
@@ -340,3 +343,7 @@ theorem exists_scanChoices_with_firstRowPrefilter_best_and_kept_fullKeyMin
 end GaugeScanFilter
 end WSP
 end TritFormal
+
+-- @proof-triple positive: scanChoices_filtered_kept_iff_key
+-- @proof-triple negative: firstRowMin_strict_of_not
+-- @proof-triple hardened: scanChoices_filtered_kept_iff_fullKeyMin

@@ -154,6 +154,7 @@ jobs:
               echo "needs_png=true"
               echo "needs_gpu=true"
               echo "needs_build_gpu=true"
+              echo "needs_parts_gpu=true"
               echo "reason=$1"
             } >> "$GITHUB_OUTPUT"
             echo "收窄不可用，走全量：$1"
@@ -249,15 +250,31 @@ jobs:
         env:
           SCOPE_ARGS: ${{ steps.crates.outputs.args }}
         run: |
-          # 8 个资产/场景复核 bin 带 required-features = ["verify-tools"]：clippy/test 显式开启才不丢它们的单测。
-          VERIFY_FEATURES=""
+          # 带 required-features 的工具 bin（verify-tools / bench-tools / train-tools / gguf-tools）：clippy/test 显式开启才不丢 bin 内单测。
+          TOOL_FEATURES=""
           case " ${SCOPE_ARGS:-} " in
-            *" -p trit-parts "*) VERIFY_FEATURES="--features trit-parts/verify-tools" ;;
+            *" -p trit-parts "*) TOOL_FEATURES="trit-parts/verify-tools,trit-parts/train-tools" ;;
           esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-ops "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-ops/bench-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-train "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-train/bench-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-codec "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-codec/verify-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-texture "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-texture/gguf-tools" ;;
+          esac
+          FEATURE_ARGS=""
+          if [ -n "$TOOL_FEATURES" ]; then
+            FEATURE_ARGS="--features $TOOL_FEATURES"
+          fi
           if [ -n "${SCOPE_ARGS:-}" ]; then
-            cargo clippy $SCOPE_ARGS $VERIFY_FEATURES --all-targets --locked -- -D warnings
+            cargo clippy $SCOPE_ARGS $FEATURE_ARGS --all-targets --locked -- -D warnings
           else
-            cargo clippy --workspace --features trit-parts/verify-tools --all-targets --locked -- -D warnings
+            cargo clippy --workspace --features trit-parts/verify-tools,trit-parts/train-tools,trit-ops/bench-tools,trit-train/bench-tools,trit-codec/verify-tools,trit-texture/gguf-tools --all-targets --locked -- -D warnings
           fi
 
       # gpu feature（默认关）不单独跑，CI 就永远碰不到：#149 的事故就是这块代码从没被门编译过
@@ -299,14 +316,30 @@ jobs:
         env:
           SCOPE_ARGS: ${{ steps.crates.outputs.args }}
         run: |
-          VERIFY_FEATURES=""
+          TOOL_FEATURES=""
           case " ${SCOPE_ARGS:-} " in
-            *" -p trit-parts "*) VERIFY_FEATURES="--features trit-parts/verify-tools" ;;
+            *" -p trit-parts "*) TOOL_FEATURES="trit-parts/verify-tools,trit-parts/train-tools" ;;
           esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-ops "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-ops/bench-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-train "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-train/bench-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-codec "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-codec/verify-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-texture "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-texture/gguf-tools" ;;
+          esac
+          FEATURE_ARGS=""
+          if [ -n "$TOOL_FEATURES" ]; then
+            FEATURE_ARGS="--features $TOOL_FEATURES"
+          fi
           if [ -n "${SCOPE_ARGS:-}" ]; then
-            cargo nextest run $SCOPE_ARGS $VERIFY_FEATURES --locked
+            cargo nextest run $SCOPE_ARGS $FEATURE_ARGS --locked
           else
-            cargo nextest run --workspace --features trit-parts/verify-tools --locked
+            cargo nextest run --workspace --features trit-parts/verify-tools,trit-parts/train-tools,trit-ops/bench-tools,trit-train/bench-tools,trit-codec/verify-tools,trit-texture/gguf-tools --locked
           fi
 
       # nextest 不跑 doctest（文档示例也算测试面，不能悄悄丢）。
@@ -345,7 +378,7 @@ jobs:
         shell: bash
         run: |
           cargo run --locked -q -p trit-codec --example ternary_corpus -- target/ternary-corpus
-          cargo run --locked -q -p trit-codec --bin codec_verify -- --corpus target/ternary-corpus
+          cargo run --locked -q -p trit-codec --features verify-tools --bin codec_verify -- --corpus target/ternary-corpus
           cargo run --locked -q -p trit-export --bin gguf_verify
 
       # png feature（默认关）：单独测 + clippy，否则 CI 永远碰不到这些代码。
@@ -364,15 +397,16 @@ jobs:
 
       # parts-3d 是 required-features = ["gpu"]：--workspace --all-targets 会整块跳过它，
       # meshtex 里 light::… 这类只在 gpu 下编的路径从来没有进过 CI。单独 check 一遍。
-      # gpu 的 dep 是 wgpu/pollster/bytemuck，不在 trit-gpu 闭包里，needs_gpu 抓不到，这里不走门控。
+      # gpu 的 dep 是 wgpu/pollster/bytemuck，不在 trit-gpu 闭包里；按 trit-parts
+      # 自己的反向依赖闭包门控，只有会直接影响它的 PR 才在三平台跑这两步。
       - name: Check (trit-parts gpu feature, parts-3d bin)
-        if: steps.scope.outputs.only_docs != 'true'
+        if: steps.scope.outputs.only_docs != 'true' && steps.crates.outputs.needs_parts_gpu == 'true'
         run: cargo check -p trit-parts --bin parts-3d --features gpu --locked
 
       # look/style 的 CSV 编码在 bin 内，--workspace --all-targets 跑不到；单独把
       # 公式注入/RFC 4180 回归挂在 gpu 检查旁边，避免只有编译、没有行为验证。
       - name: Test (trit-parts gpu feature, look/style CSV)
-        if: steps.scope.outputs.only_docs != 'true'
+        if: steps.scope.outputs.only_docs != 'true' && steps.crates.outputs.needs_parts_gpu == 'true'
         run: "cargo test -p trit-parts --features gpu --bin parts-3d look_csv:: --locked"
 
       # trit-build 的 gpu feature 同样默认关：至少让 WGSL 过 naga 解析/校验；
@@ -413,6 +447,10 @@ jobs:
         run: python3 scripts/docs_hygiene.py --self-test
       - name: Docs hygiene (CHANGELOG shape, no new machine paths)
         run: python3 scripts/docs_hygiene.py
+      - name: Other-languages port gate self-test (port.json counterexamples)
+        run: python3 scripts/other_languages_gate.py --self-test
+      - name: Other-languages port contract (vectors / skipped / CI jobs / README tables)
+        run: python3 scripts/other_languages_gate.py
       - name: Doc rules self-test (rule-in-prose counterexamples)
         run: python3 scripts/doc_gate.py --self-test
       - name: Doc rules (每条规矩都得指到门禁上，台账只许收紧)
@@ -421,6 +459,10 @@ jobs:
         run: python3 scripts/doc_pointers.py --self-test
       - name: Doc pointers (line refs + link targets + index coverage)
         run: python3 scripts/doc_pointers.py
+      - name: Stale refs self-test (old path / drifted line refs counterexamples)
+        run: python3 scripts/stale_refs.py --self-test
+      - name: Stale refs (active docs + source comments point to real files)
+        run: python3 scripts/stale_refs.py
       - name: Model status self-test
         run: python3 scripts/model_status.py --self-test
       - name: Model status (completion table matches code)
@@ -433,6 +475,10 @@ jobs:
         run: python3 scripts/layers.py --self-test
       - name: Layers (every crate placed, dependencies point down)
         run: python3 scripts/layers.py
+      - name: Ternary bias audit self-test (surface scan + collapse categories)
+        run: python3 scripts/ternary_bias_audit.py --self-test
+      - name: Ternary bias audit (public ternary surfaces + collapse mutant anchors)
+        run: python3 scripts/ternary_bias_audit.py
       - name: Readme crates self-test (count / missing / publish=false / duplicate counterexamples)
         run: python3 scripts/readme_crates.py --self-test
       - name: Readme crates (stable-API table matches crates/ and publishable)
@@ -476,6 +522,10 @@ jobs:
         run: python3 scripts/module_budget.py --self-test
       - name: Every file within budget (default ratchet, whole repo)
         run: python3 scripts/module_budget.py
+      - name: Non-Rust surface gate self-test (positive + counterexamples)
+        run: python3 scripts/god_object_surface_nonrust.py --self-test
+      - name: Non-Rust module/type surface ratchet (whole repo)
+        run: python3 scripts/god_object_surface_nonrust.py
       - name: Output write gate self-test (red on new bare writes)
         run: python3 scripts/output_write_gate.py --self-test
       - name: No new bare fs::write / File::create (ratchet)
@@ -525,6 +575,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      # 2026-12-27 起 workspace MSRV 是 1.101，而 ubuntu-latest 镜像预装的 Rust 还是 1.100.1；
+      # registry 里的 Rust 测试（C052 / C053 / C081…）要真编译，先装当前 stable。
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
       # 机制自测：scope 失配判红、台账断链判红、规则字面串不当正则。
       - name: Registry self-test
         run: bash tools/checks.sh selftest
@@ -834,7 +887,7 @@ jobs:
           engine: sat
 
   msrv:
-    name: MSRV (1.89)
+    name: MSRV (1.101)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -857,7 +910,7 @@ jobs:
           fi
           { echo "args="; echo "only_docs=false"; } >> "$GITHUB_OUTPUT"
           echo "收窄不可用，走全量"
-      - uses: dtolnay/rust-toolchain@d92bbbb03544f480ed5c7ba4b54020e4ed2c4f65 # 1.89
+      - uses: dtolnay/rust-toolchain@4c1076c8ca0c844a9e464ff36e47574445b0b40a # 1.101
         if: steps.crates.outputs.only_docs != 'true'
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         if: steps.crates.outputs.only_docs != 'true'
@@ -880,14 +933,30 @@ jobs:
         env:
           SCOPE_ARGS: ${{ steps.crates.outputs.args }}
         run: |
-          VERIFY_FEATURES=""
+          TOOL_FEATURES=""
           case " ${SCOPE_ARGS:-} " in
-            *" -p trit-parts "*) VERIFY_FEATURES="--features trit-parts/verify-tools" ;;
+            *" -p trit-parts "*) TOOL_FEATURES="trit-parts/verify-tools,trit-parts/train-tools" ;;
           esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-ops "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-ops/bench-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-train "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-train/bench-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-codec "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-codec/verify-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-texture "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-texture/gguf-tools" ;;
+          esac
+          FEATURE_ARGS=""
+          if [ -n "$TOOL_FEATURES" ]; then
+            FEATURE_ARGS="--features $TOOL_FEATURES"
+          fi
           if [ -n "${SCOPE_ARGS:-}" ]; then
-            cargo test $SCOPE_ARGS $VERIFY_FEATURES --locked
+            cargo test $SCOPE_ARGS $FEATURE_ARGS --locked
           else
-            cargo test --workspace --features trit-parts/verify-tools --locked
+            cargo test --workspace --features trit-parts/verify-tools,trit-parts/train-tools,trit-ops/bench-tools,trit-train/bench-tools,trit-codec/verify-tools,trit-texture/gguf-tools --locked
           fi
 
   package:
@@ -906,16 +975,24 @@ jobs:
   wasm:
     name: wasm (wasm32 build)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: wasm-pack
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           key: ${{ hashFiles('Cargo.toml') }}
       - run: cargo build -p trit-wasm --target wasm32-unknown-unknown --locked
+      - name: Frontend verify (real browser + wasm diff + mutation gate)
+        run: node playground/verify/cli.mjs --build --repeat 2 --mutation --report frontend-report.json
 
   mcp-smoke:
     name: mcp smoke (stdio client)

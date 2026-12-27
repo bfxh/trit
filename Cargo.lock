@@ -3138,6 +3138,7 @@ dependencies = [
  "biodivine-lib-bdd",
  "rusqlite",
  "thiserror 2.0.21",
+ "trit-belnap",
  "trit-core",
  "trit-count",
 ]
@@ -3319,6 +3320,7 @@ dependencies = [
 name = "trit-gpu"
 version = "0.12.0"
 dependencies = [
+ "ash",
  "bytemuck",
  "half",
  "naga",
@@ -3327,6 +3329,7 @@ dependencies = [
  "serde_json",
  "trit-bench",
  "trit-capacity",
+ "trit-fsguard",
  "trit-learn",
  "trit-log",
  "trit-simd",

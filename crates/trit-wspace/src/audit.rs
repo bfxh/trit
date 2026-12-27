@@ -1,14 +1,9 @@
-//! 可重放的编辑审计日志：JSONL + 哈希链。
-//!
-//! 每一行是一条编辑记录：前/后工件校验和、补丁、改动量、应用/回滚标志，
-//! 以及 `prev` / `chain` 两个哈希链字段。`verify_chain` 抓篡改与乱序；
-//! `replay` 从初始工件逐条重放，校验每一步的 `before` / `after` 校验和。
-//!
-//! 记录时如果给了验证集，还会存下验证集规范 + 前/后**行为指纹**；重放会同时
-//! 核对“权重链”和“行为链”。回滚条目必须前后同校验和、同行为指纹；
-//! 未应用条目（前置不成立）同理。三条不变量让日志本身自洽。
+//! 可重放的编辑审计日志：JSONL + 哈希链（权重链 + 行为链），带验证集时共享 `Arc` 存储。
+//! `verify_chain` 抓篡改与乱序，`replay` 逐条核对前后校验和与行为指纹；回滚/未应用须前后一致。
 
 use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::sync::Arc;
 
 use crate::codec::checksum;
 use crate::edit::Patch;
@@ -16,6 +11,14 @@ use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::oracle::{Behavior, Oracle};
 use crate::wire;
+mod fields;
+mod flags;
+mod replay_state;
+pub(crate) use replay_state::ReplayState;
+mod verified;
+pub use verified::VerifiedAuditLog;
+pub(crate) mod limits;
+use fields::{hex_field, optional_hex_field, optional_usize_field, parse_oracle, usize_field};
 
 /// 日志线格式版本。
 pub const LOG_VERSION: u64 = 1;
@@ -47,8 +50,8 @@ pub struct LogEntry {
     pub patch: Patch,
     /// 记录时使用的验证集（可选；紧凑 `inputs` / `outputs` JSON）。
     ///
-    /// 即使本条只写了 `oracle_ref`，解析时也会解析成完整值放在这里，供重放核对。
-    pub oracle: Option<Value>,
+    /// 即使本条只写了 `oracle_ref`，解析时也会解析成完整值放在这里，供重放核对；同一验证集共享 `Arc`。
+    pub oracle: Option<Arc<Value>>,
     /// 同一验证集首次出现的那条记录的序号；`None` 表示本条自己内嵌了验证集。
     pub oracle_ref: Option<usize>,
     /// 验证集上的行为指纹（可选）。
@@ -82,6 +85,7 @@ pub struct ReplayReport {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct AuditLog {
     entries: Vec<LogEntry>,
+    oracle_cache: HashMap<String, (usize, Arc<Value>)>,
 }
 
 impl AuditLog {
@@ -146,6 +150,7 @@ impl AuditLog {
         if before.arch() != after.arch() {
             return Err(Error::ArchMismatch);
         }
+        flags::check(applied, rolled_back)?;
         let before_sum = checksum(before);
         let after_sum = checksum(after);
         if !applied && before_sum != after_sum {
@@ -154,28 +159,34 @@ impl AuditLog {
         if rolled_back && before_sum != after_sum {
             return Err(Error::Audit("回滚条目前后工件校验和不同".into()));
         }
-        let (oracle_value, oracle_ref, behavior_before, behavior_after) = if let Some(oracle) =
-            oracle
-        {
-            if oracle.len() > MAX_LOGGED_ORACLE {
-                return Err(Error::Audit(format!(
-                    "验证集 {} 条超过日志上限 {MAX_LOGGED_ORACLE}",
-                    oracle.len()
-                )));
-            }
-            let before_sig = Behavior::of(before, oracle)?.signature();
-            let after_sig = Behavior::of(after, oracle)?.signature();
-            if (!applied || rolled_back) && before_sig != after_sig {
-                return Err(Error::Audit("回滚/未应用条目的行为指纹发生变化".into()));
-            }
-            let value = wire::oracle_to_value(oracle);
-            let root = self.entries.iter().enumerate().find_map(|(index, entry)| {
-                (entry.oracle.as_ref() == Some(&value)).then(|| entry.oracle_ref.unwrap_or(index))
-            });
-            (Some(value), root, Some(before_sig), Some(after_sig))
-        } else {
-            (None, None, None, None)
-        };
+        let (oracle_value, oracle_ref, behavior_before, behavior_after) =
+            if let Some(oracle) = oracle {
+                if oracle.len() > MAX_LOGGED_ORACLE {
+                    return Err(Error::Audit(format!(
+                        "验证集 {} 条超过日志上限 {MAX_LOGGED_ORACLE}",
+                        oracle.len()
+                    )));
+                }
+                let before_sig = Behavior::of(before, oracle)?.signature();
+                let after_sig = Behavior::of(after, oracle)?.signature();
+                if (!applied || rolled_back) && before_sig != after_sig {
+                    return Err(Error::Audit("回滚/未应用条目的行为指纹发生变化".into()));
+                }
+                let value = wire::oracle_to_value(oracle);
+                let key = crate::shard::value_key(&value);
+                let (oracle_value, oracle_ref) = match self.oracle_cache.get(&key) {
+                    Some((root, existing)) => (Some(existing.clone()), Some(*root)),
+                    None => {
+                        let shared = Arc::new(value);
+                        let root = self.entries.len();
+                        self.oracle_cache.insert(key, (root, shared.clone()));
+                        (Some(shared), None)
+                    }
+                };
+                (oracle_value, oracle_ref, Some(before_sig), Some(after_sig))
+            } else {
+                (None, None, None, None)
+            };
         let seq = self.entries.len();
         let prev = self.head();
         let cost = wire::cost_to_value(&patch.cost(before));
@@ -245,8 +256,7 @@ impl AuditLog {
 
     /// 重放并返回最终工件；有验证集的条目会同时核对前后行为指纹。
     pub fn replay_net(&self, initial: &Net) -> Result<(ReplayReport, Net)> {
-        self.verify_chain()?;
-        replay_entries(&self.entries, initial)
+        self.verify()?.replay_net(initial)
     }
 
     /// 序列化为 JSONL（一行一条记录）。
@@ -284,7 +294,17 @@ impl AuditLog {
                         index + 1
                     )));
                 }
-                (Some(oracle), None) => Some(oracle),
+                (Some(oracle), None) => {
+                    let shared = Arc::new(oracle);
+                    let key = crate::shard::value_key(&shared);
+                    if let Some((_, existing)) = log.oracle_cache.get(&key) {
+                        Some(existing.clone())
+                    } else {
+                        log.oracle_cache
+                            .insert(key, (log.entries.len(), shared.clone()));
+                        Some(shared)
+                    }
+                }
                 (None, Some(root)) => {
                     let Some(entry) = log.entries.get(root) else {
                         return Err(Error::Audit(format!(
@@ -334,6 +354,7 @@ pub(crate) fn parse_entry(value: &Value, line: usize) -> Result<EntryParts> {
     let inline_oracle = parse_oracle(value)?;
     let oracle_ref = optional_usize_field(value, "oracle_ref")?;
     let oracle_index = optional_usize_field(value, "oracle_index")?;
+    let (applied, rolled_back) = flags::parse(value)?;
     let entry = LogEntry {
         seq: usize_field(value, "seq")?,
         name: value
@@ -343,14 +364,8 @@ pub(crate) fn parse_entry(value: &Value, line: usize) -> Result<EntryParts> {
             .to_string(),
         before: hex_field(value, "before")?,
         after: hex_field(value, "after")?,
-        applied: value
-            .get("applied")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
-        rolled_back: value
-            .get("rolled_back")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
+        applied,
+        rolled_back,
         cost: value.get("cost").cloned().unwrap_or_else(|| json!({})),
         patch,
         oracle: None,
@@ -366,127 +381,6 @@ pub(crate) fn parse_entry(value: &Value, line: usize) -> Result<EntryParts> {
         oracle_ref,
         oracle_index,
     })
-}
-
-pub(crate) struct ReplayState {
-    current: Net,
-    entries: usize,
-    applied: usize,
-    rolled_back: usize,
-    skipped: usize,
-    behavior_checked: usize,
-}
-
-impl ReplayState {
-    pub(crate) fn new(initial: &Net) -> Self {
-        Self::resume(initial, 0, 0, 0, 0, 0)
-    }
-
-    pub(crate) fn resume(
-        initial: &Net,
-        entries: usize,
-        applied: usize,
-        rolled_back: usize,
-        skipped: usize,
-        behavior_checked: usize,
-    ) -> Self {
-        Self {
-            current: initial.clone(),
-            entries,
-            applied,
-            rolled_back,
-            skipped,
-            behavior_checked,
-        }
-    }
-
-    pub(crate) fn counters(&self) -> (usize, usize, usize, usize) {
-        (
-            self.applied,
-            self.rolled_back,
-            self.skipped,
-            self.behavior_checked,
-        )
-    }
-
-    #[rustfmt::skip]    pub(crate) fn apply_entry(&mut self, entry: &LogEntry) -> Result<()> {
-        let oracle = match &entry.oracle {
-            Some(value) => Some(wire::oracle_from_value(value)?),
-            None => None,
-        };
-        if oracle.is_none() && (entry.behavior_before.is_some() || entry.behavior_after.is_some()) {
-            return Err(Error::Audit(format!(
-                "第 {} 条有行为指纹但没有验证集",
-                entry.seq
-            )));
-        }
-        if let Some(oracle) = &oracle {
-            let sig = Behavior::of(&self.current, oracle)?.signature();
-            if Some(sig) != entry.behavior_before {
-                return Err(Error::Audit(format!(
-                    "第 {} 条 behavior_before 不符（记录 {}，重算 {:016x}）",
-                    entry.seq,
-                    hex_opt(entry.behavior_before),
-                    sig
-                )));
-            }
-        }
-        let now = checksum(&self.current);
-        if now != entry.before {
-            return Err(Error::Audit(format!(
-                "第 {} 条 before={:016x}，当前工件 {:016x}",
-                entry.seq, entry.before, now
-            )));
-        }
-        if !entry.applied {
-            self.skipped = self.skipped.checked_add(1).ok_or_else(|| Error::Audit("重放计数溢出".into()))?;
-        } else {
-            let journal = entry.patch.apply(&mut self.current)?;
-            if entry.rolled_back {
-                journal.undo(&mut self.current);
-                self.rolled_back = self.rolled_back.checked_add(1).ok_or_else(|| Error::Audit("重放计数溢出".into()))?;
-            } else {
-                self.applied = self.applied.checked_add(1).ok_or_else(|| Error::Audit("重放计数溢出".into()))?;
-            }
-        }
-        let after = checksum(&self.current);
-        if after != entry.after {
-            return Err(Error::Audit(format!(
-                "第 {} 条 after={:016x}，重放得到 {:016x}",
-                entry.seq, entry.after, after
-            )));
-        }
-        if let Some(oracle) = &oracle {
-            let sig = Behavior::of(&self.current, oracle)?.signature();
-            if Some(sig) != entry.behavior_after {
-                return Err(Error::Audit(format!(
-                    "第 {} 条 behavior_after 不符（记录 {}，重算 {:016x}）",
-                    entry.seq,
-                    hex_opt(entry.behavior_after),
-                    sig
-                )));
-            }
-            self.behavior_checked = self.behavior_checked.checked_add(1).ok_or_else(|| Error::Audit("重放计数溢出".into()))?;
-        }
-        self.entries = self.entries.checked_add(1).ok_or_else(|| Error::Audit("重放计数溢出".into()))?;
-        Ok(())
-    }
-
-    pub(crate) fn net(&self) -> &Net {
-        &self.current
-    }
-
-    pub(crate) fn finish(self) -> (ReplayReport, Net) {
-        let report = ReplayReport {
-            entries: self.entries,
-            applied: self.applied,
-            rolled_back: self.rolled_back,
-            skipped: self.skipped,
-            behavior_checked: self.behavior_checked,
-            final_checksum: checksum(&self.current),
-        };
-        (report, self.current)
-    }
 }
 
 pub(crate) fn replay_entries(entries: &[LogEntry], initial: &Net) -> Result<(ReplayReport, Net)> {
@@ -518,7 +412,7 @@ pub(crate) fn canonical(entry: &LogEntry, with_chain: bool) -> Value {
             map.insert("oracle_ref".to_string(), json!(root));
         }
         (Some(oracle), None) => {
-            map.insert("oracle".to_string(), oracle.clone());
+            map.insert("oracle".to_string(), oracle.as_ref().clone());
         }
         _ => {}
     }
@@ -545,59 +439,4 @@ pub(crate) fn fnv(bytes: &[u8]) -> u64 {
 
 pub(crate) fn hex(value: u64) -> String {
     format!("{value:016x}")
-}
-
-fn hex_opt(value: Option<u64>) -> String {
-    value.map_or_else(|| "无".to_string(), hex)
-}
-
-fn hex_field(value: &Value, name: &str) -> Result<u64> {
-    let text = value
-        .get(name)
-        .and_then(Value::as_str)
-        .ok_or_else(|| Error::Audit(format!("缺少十六进制字段 `{name}`")))?;
-    u64::from_str_radix(text, 16)
-        .map_err(|_| Error::Audit(format!("`{name}` 不是 16 位十六进制：{text}")))
-}
-
-fn optional_hex_field(value: &Value, name: &str) -> Result<Option<u64>> {
-    match value.get(name) {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::String(text)) => u64::from_str_radix(text, 16)
-            .map(Some)
-            .map_err(|_| Error::Audit(format!("`{name}` 不是十六进制：{text}"))),
-        Some(_) => Err(Error::Audit(format!("`{name}` 必须是字符串"))),
-    }
-}
-
-fn optional_usize_field(value: &Value, name: &str) -> Result<Option<usize>> {
-    match value.get(name) {
-        None | Some(Value::Null) => Ok(None),
-        Some(raw) => {
-            let number = raw
-                .as_u64()
-                .ok_or_else(|| Error::Audit(format!("`{name}` 必须是非负整数")))?;
-            usize::try_from(number)
-                .map(Some)
-                .map_err(|_| Error::Audit(format!("`{name}` 超出 usize")))
-        }
-    }
-}
-
-fn parse_oracle(value: &Value) -> Result<Option<Value>> {
-    match value.get("oracle") {
-        None | Some(Value::Null) => Ok(None),
-        Some(raw) => {
-            wire::oracle_from_value(raw)?;
-            Ok(Some(raw.clone()))
-        }
-    }
-}
-
-pub(crate) fn usize_field(value: &Value, name: &str) -> Result<usize> {
-    let number = value
-        .get(name)
-        .and_then(Value::as_u64)
-        .ok_or_else(|| Error::Audit(format!("缺少整数字段 `{name}`")))?;
-    usize::try_from(number).map_err(|_| Error::Audit(format!("`{name}` 超出 usize")))
 }

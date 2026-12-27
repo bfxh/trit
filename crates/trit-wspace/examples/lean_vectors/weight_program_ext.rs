@@ -65,6 +65,8 @@ fn certificate_reason(
                 "VerifyReason.witnessPresenceMismatch"
             } else if message.contains("Empirical 证书需要探针失配见证") {
                 "VerifyReason.empiricalMissingProbe"
+            } else if message.contains("严格下降") {
+                "VerifyReason.empiricalNotImproved"
             } else if message.contains("Exact 证书要求前向行为逐位不变") {
                 "VerifyReason.exactForwardChanged"
             } else if message.contains("Exact 证书要求探针失配数不变") {
@@ -96,7 +98,7 @@ fn certificate_row(
         "  {{ name := \"{}\", sealOk := {}, level := {}, programLevel := {}, \
          programDigestOk := {}, beforeDigestOk := {}, afterDigestOk := {}, \
          forwardBefore := {}, forwardAfter := {}, lossBefore := {}, lossAfter := {}, \
-         forwardEqual := {}, lossEqual := {}, reason := {} }}",
+         forwardEqual := {}, lossEqual := {}, lossDeclined := {}, reason := {} }}",
         name,
         seal_ok,
         super::lean_level(certificate.level),
@@ -110,6 +112,7 @@ fn certificate_row(
         certificate.probe_loss_after.is_some(),
         forward_equal,
         loss_equal,
+        matches!((certificate.probe_loss_before, certificate.probe_loss_after), (Some(b), Some(a)) if a < b),
         certificate_reason(certificate, program, before, after),
     )
 }
@@ -322,7 +325,6 @@ fn empirical_nonregression(target: &Net) -> AcceptancePolicy {
         probe_rule: ProbeRule::NonRegression,
     }
 }
-
 fn gate_row(name: &str, layer: usize, rows: &[usize], cols: &[usize], to: Trit) -> String {
     let before = gate_fixture();
     let program = WeightProgram::new(
@@ -375,7 +377,6 @@ fn gate_row(name: &str, layer: usize, rows: &[usize], cols: &[usize], to: Trit) 
         (None, Ok(report)) => panic!("unexpected gate success: {report:?}"),
     }
 }
-
 fn gate_rows() -> String {
     [
         (
@@ -404,21 +405,20 @@ fn gate_rows() -> String {
     .collect::<Vec<_>>()
     .join(",\n")
 }
-
 /// 生成证书校验与语义编辑向量段。
 pub fn render() -> String {
     format!(
         "\nsection WeightProgramCertVectors\n\n\
          open TritFormal.WSP\n\
          open TritFormal.WSP.WeightProgram\n\n\
-         structure CertCase where\n  name : String\n  sealOk : Bool\n  level : CertificateLevel\n  programLevel : CertificateLevel\n  programDigestOk : Bool\n  beforeDigestOk : Bool\n  afterDigestOk : Bool\n  forwardBefore : Bool\n  forwardAfter : Bool\n  lossBefore : Bool\n  lossAfter : Bool\n  forwardEqual : Bool\n  lossEqual : Bool\n  reason : VerifyReason\n  deriving DecidableEq\n\n\
+         structure CertCase where\n  name : String\n  sealOk : Bool\n  level : CertificateLevel\n  programLevel : CertificateLevel\n  programDigestOk : Bool\n  beforeDigestOk : Bool\n  afterDigestOk : Bool\n  forwardBefore : Bool\n  forwardAfter : Bool\n  lossBefore : Bool\n  lossAfter : Bool\n  forwardEqual : Bool\n  lossEqual : Bool\n  lossDeclined : Bool\n  reason : VerifyReason\n  deriving DecidableEq\n\n\
          def CertCase.agree (c : CertCase) : Bool :=\n  \
          let facts : CertificateFacts :=\n    \
          {{ sealOk := c.sealOk, level := c.level, programLevel := c.programLevel,\n      \
          programDigestOk := c.programDigestOk, beforeDigestOk := c.beforeDigestOk,\n      \
          afterDigestOk := c.afterDigestOk, forwardBefore := c.forwardBefore,\n      \
          forwardAfter := c.forwardAfter, lossBefore := c.lossBefore,\n      \
-         lossAfter := c.lossAfter, forwardEqual := c.forwardEqual, lossEqual := c.lossEqual }}\n  \
+         lossAfter := c.lossAfter, forwardEqual := c.forwardEqual, lossEqual := c.lossEqual, lossDeclined := c.lossDeclined }}\n  \
          decide (verifyReason facts = c.reason)\n\n\
          def certCases : List CertCase := [\n{}\n]\n\n\
          theorem certificate_verify_agree : certCases.all CertCase.agree = true := by decide\n\n\

@@ -14,9 +14,12 @@ trit-formal / WSPCanonicalCostZipper.lean
 无预算层下界折叠，选中状态等于原 `searchBest`。
 -/
 
-import TritFormal.WSPCanonicalCostSearch
+import TritFormal.WSPCanonicalCostSearchBounds
 import TritFormal.WSPCanonicalDedupSearch
 import TritFormal.WSPCanonicalCostBoundedStats
+import Init.RCases
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 
@@ -327,3 +330,7 @@ end CostZipper
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: searchBestBoundedCostCounts_zipper_some_state_eq_searchBest
+-- @proof-triple negative: searchBestBoundedCost_normalizeNet_some_state_eq_selected
+-- @proof-triple hardened: searchBestBoundedCost_zipper_some_state_eq_searchBest

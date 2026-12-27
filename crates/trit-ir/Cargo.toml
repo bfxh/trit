@@ -13,3 +13,6 @@ trit-eval.workspace = true
 trit-sat.workspace = true
 trit-bdd.workspace = true
 thiserror = "2.0.21"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }

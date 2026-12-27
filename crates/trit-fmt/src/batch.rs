@@ -1,7 +1,7 @@
 //! 多文档并行格式化：按文档分块，结果按原顺序归位。
 //!
 //! 为什么按文档并行：`format_json` 是纯函数，文档之间没有共享状态；
-//! 单文档内部是顺序解析 + 打印，拆不开。基准见 `benches/threads.rs`。
+//! 单文档内部是顺序解析 + 打印，拆不开。基准见 `crates/trit-fmt/benches/threads.rs`。
 
 use crate::{FormatError, format_json};
 

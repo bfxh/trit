@@ -14,7 +14,11 @@ trit-formal / WspTile.lean
 长度）显式放进 `setTile` / `fillTile` 的守卫。
 -/
 
+import Init.Data.List.Nat.Range
+import Init.Data.List.Pairwise
 import TritFormal.WspCore
+import Init.RCases
+import Init.Omega
 namespace TritFormal
 
 open WTrit
@@ -243,7 +247,7 @@ theorem map_zip_fst {α β γ : Type} (l₁ : List α) (l₂ : List β) (g : α 
     (h : l₂.length = l₁.length) :
     (l₁.zip l₂).map (fun p => g p.1) = l₁.map g := by
   induction l₁ generalizing l₂ with
-  | nil => cases l₂ <;> simp_all
+  | nil => cases l₂ <;> simp at *
   | cons a as ih =>
       cases l₂ with
       | nil => simp at h
@@ -389,3 +393,7 @@ end TritFormal
 
 
 
+
+-- @proof-triple positive: writePairs_getD_of_not_mem
+-- @proof-triple negative: getD_set_of_ne
+-- @proof-triple hardened: setTile_revert

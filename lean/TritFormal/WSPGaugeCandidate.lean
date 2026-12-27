@@ -34,8 +34,13 @@ trit-formal / WSPGaugeCandidate.lean
   仍不在本模型内；本文件的层键形状只覆盖 `w` / `b` 的长度骨架。
 -/
 
+import Init.Data.List.FinRange
 import TritFormal.WSPGaugeIndex
 import TritFormal.WSPCanonicalKey
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 
@@ -379,3 +384,7 @@ theorem layerCandidates_keyShape (l : Layer)
 end GaugeCandidate
 end WSP
 end TritFormal
+
+-- @proof-triple positive: sum_map_length_eq_mul
+-- @proof-triple negative: mem_layerCandidates
+-- @proof-triple hardened: getD_eq_getElem

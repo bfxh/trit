@@ -8,9 +8,19 @@ repository.workspace = true
 description = "三进制训练实验层（M0）：三值 STE + 每行 scale + 位平面 ALU + 并发/预取剖析"
 publish = false
 
+[features]
+# 基准/剖析 bin：默认不构建，需要时 `--features bench-tools`。
+bench-tools = []
+
 [[bin]]
 name = "train-bench"
 path = "src/bin/bench.rs"
+required-features = ["bench-tools"]
+
+[[bin]]
+name = "shape_bench"
+path = "src/bin/shape_bench.rs"
+required-features = ["bench-tools"]
 
 [dependencies]
 trit-core.workspace = true

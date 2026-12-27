@@ -1,12 +1,6 @@
-//! 单次前向的验证评估：一次 `outputs_of` 同时算出 loss / exact / accuracy /
-//! 见证 / 混淆矩阵 / 行为签名。
-//!
-//! 旧路径在同一个 oracle 上反复调用 `exact`、`loss`、`accuracy`、`mismatches`、
-//! `classification`，每个函数各自跑一遍前向；同一份读数被算了 5–6 次。这里把
-//! 逐样本结果收进一个 [`Evaluation`]，所有读数从同一份输出派生。
-//!
-//! 额外提供 [`audit`]：在报读数前先审 oracle 自身（重复输入、矛盾标注、域覆盖、
-//! 类别失衡、留出集差距、置信区间），避免把“弱验证集上的巧合”当成验证结论。
+//! 单次前向的验证评估：一次 `outputs_of` 同时算出 loss / exact / accuracy / 见证 / 混淆矩阵 / 行为签名。
+//! 旧路径反复跑前向；这里把逐样本结果收进 [`Evaluation`]，所有读数从同一份输出派生。
+//! 额外提供 [`audit`]：报读数前先审 oracle 自身（重复输入、矛盾标注、域覆盖、类别失衡、留出集差距、置信区间）。
 use std::collections::HashMap;
 
 use serde_json::{Value, json};
@@ -104,21 +98,24 @@ impl Evaluation {
         })
     }
 
-    /// 失配见证 → JSON；`limit` 控制返回条数，`count` 始终是全量。
+    /// 失配见证 → JSON；`limit` 控制返回条数（`0`=全部、`count` 始终是全量）。
     #[must_use]
     pub fn mismatches_value(&self, oracle: &Oracle, limit: usize) -> Value {
-        let limit = limit.min(self.mismatches.len());
+        let limit = if limit == 0 { usize::MAX } else { limit }.min(self.mismatches.len());
         let items: Vec<Value> = self
             .mismatches
             .iter()
             .take(limit)
-            .map(|&index| {
-                json!({
+            .filter_map(|&index| {
+                let input = oracle.inputs().get(index)?;
+                let want = oracle.outputs().get(index)?;
+                let got = self.outputs.get(index)?;
+                Some(json!({
                     "index": index,
-                    "input": crate::wire::trits_text(&oracle.inputs()[index]),
-                    "want": crate::wire::trits_text(&oracle.outputs()[index]),
-                    "got": crate::wire::trits_text(&self.outputs[index]),
-                })
+                    "input": crate::wire::trits_text(input),
+                    "want": crate::wire::trits_text(want),
+                    "got": crate::wire::trits_text(got),
+                }))
             })
             .collect();
         json!({
@@ -131,10 +128,10 @@ impl Evaluation {
 
 /// 跑一次前向，产出完整评估。
 #[rustfmt::skip] pub fn evaluate(net: &Net, oracle: &Oracle) -> Result<Evaluation> {
-    let outputs = oracle.outputs_of(net)?;
-    let expected = oracle.outputs();
+    oracle.check_arch(net)?; let expected = oracle.outputs();
     let classes = expected.first().map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });
     if classes > 1024 { return Err(crate::Error::Wire(format!("分类类别数 {classes} 超过上限 1024"))); }
+    let outputs = oracle.outputs_of(net)?;
     let mut confusion = vec![vec![0usize; classes]; classes];
     let mut mismatches = Vec::new();
     let mut signature = 0xcbf2_9ce4_8422_2325_u64;
@@ -416,16 +413,13 @@ pub fn audit(oracle: &Oracle, evaluation: Option<&Evaluation>) -> OracleAudit {
         None
     };
 
-    let accuracy = evaluation.map_or_else(
-        || 0.0,
-        |eval| {
-            if eval.samples() == 0 {
-                0.0
-            } else {
-                1.0 - eval.loss as f64 / eval.samples() as f64
-            }
-        },
-    );
+    let accuracy = evaluation.map_or(0.0, |eval| {
+        if eval.samples() == 0 {
+            0.0
+        } else {
+            1.0 - eval.loss as f64 / eval.samples() as f64
+        }
+    });
     let (confidence_low, confidence_high) = wilson(accuracy, samples);
 
     let holdout = evaluation.and_then(|eval| {

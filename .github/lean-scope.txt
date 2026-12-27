@@ -19,6 +19,17 @@ crates/trit-core/src/algebra.rs
 crates/trit-core/src/value.rs
 crates/trit-core/src/bits.rs
 crates/trit-core/examples/lean_tables.rs
+# trit-core：5-trit/byte 线格式（pack / unpack / unpack_canonical / Packed5 / Packed5Vec），
+# CorePackRefines.lean 建模字节数、非法码、canonical padding 与严格入口错误面
+crates/trit-core/src/pack.rs
+crates/trit-core/src/pack/**
+
+# trit-machines NTVM-1：原生三值执行模型（NativeMachine/NativeCodec/NativeVectors）
+crates/trit-machines/src/native/asm.rs
+crates/trit-machines/src/native/machine.rs
+crates/trit-machines/src/native/word.rs
+crates/trit-machines/examples/native_vectors.rs
+scripts/native_lean_align.py
 
 # 对齐器、完整性闸与作用域本身：改它们等于改证明口径
 scripts/lean_align.py
@@ -26,16 +37,35 @@ scripts/wsp_lean_align.py
 scripts/wgsl_lean_align.py
 scripts/lean_axioms.py
 scripts/lean_native_decide_baseline.json
+scripts/lean_partial_baseline.json
+scripts/lean_proof_triple.py
+scripts/lean_proof_triple_baseline.json
+scripts/lean_choice_free.py
+scripts/lean_spec_mutants.json
+scripts/lean_engine_matrix.py
+scripts/lean_engine_matrix.json
+scripts/lean_engine_matrix_baseline.json
 scripts/lean_scope.py
 .github/lean-scope.txt
 .github/lean-pending.txt
+.github/lean-spec-files.txt
 .github/workflows/lean.yml
 # trit-ir 证书：Lean 侧独立解析 + 重算（scripts/ir_align.py 与 examples/ir-vectors 语料）
 crates/trit-ir/src/cert.rs
 crates/trit-ir/src/enumerate.rs
+crates/trit-ir/src/emit.rs
+crates/trit-ir/src/spec.rs
+crates/trit-ir/src/spec/**
 crates/trit-ir/examples/ir_vectors.rs
 crates/trit-ir/examples/ir-vectors/**
 scripts/ir_align.py
+# trit-ir 等价 oracle：SAT 判定必须经可独立复算的 UNSAT 证书
+# DratCert.lean 证检查规则（RUP/RAT/删除）的语义可靠性，Rust 锚点 tests/lean_unsat_anchor.rs 对拍
+crates/trit-ir/src/oracle.rs
+
+# trit-sat UNSAT 证书检查器：DratCert.lean 建模 verify_drat 的规则语义（接受 ⇒ 活跃 CNF 不可满足）；
+# Rust 锚点 crates/trit-sat/tests/lean_unsat_anchor.rs 对拍 RUP/RAT/删除与拒绝边界
+crates/trit-sat/src/cert.rs
 
 # trit prove 整数展开证书：Lean 侧独立解析 + 重算展开表（scripts/prove_align.py）
 crates/trit-cli/src/prove/zcheck.rs
@@ -43,6 +73,9 @@ crates/trit-cli/src/prove/zcheck/**
 crates/trit-cli/src/prove/int/**
 crates/trit-cli/src/prove/modn/**
 crates/trit-cli/src/prove/witness/**
+# 规范形证书（trit prove --normalize）：ProveCert.lean 独立解析项表与两侧语句、交叉相乘复核
+crates/trit-cli/src/prove/normalize.rs
+crates/trit-cli/src/prove/normalize_equiv.rs
 scripts/prove_align.py
 
 # trit-wspace 权重工件：层的良构 / 按下标写 / 逐位回滚（WspCore.lean）、
@@ -58,16 +91,21 @@ crates/trit-wspace/examples/lean_vectors/**
 # 编辑计划验证器：WSPPlanVerify.lean 建模 compile_patch / verify_plan；
 # WspVectors 的 PlanCase 段逐例对拍 Rust verify_plan
 crates/trit-wspace/src/plan/mod.rs
+crates/trit-wspace/src/plan/guard.rs
+# R33 计划复核拆分：compile_patch / verify_plan 实现（语义同 WSPPlanVerify；仅去重改用哈希集合）
+crates/trit-wspace/src/plan/verify.rs
 # Lean 向量探针：隐藏候选生成入口（WspVectors 的 PlanCandidates 段逐例对拍）
 crates/trit-wspace/src/plan/lean_probe.rs
 # gauge 对齐层：WSPPlanGauge.lean 建模贪心行匹配、残差耦合与输出层约束；
 # WspVectors 的 GaugeCase 段逐例对拍 Rust align_gauge（含 Some 的 apply/verify 断言）
 crates/trit-wspace/src/plan/gauge.rs
+crates/trit-wspace/src/plan/gauge/**
 # 行求解：WSPPlanRow.lean 建模 target_clauses 约束等价、max_gain 剪枝界、穷举参照、
 # RowSolveOutcome 与节点预算协议；WSPPlanRowSearch.lean 建模 solve_row 内部搜索状态机
 # 并证明 RowSolverContract；WspVectors 的 PlanRow / PlanRowSearch 段逐例对拍 Rust
 # row_preactivation/row_output/verify_row_checks/solve_row
 crates/trit-wspace/src/plan/row.rs
+crates/trit-wspace/src/plan/row/**
 # 隐藏候选：WSPPlanCandidates.lean 建模激活收集、flip 模式、去重、打分与排序截断；
 # WspVectors 的 PlanCandidates 段逐例对拍 Rust hidden_candidates
 crates/trit-wspace/src/plan/candidates.rs
@@ -91,10 +129,17 @@ crates/trit-wspace/src/weight_program/**
 # ProgramVectors 段逐例对拍 program_run_agree / script_run_agree
 crates/trit-wspace/src/program.rs
 crates/trit-wspace/src/program/run.rs
+# R30 深树 trait 与脚本深度守卫；控制流语义由 WSPProgram 覆盖
+crates/trit-wspace/src/program/traits.rs
+# R193 脚本执行平铺步骤与累计评估工作量守卫；控制流语义由 WSPProgram 覆盖
+crates/trit-wspace/src/program/work.rs
+# R75 ScriptReport 深树 trait；控制流语义由 WSPProgram 覆盖
+crates/trit-wspace/src/program/report_traits.rs
 
 # WSP2 块索引几何：WSP2Geom.lean 建模 check_layer / check 的段长度、行块覆盖、
 # 层终点界与层间不重叠；WspVectors 的 Wsp2GeomVectors 段逐例对拍 BlockIndex::from_json
 crates/trit-wspace/src/wsp2/geom.rs
+crates/trit-wspace/src/wsp2/geom_blocks.rs
 
 # WSP2 索引路径：WSP2Scan / WSP2IndexRead / WSP2IndexJson 建模 BlockIndex::scan、
 # read_layer / read_rows、to_json / from_json 与几何校验，Wsp2ScanVectors /
@@ -104,6 +149,10 @@ crates/trit-wspace/src/wsp2/index.rs
 # WSP2 流式读取路径：WSP2IndexIO 建模 read_layer_io / read_rows_io / check_source_io /
 # read_at / read_f32s_at，Wsp2IndexIOVectors 段逐例对拍
 crates/trit-wspace/src/wsp2/index_io.rs
+# R32/R34 索引读取守卫：取层前重算本层几何（防手工索引绕过 from_json），行块二分定位
+crates/trit-wspace/src/wsp2/read_guard.rs
+# R67 索引布局与源文件头锚定：WSP2IndexRead / WSP2IndexIO 的 checkLayout / checkSourceHeader
+crates/trit-wspace/src/wsp2/anchor.rs
 
 # WSP2 编解码路径：WSPWire 建模 from_wsp2 / to_wsp2 的真实 v2/v1 布局、flags bit0、
 # 2-bit 打包、FNV、分配护栏、版本/层数/尾部校验、f32 scale/bias_f32 位判定与跨层形状；
@@ -111,24 +160,53 @@ crates/trit-wspace/src/wsp2/index_io.rs
 crates/trit-wspace/src/wsp2.rs
 crates/trit-wspace/src/wsp2/bytes.rs
 crates/trit-wspace/src/wsp2/write.rs
+# 网络读数、无损状态键与修补：WSPNetReadout 建模 f32 读数分支（raw/raw_trit、
+# 隐藏层符号、正 scale guard），WSPNetStateKey 建模 state_key 字节布局与字段单射，
+# WSPRepairDedup 建模精确键逐层去重与首次命中深度；WSPNetRepairVectors（由
+# examples/net_repair_vectors.rs 生成）逐例对拍 Net::readout / Net::state_key / repair
 crates/trit-wspace/src/net.rs
+crates/trit-wspace/src/net/**
 crates/trit-wspace/src/repair.rs
+crates/trit-wspace/src/repair/**
+crates/trit-wspace/examples/net_repair_vectors.rs
 
-# 残差/访问/形状路径：WSPNetRest 建模 bias_f32 / scales / restore_bias_f32 / residual /
-# checked_area 与 Net::forward 的 skipChecked；NetRestVectors 段逐例对拍
-crates/trit-wspace/src/net/access.rs
-crates/trit-wspace/src/net/residual.rs
-crates/trit-wspace/src/net/shape.rs
-crates/trit-wspace/src/net/state.rs
-
-# repair 选项/softplus/energy 独立模块模型：WSPRepairCore 建模 defaultROpts、>20 直通
-# 分支、softplus 表查找、target softArg 与 f32 顺序累加、10.0 × keep.loss；
-# RepairCoreVectors 段逐例对拍
-crates/trit-wspace/src/repair/energy.rs
-crates/trit-wspace/src/repair/options.rs
-crates/trit-wspace/src/repair/scope.rs
-crates/trit-wspace/src/repair/softplus.rs
-crates/trit-wspace/src/repair/softplus/poly.rs
-# canonical choices 探针：WSPGaugeChoiceFast.lean 提供可执行结构递归模型与等价定理，
-# WspVectors 的 GaugeChoices 段逐例对拍 Rust choices_at_min_layer_key 的逐分支读数
+# 残差/访问/形状路径（WSPNetRest）与 repair 选项/softplus/energy（WSPRepairCore）
+# 及 canonical choices 探针均已在上述 `net/**` / `repair/**` 通配范围内
 crates/trit-wspace/src/gauge/canonical/choices_probe.rs
+
+# trit-machines 实验机器核心：MachinesRefines.lean 建模 vm 算子/直线栈、
+# ca 规则编号与单步、graded 投票/合成/分块/强化、snn 泄漏发放/状态补齐/统计守卫；
+# Rust 侧由 tests/lean_model_anchor.rs 逐例对拍。NTVM-1 的 native 模块入口、
+# 文本汇编/反汇编与 CLI 薄包装纳入证明域：核心语义由 NativeMachine/NativeCodec
+# 与 NativeVectors 黄金向量覆盖，文本/CLI 改动的对齐与测试门随之触发。
+crates/trit-machines/src/native.rs
+crates/trit-machines/src/native/**
+crates/trit-machines/src/native_cli.rs
+crates/trit-machines/src/ca.rs
+crates/trit-machines/src/ca/**
+crates/trit-machines/src/graded.rs
+crates/trit-machines/src/snn.rs
+crates/trit-machines/src/snn/**
+crates/trit-machines/src/vm.rs
+crates/trit-core/src/f3.rs
+# trit-core：库级资源预算（check_expr / checked_pow3 / check_vars / Limits::default），
+# LimitsRefines.lean 证明显式栈遍历的深度/节点数预算、u64 幂边界与默认常量。
+crates/trit-core/src/limits.rs
+# trit-core：三态总线值、驱动器与冲突解析（TriState / TriStateBus / resolve_drivers），
+# TriStateRefines.lean 证明高阻单位元、冲突优先级、逐 lane 收集与首冲突总线语义。
+crates/trit-core/src/tristate.rs
+
+# 引擎证明矩阵（scripts/lean_engine_matrix.json）里已建模的 Rust 源路径：
+# 这些实现改动必须触发 Lean 证明，不能只靠矩阵静态校验。
+# trit-core：TriVec 构造/单点/查询（Bulk*Refines）与 ScalarEntry 的 Expr 入口（EvalEntryRefines）
+crates/trit-core/src/bulk.rs
+crates/trit-core/src/ast.rs
+# trit-eval：真值表/等价/Assignment 编解码与 simplify（Eval*Refines、AssignmentMetaRefines、Simplify*Refines）
+crates/trit-eval/src/eval.rs
+crates/trit-eval/src/simplify.rs
+# trit-ir：Ir::{from_expr, eval, to_expr} 与折叠/CSE/简化/流水线编排（IrEvalRefines、IrRoundtripRefines、Ir*Refines）
+crates/trit-ir/src/lib.rs
+crates/trit-ir/src/passes.rs
+# trit-ops：pack_row / Rail / Trytes（PackRowRefines、Rail*Refines、TrytesRefines）与 MASK_LUT（MaskLutRefines）
+crates/trit-ops/src/pack.rs
+crates/trit-ops/src/simd.rs

@@ -1,0 +1,866 @@
+# 真实 MiniLM STS 任务编辑闭环
+
+状态：**已实现**（`crates/trit-wspace/examples/sts_task_loop.rs` +
+`sts_beam_loop.rs` + `export_sts_embeddings.py`）；在 `all-MiniLM-L6-v2` 的真实 STS 句向量上，单层 `query`
+三值学生把全量 1379 对判别错误从 242 降到 233（`train_ratio=4`、40/60 切分、32 步，
+seed 7），保持集 1137 对零回归，`certificate.certified=true`。另新增共享 RL 策略预筛 +
+束搜索与随机预筛对照（见 5 节），保持集硬约束 `--guard-keep off|train|all`
+（train-safe 与 oracle 诊断，见 6 节），以及 train 内 K 折交叉验证
+`--cv-folds K` 与 validation 保持集 `--guard-keep val`（见 7 节），以及保持集软惩罚 /
+分级 margin 风险评分 `--guard-penalty` / `--guard-margin-penalty`（见 8 节），以及统一精确平方阈值判定、
+仅偏置/双坐标联合/非三值线性微调基线对照（见 10 节）。
+
+与 [WSP-RL-SUITE.md](WSP-RL-SUITE.md) 配套：本篇验证「真实模型任务 → 三值学生编辑 →
+指标变化 → 保持集证书」的闭环；跨任务 RL 提议器是另一条线。
+
+## 1. 定位
+
+此前 `editset_sts.rs` 只做单次调参/差分证书，没有把「在任务 oracle 上搜索编辑并看真实
+指标变化」串成可复现实验。本闭环用真实句向量与人工 STS 标签作为任务 oracle：
+
+1. `mteb/stsbenchmark-sts` test split（1379 对）用 `all-MiniLM-L6-v2` mean pooling +
+   L2 normalize 导出 384 维句向量；
+2. 取模型 `encoder.layer.0.attention.self.query.weight` 为 384×384 三值 `query` 层学生；
+   每对句向量过学生后取三值余弦，`cos >= threshold`（默认 0.5）判 positive；
+3. 按 seed 随机切 train/test（`--train-ratio 4` 即 40% train / 60% test）；
+4. 只在 train 上做全坐标贪心单点编辑，用预计算 preactivation 与 O(1) 余弦更新扫描
+   147,456 坐标 × 2 个替代 trit；每步后用真实 `Net::forward` 全量复核；
+5. 以 baseline 判对的全量 1137 对为保持集，构造 `Certificate`（`allow=0`，`edit=None`）
+   并输出 JSON 报告。
+
+## 2. 边界
+
+- 学生是**单层 384×384 `query` 三值层**，不是完整 6 层 MiniLM；没有训练层 0 输入或
+  BitNet b1.58 大模型。
+- 标签阈值按 STS 常用口径 `score >= 4.0` 为 positive（338 正 / 1041 负）；学生默认
+  `threshold=0.5`，与 `editset_sts` 基线一致。
+- `Certificate` 只证书**保持集**（baseline 判对的 1137 对）不回归；编辑集 242 对里
+  被修好的 9 对在报告 `edit` 字段单列，不要求全修完。
+- 主结果与 `--guard-keep train` 中，test 只用于最终复核与报告，不参与候选扫描；
+  `--guard-keep all` 是显式标注的全量保持集 oracle 诊断（把 baseline 判对的 test
+  对也用作候选过滤），其读数不能当作 held-out 泛化结论。train/test 都是同一批真实
+  STS 对，不是跨数据集泛化。
+- `--cv-folds K` 的 K 折只切外层 train，test 仍只作最终审计；`--guard-keep val`
+  用当前 validation 折里 baseline 判对的样本过滤候选（开发集用法），所以
+  `cv.oof_val` 的零回归是约束构造结果，不是独立泛化估计，外层 test 才是审计。
+- 已补 query 层非三值线性微调与仅偏置/双坐标联合编辑基线（见 10 节），但未做完整 6 层
+  MiniLM backbone 全量微调或监督式/梯度式提议器对照。
+
+## 3. 复算
+
+```bash
+# 1) 导出真实 STS 句向量（需要 torch / transformers / datasets；可用 HF_HOME 指向本地缓存）
+python3 crates/trit-wspace/examples/export_sts_embeddings.py \
+  --out /tmp/sts_pairs_embeddings.json
+
+# 2) 需要 all-MiniLM-L6-v2 的 model.safetensors（可指向 HF 缓存）
+cargo run --release -p trit-wspace --example sts_task_loop -- \
+  --pairs /tmp/sts_pairs_embeddings.json \
+  --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7 --steps 32 --objective margin \
+  --out /tmp/sts_task_loop.json
+
+# 3) 共享 RL 预筛束搜索与简单基线（第 10 节；bias / pair 分别替换 --edit-space）
+cargo run --release -p trit-wspace --example sts_beam_loop -- \
+  --pairs /tmp/sts_pairs_embeddings.json --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7 --objective margin --guard-keep train
+cargo run --release -p trit-wspace --example sts_beam_loop -- \
+  --pairs /tmp/sts_pairs_embeddings.json --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7 --objective margin --guard-keep train \
+  --edit-space bias --expand 0
+cargo run --release -p trit-wspace --example sts_beam_loop -- \
+  --pairs /tmp/sts_pairs_embeddings.json --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7 --objective margin --guard-keep train \
+  --edit-space pair --pair-pool 32
+python3 crates/trit-wspace/examples/sts_linear_finetune.py \
+  --pairs /tmp/sts_pairs_embeddings.json --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7
+```
+
+本机导出校验：`mteb/stsbenchmark-sts:test` 1379 对、384 维、338 positive / 1041 negative；
+`export_sts_embeddings.py` 离线复跑与首次导出的标签完全一致（句向量最大误差 4.97e-7）。
+基线 `editset_sts` 在 1379 对、threshold=0.5 下 `right=1137, wrong=242`，与闭环 baseline 一致。
+
+## 4. 读数
+
+同机 release、CPU 单线程；`all-MiniLM-L6-v2` `query` 384×384，threshold=0.5，
+`train_ratio=4`（551 train / 828 test），seed 7，`--objective margin`，32 步（76.6 s）：
+
+| 指标 | baseline | 编辑后 | 变化 |
+|---|---:|---:|---:|
+| 全量失配（1379） | 242 | 233 | -9 |
+| train 失配（551） | 104 | 98 | -6 |
+| test 失配（828） | 138 | 135 | -3 |
+| 保持集（1137 判对）回归 | — | 0 | `certified=true` |
+| 编辑集（242 判错）修好 | — | 9 | 0 回归 |
+
+同一切分、`--objective margin` 16 步 × 3 seed 与 misclass 基线对照见下（脚本输出在
+`/tmp/sts_margin16_s*.json`；misclass 结果来自同切分扫参）：
+
+| 目标 / seed | 步数 | 全量失配 | train 失配 | test 失配 | 证书 |
+|---|---:|---:|---:|---:|---|
+| margin seed 7 | 32 | 242 → 233 | 104 → 98 | 138 → 135 | ✅ 0 回归 |
+| margin seed 7（16 步） | 16 | 242 → 236 | 104 → 100 | 138 → 136 | ✅ 0 回归 |
+| margin seed 11（16 步） | 16 | 242 → 243 | 95 → 96 | 147 → 147 | ❌ 5 回归 |
+| margin seed 23（16 步） | 16 | 242 → 239 | 106 → 105 | 136 → 134 | ❌ 5 回归 |
+| misclass seed 7（8 步） | 3 | 242 → 235 | 104 → 97 | 138 → 138 | ✅ |
+| misclass seed 11（8 步） | 2 | 242 → 236 | 95 → 89 | 147 → 147 | ✅ |
+| misclass seed 23（8 步） | 2 | 242 → 237 | 106 → 101 | 136 → 136 | ✅ |
+
+读法：
+
+- **margin 目标能继续走完 32 步**，并把 3 个 test 对修对；misclass 目标在 3–4 步后
+  就找不到「train 失配严格下降」的单点编辑而停住，test 失配为 0 变化。
+- 16 步 margin 多 seed 结果分化明显：seed 7 改善全量（242→236）且证书通过；
+  seed 11 全量反升 1 对、seed 23 全量降 3 对但二者保持集都出现 5 个回归，证书失败。
+  说明只优化 train margin 不能保证保持集不回归，编辑必须过 `Certificate` 复核。
+- 改动数很少（32 步只动 32 个 trit，占 147,456 个坐标的 0.022%），test 只改善 3 对，
+  说明单坐标贪心在真实 384 维任务上增益有限，离「任务显著提升」还有距离。
+- seed 7/11/23 的 misclass 8 步运行里保持集均零回归；把 `train_ratio` 提到 8（80% train）
+  时 greedy 会把 test 判对样本改错 1–2 个，证书失败（`keep.regressed>0`），说明保持集
+  复核确有必要，也说明不能只看 train 失配。
+- `objective=misclass` 在 `train_ratio=2`（20% train）的部分 seed 上也出现 1 个保持集
+  回归（证书 `certified=false`）；对应报告保留在 `/tmp/sts_r*_s*.json`，未纳入仓库。
+
+## 5. 共享 RL 策略预筛 + 束搜索对照
+
+`crates/trit-wspace/examples/sts_beam_loop.rs`（实现拆到 `sts_beam_loop/` 下的
+`args.rs`、`args_parse.rs`、`args_validate.rs`、`cli.rs`、`beam.rs`、`search.rs`、
+`features.rs`、`feature_parts.rs`、`steps.rs`、`guard.rs`、`guard_soft.rs`、
+`policy.rs`、`math.rs`、`run.rs`、`single.rs`、`report.rs`、`data.rs`、`cv.rs`）把
+[WSP-RL-SUITE.md](WSP-RL-SUITE.md) 4.5 的同一份共享 RL 策略（8 个 4→8→1 合成任务、
+8000 回合、`horizon=2`、seed 7，训练一次约 0.77 s）直接用于真实 STS：
+
+- 对 384×384 `query` 层的 147,456 个坐标 × 2 个替代 trit 共 294,912 个单点候选，按
+  与 `FeatureTable` 相同的 16 维特征（train 句向量输入统计；单层 `layer_frac=0`、
+  `is_bias=0`、`row_is_output=1`）计算策略分数，预筛 top-`expand` 候选；
+- 对保留候选用真实 STS train 目标（`margin` 或 `misclass`）增量复核，按
+  `(loss asc, policy_sum desc, steps asc)` 做 `beam_width × horizon` 束搜索；
+- 外层每轮提交最优叶子并重跑真实 `Net::forward` 全量复核与保持集证书；
+- `--expand 0` 为全候选扫描（294,912 候选），`--ranker random` 为同窗口随机对照
+  （用确定性 RNG 给候选打分；无策略先验）。示例允许 `--expand` 到 4096 以观察窗口
+  效应，默认 256 与库 `MAX_EXPAND=256` 对齐；`--guard-keep` 默认 `off`（与本组表一致），
+  新增的保持集硬约束见第 6 节。
+
+复算（`train_ratio=4`、seed 7、`--objective margin`、release CPU 单线程）：
+
+```bash
+cargo run --release -p trit-wspace --example sts_beam_loop -- \
+  --pairs /tmp/sts_pairs_embeddings.json \
+  --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7 --objective margin \
+  --rounds 8 --beam-width 4 --horizon 2 --expand 256 --ranker policy \
+  --out /tmp/sts_beam_loop.json
+```
+
+| 配置（均 seed 7、`train_ratio=4`、margin） | 步数 | 全量失配 | train | test | 保持集回归 | 证书 | 耗时 |
+|---|---:|---:|---:|---:|---:|---|---:|
+| 基线（未编辑） | 0 | 242 | 104 | 138 | — | — | — |
+| `sts_task_loop` 16 步贪心（旧） | 16 | 236 | 100 | 136 | 0 | ✅ | — |
+| 新示例全候选 1×1 × 16 轮（复现贪心） | 16 | 236 | 100 | 136 | 0 | ✅ | 32.3 s |
+| 新示例全候选 1×1 × 8 轮 | 8 | 237 | 100 | 137 | 0 | ✅ | 17.2 s |
+| 新示例全候选 4×2 × 4 轮 | 8 | 237 | 100 | 137 | 0 | ✅ | 38.8 s |
+| 新示例策略 top-256 4×2 × 8 轮 | 16 | 238 | 101 | 137 | 0 | ✅ | 2.7 s |
+| 新示例策略 top-256 16×2 × 8 轮 | 16 | 238 | 101 | 137 | 0 | ✅ | 4.7 s |
+| 新示例策略 top-1024 4×2 × 8 轮 | 16 | 243 | 103 | 140 | 5 | ❌ | 2.9 s |
+| 新示例策略 top-4096 4×2 × 8 轮 | 16 | 241 | 101 | 140 | 3 | ❌ | 3.7 s |
+| 随机 top-256 4×2 × 8 轮（对照） | 16 | 240 | 102 | 138 | 2 | ❌ | 2.6 s |
+| 策略 top-256 4×2 × 16 轮 | 32 | 238 | 101 | 137 | 1 | ❌ | 3.6 s |
+| 随机 top-256 4×2 × 16 轮（对照） | 32 | 238 | 98 | 140 | 5 | ❌ | 3.6 s |
+
+多 seed 与 `misclass`：
+
+| 配置 | 步数 | 全量失配 | train | test | 保持集回归 | 证书 |
+|---|---:|---:|---:|---:|---:|---|
+| 策略 top-256 4×2 × 8 轮，seed 11 | 16 | 242 | 93 | 149 | 2 | ❌ |
+| 策略 top-256 4×2 × 8 轮，seed 23 | 16 | 241 | 104 | 137 | 3 | ❌ |
+| 全候选 1×1 × 8 轮，misclass seed 7 | 3 | 234 | 96 | 138 | 0 | ✅ |
+| 策略 top-256 4×2 × 8 轮，misclass seed 7 | 3 | 237 | 99 | 138 | 0 | ✅ |
+
+读法：
+
+- **全候选束搜索没有超过单步贪心**：全候选 `4×2 × 4 轮`（8 步）与单步贪心 8 步的
+  最终读数、轨迹完全一致（237 / train 100 / test 137，证书通过），只是多花 2.3×
+  时间，说明在这条真实 STS margin 路径上 horizon=2 的束没有走出一条不同于贪心的
+  两步改善，瓶颈不在束宽/多步视野。
+- **共享 RL 策略预筛在真实任务上可用且快**：top-256 `4×2 × 8 轮` 用 2.7 s（含 0.77 s
+  策略训练与 8 次真实全量复核）拿到 242→238、train 104→101、test 138→137，保持集
+  0 回归；把束宽从 4 增到 16 选出完全相同 16 步序列（4.7 s），说明限制来自 top-256
+  预筛集合与策略排序，而非束宽。同等 16 步全候选贪心为 236（32.3 s），策略预筛约
+  快 12×但少修 2 对。
+- **策略与随机对照的取舍**：top-256 随机预筛 16 步只修到 240 且保持集 2 个回归；
+  策略预筛同 16 步为 238 且证书通过，说明 16 维策略分数在真实任务上仍带来有效先验，
+  而不是随便选 256 个候选就有同样效果。但随机预筛把 train margin 降得更多
+  （360.405→359.273，策略为 →359.950），只是把 train 过拟合得更厉害；margin 下降
+  与保持集不回归并不一致。
+- **窗口越大不一定越好**：top-1024/4096 在 16 步时全量失配反而升到 243/241，保持集
+  分别 5/3 个回归；窗口包含更多“train margin 更好但泛化更差”的候选，证书复核不能省。
+- **策略先验偏向单一动作模式**：共享策略权重偏好 `to=+1`/`current=+1`，top-256 基本
+  只选高列区间的 `0→+1` 候选，动作多样性有限；这解释了它稳健但增益弱于全候选贪心，
+  也是后续可改进点（按行/列分层预筛或加入探索混合）。
+- **证书与多 seed**：策略 top-256 在 seed 11/23 的 16 步均出现 2–3 个保持集回归
+  （与旧贪心 16 步在 seed 11/23 失败的现象一致）；seed 7 跑到 32 步也从 0 回归变成
+  1 个回归且全量准确率不再提高，说明继续优化 train margin 必须由保持集证书截断。
+- **`misclass` 目标**：两侧都在 3 步早停；新示例全候选因按 `policy_sum` 打破等代价
+  并列，选出 234（train 96）比旧 `sts_task_loop` 先到先得的 235（train 97）多修 1 对，
+  策略 top-256 同设置 237（train 99），证书均通过。
+
+## 6. 保持集硬约束：train-safe 与全量 oracle 诊断
+
+`sts_beam_loop` 新增 `--guard-keep off|train|all`：候选若让指定保持集中任一 baseline
+判对的样本判错，就在真实目标评估前直接淘汰并记入 `search.guard_rejects`。默认 `off`
+复现旧行为（与第 5 节 4×2×8 轮 seed 7 的 16 步序列、`final`、`oracle_evals=10240`
+逐项一致）。
+
+- `train`：只保护 train 切分里 baseline 判对的 445–456 对（随切分变化），没有 test
+  标签泄漏，是本协议的 leakage-safe 对照；
+- `all`：保护全部 1137 对 baseline 判对样本（含 test），属 **oracle / transductive
+  诊断**，只用于回答“若保持集可作为候选过滤，搜索能否不回归并继续改善”，不能当作
+  held-out 泛化读数；
+- 约束作用于束搜索产出的候选：每个候选都必须零回归，`beam_width × horizon` 前沿
+  之外不额外判断；外层提交后仍重跑真实 `Net::forward` 与 `Certificate`。
+
+复算（seed 7 示例，`--guard-keep train` 或 `all`）：
+
+```bash
+cargo run --release -p trit-wspace --example sts_beam_loop -- \
+  --pairs /tmp/sts_pairs_embeddings.json \
+  --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7 --objective margin \
+  --rounds 8 --beam-width 4 --horizon 2 --expand 256 --ranker policy \
+  --guard-keep train --out /tmp/sts_guard_train.json
+```
+
+`train` 保持集约束（未列 seed 均为 seed 7、`train_ratio=4`、margin）：
+
+| 配置 | 步数 | 全量失配 | train | test | 保持集回归 | 证书 | guard 淘汰 | 耗时 |
+|---|---:|---:|---:|---:|---:|---|---:|---:|
+| 策略 top-256 4×2×8 轮 | 16 | 238 | 101 | 137 | 0 | ✅ | 1,524 | 2.7 s |
+| 策略 top-256 4×2×8 轮，seed 11 | 16 | 242 | 93 | 149 | 2 | ❌ | 981 | 2.7 s |
+| 策略 top-256 4×2×8 轮，seed 23 | 16 | 240 | 102 | 138 | 2 | ❌ | 1,222 | 2.7 s |
+| 策略 top-1024 4×2×8 轮 | 16 | 242 | 101 | 141 | 3 | ❌ | 10,593 | 3.0 s |
+| 策略 top-4096 4×2×8 轮 | 16 | 242 | 102 | 140 | 2 | ❌ | 29,881 | 4.5 s |
+| 策略 top-256 4×2×16 轮 | 32 | 238 | 101 | 137 | 1 | ❌ | 2,587 | 3.7 s |
+| 随机 top-256 4×2×8 轮 | 16 | 238 | 101 | 137 | 0 | ✅ | 1,891 | 2.7 s |
+| 策略 top-256 4×2×8 轮，misclass | 3 | 237 | 99 | 138 | 0 | ✅ | 844 | 2.0 s |
+
+`all` 保持集约束（oracle 诊断，含 test 标签）：
+
+| 配置 | 步数 | 全量失配 | train | test | 保持集回归 | 证书 | guard 淘汰 | 耗时 |
+|---|---:|---:|---:|---:|---:|---|---:|---:|
+| 策略 top-256 4×2×8 轮 | 16 | 238 | 101 | 137 | 0 | ✅ | 2,520 | 2.8 s |
+| 策略 top-256 4×2×8 轮，seed 11 | 16 | 240 | 93 | 147 | 0 | ✅ | 3,086 | 2.8 s |
+| 策略 top-256 4×2×8 轮，seed 23 | 16 | 239 | 103 | 136 | 0 | ✅ | 2,701 | 2.8 s |
+| 策略 top-1024 4×2×8 轮 | 16 | 239 | 101 | 138 | 0 | ✅ | 15,727 | 3.2 s |
+| 策略 top-4096 4×2×8 轮 | 16 | 240 | 102 | 138 | 0 | ✅ | 48,167 | 5.0 s |
+| 策略 top-256 4×2×16 轮 | 32 | 237 | 101 | 136 | 0 | ✅ | 5,376 | 3.8 s |
+| 策略 top-256 4×2×16 轮，seed 11 | 32 | 239 | 93 | 146 | 0 | ✅ | 6,795 | 3.8 s |
+| 策略 top-256 4×2×16 轮，seed 23 | 32 | 237 | 102 | 135 | 0 | ✅ | 5,575 | 3.7 s |
+| 随机 top-256 4×2×8 轮 | 16 | 238 | 101 | 137 | 0 | ✅ | 2,887 | 2.7 s |
+| 策略 top-256 4×2×8 轮，misclass | 3 | 237 | 99 | 138 | 0 | ✅ | 1,264 | 2.1 s |
+| 全候选 1×1×8 轮 | 8 | 237 | 100 | 137 | 0 | ✅ | 683,788 | 37.0 s |
+
+读法：
+
+- **train-safe 约束能清掉 train 侧回归，但不能保证全量证书**：seed 11 保持 242
+  （2 个回归都在 test 侧），seed 23 从 241/3 回归变为 240/2 回归；top-1024 从
+  243/5 回归变为 242/3 回归，但 top-4096 从 241 变 242，32 步仍有 1 个回归。说明
+  train 保持集看不到 test 保持集，剩余回归是 train/test 泛化边界而不是实现缺陷。
+- **对随机预筛帮助明显但样本不足**：随机 top-256 + train 约束在 seed 7 从 240/2
+  回归/证书失败变为 238/0 回归/证书通过；策略 top-256 seed 7 不变（238/0）。只有
+  单 seed，不能外推成“约束能治随机搜索”。
+- **全量 oracle 约束说明“回归”是当前策略/窗口/长步数的主要瓶颈**：在 `all` 下所有
+  配置证书都通过；相对第 5 节无约束时，seed 11 的 242→240、seed 23 的 241→239、
+  top-1024 的 243→239、top-4096 的 241→240，32 步 seed 7/11/23 为 237/239/237。
+  代价是每步多维护独立保持集增量统计与 guard 淘汰（top-4096 5.0 s、全候选 8 步
+  37.0 s），但 top-256 仍约 2.8 s，未显著变慢。
+- **诚实边界**：`all` 使用 test 保持集标签筛选候选，比第 5 节多了 transductive
+  信息；它只证明搜索算法在“知道保持集”时能保持证书并继续改善，不证明 held-out
+  泛化。第 7 节已按这一方向补了 train 内 K 折交叉验证与 validation 保持集
+  `--guard-keep val`，并把外层 test 继续仅作最终审计。
+
+## 7. train 内 K 折交叉验证与 validation 保持集
+
+`sts_beam_loop` 新增 `--cv-folds K`（默认 `0` 关闭，支持 `2..=10`）与
+`--guard-keep val`：外层 train（按 `seed` 打乱后的顺序）按 `position % K` 轮转分成
+K 折；每折用其余 K−1 折（fit）做 margin/misclass 目标与策略特征统计，留 1 折
+（val）只做保持集检查。`--guard-keep val` 只保护当前 val 折里 baseline 判对的样本
+（不接触外层 test 标签）；`off`/`train`/`all` 在 CV 下仍可用作对照。每折都重跑完整
+束搜索，报告新增：
+
+- `cv.fold_reports[]`：每折 `baseline`/`final` 在 fit、val、test、all 上的指标，
+  `keep_regressions` 分桶、`guard_pairs`/`guard_rejects`/`oracle_evals`、完整
+  `rounds` 与 `steps`；
+- `cv.oof_val`：K 个折模型在各自 val 折上的 out-of-fold 汇总；
+- `cv.test_summary` / `cv.all_summary`：K 个折模型在同一外层 test / 全量上的
+  均值、最值、改善/持平/变差折数、保持集回归与证书通过折数。
+
+复算（seed 7、`train_ratio=4`、margin、top-256 策略、4×2×8 轮；train 551 /
+test 828，每折 fit 440–441 / val 110–111）：
+
+```bash
+cargo run --release -p trit-wspace --example sts_beam_loop -- \
+  --pairs /tmp/sts_pairs_embeddings.json \
+  --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7 --objective margin \
+  --rounds 8 --beam-width 4 --horizon 2 --expand 256 --ranker policy \
+  --cv-folds 5 --guard-keep val --out /tmp/sts_cv5_val.json
+```
+
+| guard（5 折） | OOF val 失配 | OOF val 回归 | test 折失配 | test 均值 | test 回归合计 | 证书通过折 | 全量均值 |
+|---|---:|---:|---|---:|---:|---:|---:|
+| off | 104 → 105 | 2 | 138/139/139/138/138 | 138.4 | 5 | 0/5 | 241.2 |
+| val | 104 → 103 | 0 | 136/138/139/138/138 | 137.8 | 4 | 1/5 | 240.2 |
+| train | 104 → 102 | 0 | 136/138/139/138/138 | 137.8 | 4 | 1/5 | 239.4 |
+| all（oracle） | 104 → 102 | 0 | 136/137/138/137/137 | 137.0 | 0 | 5/5 | 238.8 |
+
+多 seed（同 5 折、top-256、4×2×8 轮）：
+
+| seed | guard | OOF val 失配/回归 | test 折失配 | test 均值 | test 回归 | 通过折 |
+|---:|---|---|---|---:|---:|---:|
+| 11 | off | 95 → 95 / 1 | 147/149/148/149/151 | 148.8 | 12 | 0/5 |
+| 11 | val | 95 → 94 / 0 | 147/149/148/149/151 | 148.8 | 12 | 0/5 |
+| 11 | all | 95 → 93 / 0 | 146/146/147/147/147 | 146.6 | 0 | 5/5 |
+| 23 | off | 106 → 106 / 2 | 137/136/137/138/137 | 137.0 | 5 | 0/5 |
+| 23 | val | 106 → 104 / 0 | 137/136/137/138/137 | 137.0 | 5 | 0/5 |
+| 23 | all | 106 → 104 / 0 | 136/136/136/136/136 | 136.0 | 0 | 5/5 |
+
+大窗口与 32 步（seed 7、5 折；val 对照 all oracle）：
+
+| 配置 | val：test 折失配 / 均值 / 回归 / 通过折 | all：test 折失配 / 均值 / 回归 / 通过折 |
+|---|---|---|
+| top-1024 4×2×8 轮 | 141/140/139/142/140 / 140.4 / 19 / 0/5 | 138/138/138/137/138 / 137.8 / 0 / 5/5 |
+| top-4096 4×2×8 轮 | 139/139/142/140/138 / 139.6 / 11 / 0/5 | 138/138/137/138/137 / 137.6 / 0 / 4/5 |
+| top-256 4×2×16 轮 | 136/137/140/138/139 / 138.0 / 6 / 0/5 | 136/136/138/136/136 / 136.4 / 0 / 5/5 |
+
+读法：
+
+- **`oof_val` 不是 held-out 泛化读数**：`val` guard 用当前 val 折标签过滤候选，
+  OOF val 回归 0 是约束构造结果；未用 val 标签的 `off` 折才给出干净的 OOF 读数
+  （seed 7 104→105，2 个回归；seed 11 95→95，1 个回归；seed 23 106→106，2 个回归）。
+  真正审计列是外层 test 的 `cv.test_summary`。
+- **train 内 validation 保持集对外层 test 的帮助很小且不稳定**：seed 7 把 test 回归
+  从 5 降到 4、通过折从 0 变成 1（test 均值 138.4→137.8），但 seed 11/23 与 `off`
+  的 test 逐折读数完全相同（12/5 个回归、0 折通过），尽管对应 OOF val 从 95→94、
+  106→104 且 val 回归为 0。551 个 train 再切 ~110 个 validation 后，保持集每折只有
+  ~89 对，既稀疏又与 test 泛化边界不同，不能替代外层保持集。
+- **`train` guard 仍是最强的 train-only 约束，但同样只能小修 seed 7**：seed 7 的
+  test 回归 4、1 折通过、全量均值 239.4（优于 val 的 240.2），seed 11/23 仍是
+  12/5 个 test 回归。它保护整个外层 train 的 baseline 判对样本，不泄漏 test，但也
+  没有消灭 test 侧回归。
+- **窗口/步数放大时 val 约束明显跟不上**：top-1024 / top-4096 / 32 步下 val 的
+  test 回归为 19/11/6、test 均值 140.4/139.6/138.0，全量均值反升到 243.2/243.0/
+  239.8；同一配置切到 all oracle 后 test 均值回到 137.8/137.6/136.4、test 回归 0
+  （top-4096 因 train 侧 1 个回归，全量证书通过 4/5）。说明大窗口是在 fit 上过拟合，
+  1/K 的 val 保持集不足以挡住；这与第 6 节“保持集回归是主要瓶颈”一致。
+- **结论**：这轮补齐了 train 内单折到 K 折的 leakage-safe 评估协议，但没有找到能复制
+  `all` oracle test 零回归的纯 train 内验证方案；要报告“不回归且持有泛化”的结果，
+  下一步需要从候选生成约束、软惩罚/分级评分或更强正则入手，而不是继续细切 train。
+
+## 8. 保持集软惩罚与分级 margin 风险评分
+
+`sts_beam_loop` 新增 `--guard-penalty P`（按保持集判错数计）与
+`--guard-margin-penalty M`（按 signed margin 风险计），默认均为 `0`；两者同时为 0
+时保持第 6/7 节的硬约束行为，候选让任一保持集 pair 回归即淘汰并记入
+`search.guard_rejects`。任一 `> 0` 时切换软模式：不再硬淘汰候选，束内比较与外层
+每轮接受条件改用
+
+`selection_cost = fit_cost + P * guard_regressions + M * guard_risk`
+
+其中 `guard_risk` 对每个 baseline 判对的 guard pair 计算 signed margin：want=true 时
+为 `cos - threshold`，want=false 时为 `threshold - cos`；单个 pair 风险为
+`max(0, 0.05 - margin)`，对所有 guard pairs 求和（因此已判对但贴近阈值的 pair 也会
+计入常量风险）。`fit_cost` 与 `search.final_fast_cost` 仍保留真实目标代价；报告新增
+`config.guard_penalty` / `config.guard_margin_penalty`、单切分与 CV 每折的
+`search.final_guard_margin_risk`、每轮 `search_selection_before_fast` /
+`search_selection_after_fast` / `guard_margin_risk`。参数要求有限且落在 `0..=1e6`，
+任一惩罚 `> 0` 时 `--guard-keep` 不能为 `off`。
+
+为守住模块行数预算，示例拆出 `args.rs`（参数解析与校验）、`features.rs`（特征与候选
+预筛）、`guard_soft.rs`（软模式代价与 margin 风险）、`report.rs`（公共 JSON 构造）与
+`single.rs`（单切分主流程），`cli.rs` 只保留 `Args` 与导出，`guard.rs` 保留原硬约束
+实现。默认行为复核：seed 7、top-256 4×2×8、`--guard-keep off` 与硬约束 `train`
+均复现旧结果（238 / train 101 / test 137、16 步、`baseline_fast_cost=360.405188`、
+`final_fast_cost=359.949762`；`off` 的 `oracle_evals=10240`，`train` 为 8716 且
+`guard_rejects=1524`、`final_guard_margin_risk=1.336950`）。
+
+复算（以 seed 7、margin、`--guard-keep train`、组合惩罚为例）：
+
+```bash
+cargo run --release -p trit-wspace --example sts_beam_loop -- \
+  --pairs /tmp/sts_pairs_embeddings.json \
+  --safetensors /path/to/model.safetensors \
+  --train-ratio 4 --seed 7 --objective margin \
+  --rounds 8 --beam-width 4 --horizon 2 --expand 256 --ranker policy \
+  --guard-keep train --guard-penalty 0.5 --guard-margin-penalty 0.25 \
+  --out /tmp/sts_soft_combo.json
+```
+
+真实 STS 单切分对照（`train_ratio=4`、top-256、4×2×8 轮、三 seed）：
+
+| 目标 / 配置 | seed 7（train/test/all，test 回归） | seed 11 | seed 23 |
+|---|---|---|---|
+| margin 硬约束（基准） | 101/137/238，0 | 93/149/242，2 | 102/138/240，2 |
+| margin 仅 `P=0.005` | 与硬约束同 | 与硬约束同 | 103/137/240，2（仅 train/test 互换） |
+| margin 仅 `M=0.25/0.5` | 102/136/238，0 | M=0.05：94/147/241，1 | 103/137/240，2（guard_reg=1） |
+| margin 组合 `M=0.25,P=0.5` 或 `M=0.5,P=0.5` | 102/136/238，0 | `M=0.5,P=0.5`：93/148/241，2 | 与硬约束同 |
+| misclass 硬约束 | 3 步 99/138/237，0 | 2 步 93/147/240，0 | 3 步 103/136/239，0 |
+| misclass 软 `P=0.5` | 3 步同硬约束 | 3 步 92/146/238，0（证书通过） | 3 步同硬约束 |
+
+读法：
+
+- **按回归数软惩罚（仅 `P`）没有稳定收益**：margin 上只有极低权重（seed 23
+  `P=0.005`）出现 train/test 互换，`P=0.001` 更差，`P>=0.01` 基本回到硬约束结果；
+  seed 7/11 与硬约束几乎完全一致。
+- **仅按 margin 风险加权（仅 `M`）方向有波动**：seed 7 在 `M=0.25/0.5` 把 train
+  101→102、test 137→136 且保持零 test 回归；但 seed 11 仍留 1 个回归（全量从 242
+  降到 241），seed 23 仍 2 个回归且训练态出现 1 个 guard 回归。不能保证所有 seed
+  零回归。
+- **组合惩罚在单 seed 上可取但也不普遍**：seed 7 `M=0.25/0.5 + P=0.5` 拿到
+  train 102 / test 136 / all 238 / 0 回归 / `guard_reg=0`；seed 11 最好仍 1–2 个
+  test 回归；seed 23 各组合与硬约束基本一致（102/138/240，2 回归）。
+- **misclass 上的主要机制价值是允许束内暂态回归再修复**：软 `P=0.5` 在 seed 11
+  走了与硬约束不同的第一轮编辑序列，先暂时放宽 guard、3 步内回到 `guard_reg=0`
+  并拿到 train 92 / test 146 / all 238（硬约束 2 步 93/147/240），证书通过；
+  seed 7/23 与硬约束相同。也就是说软惩罚放宽的是 horizon 内的搜索路径，终态仍应
+  以证书/零回归为准，而不是放宽最终保持集约束。
+- **5 折 CV misclass（top-256、4×2×8）**：`--guard-keep val` 下硬约束与 `P=0.5/1/2`
+  全部相同且 0 test 回归、5/5 折通过（seed 7 test 均值 138.0 / 全量 238.0；seed 11
+  146.2 / 238.8；seed 23 135.8 / 239.8）。`--guard-keep train` 下 seed 11 硬约束
+  test 折 `[146,146,146,147,147]` 均值 146.4 / 全量 239.2，软 `P=0.5/1/2` 变为
+  `[146,146,146,146,147]` 均值 146.2 / 全量 238.8（改善 1 折），seed 7/23 不变；
+  全部 0 回归、5/5 折通过。
+- **5 折 CV margin（`--guard-keep train`）结果混合**：seed 7 硬约束均值 137.8 /
+  4 回归 / 1 折通过，`M=0.5,P=0.5` 为 138.2 / 3 回归 / 2 折通过，`M=0.05,P=1`
+  与硬约束相同；seed 11 硬约束 148.8 / 12 回归，`M=0.5,P=0.5` 149.0 / 13 回归，
+  `M=0.05,P=1` 148.4 / 11 回归；seed 23 硬约束 137.0 / 5 回归，`M=0.5,P=0.5`
+  137.0 / 6 回归，另一个组合同硬约束。CV margin 的 `val` 下 seed 7 组合与硬 val
+  读数一致（137.8 / 4 回归 / 1 折通过）。
+- **早停不是普适修复**：硬 margin `--guard-keep train` 把 `rounds` 降到 1/2/4 可
+  减少部分 seed 的回归，但 seed 11 第 1 轮就已出现 test 回归；另外三 seed 的硬
+  margin 接受编辑全部是 `0→+1` 动作，动作空间仍单一。
+- **结论**：软惩罚/分级 margin 风险补上了“可微风格”的保持集选择代价，并在
+  misclass seed 11 与 CV 的 1 折上拿到真实小幅改善，但尚未在 margin 上稳定消除
+  validation/train 外的 test 回归；它更适合作为证书/硬约束之外的搜索引导项，而不是
+  替代保持集证书。
+
+## 9. 终态零回归与外部 held-out 审计
+
+第 8 节把软惩罚作为搜索引导，但最终叶子仍可能带保持集回归。本节补两项能力：
+
+- `--guard-terminal-zero`：外层可选最优叶子的条件增加 `state.guard_regressions == 0`；
+  束内前沿仍保留带回归状态，因此允许 horizon 内暂态回归后修复，但最终提交的叶子必须
+  零回归。该旗标要求 `--guard-keep` 非 `off`；在硬约束下是 no-op（硬 guard 本就只接受
+  零回归候选），在软模式下只是过滤叶子，不改变束内代价。
+- `--eval-pairs PATH`：单切分搜索结束后用最终 `state.net` 在额外 STS JSON 上重算
+  baseline/final 错误、`keep_regressions`、`fixed_regressed_pairs` 与 `certified`
+  （后者仅表示外部数据零回归），不参与候选排序或 guard；与 `--cv-folds` 互斥。
+  报告在顶层新增 `external` 字段，未传时为 `null`。
+
+为守住模块行数预算，`Args` 定义从 `cli.rs` 移到 `args.rs`，参数校验拆到
+`args_validate.rs`，单测在 `args_validate_tests.rs`（覆盖 terminal-zero 需要 guard
+非 off、eval-pairs 不兼容 CV），外部审计在 `external.rs`。真实 STS-B test 单切分
+（`train_ratio=4`、top-256、4×2×8 轮、三 seed；train/test/all，final guard 回归）：
+
+| 目标 / 配置 | seed 7 | seed 11 | seed 23 |
+|---|---|---|---|
+| margin 硬约束（基准） | 16 步 101/137/238，0 | 16 步 93/149/242，0 | 16 步 102/138/240，0 |
+| margin 仅 `M=0.25`，不加 tz | 16 步 102/136/238，0 | 16 步 94/149/243，0 | 16 步 103/137/240，**1** |
+| margin 仅 `M=0.25` + tz | 2 步 104/139/243，0 | 16 步 94/149/243，0 | 7 步 105/137/242，0 |
+| margin 组合 `M=0.25,P=0.5`（±tz 相同） | 16 步 102/136/238，0 | 16 步 94/149/243，0 | 16 步 102/138/240，0 |
+| misclass 软 `P=0.5`（±tz 相同） | 3 步 99/138/237，0 | 3 步 92/146/238，0 | 3 步 103/136/239，0 |
+
+读法：
+
+- 三 seed 的 STS-B 基线 `baseline_guard_regressions` 均为 0；组合惩罚的软模式本身已在
+  三 seed 终态零回归，`--guard-terminal-zero` 逐位 no-op，未改变任何读数或步数。
+- 仅 margin 风险 `M=0.25` 时，tz 把 seed 23 的终态回归 1 消成 0，但 seed 7 从 16 步
+  提前停在 2 步且变差（102/136/238 → 104/139/243），seed 23 也变差（103/137/240 →
+  105/137/242）。也就是说“终态必须硬”能阻止带回归叶子，却不会改善拟合并可能早停。
+- misclass 软 `P=0.5` 中 seed 11 的暂态回归后修复路径在加 tz 后逐位保留，说明叶子过滤
+  不破坏 horizon 内的合法修复路径。
+
+5 折 CV（同前配置，`--guard-keep train`；test 列为外层 test 折错误均值 / 外层 test
+回归数 / 通过折数）：
+
+| 目标 / 软配置 | seed 7 硬 → +tz | seed 11 硬 → +tz | seed 23 硬 → +tz |
+|---|---|---|---|
+| misclass `P=0.5` | 138.0/0/5 → 相同 | 146.4/0/5 → **146.2**/0/5 | 135.8/0/5 → 相同 |
+| margin `M=0.25,P=0.5` | 137.8/4/1 → 137.8/4/1 | 148.8/12/0 → 148.6/12/0 | 137.0/5/0 → 137.2/6/0 |
+
+CV 中 test 回归是外层 test 折中 baseline 判对的 pair，不在训练 guard 内，因此 terminal-zero
+不能消除它们（seed 7/11/23 的 margin test 回归仍为 4/12/5–6）；misclass seed 11 的 1 折
+147→146 改善保留，margin 无稳定收益。
+
+跨数据集外部审计（在 STS-B test 切分上搜索，最终网络直接审计 STS-B validation 与
+SICK-R test；统一精确平方阈值判定后重跑；`Δ/kr` 为外部 wrong 变化与外部 baseline
+判对 pair 的回归数）：
+
+| 训练源策略 | seed 7：STS-B val（base 238）/ SICK-R（base 2341） | seed 11 | seed 23 |
+|---|---|---|---|
+| margin 硬约束 | -2/kr1 ； -1/kr22 | -3/kr1 ； +13/kr31 | -2/kr2 ； +4/kr22 |
+| margin 组合 + tz | -2/kr1 ； +5/kr23 | -2/kr1 ； +7/kr22 | -2/kr2 ； +5/kr22 |
+| misclass 硬约束 | +1/kr1 ； -4/kr7 | 0/kr0 ； +1/kr5 | 0/kr0 ； -1/kr10 |
+| misclass 软 `P=0.5` + tz | +1/kr1 ； -4/kr7 | 0/kr1 ； +1/kr10 | 0/kr0 ； -1/kr10 |
+
+读法：同为 STS-B 的 validation 上 margin 硬约束稳定改善 2–3 对，但同一网络转到
+SICK-R 时 margin 硬约束 seed 11/23 退化 +13/+4、combo tz 三 seed 均退化 +5..+7
+且带 22–31 个外部回归；misclass 三 seed 在 SICK-R 上为 -4/+1/-1、在 validation 上
+为 +1/0/0。只有 margin 硬约束 seed 7 同时改善两个外部面（val -2、SICK-R -1），
+其余 8/9 个组合都不能同时改善两面。misclass 的 3 步小幅编辑在 SICK-R 上为 -4/+1/-1、在
+validation 上为 +1/0/0。加 tz 后组合 margin 仍带外部回归（validation 1–2、
+SICK-R 22–23），说明 train guard 的终态零回归不等于外部零回归。
+
+跨切分审计（在 STS-B validation 上按 `train_ratio=4` 切 600 train / 900 test 搜索，
+外部审计原 STS-B test，1379 对、base wrong 242；表内为域内 train/test/all 与外部
+`Δ/kr`）：
+
+| 配置 | seed 7 | seed 11 | seed 23 |
+|---|---|---|---|
+| margin 硬约束 | 98/140/238，外部 0/kr2 | 98/135/233，外部 +5/kr6 | 84/150/234，外部 +1/kr2 |
+| margin 组合 + tz | 98/136/234，外部 -1/kr1 | 98/135/233，外部 +4/kr6 | 84/150/234，外部 +1/kr2 |
+| misclass 软 `P=0.5` + tz | 1 步 98/139/237，外部 +1/kr1 | 5 步 96/137/233，外部 +3/kr4 | 5 步 81/151/232，外部 +1/kr3 |
+
+域内 train/all 仍在改善（0–5 对），但反转切分后外部 test 为 -1..+5（只有 combo
+seed 7 改善 1 对，其余 7/9 个配置无变化或退化）并带 1–6 个回归，说明上一节
+STS-B validation 上的 -2/-3 并非稳健跨切分收益。
+
+SICK-R 自身切分（9927 对按 `train_ratio=4` 切 3970 train / 5957 test，统一判定后
+base all wrong 2341）：硬 margin seed 7 16 步 train 933→923、test 1408→1411（+3）、
+all 2341→2334、final reg 0；seed 11 16 步 train 916→910、test 1425→1430（+5）、
+all 2341→2340、reg 0；seed 23 16 步 train 947→936、test 1394→1402（+8）、
+all 2341→2338、reg 0。组合软 `P=0.5,M=0.25` + tz 三 seed 现在都能从零回归起点开走：
+seed 7 9 步 train 933→927、test 1408→1412（+4）、all 2339、reg 0；
+seed 11 13 步 train 916→910、test 1425→1424（-1）、all 2334、reg 0；
+seed 23 16 步 train 947→940、test 1394→1395（+1）、all 2335、reg 0。
+
+判定边界修复：旧 `sts_beam_loop/data.rs` 的真实 `judge` 用 `cos_trit`（f32 开方比较），
+与 fast 路径的精确平方阈值（f64）不一致；SICK-R 上有 1 对样本真实判对、fast 判错，
+使 guard pairs 过滤后初始状态就带 `baseline_guard_regressions=1`，旧 combo+tz seed 7
+因此在起点 0 步停住、旧三 seed 的 SICK-R 读数（base 2340）不能采用。本次把
+`sts_beam_loop/data.rs` 与 `sts_task_loop.rs` 的 `judge`/fallback `label_of` 都改成
+整数点积累加后调用 `math::predicted_positive` 的精确平方阈值，真实 `base_pred` 与
+fast 路径完全一致（SICK-R train wrong 933/916/947、all 2341），三 seed 的
+`baseline_guard_regressions` 均为 0，terminal-zero 不再拒绝起点；上表外部审计与本节
+SICK-R 自身切分均已按新判定重跑。域内结论仍是 train 稳定改善（-6..-11）、test 混合
+（硬 margin +3/+5/+8，combo +4/-1/+1），不能把 train/guard 内收益当作外部泛化。
+
+结论：`--guard-terminal-zero` 把“过程可松、终态必须硬”落到了叶子资格上，但不会
+自动带来泛化收益；软惩罚若已让终态零回归则它是 no-op，若靠它压掉回归则可能早停。
+跨数据集与跨切分外部审计都显示域内/guard 内收益不能稳定外推，外部数据集、切分与
+目标之间仍表现为混合甚至反向。
+
+## 10. 统一判定与简单编辑基线对照
+
+同一 STS-B test 切分（`train_ratio=4`，551 train / 828 test）、`threshold=0.5`、
+`--objective margin`、`--guard-keep train`、seed 7/11/23 下补三种简单基线，与第 5 节
+共享 RL 预筛束搜索（`weights`，top-256、`beam_width=4`、`horizon=2`、8 轮）比较；
+表中均为 `train/test/all` 的 wrong 数，箭头左为 baseline（三 seed 均为 242 all）：
+
+| 方法 | seed 7 | seed 11 | seed 23 |
+|---|---|---|---|
+| baseline | 104 / 138 / 242 | 95 / 147 / 242 | 106 / 136 / 242 |
+| 三值 weights 搜索（16 步） | 101 / 137 / 238 | 93 / 149 / 242 | 102 / 138 / 240 |
+| 仅偏置 `--edit-space bias --expand 0`（16 步） | 102 / 139 / 241 | 94 / 148 / 242 | 106 / 135 / 241 |
+| 双坐标联合 `--edit-space pair --pair-pool 32`（6/13/11 动作） | 103 / 139 / 242 | 95 / 148 / 243 | 105 / 138 / 243 |
+| 非三值线性微调 `sts_linear_finetune.py` | 0 / 227 / 227 | 0 / 247 / 247 | 0 / 219 / 219 |
+
+协议说明：
+
+- `bias` 把每行偏置当作虚拟第 385 列（同一套三值前向/代价/硬 guard），`--expand 0`
+  穷举 384 行 × 2 个 bias trit 翻转，共 768 个候选；与 weights 配置同为 8 轮、
+  horizon=2、beam_width=4，三 seed 总步数均为 16 个单点动作。
+- `pair` 用同一共享策略对该状态所有单点候选打分，取 top-32 单点候选两两组合
+  （最多 C(32,2)=496 对，跳过同坐标），每动作同时改两个 `SetTrit` 坐标，动作数
+  6/13/11 即 12/26/22 个原子坐标编辑；代价、硬 guard 与真实 `judge` 复核复用同一套。
+- `sts_linear_finetune.py` 复现同一 RNG 切分与三值化输入，把 `query` 384×384 权重
+  （147,840 参数含 bias）从原始 f32 权重初始化后全量连续训练 500 步（AdamW，
+  lr=0.01，full-batch，`BCEWithLogits((cos-0.5)*20)`），输出连续余弦阈值判定；
+  这是 query 层非三值线性微调，不是完整 6 层 MiniLM backbone 全量微调。
+
+读法：
+
+- 三值 weights 搜索复现第 6 节硬 margin 旧读数（train 三 seed 均改善 3–4 对），
+  但 test 变化为 -1/+2/+2，并不稳定优于 baseline。
+- 仅偏置基线在 2/3 seed 略降 all（241/242/241），test 为 +1/+1/-1；双坐标 pair-32
+  test 三 seed 全部退化（+1/+1/+2），all 为 242/243/243，没有显示联合两坐标更强。
+- 非三值线性微调把 train 压到 0，但 test 为 227/247/219（比 baseline 退化
+  89/100/83 对），在 551 个 train 对的小样本下严重过拟合；all 数字变低主要来自
+  train 被完全拟合，不能当作泛化收益。
+- 直接回答“受限三值单坐标编辑是否真的强于简单基线”：**不比简单基线差，但没有
+  稳定优势**。test 上 weights 只在 seed 7 最好，seed 11/23 反而比 bias 差 1 对；
+  与 baseline 相比也没有稳定的 held-out 收益；当前主要瓶颈是 held-out 泛化/小样本过拟合，
+  不是候选搜索机制本身。
+
+### 10.1 held-out 泛化专项：对称 margin、官方切分与负结果
+
+第 10 节说明主要瓶颈在 held-out 泛化后，补了三项可复现实验能力与一组负结果。
+代码只保留有用且中性的协议/目标开关，探索性正则不进入正式 CLI：
+
+- **对称 margin 目标**：旧 `--objective margin` 的逐对目标是
+  `max(0, threshold + 0.05 - signed)`，其中 `signed = want ? cos : -cos`，因此负类实际
+  被推到 `cos <= -0.55`，不是以 `0.5` 为中心的对称间隔。为保留旧读数可复现，旧
+  `margin` 语义不变；新增 `--objective margin_sym --margin-buffer B`，按
+  `margin = want ? cos - threshold : threshold - cos`、`loss = max(0, B - margin)`
+  计算逐对代价（`B` 默认 `0.05`，范围 `0..=1`）。
+- **官方 STS-B 切分协议**：新增 `--extra-train-pairs PATH`（读取与 `sts_pairs_embeddings.json`
+  同形的额外训练 pairs，按同一 `label_of`/三值行加载）与 `--all-test`
+  （主 pairs 文件全部作为 test，不做随机切分；必须配 `--extra-train-pairs`，暂不兼容
+  `--cv-folds`）。用 `mteb/stsbenchmark-sts` 的官方 train（5749 对）作额外训练集、
+  官方 test（1379 对，baseline wrong 242）作测试集；单测配置为 `--guard-keep train`、
+  `--policy-seed 7`、`--episodes 8000`、`--beam-width 4`、`--horizon 2`、`--expand 256`、
+  `--pair-pool 32`、`--threshold 0.5`。
+- **官方切分读数**（最终代码复核）：
+
+| 目标/配置 | 轮数 | 实际步数 | train wrong | test wrong | final guard reg |
+|---|---|---|---|---|---|
+| baseline（`--objective margin`） | — | 0 | 1300 | 242 | 0 |
+| legacy `margin` | 8 | 16 | 1287 | 244（+2） | 0 |
+| `margin_sym --margin-buffer 0.05` | 64 | 60 | 1272 | 241（-1） | 0 |
+| `margin_sym --margin-buffer 0.1` | 64 | 59 | 1283 | 239（-3，单次观察） | 0 |
+
+  `margin_sym` 的 buffer 网格 0.06/0.08/0.1/0.12/0.15/0.2 对应 test 246/241/239/
+  242/247/245，非单调；0.1 的 239 是当前观察最好点，但相邻 buffer 即回退，不能当作
+  稳定收益，也不能据此调参选 0.1 后宣称泛化提升。
+
+- **已探索并否证的泛化手段**：
+  - train 内 K 折 fold-robust 目标 `(1-λ)mean_fold_loss + λ*worst_fold_loss`：扩大
+    10 seed 后约 5 改善/2 持平/3 变差，平均约 -0.9 对；官方切分 `K=10, λ=0.5` 为
+    test 242→249，不稳定。
+  - baseline 正确对 margin 降幅硬 guard（D=0.01..0.2）：结果与原硬 guard 逐位一致，
+    无可复现收益。
+  - 句向量激活 sign 翻转比例（activation churn）惩罚：p=0.01..0.3 基本等价原目标，
+    p=1.0 只走 0..2 步；三 seed 无稳定改善。
+  - 5 折 CV 多数投票集成：OOF 改善（如官方大训练集 OOF 1300→1295），但 held-out
+    test 不转化，官方切分 ensemble test 244 vs baseline 242。
+  - 额外 STS-B validation 1500 对加入训练（551+1500）：多轮数仍无稳定 test 改善，
+    说明不只是训练样本量问题。
+  - validation 早停：`margin_sym buffer=0.1` 按 validation 选最优 round 2（val 238→237）
+    时 test 仍 242（持平），未见早停收益。
+  - 连续线性微调诊断（官方 train 5749 从原始 f32 `query` 初始化，AdamW 500 步）：
+    train 近 0 错，test 最好 245-247，差于 baseline 242，仍严重过拟合。
+  - 利用连续 STS score 的 score-aware margin：原三 seed 无可复现收益，已放弃。
+
+结论：现有单层三值单坐标编辑 + 轻量正则/重切分/集成，没有找到稳定、可复现的
+held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码级收获是修正了旧目标
+负类不对称的语义并保留兼容开关，同时把官方 STS-B 切分固化为可复现协议。下一步
+需要更强的结构参数化（低秩/共享 edit、block/row 编辑、梯度或连续松弛再投影）、
+更多有效监督/数据增强，以及显著性检验，而不是继续调单个 buffer 或 seed。
+
+
+### 10.2 显著性检验、多 seed 复核与结构化行级编辑
+
+第 10.1 节留下的问题是：单次 test -1/-3 是否只是噪声，以及更强结构/更多监督能否突破。本次补了逐对显著性报告与结构化行级编辑基线，并跑多 seed 与额外监督对照。
+
+- **逐对显著性报告**：单切分报告新增 `significance.train/test`，包含 `fixed`、`regressed`、`wrong_delta`、`mcnemar_exact_p`（精确 McNemar 双侧二项检验）与 `bootstrap_ci95`（按 pair 重采样 10000 次，`wrong_delta` 为 wrong 率差）。`single.rs` 只调用 `significance.rs::report`；`significance.rs` 同时登记模块预算与职责面。
+- **官方切分 10 seed 复核**：官方 STS-B train 5749 / test 1379，`--all-test`、`--guard-keep train`、beam4 / horizon2 / expand256 / pair-pool32；`--seed` 与 `--policy-seed` 同时取 7,11,23,37,53,71,89,101,131,151。结果：
+
+| 配置 | test wrong（10 seed） | 平均 delta | 逐 seed McNemar 最小 p | seed 符号检验 |
+|---|---|---|---|---|
+| baseline | 242 | — | — | — |
+| legacy `margin`（8 轮，16 步） | 244/246/242/245/245/242/244/243/243/243 | +1.7 | 0.125 | 8 差/0 好/2 平，p=0.0078 |
+| `margin_sym --margin-buffer 0.05`（64 轮） | 241/243/247/245/243/244/244/244/242/243 | +1.6 | 0.2266 | 8 差/1 好/1 平，p=0.039 |
+| `margin_sym --margin-buffer 0.1`（64 轮） | 239/240/243/243/237/245/244/244/242/244 | +0.1 | 0.2266 | 3 好/6 差/1 平，p=0.508 |
+
+  单次 seed 7 的 239（fixed 4 / regressed 1，McNemar p=0.375，bootstrap 95% CI 含 0）与单次 0.05 的 241 不能复现为稳定收益；10 seed 下 0.1 平均仅持平（+0.1 对，中位数 +1），且单个 seed 的 McNemar p 均 >0.22。legacy 与 0.05 反而呈小幅稳定变差；buffer 调参是在拟合噪声。
+
+- **结构化行级编辑（`--edit-space row`）**：新增 `row_edit.rs`，动作是把一整行 384 个权重清零或整行取反；每轮在全部 2×384 个宏动作中按精确 train 代价贪心选一个（确定性、忽略 policy/seed，暂不支持软惩罚）。官方切分 `margin_sym buffer=0.05`：
+  - `--guard-keep train`：0 步，没有任何宏动作能同时满足 4449 个 guard pair 且降低目标；
+  - `--guard-keep off`：64 步，train 1300→1240，test 242→239（fixed 21 / regressed 18），McNemar p=0.749，bootstrap 95% CI 含 0；三 seed 输出逐位一致。
+  整行级粗粒度结构编辑在硬 guard 下不可行；无 guard 时虽有 train 改善，held-out 仍属噪声。
+
+- **更多监督：官方 train+validation 合并**（5749+1500=7249 对）作 `--extra-train-pairs`，3 seed：
+  - buffer 0.05：test 241/243/243（delta -1/+1/+1，平均 +0.33 对）；
+  - buffer 0.1：test 245/245/245（delta 均 +3 对）。
+  额外 validation 监督没有改善 held-out test，0.1 反而稳定变差。
+
+结论：逐对显著性检验与 10 seed 复核否证了单 seed 的 -1/-3 收益；目前所有单层三值编辑配置相对 baseline 都没有统计显著的 held-out 提升。下一步优先级是更强的结构参数化（低秩/共享 edit、block 编辑、连续松弛再投影或完整多层 MiniLM backbone）与更有判别力的监督（排序/列表式目标、hard-negative mining、数据增强），并用本节的逐对显著性报告与多 seed 分布验收。
+
+### 10.3 低秩结构编辑：连续松弛 + 行 absmean 三值投影
+
+为验证“更强结构参数化能否突破 held-out 瓶颈”，新增 `--edit-space lowrank`（`lowrank_args.rs` / `lowrank.rs` / `lowrank_report.rs`）与参数 `--lowrank-rank`（默认 64）、`--lowrank-steps`（100）、`--lowrank-lr`（0.01）、`--lowrank-weight-decay`（1.0）；单切分限定 `--cv-folds 0 --guard-keep off`，报告写入 `config.lowrank` 与顶层 `lowrank` 摘要。
+
+- **方法**：在 `query` 单层的三值权重 `W_int` 上引入连续低秩增量 `W_eff = W_int + U V^T`（`U,V ∈ R^{384×r}`），句子预激活为 `pre_base + X V U^T`，以 `tanh(z/10)` 得到松弛隐藏向量后计算 pair cosine 与对称 margin 的 softplus 损失（margin buffer 0.05、loss scale 20、初始 `U~N(0,0.05)`、`V~N(0,0.5)`）；全量 train、AdamW decoupled weight decay 训练 100 步，再对 `W_eff` 每行按 absmean 重新三值化（`trunc` 语义）并通过 `Patch::apply` 写回，最后走精确 forward、外部 `--eval-pairs` 审计与逐对 McNemar/bootstrap 显著性报告。随机数完全由 `--seed` 决定，同机同 seed 可复现；无梯度裁剪与学习率调度。
+- **协议与选型**：训练只用官方 STS-B train（5749 对），validation（1500 对）作选型/审计，test（1379 对）仅作确认；baseline wrong 为 train 1300 / validation 238 / test 242。Rust 粗筛（seed 7,11；探索阶段同时记录 val/test）中，`rank=64, wd=1.0, lr=0.01` 的 validation 为 208/196（均值 202.0，test 211/206），`rank=128, wd=1.0, lr=0.01` 的 validation 为 208/195（均值 201.5，test 231/218），`rank=96, wd=1.0, lr=0.01` 为 214/199（test 217/217），`rank=64, wd=2.0, lr=0.01` 为 209/199（test 208/221），`rank=48, wd=1.0, lr=0.01` seed 7 为 215（test 226）。rank 64 与 128 的 validation 基本持平，按更低秩/更少容量口径固定 `rank=64, wd=1.0, lr=0.01, steps=100`；需诚实说明：超参在早期 Python 原型探索时已同时看过 validation/test，Rust 粗筛也记录了 test，因此下面的 test 结果不是完全未触碰的预注册确认，只作 10 seed 稳定性证据。
+- **10 seed 官方切分结果**（seed 7,11,23,37,53,71,89,101,131,151；固定 `rank=64, steps=100, lr=0.01, wd=1.0`；`margin_buffer=0.05`，官方 train 5749 / test 1379 + validation 1500）：
+
+| seed | train wrong | validation wrong | test wrong | test fixed/regressed | test McNemar p | changed trits |
+|---|---|---|---|---|---|---|
+| 7 | 354 | 208 | 211 | 80 / 49 | 0.0080 | 54,984 |
+| 11 | 360 | 196 | 206 | 96 / 60 | 0.0049 | 55,176 |
+| 23 | 356 | 200 | 221 | 89 / 68 | 0.1102 | 55,262 |
+| 37 | 337 | 211 | 220 | 92 / 70 | 0.0987 | 55,226 |
+| 53 | 336 | 209 | 211 | 93 / 62 | 0.0157 | 55,684 |
+| 71 | 346 | 195 | 225 | 83 / 66 | 0.1898 | 54,967 |
+| 89 | 378 | 211 | 219 | 100 / 77 | 0.0979 | 55,117 |
+| 101 | 346 | 234 | 242 | 80 / 80 | 1.0000 | 55,020 |
+| 131 | 323 | 215 | 211 | 91 / 60 | 0.0144 | 55,545 |
+| 151 | 340 | 198 | 227 | 87 / 72 | 0.2668 | 54,719 |
+| 均值±SD | 347.6±15.3 | 207.7±11.6 | 219.3±10.5 | 89.1 / 66.4 | — | 55,170±283 |
+
+  - **汇总**：validation 10/10 改善，平均 delta -30.3 对（seed 均值 bootstrap 95% CI [-36.7, -23.1]，符号检验 p=0.0020）；test 9/10 改善、1 平、0 变差，平均 delta -22.7 对（-1.65 个百分点，seed 均值 bootstrap 95% CI [-28.5, -16.1]，符号检验 p=0.0039）。逐 seed exact McNemar 仅 4/10 个 seed 单独 p<0.05（其余无显著，seed 101 持平），但跨 seed 的均值与符号检验已构成明确、可复现的 held-out 改善。10 seed 测试集累计 fixed/regressed 为 891/664（净 +227 对），validation 为 1036/733（净 +303 对；按累计 discordant 对计为描述性汇总，不当作独立样本检验）。
+  - **结构与成本**：每 seed 平均改变 55,170 / 147,456 个 trit（37.4%），远非稀疏局部补丁；低秩连续松弛 + 强 weight decay 的效果来自整层权重协同重排后再投影，而非少量坐标翻转。release 单 seed 约 34 s（2 核 CPU），无 guard/certificate（报告 `certificate.certified=false`，`allow=0`、`edit/patch=null`）。
+  - **与旧方法对比**：同协议下整行清零/取反（10.2 节）test 242→239（p=0.749，噪声），单坐标/束搜索 10 seed 平均 +0.1~+1.7 对；低秩结构编辑把 test 均值降到 219.3（-22.7 对）且 9/10 seed 改善，首次越过“统计显著 held-out 泛化”门槛。但只覆盖单层 `query`、单一 STS-B 切分、`threshold=0.5`；§10.4 补了块对角低秩，但块行/带状/选择块等其他 block 形式、多层 backbone、CV 显著性与嵌套超参选择仍未做，不能外推为未证栏之外的能力。
+
+### 10.4 块对角低秩结构编辑：块稀疏参数化 + 行 absmean 三值投影
+
+为验证“更稀疏的结构参数化能否以更少参数与更少 trit 改动取得 held-out 提升”，新增 `--edit-space block` 与 `--block-count`（默认 4）、`--block-rank`（8）、`--block-steps`（100）、`--block-lr`（0.01）、`--block-weight-decay`（1.0）；单切分限定 `--cv-folds 0 --guard-keep off`，报告写入 `config.block` 与顶层 `block` 摘要。
+
+- **方法**：把 `query` 的 384×384 增量矩阵 `ΔW` 按行列切成 `G×G` 个 `B×B` 块（`G=4, B=96`），只允许对角块非零：`ΔW = block_diag(U_1 V_1^T, …, U_G V_G^T)`，其中 `U_g,V_g ∈ R^{96×8}`；句子预激活为 `pre_base + [x_g V_g U_g^T]_g`，沿用低秩版的 `tanh(z/10)` 松弛、对称 margin softplus、AdamW（100 步、`lr=0.01`、`weight_decay=1.0`）、全量 train 与最后整行 absmean 三值投影。参数量 `G·2Br = 6,144`（dense `lowrank` rank 64 的 49,152 的 1/8），块对角矩阵的秩上界 `G·r = 32`；随机数完全由 `--seed` 决定，同机同 seed 可复现（seed 7 重跑除 `elapsed_ms` 外 JSON 完全一致）。
+- **协议与选型**：仅用 validation（seed 7/11）筛块配置：`G=4,r=8` 为 205/216，`G=4,r=16` 为 212/215，`G=2,r=32` 为 203/228，`G=8,r=4` 为 216/222；按验证稳定性与更少参数/改动固定 `G=4, r=8`，筛选阶段未读取 test 指标。需诚实说明：同一官方 test 已在 §10.3 低秩研究中被看过，因此这里的 test 仍不是项目级未触碰的预注册确认，只作多 seed 稳定性证据；baseline wrong 为 train 1300 / validation 238 / test 242。
+- **10 seed 官方切分结果**（seed 7,11,23,37,53,71,89,101,131,151；固定 `block_count=4, rank=8, steps=100, lr=0.01, wd=1.0`；官方 train 5749 / test 1379 + validation 1500）：
+
+| seed | train wrong | validation wrong | test wrong | test fixed/regressed | test McNemar p | changed trits |
+|---|---|---|---|---|---|---|
+| 7 | 986 | 205 | 233 | 61 / 52 | 0.4519 | 15,015 |
+| 11 | 1004 | 216 | 225 | 61 / 44 | 0.1180 | 15,004 |
+| 23 | 974 | 213 | 221 | 59 / 38 | 0.0417 | 14,942 |
+| 37 | 1010 | 215 | 227 | 62 / 47 | 0.1797 | 15,358 |
+| 53 | 978 | 213 | 221 | 62 / 41 | 0.0482 | 14,965 |
+| 71 | 1006 | 210 | 233 | 57 / 48 | 0.4351 | 14,721 |
+| 89 | 992 | 218 | 223 | 60 / 41 | 0.0728 | 14,806 |
+| 101 | 1024 | 217 | 217 | 64 / 39 | 0.0176 | 14,773 |
+| 131 | 1000 | 205 | 235 | 65 / 58 | 0.5887 | 14,829 |
+| 151 | 996 | 208 | 227 | 61 / 46 | 0.1756 | 15,280 |
+| 均值±SD | 997.0±15.2 | 212.0±4.8 | 226.2±6.0 | 61.2 / 45.4 | — | 14,969±210 |
+
+  - **汇总**：validation 10/10 改善，平均 delta -26.0 对（seed 均值 bootstrap 95% CI [-28.9, -23.3]，符号检验 p=0.00195）；test 10/10 改善、0 平、0 变差，平均 delta -15.8 对（-1.15 个百分点，seed 均值 bootstrap 95% CI [-19.2, -12.2]，符号检验 p=0.00195）。逐 seed exact McNemar 仅 3/10 个 seed 单独 p<0.05（seed 23/53/101）。10 seed 测试集累计 fixed/regressed 为 612/454（净 +158 对），validation 为 705/445（净 +260 对；按累计 discordant 对计为描述性汇总，不当作独立样本检验）。
+  - **结构与成本**：每 seed 平均改变 14,969 / 147,456 个 trit（10.15%），四个行块的改动计数均值约为 3892 / 3691 / 3922 / 3463，基本均衡；注意 `ΔW` 只在对角块非零，但最终整行 absmean 重新量化会移动行阈值，因此改变的 trit 不保证严格落在线对角块内。release 单 seed 约 22 s（2 核 CPU），无 guard/certificate（`certificate.certified=false`，`allow=0`、`edit/patch=null`）。
+  - **与 dense lowrank 对比**：dense `lowrank` rank 64 用 49,152 参数、平均改动 55,170 trit（37.4%），test 均值 219.3（-22.7 对，9/10 改善）；块对角用 6,144 参数（1/8）与 14,969 trit 改动（约 27%）取得 test 均值 226.2（-15.8 对，10/10 改善）。块对角更参数/编辑高效且 seed 方向更一致，但平均 held-out 收益仍小于 dense lowrank；两者都只覆盖单层 `query` 与单一 STS-B 切分/阈值，不能外推为一般 block 编辑或跨数据集能力。
+
+## 11. 未证栏
+
+- 只测了 `all-MiniLM-L6-v2` 的 384 维 `query` 单层；未测完整 6 层学生、未测
+  BitNet b1.58 或更大模型，也未做层 0 输入导出（`export_bert6.py` 路线未用）。
+- 已做全候选/策略预筛束搜索与多步对照（第 5 节），并补仅偏置、top-32 双坐标联合与
+  query 层非三值线性微调基线（第 10 节）；但仍未做完整 6 层 MiniLM backbone 全量
+  微调、监督式/梯度式提议器、bias+weight 联合编辑或 pair 全空间/更大 pool 扫描。
+  束搜索也只测了 `horizon=1/2`、`beam_width=1/4/16` 与少量窗口，没扫联合网格或更长 horizon。
+- 共享策略只在合成 4→8→1 两处破坏任务上训练，未在 STS 上微调；第 5/6/7 节的 16 维
+  特征映射是单层近似（activation/column 统计用 train/fit 句向量，未测 test 统计泄漏边界）。
+- 保持集硬约束与 CV 测了 `off|train|all|val`、5 折、seed 7/11/23 主配置和 seed 7
+  大窗口/32 步；单切分已在第 10.2 节补逐对 McNemar / bootstrap 显著性检验与 10 seed
+  复核，但 CV 仍未接显著性检验，也未测 2/10 折、重复 CV 或嵌套超参选择。
+- 软惩罚测了单切分三 seed 的 `P`/`M`/组合网格与 5 折 CV 的少量组合（`P=0.5/1/2`、
+  `M=0.5,P=0.5`、`M=0.05,P=1` 等），未做完整联合网格、自适应/退火惩罚或与
+  `horizon`/`beam_width` 的交互；margin 软模式下 test 回归仍存在，不能声称软惩罚已
+  解决泛化边界。`val` 是 train 内 validation 保持集（用 val 标签过滤），不是独立
+  测试集，不能当泛化结论。第 10.1 节把 `margin_sym` 的 buffer 扫到 0.06..0.2，但只
+  在官方切分单 seed 上观察，未做多 seed 分布、置信区间或显著性检验；fold-robust、
+  activation churn、margin-drop、CV 集成、validation 早停等只作为探索性实验，未进入
+  正式 CLI，不能作为已证能力。第 10.2 节的 `--edit-space row` 只测了整行清零/取反、
+  官方切分 seed 7 与无 guard 的确定性重复；第 10.3/10.4 节补了单层 `--edit-space lowrank` 与 `--edit-space block`
+  的连续低秩松弛 + 行 absmean 投影与 10 seed 显著性；第 12 节在运行前冻结协议，
+  用此前未进入本项目评估的 STS12/STS13 外部 test 对 block `G=4,r=8` 与 lowrank
+  `rank=64` 做 10 seed 预注册确认（训练仍只用官方 STS-B train，外部标签不参与
+  训练/选型）；但仍未测块行/带状/选择块等其他 block 形式、其他低秩参数化（如共享基/稀疏因子）、
+  STS12/STS13 之外的更多外部数据集或阈值、CV 显著性、嵌套超参选择或完整多层 backbone；
+  `row`/`lowrank`/`block` 模式均忽略 beam/horizon/ranker、暂不接软惩罚，`lowrank`/`block` 只在
+  `--cv-folds 0 --guard-keep off` 下运行（STS-B 官方 test 与超参探索的边界仍见第 10 节），10 seed 复核只覆盖 legacy 与 `margin_sym` 0.05/0.1 三配置，仍属探索性
+  证据，不能据此声称任何配置已解决 held-out 泛化；额外 train+validation 监督也只跑
+  了 3 seed。
+- 第 10 节原切分为同一 STS split 随机切分，不是跨领域 held-out；第 10.1 节改用官方
+  STS-B train/test 切分，仍限于 `all-MiniLM-L6-v2` 单层 `query` 与 `threshold=0.5`，
+  未做跨数据集联合训练、模型选择或阈值调参，不能把单次 test -1/-3 当作泛化已解决。
+- `--guard-terminal-zero` 只测了 STS-B 单切分三 seed 与 5 折 CV 少量组合，未测
+  其他 horizon/beam 网格、随机 ranker 或更长步数；`--eval-pairs` 仅单切分后审计，
+  未接入 CV、未参与搜索/早停，也未做多外部集合的联合选择或预注册审计协议。
+- 外部审计除 STS-B validation、原 test 的反转切分与 SICK-R 两个外部面外，第 12 节
+  补了 STS12/STS13 两个英文 STS 外部 test 的 10 seed 预注册确认；结论仍限于
+  `all-MiniLM-L6-v2` 单层 `query` 与 `threshold=0.5`，未测其他句向量模型、更多
+  外部数据集、多 seed 网络初始化或完整多层；基础编码模型预训练语料是否接触过这些
+  STS 文本未审计，不能外推成完全未见文本或跨领域泛化已解决。
+- 已把真实 `judge`/fallback `label_of` 与 fast 路径统一为精确平方阈值，SICK-R 三 seed
+  `baseline_guard_regressions` 均为 0 且 combo+tz 可正常开走；但 SICK-R 自身切分仍以
+  train 改善为主、test 混合（硬 margin +3/+5/+8、combo +4/-1/+1），外部审计仍带
+  22–31 个 SICK-R 回归；结论仍限单层 `query`、`threshold=0.5`、单一数据集切分。
+- 没有把该闭环接入 CLI/MCP；目前只作为 release example 复算。
+## 12. 外部未触碰 STS 预注册确认协议（先冻结）
+
+第 10.3/10.4 节的官方 STS-B test 已在前期探索中多次观察，不能充当项目级未触碰确认。
+为回答这一外部效度缺口，在运行任何外部数据集推理之前，先把下列协议冻结在仓库中；
+`scripts/sts_external_prereg.py` 只是该协议的复算入口，外部结果出来前不得据其结果修改
+数据集、模型、超参、种子或成功标准。
+
+- **外部数据集（全部英文 MTEB STS，未参与本项目的模型选择或超参调参）**：
+  - 主确认集：`mteb/sts12-sts` 的 `test` split（3,108 对）；
+  - 重复集：`mteb/sts13-sts` 的 `test` split（1,500 对）。
+  两者均用 `export_sts_embeddings.py` 以 `sentence-transformers/all-MiniLM-L6-v2`
+  mean pooling + L2 normalize 导出，`score >= 4.0` 为 positive，学生相似度阈值固定
+  `0.5`。诚实边界：这表示“本项目编辑流程未看过外部标签”，不等于基础编码模型预训练
+  语料完全没接触过这些文本或 STS 数据。
+- **训练与评估隔离**：训练 pairs 固定为官方 STS-B `train`（5,749 对），从既有
+  `sts_train_embeddings.json` 读取；评估用 `--pairs` 指向外部数据集、`--all-test`
+  把外部全部样本作为 test，外部标签不参与训练、早停或超参选择。`--guard-keep off`。
+- **冻结方法与种子**：比较 baseline、块对角低秩 `--edit-space block`（`blocks=4,
+  rank=8, steps=100, lr=0.01, weight_decay=1.0`，6,144 参数）与 dense 低秩
+  `--edit-space lowrank`（`rank=64, steps=100, lr=0.01, weight_decay=1.0`，49,152
+  参数），其余默认 `margin_buffer=0.05`。种子固定为 10 个：
+  `7, 11, 23, 37, 53, 71, 89, 101, 131, 151`，与第 10 节的种子列表一致，但不依据
+  外部结果挑选。
+- **终点与统计**：
+  - 主终点（确认性）：STS12 上 block 的 10-seed 平均改善 `baseline_wrong -
+    final_wrong`；同时报告 seed 均值 bootstrap 95% CI、双侧符号检验 p 值、改善/持平/
+    变差 seed 数、逐 seed exact McNemar p 值、fixed/regressed 总数与 changed trits。
+  - 次要终点：STS12 上 lowrank 的同一组读数；STS13 上 block 作为同协议重复；STS13
+    上 lowrank 作为探索性对照。所有方向的结果（包括负结果）都完整报告，不做事后
+    切换主终点或选择性删 seed。
+  - 预注册成功判据（描述性）：主终点平均改善 > 0，且 seed 级 bootstrap 95% CI 下界
+    > 0、双侧符号检验 p < 0.05。其余终点按同一口径展示，不因多重比较而宣称确认性显著。
+- **复算命令**：
+  `python3 scripts/sts_external_prereg.py export --data-dir <miniLM-sts>`
+  导出外部嵌入；
+  `python3 scripts/sts_external_prereg.py run --data-dir <miniLM-sts> --out-dir <dir>`
+  逐 seed 运行并写原始 JSON；
+  `python3 scripts/sts_external_prereg.py summarize --out-dir <dir>` 汇总上述统计。
+- **冻结后纪律**：若运行中发现协议缺陷，只能记录为事后偏离并在结果节单列；本节的
+  数据集、方法、种子与主终点不再改动。
+
+### 12.1 预注册确认结果（协议冻结提交 `ae557e696` 之后运行）
+
+按第 12 节冻结协议导出并运行：STS12 `test` 3,108 对（score>=4.0 为 positive：
+1,498 / 3,108），STS13 `test` 1,500 对（positive 326 / 1,500）；训练 pairs 固定为
+官方 STS-B train 5,749 对，`--all-test --guard-keep off`，baseline wrong 分别为
+STS12 850 / 3,108、STS13 280 / 1,500。原始报告位于实验数据目录
+`exp_external_prereg/{sts12,sts13}_{block,lowrank}_s*.json`，汇总为 `summary.json`。
+事后只修复汇总脚本对 lowrank `params` 字段的补算（原报告摘要无该字段，首次汇总显示
+0，现按冻结 rank=64 显示 49,152）；该修复不改变任何预测、指标或统计，协议本身未改。
+
+| 数据集（pairs） | 方法（params） | baseline wrong | final wrong（mean±SD） | 平均改善 pairs（mean±SD） | 改善 pp | seed 均值 bootstrap 95% CI | 双侧符号检验 p | 改善 seeds | 逐 seed McNemar p<0.05 |
+|---|---|---:|---:|---:|---:|---|---:|---:|---:|
+| STS12 (3,108) | block (6,144) | 850 | 815.0±13.5 | 35.0±13.5 | 1.13 | [26.8, 42.7] | 0.00195 | 10/10 | 5/10 |
+| STS12 (3,108) | lowrank (49,152) | 850 | 722.7±11.6 | 127.3±11.6 | 4.10 | [120.8, 134.7] | 0.00195 | 10/10 | 10/10 |
+| STS13 (1,500) | block (6,144) | 280 | 234.8±5.6 | 45.2±5.6 | 3.01 | [42.0, 48.5] | 0.00195 | 10/10 | 10/10 |
+| STS13 (1,500) | lowrank (49,152) | 280 | 170.4±11.2 | 109.6±11.2 | 7.31 | [103.1, 116.1] | 0.00195 | 10/10 | 10/10 |
+
+主终点 STS12 block 的逐 seed 读数（seed 7,11,23,37,53,71,89,101,131,151）：
+
+| seed | baseline wrong | final wrong | 改善 | fixed / regressed | exact McNemar p | changed trits |
+|---|---:|---:|---:|---:|---:|---:|
+| 7 | 850 | 818 | 32 | 177 / 145 | 0.0839 | 15,015 |
+| 11 | 850 | 845 | 5 | 168 / 163 | 0.8260 | 15,004 |
+| 23 | 850 | 806 | 44 | 171 / 127 | 0.0126 | 14,942 |
+| 37 | 850 | 811 | 39 | 184 / 145 | 0.0360 | 15,358 |
+| 53 | 850 | 820 | 30 | 172 / 142 | 0.1016 | 14,965 |
+| 71 | 850 | 818 | 32 | 166 / 134 | 0.0733 | 14,721 |
+| 89 | 850 | 814 | 36 | 170 / 134 | 0.0445 | 14,806 |
+| 101 | 850 | 793 | 57 | 184 / 127 | 0.0015 | 14,773 |
+| 131 | 850 | 820 | 30 | 184 / 154 | 0.1146 | 14,829 |
+| 151 | 850 | 805 | 45 | 172 / 127 | 0.0108 | 15,280 |
+
+- **主终点达成**：STS12 上 block 10/10 seed 改善，平均改善 35.0 对（1.13 个百分点），
+  seed 级 bootstrap 95% CI 下界 26.8 > 0，符号检验 p=0.00195；逐 seed exact McNemar
+  有 5/10 单独 p<0.05。block 的 changed trits 均值在两个外部集上均为 14,969，与
+  STS-B 相同（训练 seed/配置固定），单 seed 均值耗时 STS12 25.3 s、STS13 23.6 s。
+- **次要与重复终点同向**：STS12 上低秩平均改善 127.3 对（4.10pp，10/10 seed 改善，
+  10/10 逐 seed McNemar p<0.05）；STS13 上 block 平均改善 45.2 对（3.01pp，10/10
+  seed 改善，逐 seed p<0.05），lowrank 平均改善 109.6 对（7.31pp，10/10 seed 改善，
+  逐 seed p<0.05）。STS12 block/lowrank 的累计 fixed/regressed 为
+  1,748/1,398 与 3,264/1,991，STS13 为 791/339 与 1,503/407，均为逐 seed 汇总的
+  描述性读数，不把累计对数当独立样本检验。
+- **边界**：这组结果补上了“官方 STS-B test 已被看过、非未触碰预注册确认”的外部效度
+  缺口，且没有把外部标签用于训练或选型；但仍限于 `all-MiniLM-L6-v2` 单层 `query`、
+  固定 `threshold=0.5`、两个英文 STS 数据集与从 STS-B 冻结的超参，没有 guard /
+  certificate 或 CV；`all-MiniLM-L6-v2` 预训练语料是否见过 STS12/STS13 文本没有
+  审计。因此可以说“在这两个外部 STS test 上按预注册协议复现了 held-out 改善”，
+  不能说已解决任意数据集、阈值、多层 backbone 或完全未见文本的泛化。

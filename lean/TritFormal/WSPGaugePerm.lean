@@ -21,7 +21,11 @@ trit-formal / WSPGaugePerm.lean
 `signedOrbit` 的成员恰好是“原表的排列 × 长度正确的符号模式”。
 -/
 
+import Init.Data.List.Pairwise
 import TritFormal.WSPGaugeRow
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP
@@ -418,3 +422,7 @@ theorem signedOrbit_exact [DecidableEq α] {xs : List α} (h : xs.Nodup) :
 
 end WSP
 end TritFormal
+
+-- @proof-triple positive: signedOrbit_sound
+-- @proof-triple negative: eraseFirst_cons_of_ne
+-- @proof-triple hardened: mem_allMasks

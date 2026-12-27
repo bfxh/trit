@@ -1,6 +1,6 @@
 //! 多后端推理命令：`parts-cli infer --dir <夹具> --backends refcpu,wgpu`
 //!
-//! 判据（与 `docs/MULTI-CHIP.md` §5 一致）：
+//! 判据（与 `docs/plans/MULTI-CHIP.md` §5 一致）：
 //! - G1 逐元素：各后端与参考的 `max|Δlogit|` 记录在案；
 //! - G2 任务：平面 argmax 一致率 ≥ 0.995 才算通过。
 

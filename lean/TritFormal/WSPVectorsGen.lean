@@ -9,6 +9,7 @@ trit-formal / WSPVectorsGen.lean
 -/
 
 import TritFormal.WSP
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP

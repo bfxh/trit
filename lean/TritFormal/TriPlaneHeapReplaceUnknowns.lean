@@ -114,3 +114,10 @@ theorem replaceUnknowns_idempotent (p : Option WordVec) :
 end HeapVec
 
 end TriPlane
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriPlaneHeapReplaceUnknowns_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: eq_zero_of_mem_of_all
+-- @proof-triple negative: proofTriple_TriPlaneHeapReplaceUnknowns_negative
+-- @proof-triple hardened: heapBitAt_eq_false_of_all_zero

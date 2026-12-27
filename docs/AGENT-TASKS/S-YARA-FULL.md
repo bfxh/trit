@@ -13,8 +13,8 @@
 
 ## 2. 必读
 
-- `docs/SECURITY-RE.md` N4 行（历次官方差分结论与语义分歧）。
-- `docs/CALIBRATION.md` §三（对拍 harness 与探针方法）。
+- `docs/security/SECURITY-RE.md` N4 行（历次官方差分结论与语义分歧）。
+- `docs/reference/CALIBRATION.md` §三（对拍 harness 与探针方法）。
 - `crates/trit-re/src/yaraparse/{cond,cond_cmp,cond_leaf,cond_tail,rulebuild}.rs`
 - `crates/trit-re/src/sigscan/{eval,resolve,strval,pepaths,sections,rich,regex}.rs`
 
@@ -92,7 +92,7 @@ python -I scripts/yara_diff.py --trit <exe> --rules <rules-v3.yar> --samples <N1
 ## 8. 交付物
 
 - 代码 + 单元/集成/性质测试。
-- `docs/YARA-EXPR.md`：语法表、优先级、三值传播表、已知差异。
+- `docs/YARA-EXPR/01-SEMANTICS.md`：语义、三值传播表与已知差异；目录索引见 `docs/YARA-EXPR/README.md`。
 - CHANGELOG / SECURITY-RE N4 / CALIBRATION 同步。
 - PR 描述含：测试数、DIFF/SUBSET-GAP 计数、吞吐基线对比。
 

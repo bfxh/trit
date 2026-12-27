@@ -27,6 +27,11 @@ trit-formal / WSPGaugeRuleCandidateCheck.lean
 
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleCheck
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
+import TritFormal.WSPGaugeRowNet
 
 set_option autoImplicit false
 
@@ -297,3 +302,7 @@ theorem candidateRules_checked_forward_eq (pre post : List Layer) (l L1 : Layer)
 end GaugeRuleCandidateCheck
 end WSP
 end TritFormal
+
+-- @proof-triple positive: candidateRules_checked_forward_eq
+-- @proof-triple negative: fold_swap_cols
+-- @proof-triple hardened: rulesCheckedL_safeL

@@ -140,7 +140,7 @@ fn write_head(out: &mut String, threads: usize, avx2: bool, rounds: usize, best:
     let _ = writeln!(
         out,
         "> 读数不靠形容词：同一台机器、同一条命令、{rounds} 轮取中位数，\
-         每个形状先跑一轮预热并丢弃。本页由 `cargo run --release -p trit-ops --bin scorecard` 生成，没有手抄。\n"
+         每个形状先跑一轮预热并丢弃。本页由 `cargo run --release -p trit-ops --features bench-tools --bin scorecard` 生成，没有手抄。\n"
     );
     let _ = writeln!(
         out,
@@ -301,10 +301,10 @@ fn write_reproduce(out: &mut String, rounds: usize, wall_iters: usize, small_ite
         "在仓库根目录执行（只要 Rust 工具链，无第三方依赖）：\n"
     );
     let _ = writeln!(out, "```text");
-    let _ = writeln!(out, "cargo run --release -p trit-ops --bin scorecard");
+    out.push_str("cargo run --release -p trit-ops --features bench-tools --bin scorecard\n");
     let _ = writeln!(
         out,
-        "cargo run --release -p trit-ops --bin scorecard -- --rounds {rounds} --iters {wall_iters} --small-iters {small_iters} --out docs/reference/SCORECARD.md"
+        "cargo run --release -p trit-ops --features bench-tools --bin scorecard -- --rounds {rounds} --iters {wall_iters} --small-iters {small_iters} --out docs/reference/SCORECARD.md"
     );
     let _ = writeln!(out, "```\n");
     let _ = writeln!(
@@ -329,7 +329,7 @@ fn write_scope(out: &mut String) {
     );
     let _ = writeln!(
         out,
-        "---\n\n本文件由 `cargo run --release -p trit-ops --bin scorecard` 生成，请勿手改。"
+        "---\n\n本文件由 `cargo run --release -p trit-ops --features bench-tools --bin scorecard` 生成，请勿手改。"
     );
 }
 

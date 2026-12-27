@@ -19,6 +19,8 @@ Rust 接受 `Vec<u64>`，按 `len.div_ceil(64)` 检查字数，截断多余字�
 -/
 
 import TritFormal.TriPlaneSet
+import Init.Omega
+import Init.Data.List.Lemmas
 
 namespace TriPlane
 
@@ -148,3 +150,7 @@ example : (ofWords [wordLow3] 3 (by decide)).get 3 = .False := by
   native_decide
 
 end TriPlane
+
+-- @proof-triple positive: get_ofWords_append
+-- @proof-triple negative: get_ofWords_padded
+-- @proof-triple hardened: tryFromBinary_ok

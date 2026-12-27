@@ -142,7 +142,7 @@ git merge-tree --write-tree origin/main HEAD
 
 仓库布局规则：
 
-- 一个模块一个文件，避免 3000 行单文件；不是为 Git 而拆，是为 review 和冲突隔离而拆。
+- 一个模块一个文件；源码文件受 `scripts/module_budget.py` 的 800 行预算约束（存量超限债务冻结、只减不增）；不是为 Git 而拆，是为 review 和冲突隔离而拆。
 - CHANGELOG 片段：每个 PR 写一个 `changelog.d/<slug>.md`（一个 `###` 小节），收口时 `python scripts/docs_hygiene.py --fold` 聚合进 `## [Unreleased]`；`merge=union` 只作兜底。
 - 生成代码放 `generated/`，CI 检查“生成物与源一致”，不把生成物当手写文件合。
 - 大 JSON 拆成一条记录一个文件，或按稳定 key 排序；不一个文件装整个数据库。
@@ -155,7 +155,7 @@ git merge-tree --write-tree origin/main HEAD
 ### 第一刀（1–2 天，不改产品代码）
 
 1. 把本文（`docs/engineering/GIT-LOW-CONFLICT.md`）从草案定稿：把 L1–L4 规则、分支命名、claim 协议、队列流程写死。
-2. 加脚本 `scripts/agent-worktree.sh`：创建/回收 worktree，带唯一分支名和基线检查。
+2. 加 worktree 辅助脚本（计划项，尚未落地）：创建/回收 worktree，带唯一分支名和基线检查。
 3. 开 `git rerere`：本地 `rerere.enabled=true`，把重复冲突的解决复用起来。
 4. 加 PR 预检 workflow：`git merge-tree --write-tree origin/main HEAD`，冲突直接红。
 5. 在 branch protection 里禁止 direct push `main`（门禁：`scripts/gitflow.py`）。
@@ -277,7 +277,7 @@ git merge-tree --write-tree origin/main HEAD
 
 ## 9. 第一周清单
 
-- [ ] `docs/engineering/GIT-LOW-CONFLICT.md` 定稿（规则、命名、claim 协议、队列）- [ ] `scripts/agent-worktree.sh`：创建/回收/基线检查
+- [ ] `docs/engineering/GIT-LOW-CONFLICT.md` 定稿（规则、命名、claim 协议、队列）- [ ] worktree 辅助脚本（计划项，尚未落地）：创建/回收/基线检查
 - [ ] PR 预检 workflow：`git merge-tree --write-tree`
 - [ ] branch protection：禁 direct push `main`
 - [ ] `git rerere` 默认开启（本地 + 文档）

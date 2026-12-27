@@ -30,6 +30,7 @@ var (
 	ErrOverflow  = errors.New("ternary: value does not fit int64")
 	ErrPackRange = errors.New("ternary: packed byte is not a valid 5-trit group")
 	ErrShortData = errors.New("ternary: not enough packed trits")
+	p3           = [5]int{1, 3, 9, 27, 81}
 )
 
 func (t Trit) Valid() bool { return t >= Neg && t <= Pos }
@@ -299,17 +300,15 @@ func Unpack5(data []byte, n int) ([]Trit, error) {
 	if n > len(data)*TritsPerByte {
 		return nil, ErrShortData
 	}
-	out := make([]Trit, 0, n)
-	for i := 0; i < n; i++ {
-		b := data[i/TritsPerByte]
+	// Reject invalid bytes anywhere, including trailing bytes past the last trit.
+	for _, b := range data {
 		if b >= 243 {
 			return nil, ErrPackRange
 		}
-		v := int(b)
-		for j := 0; j < i%TritsPerByte; j++ {
-			v /= 3
-		}
-		out = append(out, Trit(v%3-1))
+	}
+	out := make([]Trit, 0, n)
+	for i := 0; i < n; i++ {
+		out = append(out, Trit((int(data[i/TritsPerByte])/p3[i%TritsPerByte])%3-1))
 	}
 	return out, nil
 }

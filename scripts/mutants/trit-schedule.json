@@ -310,5 +310,13 @@
   "new": "                        *p < priority && (state.idle == 0 || !might_fit(&state, *high))\n",
   "pkg": "trit-schedule",
   "filter": "threaded_preemption_keeps_task_state"
- }
+ },
+  {
+  "name": "schedule: Unknown 依赖不延后（当可选依赖）",
+  "file": "crates/trit-schedule/src/lib.rs",
+  "old": "                Ternary::Unknown => {\n                    if direct_unknown[position].is_none() {\n                        direct_unknown[position] = Some(dependency.task.clone());\n                    }\n                }",
+  "new": "                Ternary::Unknown => {}",
+  "pkg": "trit-schedule",
+  "filter": "unknown_dependency_defers_transitively"
+}
 ]

@@ -1,9 +1,8 @@
-//! `trit-machines`：三个三值小部件的演示 / 测量入口。
-
 use std::process::ExitCode;
 
 use trit_core::value::Ternary;
 use trit_machines::{ca, graded, snn, vm};
+mod native_cli;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -12,6 +11,7 @@ fn main() -> ExitCode {
         Some("ca") => ca_demo(&args[1..]),
         Some("snn") => snn_demo(&args[1..]),
         Some("graded") => graded_demo(&args[1..]),
+        Some("native") => native_cli::run(&args[1..]),
         _ => Err(usage()),
     };
     match result {
@@ -24,7 +24,7 @@ fn main() -> ExitCode {
 }
 
 fn usage() -> String {
-    "用法：trit-machines <vm|ca|snn|graded> [--width N] [--steps N] [--size N] [--ticks N] [--seed N] [--kick N] [--drive N] [--threshold N] [--groups N] [--rounds N]"
+    "用法：trit-machines <vm|ca|snn|graded|native> [--width N] [--steps N] [--size N] [--ticks N] [--seed N] [--kick N] [--drive N] [--threshold N] [--groups N] [--rounds N]"
         .to_string()
 }
 

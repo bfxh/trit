@@ -1,7 +1,7 @@
 [
   {
     "name": "prove-align: 不一致也当通过（比对变空转）",
-    "file": "scripts/prove_align.py",
+    "file": "scripts/prove_align_canon.py",
     "old": "        if want != got:",
     "new": "        if want == got:",
     "pkg": "scripts/prove_align.py",
@@ -10,7 +10,7 @@
   },
   {
     "name": "prove-align: 规范形顺序反过来（排序失效）",
-    "file": "scripts/prove_align.py",
+    "file": "scripts/prove_align_canon.py",
     "old": "        value = int(coeff)\n        if value == 0:\n            continue\n        items.append((exps, value))\n    items.sort(key=lambda item: item[0])",
     "new": "        value = int(coeff)\n        if value == 0:\n            continue\n        items.append((exps, value))\n    items.sort(key=lambda item: item[0], reverse=True)",
     "pkg": "scripts/prove_align.py",
@@ -19,7 +19,7 @@
   },
   {
     "name": "prove-align: 项表补零少一位（指数槽位漂移）",
-    "file": "scripts/prove_align.py",
+    "file": "scripts/prove_align_canon.py",
     "old": "        exps = exps + [0] * (3 - len(exps))",
     "new": "        exps = exps + [0] * (2 - len(exps))",
     "pkg": "scripts/prove_align.py",
@@ -28,7 +28,7 @@
   },
   {
     "name": "prove-align: 系数按十进制拼（64 进制失效）",
-    "file": "scripts/prove_align.py",
+    "file": "scripts/prove_align_canon.py",
     "old": "        value = value * 64 + index",
     "new": "        value = value * 10 + index",
     "pkg": "scripts/prove_align.py",
@@ -67,6 +67,42 @@
     "file": "scripts/prove_align.py",
     "old": "            str(int(data[\"certificate\"][\"modulus\"])),",
     "new": "            str(int(data[\"certificate\"][\"modulus\"]) + 1),",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 规范形证书不校 backend",
+    "file": "scripts/prove_align.py",
+    "old": "if data.get(\"backend\") != \"normalize\":",
+    "new": "if False:",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 规范形证书不校 kind",
+    "file": "scripts/prove_align.py",
+    "old": "if cert.get(\"kind\") != \"rational-normal-form\":",
+    "new": "if False:",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 判等证书不校 kind",
+    "file": "scripts/prove_align.py",
+    "old": "if cert.get(\"kind\") != \"rational-equivalence\":",
+    "new": "if False:",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 判等 equal 与 verdict 不对账",
+    "file": "scripts/prove_align.py",
+    "old": "if bool(cert.get(\"equal\")) != (verdict == \"equivalent\"):",
+    "new": "if False:",
     "pkg": "scripts/prove_align.py",
     "filter": "",
     "runner": "python"

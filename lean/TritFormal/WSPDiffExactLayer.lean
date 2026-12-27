@@ -23,6 +23,10 @@ trit-formal / WSPDiffExactLayer.lean
 -/
 
 import TritFormal.WSPDiffExact
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP
@@ -272,3 +276,7 @@ theorem layerEdits_demo :
 end DiffExactLayer
 end WSP
 end TritFormal
+
+-- @proof-triple positive: runM_nil_preserved
+-- @proof-triple negative: stepM_of_not_biasAt
+-- @proof-triple hardened: stepM_of_biasAt

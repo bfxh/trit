@@ -124,5 +124,14 @@
     "pkg": "trit-ir",
     "filter": "skeleton_renders_each_node",
     "runner": "cargo"
+  },
+  {
+    "name": "ir: 未赋值变量默认当成 False",
+    "file": "crates/trit-ir/src/lib.rs",
+    "old": "                Node::Var(name) => assignment.get(name).unwrap_or(Ternary::Unknown),",
+    "new": "                Node::Var(name) => assignment.get(name).unwrap_or(Ternary::False),",
+    "pkg": "trit-ir",
+    "filter": "eval_missing_variable_defaults_to_unknown",
+    "runner": "cargo"
   }
 ]

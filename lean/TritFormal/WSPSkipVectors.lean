@@ -9,6 +9,7 @@ trit-formal / WSPSkipVectors.lean
 -/
 
 import TritFormal.WSPSkip
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP

@@ -694,5 +694,14 @@
     "new": "res * res * 3",
     "pkg": "trit-parts",
     "filter": "resizing_an_image_to_a_huge_square_panics"
+  },
+  {
+    "name": "parts-guard: 日志被拒后 tee 提前返回（子进程管道可能写满阻塞）",
+    "file": "crates/trit-parts/src/bin/parts_guard/tee.rs",
+    "old": "    let writable = guard_io::reject_symlink(&log).is_ok();",
+    "new": "    let writable = guard_io::reject_symlink(&log).is_ok();\n    if !writable {\n        return Ok(());\n    }",
+    "pkg": "trit-parts",
+    "target": "bin:parts-guard",
+    "filter": "tee::tests::rejected_log_still_drains_reader"
   }
 ]

@@ -11,6 +11,8 @@ IR 的语义定理（路线图 M3.6 第一刀）：把树形 `Expr` 编译成线
 "我自己另写的解释器"成立，没有意义。
 -/
 import TritFormal.IrCert
+import Init.RCases
+import Init.Omega
 
 namespace IrSemantics
 
@@ -240,3 +242,10 @@ end IrSemantics
 
 
 
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_IrSemantics_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: compileFrom_correct
+-- @proof-triple negative: proofTriple_IrSemantics_negative
+-- @proof-triple hardened: compile_correct

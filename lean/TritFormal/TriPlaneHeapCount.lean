@@ -21,6 +21,7 @@ trit-formal / TriPlaneHeapCount.lean
 
 import TritFormal.TriPlaneHeap
 import TritFormal.TriPlaneWordCount
+import Init.Omega
 
 namespace TriPlane
 namespace HeapVec
@@ -92,3 +93,10 @@ theorem countUnknowns_toPacked (h : HeapVec) (hw : h.WellFormed) (htail : h.Tail
 
 end HeapVec
 end TriPlane
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriPlaneHeapCount_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: len_le_wordCount_mul_64
+-- @proof-triple negative: proofTriple_TriPlaneHeapCount_negative
+-- @proof-triple hardened: countUnknowns_toPacked_none

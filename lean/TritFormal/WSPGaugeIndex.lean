@@ -1,4 +1,8 @@
+import Init.Data.List.Nat.Range
 import TritFormal.WSPGaugePerm
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 /-!
 # 候选编号 ↔ 置换：factoradic 反排名的模型
@@ -665,3 +669,7 @@ theorem signedCandidate_bijective (n : Nat) :
 end GaugeIndex
 end WSP
 end TritFormal
+
+-- @proof-triple positive: lex_cons_of_eq
+-- @proof-triple negative: signedCandidate_surjective
+-- @proof-triple hardened: maskBits_mem_allMasks

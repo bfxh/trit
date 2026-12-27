@@ -31,6 +31,9 @@ trit-formal / SyncMerge.lean
 隔离区；HLC 的偏序/物理时钟实现不在这里（那个由 `trit-immune` 的 Rust 测试兜）。
 -/
 
+import Init.Data.List.Perm
+import Init.RCases
+import Init.Omega
 namespace TritFormal
 namespace SyncMerge
 
@@ -632,3 +635,7 @@ theorem writer_key_loses (r1 r2 : Replica)
   rw [writer_key_overwrites r1 r2 hw]
   intro h
   exact hs (Option.some.inj h).symm
+
+-- @proof-triple positive: collect_eq_of_mem_iff
+-- @proof-triple negative: lookup_none_iff
+-- @proof-triple hardened: lookup_eq_of_mem_nodup

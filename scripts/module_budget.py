@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""模块预算门（**默认全量棘轮**）：每个 .rs 文件都自带一份"自己当前行数"的上限。
+"""模块预算门（**默认全量棘轮**）：每个源码文件都自带一份"自己当前行数"的上限。
 
-**为什么改**（旧口径的三个洞，2026-11-01 实测）：
+**为什么改**（2026-11-01 实测）：
   1. 只扫 `crates/*/**/*.rs` ⇒ `fuzz/`、`benchmarks/` 里的 9 个 .rs 不在面上；
   2. 台账**只登记超 800 的文件**，而 trit 最大文件 788 行 ⇒ 台账空 ⇒ 对任何文件
      **没有任何"不得变胖"约束**（往 700 行的文件里再加 90 行完全合法）；
   3. 棘轮只在跨过 800 之后生效 ⇒ "上帝对象"要长到 800 才有人管。
+
+**多语言口径（2026-12-25）**：仓库依赖 Rust、Python、Lean、Shell、PowerShell、
+JS/TS、C/C++、Go、WGSL 等语言；只卡 `.rs` 会把其它语言留成盲区。现在扫描面覆盖
+`SOURCE_SUFFIXES` 里的所有源码文件（含 `other-languages/` 与测试夹具），同一个
+800 行硬预算、同一本只允许变短的台账。存量超预算文件作为 `DEBT` 冻结在当前值，
+只能变短不能变胖；新文件超 800 行登记会被拒绝。
 
 **新判定（红 = 退出码 1）**：
   - `GREW`      行数 > 自己的台账上限 —— 不管在不在 800 内，**这就是"默认有门禁"**；
@@ -34,8 +40,49 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / "scripts" / "module_budget_baseline.json"
 
-# 单个源文件的硬预算：新建文件超过它就是"上帝对象"，登记会被拒绝。
+# 单个源码文件的硬预算：新建文件超过它就是"上帝对象"，登记会被拒绝。
 LIMIT = 800
+
+# 纳入行数预算的源码后缀（按扩展名；不按目录白名单，新增语言目录不会漏门）。
+# 二进制/生成物/文档/数据表不在这一维（文档另有 docs_hygiene / doc_pointers 等门）。
+SOURCE_SUFFIXES = {
+    ".rs",
+    ".py",
+    ".lean",
+    ".sh",
+    ".ps1",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".ts",
+    ".tsx",
+    ".c",
+    ".h",
+    ".cc",
+    ".cpp",
+    ".hpp",
+    ".go",
+    ".java",
+    ".kt",
+    ".rb",
+    ".cs",
+    ".v",
+    ".sv",
+    ".vhd",
+    ".wgsl",
+    ".inc",
+    ".ml",
+    ".hs",
+    ".zig",
+    ".swift",
+    ".lua",
+    ".r",
+    ".jl",
+    ".pl",
+    ".php",
+    ".scala",
+    ".dart",
+}
 
 # 纯模块外壳：内容只有注释、`#[path = "..."]` 与 `mod X;` 声明，最多 2 行。
 # 拆分大测试（`tests/foo.rs` -> `tests/foo/core.rs`）之后，接线必须显式带
@@ -49,6 +96,7 @@ SHELL_LINES = 2
 EXCLUDE_DIRS = {
     "target",
     ".git",
+    ".lake",
     "__pycache__",
     "node_modules",
     ".venv",
@@ -58,15 +106,20 @@ EXCLUDE_DIRS = {
 }
 
 
+def is_source(path: Path) -> bool:
+    """是否纳入模块预算的源码文件（按后缀，不按目录白名单）。"""
+    return path.suffix.lower() in SOURCE_SUFFIXES
+
+
 def scan(root: Path) -> dict[str, int]:
-    """仓库里**全部** .rs 文件的行数（依赖面默认在内，不再有第二个清单）。"""
+    """仓库里**全部**源码文件的行数（依赖面默认在内，不再有第二个清单）。"""
     sizes: dict[str, int] = {}
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDE_DIRS)
         for name in sorted(filenames):
-            if not name.endswith(".rs"):
-                continue
             path = Path(dirpath) / name
+            if not is_source(path):
+                continue
             rel = path.relative_to(root).as_posix()
             text = path.read_text(encoding="utf-8", errors="replace")
             sizes[rel] = len(text.splitlines())
@@ -90,14 +143,14 @@ def is_shell(text: str) -> bool:
 
 
 def scan_shells(root: Path) -> set[str]:
-    """仓库里所有纯模块外壳（相对路径）。"""
+    """仓库里所有 Rust 纯模块外壳（相对路径）；其它语言没有 `#[path]` 接线例外。"""
     shells: set[str] = set()
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDE_DIRS)
         for name in sorted(filenames):
-            if not name.endswith(".rs"):
-                continue
             path = Path(dirpath) / name
+            if path.suffix.lower() != ".rs":
+                continue
             if is_shell(path.read_text(encoding="utf-8", errors="replace")):
                 shells.add(path.relative_to(root).as_posix())
     return shells
@@ -118,8 +171,8 @@ def save_baseline(path: Path, caps: dict[str, int]) -> None:
     payload = {
         "limit": LIMIT,
         "note": (
-            "默认全量棘轮：每个 .rs 一条上限。--update 只登记新文件与收紧，**永不抬高**；"
-            "抬高 = 把变胖写成合法，判红。"
+            "默认全量棘轮：每个源码文件（SOURCE_SUFFIXES，含 .rs/.py/.lean/.sh/.ps1/.wgsl 等）"
+            "一条上限。--update 只登记新文件与收紧，**永不抬高**；抬高 = 把变胖写成合法，判红。"
         ),
         "caps": [{"file": f, "lines": n} for f, n in sorted(caps.items())],
     }
@@ -312,6 +365,37 @@ def self_test() -> int:
         expect("update registers the plain file", run("--update"), True)
         _write_text(root / plain, "pub fn a() {}\npub fn b() {}\npub fn c() {}\n")
         expect("red: plain file grew a line", run(), False, "GREW")
+        _write_text(root / plain, "pub fn a() {}\npub fn b() {}\n")
+
+        # 11. 多语言：Python / Lean / PowerShell / WGSL 同样默认登记；不是只卡 .rs
+        for rel in (
+            "scripts/new_tool.py",
+            "lean/NewProof.lean",
+            "tools/new.ps1",
+            "crates/demo/shaders/new.wgsl",
+        ):
+            _write_text(root / rel, "line\n")
+            expect(f"red: uncapped {rel}", run(), False, "UNCAPPED")
+        expect("update registers all-language files", run("--update"), True)
+        expect("green: all-language files after update", run(), True)
+
+        # 12. 新文件超 800 行：非 Rust 语言也不许把上帝对象登记进台账
+        over_py = "scripts/too_big.py"
+        _write(root / over_py, LIMIT + 1)
+        expect("update refuses new over-budget python file", run("--update"), False, "NEW OVER BUDGET")
+        expect("red: uncapped over-budget python names OVER", run(), False, "OVER:")
+        (root / over_py).unlink()
+
+        # 13. 存量债务冻结：已登记的 >800 文件可以保持原样，但加一行就红、--update 也不抬
+        legacy = "scripts/legacy_monolith.py"
+        _write(root / legacy, LIMIT + 1)
+        ledger = json.loads(baseline.read_text(encoding="utf-8"))
+        ledger["caps"].append({"file": legacy, "lines": LIMIT + 1})
+        baseline.write_text(json.dumps(ledger, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        expect("green: frozen legacy debt stays", run(), True)
+        _write(root / legacy, LIMIT + 2)
+        expect("red: frozen legacy debt cannot grow", run(), False, "GREW")
+        expect("update refuses to raise legacy debt", run("--update"), False, "REFUSED")
 
     print("self-test: %d/%d passed" % (seen[0] - len(failures), seen[0]))
     return 1 if failures else 0
@@ -360,7 +444,7 @@ def main(argv: list[str]) -> int:
         print("FAIL " + failure)
     if failures:
         return 1
-    print("OK 每个 .rs 都在自己的上限内（默认棘轮，全仓依赖面）")
+    print("OK 每个源码文件都在自己的上限内（默认棘轮，全仓依赖面）")
     return 0
 
 

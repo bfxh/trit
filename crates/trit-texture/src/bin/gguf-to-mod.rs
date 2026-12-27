@@ -1,7 +1,7 @@
 //! `gguf-to-mod`：GGUF（未量化权重）→ MOD（TTX2 模型容器）。
 //!
 //! ```text
-//! cargo run -p trit-texture --bin gguf-to-mod -- in.gguf out.ttx [选项]
+//! cargo run -p trit-texture --features gguf-tools --bin gguf-to-mod -- in.gguf out.ttx [选项]
 //!   --threshold <f32>      |w| ≤ 阈值 → 0（默认 0 = 纯符号）
 //!   --tensor <name>        只导入该张量（可重复；按给出顺序成层）
 //!   --max-bytes <n>        文件字节上限（默认 256 MiB）

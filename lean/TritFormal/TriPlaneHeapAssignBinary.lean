@@ -24,6 +24,8 @@ import TritFormal.TriPlaneAssign
 import TritFormal.TriPlaneHeap
 import TritFormal.TriPlaneHeapCount
 import TritFormal.TriPlaneLastMask
+import Init.Omega
+import Init.NotationExtra
 
 namespace TriPlane
 
@@ -343,3 +345,7 @@ theorem orAssignBinary_toPacked (a b : HeapVec) (hlen : a.len = b.len)
 end HeapVec
 
 end TriPlane
+
+-- @proof-triple positive: unknownBit_eq_false_of_unknowns_none
+-- @proof-triple negative: toPacked_ones_of_ge
+-- @proof-triple hardened: andAssignBinary_wellFormed

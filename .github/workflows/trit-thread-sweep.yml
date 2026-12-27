@@ -36,6 +36,8 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      # 镜像预装的 Rust 低于 workspace MSRV（1.101），cargo build 会直接拒编。
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
 
       - name: 记录 runner 尺寸（这就是为什么这里只做记录）
         run: |
@@ -43,7 +45,7 @@ jobs:
           echo "托管 runner 的核数与负载不可控，本 job 的绝对值不可与 README 的本机数字比较。"
 
       - name: build bench
-        run: cargo build --release -p trit-ops --bin bench
+        run: cargo build --release -p trit-ops --features bench-tools --bin bench
 
       - name: thread sweep (1,2,4,8) —— 只扫到核数以内的档位
         run: |

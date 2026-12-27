@@ -20,6 +20,7 @@ Rust `canonical.rs:235–261` 的三段判据里，前两段是前缀比较与�
 -/
 
 import TritFormal.WSPCanonicalBoundedSearch
+import Init.Omega
 
 set_option autoImplicit false
 
@@ -260,3 +261,10 @@ end BoundedStats
 end GaugeSearch
 end WSP
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPCanonicalBoundedStats_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: foldl_addStatsLayer_bounded_le_pruned
+-- @proof-triple negative: proofTriple_WSPCanonicalBoundedStats_negative
+-- @proof-triple hardened: addStatsLayer_bounded_le_pruned

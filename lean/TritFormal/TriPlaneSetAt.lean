@@ -21,6 +21,7 @@ trit-formal / TriPlaneSetAt.lean
 -/
 
 import TritFormal.TriPlaneHeap
+import Init.Omega
 
 namespace TriPlane
 namespace HeapVec
@@ -308,3 +309,7 @@ theorem trySet_wellFormed (h : HeapVec) (i : Nat) (x : Ternary) (hw : h.WellForm
 
 end HeapVec
 end TriPlane
+
+-- @proof-triple positive: clearUnknowns_length
+-- @proof-triple negative: setAt_known_unknowns_none
+-- @proof-triple hardened: setAt_wellFormed

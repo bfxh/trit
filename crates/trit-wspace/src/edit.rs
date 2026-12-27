@@ -2,19 +2,18 @@
 //!
 //! 一条编辑只表达“把某个三值改成另一个三值”这类原子动作。批量编辑（[`Patch`]）先整体校验再整体应用，
 //! 应用失败不会留下半改状态；[`Journal`] 记录每一项的前值，可以精确撤销（不是“再算一遍”）。
-
 use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::trit::Trit;
-
+mod apply_guard;
 mod coord;
 mod exact;
+mod guard;
 mod journal;
 mod ops;
+pub mod typestate;
 mod undo;
-
-pub use journal::Journal;
-
+pub use typestate::*;
 /// 原子编辑。
 #[derive(Clone, Debug, PartialEq)]
 pub enum Edit {
@@ -117,7 +116,6 @@ pub struct Cost {
     /// 碰到的三值位置数（scale 不计入）。
     pub touched: usize,
 }
-
 impl Patch {
     /// 从编辑列表构造。
     #[must_use]
@@ -148,9 +146,8 @@ impl Patch {
         for edit in &self.edits {
             ops::validate_one(net, edit)?;
         }
-        Ok(())
+        apply_guard::check_apply(net, &self.edits)
     }
-
     /// 事务式应用：先整体校验，再逐条应用；返回可撤销日志。
     pub fn apply(&self, net: &mut Net) -> Result<Journal> {
         self.validate(net)?;
@@ -161,12 +158,8 @@ impl Patch {
         }
         Ok(Journal::capture(arch, net, entries))
     }
-
-    #[rustfmt::skip]    pub(crate) fn apply_edits_only(&self, net: &mut Net) -> Result<()> {
-        for edit in &self.edits { ops::validate_one(net, edit)?; }
-        for edit in &self.edits { ops::apply_one(net, edit); }
-        Ok(())
-    }
+    #[rustfmt::skip]    pub(crate) fn apply_edits_only(&self, net: &mut Net) -> Result<()> { Patch::validate(self, net)?; for edit in &self.edits { ops::apply_one(net, edit); } Ok(()) }
+    #[rustfmt::skip]    pub(crate) fn apply_validated(&self, net: &mut Net) { for edit in &self.edits { ops::apply_one(net, edit); } }
     /// 改动量。行级操作需要网络形状，所以必须传 `net`。
     #[must_use]
     pub fn cost(&self, net: &Net) -> Cost {
@@ -177,40 +170,44 @@ impl Patch {
         for edit in &self.edits {
             match *edit {
                 Edit::SetTrit { .. } => {
-                    cost.trits += 1;
-                    cost.touched += 1;
+                    cost.trits = cost.trits.saturating_add(1);
+                    cost.touched = cost.touched.saturating_add(1);
                 }
                 Edit::SetBias { .. } => {
-                    cost.biases += 1;
-                    cost.touched += 1;
+                    cost.biases = cost.biases.saturating_add(1);
+                    cost.touched = cost.touched.saturating_add(1);
                 }
-                Edit::SetScale { .. } => cost.scales += 1,
+                Edit::SetScale { .. } => cost.scales = cost.scales.saturating_add(1),
                 Edit::SwapRows { layer, .. } => {
-                    cost.row_ops += 1;
+                    cost.row_ops = cost.row_ops.saturating_add(1);
                     let cols = net.layer(layer).map_or(0, |l| l.cols());
-                    cost.touched += 2 * cols + 2;
+                    let touched = cols.saturating_mul(2).saturating_add(2);
+                    cost.touched = cost.touched.saturating_add(touched);
                 }
                 Edit::NegateRow { layer, .. } => {
-                    cost.row_ops += 1;
+                    cost.row_ops = cost.row_ops.saturating_add(1);
                     let cols = net.layer(layer).map_or(0, |l| l.cols());
-                    cost.touched += cols + 1;
+                    cost.touched = cost.touched.saturating_add(cols.saturating_add(1));
                 }
                 Edit::SetTile { rows, cols, .. } | Edit::FillTile { rows, cols, .. } => {
-                    cost.tile_ops += 1;
-                    cost.touched += rows.saturating_mul(cols);
+                    cost.tile_ops = cost.tile_ops.saturating_add(1);
+                    cost.touched = cost.touched.saturating_add(rows.saturating_mul(cols));
                 }
             }
         }
         cost
     }
-
     /// 两个同架构网络之间的最小差集（只含逐点编辑）。
     pub fn diff(from: &Net, to: &Net) -> Result<Self> {
         if from.arch() != to.arch() {
             return Err(Error::ArchMismatch);
         }
+        guard::check_diff(from)?;
         let mut edits = Vec::new();
         for (index, (a, b)) in from.layers().iter().zip(to.layers()).enumerate() {
+            if a.is_residual() != b.is_residual() {
+                return Err(Error::Wire(format!("diff: 第 {index} 层 resid 不同")));
+            }
             for row in 0..a.rows() {
                 for col in 0..a.cols() {
                     let left = a.trit(row, col).expect("row/col in range");

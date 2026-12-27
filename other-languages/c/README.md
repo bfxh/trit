@@ -42,9 +42,9 @@ cd interop/runner
 cargo run --release -- --bridge ../../other-languages/c/build/c-vectors.jsonl --profiles k3,kgate,pack5
 ```
 
-- 结果：**694/694**（`k3` 28、`kgate` 9、`pack5` 657）。
+- 结果：**694/694**（`k3` 21、`k3_bitplane` 7、`kgate` 9、`pack5` 657）。
 - `--profiles` 必须显式声明；桥不会静默跳过缺失 profile，未声明的 profile 不参与比较。
-- 全量 738 条（含 Belnap4）由 Lean 桥覆盖；C 若要声明 Belnap4 conformance，需先实现该 profile。
+- 覆盖账本见 [`port.json`](port.json)：`belnap4` / `belnap4_bitplane` / `bulk` 是 `out_of_scope`，不计入上面的 694。
 
 ## 与 Rust/Lean 的关系
 

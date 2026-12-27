@@ -2,15 +2,16 @@
 //!
 //! 三值主干只存 `{-1, 0, +1}` 与 scale；本模块把误差矩阵 `R` 分解成
 //! `R ≈ U_r Σ_r V_rᵀ`，推理时 `y += U_r (Σ_r V_rᵀ x)`。存储是
-//! `rank · (rows + cols)` 个 f32：`rank = min(rows, cols)` 时等价于完整 f32 线性层，
-//! 其余情况下是「三值主干 + 少量 f32」的侧车。
+//! `rank · (rows + cols)` 个 f32：`rank = min(rows, cols)` 时等价于完整 f32 线性层。
 //!
-//! 分解走对称 Gram 矩阵的 Jacobi 全分解：`cols <= rows` 时分解 `RᵀR`（`cols` 维），
-//! 否则分解 `R Rᵀ`（`rows` 维），维度总是 `min(rows, cols)`。全分解保证基正交、
-//! 结果确定；更小的 `rank` 是同一组列的**前缀**，所以不会出现「rank 增大反而更差」
-//! 的非单调伪影（幂迭代 + 一次正交化在谱比接近 1 时做不到这一点）。
+//! 分解走对称 Gram 矩阵的 Jacobi 全分解（维度总是 `min(rows, cols)`，基正交且确定）；
+//! 更小的 `rank` 是同一组列的前缀，所以不会出现「rank 增大反而更差」的非单调伪影
+//! （幂迭代 + 一次正交化在谱比接近 1 时做不到这一点）。
 
 use crate::error::{Error, Result};
+mod guard;
+mod input;
+mod row;
 
 /// Jacobi 全分解的固定扫描轮数；384 维在这个轮数下已收敛到 f64 精度。
 const SWEEPS: usize = 20;
@@ -31,7 +32,6 @@ pub struct LowRankResidual {
     /// `cols × capacity`（行主序），列是 `v_k` 或 `Rᵀ·u_k`。
     v: Vec<f32>,
 }
-
 impl LowRankResidual {
     /// 由三值权重、`scale` 与 `rank` 构造侧车；`rank == 0` 返回 `None`。
     ///
@@ -47,24 +47,27 @@ impl LowRankResidual {
         group: usize,
         rank: usize,
     ) -> Result<Option<Self>> {
-        if rows == 0 || cols == 0 {
-            return Err(Error::EmptyLayer { rows, cols });
-        }
-        if weight.len() != rows * cols {
+        let area = crate::net::shape::checked_area(rows, cols)?;
+        if weight.len() != area {
             return Err(Error::Shape {
                 what: "weight",
-                expected: rows * cols,
+                expected: area,
                 got: weight.len(),
             });
         }
-        if trits.len() != rows * cols {
+        if trits.len() != area {
             return Err(Error::Shape {
                 what: "trits",
-                expected: rows * cols,
+                expected: area,
                 got: trits.len(),
             });
         }
-        let group = group.clamp(1, cols);
+        for &value in trits {
+            if !(-1..=1).contains(&value) {
+                return Err(Error::InvalidTrit(value));
+            }
+        }
+        let group = crate::gptq::group::checked_group(group, cols)?;
         let groups = cols.div_ceil(group);
         if scales.len() != rows * groups {
             return Err(Error::Shape {
@@ -73,10 +76,10 @@ impl LowRankResidual {
                 got: scales.len(),
             });
         }
-        let rank = rank.min(rows.min(cols));
-        if rank == 0 {
+        input::check(weight, scales, groups)?;
+        let Some(rank) = guard::prepare(rows, cols, rank)? else {
             return Ok(None);
-        }
+        };
         let mut residual = vec![0.0f64; rows * cols];
         for row in 0..rows {
             for col in 0..cols {
@@ -135,22 +138,18 @@ impl LowRankResidual {
             v,
         }))
     }
-
     /// 当前生效的 rank（`set_rank` 只能在前缀内收缩）。
     pub fn rank(&self) -> usize {
         self.rank
     }
-
     /// 构造时的最大 rank。
     pub fn capacity(&self) -> usize {
         self.capacity
     }
-
     /// 行数。
     pub fn rows(&self) -> usize {
         self.rows
     }
-
     /// 列数。
     pub fn cols(&self) -> usize {
         self.cols
@@ -187,13 +186,9 @@ impl LowRankResidual {
         out
     }
 
-    /// 第 `row` 行的修正量：`Σ_k u[row, k] · projections[k]`。
+    /// 第 `row` 行的修正量：`Σ_k u[row, k] · projections[k]`；越界行返回 0。
     pub fn correction(&self, row: usize, projections: &[f32]) -> f64 {
-        let line = &self.u[row * self.capacity..row * self.capacity + self.rank];
-        line.iter()
-            .zip(projections)
-            .map(|(&u, &p)| f64::from(u) * f64::from(p))
-            .sum()
+        row::correction(self, row, projections)
     }
 
     /// 便捷入口：直接从输入算第 `row` 行的修正量（内部会做一次投影）。

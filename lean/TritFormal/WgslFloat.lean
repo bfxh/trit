@@ -1,5 +1,7 @@
 import TritFormal.WgslTernary
 import TritFormal.WgslFloatSource
+import Init.RCases
+import Init.Omega
 
 /-!
 `crates/trit-gpu/src/float.wgsl` 的源级结构与索引安全模型。
@@ -118,3 +120,7 @@ theorem float_safety (lenA lenB grid partialsLen : Nat)
     omega
 
 end TritFormal.WGSL
+
+-- @proof-triple positive: floatTreeOffsets_length
+-- @proof-triple negative: floatTreeOffsets_nonzero
+-- @proof-triple hardened: float_safety

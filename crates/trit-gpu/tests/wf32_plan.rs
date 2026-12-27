@@ -1,11 +1,13 @@
-//! WF32 持久缓冲计划：换权重/换激活/合批三条路径都要和「每次新建缓冲」的旧口径同解。
-//! 没有可用 adapter 时跳过（与其余 GPU 测试同约定）。
+//! WF32 持久计划与帧流对照测试；没有可用 adapter 时跳过。
 
 #![cfg(feature = "gpu")]
 
 use trit_gpu::matmul_wf32::Wf32Gpu;
 use trit_gpu::matmul_wf32_plan::{Wf32Kernel, Wf32Plan, run_batch, run_chain};
 use trit_gpu::pack_rows;
+
+#[path = "wf32_plan/stream.rs"]
+mod stream;
 
 /// `C[r][c] = Σ_k a[r][k] · b[c][k]`，`b` 按列主序、每列补齐到 `words*32`。
 fn cpu_wf32(m: usize, n: usize, k: usize, a: &[i32], b: &[f32]) -> Vec<f32> {
@@ -43,14 +45,8 @@ fn assert_close(got: &[f32], want: &[f32], ctx: &str) {
     }
 }
 
-#[test]
-fn kernel_pick_covers_three_shapes() {
-    assert_eq!(Wf32Kernel::pick(16, 16), Wf32Kernel::Tiled);
-    assert_eq!(Wf32Kernel::pick(15, 64), Wf32Kernel::Reg4);
-    assert_eq!(Wf32Kernel::pick(64, 4), Wf32Kernel::Reg4);
-    assert_eq!(Wf32Kernel::pick(64, 3), Wf32Kernel::Scalar);
-    assert_eq!(Wf32Kernel::pick(7, 3), Wf32Kernel::Scalar);
-}
+#[path = "wf32_plan/adaptive.rs"]
+mod adaptive;
 
 #[test]
 fn plan_matches_cpu_on_all_kernels() {
@@ -63,7 +59,12 @@ fn plan_matches_cpu_on_all_kernels() {
     let b = activations(n, k, 0);
     let want = cpu_wf32(m, n, k, &a, &b);
     let plan = gpu.plan(m, n, k, &ap, &an, &b);
-    for kernel in [Wf32Kernel::Scalar, Wf32Kernel::Reg4, Wf32Kernel::Tiled] {
+    for kernel in [
+        Wf32Kernel::Scalar,
+        Wf32Kernel::Reg4,
+        Wf32Kernel::Tiled,
+        Wf32Kernel::Sparse,
+    ] {
         assert_close(&plan.run(Some(kernel)), &want, &format!("{kernel:?}"));
     }
     assert_close(&plan.run(None), &want, "auto");
@@ -157,8 +158,7 @@ fn timed_phases_agree_with_plain_run() {
     assert!(phases.compute_ms > 0.0, "compute 段应耗时");
     assert!(phases.readback_ms > 0.0, "回读段应耗时");
 }
-/// 把上一层的行主序 `m×n` 输出重排成下一层的列主序 `b`（尾部补 0）——
-/// 与 `matmul_wf32_transpose.wgsl` 同一套约定的 CPU 参照。
+/// `matmul_wf32_transpose.wgsl` 的 CPU 参照：行主序输出转列主序 `b`，尾部补 0。
 fn transpose_into_b(prev: &[f32], prev_m: usize, prev_n: usize) -> Vec<f32> {
     let words = prev_m.div_ceil(32);
     let mut b = vec![0f32; prev_n * words * 32];
@@ -170,8 +170,7 @@ fn transpose_into_b(prev: &[f32], prev_m: usize, prev_n: usize) -> Vec<f32> {
     b
 }
 
-/// 通道数递减、像素数不变的逐层链：40→24→8 通道 × 12 像素，每层 k = 上一层的 m。
-/// 40 不是 32 的倍数，正好压住「补齐尾部必须是 0」。
+/// 40→24→8 通道 × 12 像素，每层 k = 上一层的 m；覆盖非 32 倍数的补零。
 const CHAIN: [(usize, usize, usize); 3] = [(40, 12, 32), (24, 12, 40), (8, 12, 24)];
 
 /// 建一条链：非首层的 `b` 故意灌成垃圾，只有层间搬运真跑了结果才可能对上。

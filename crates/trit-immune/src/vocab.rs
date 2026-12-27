@@ -241,7 +241,7 @@ impl Vocabulary {
     }
 
     /// 折叠度量：词 → 概念的收敛率。**台账体积上限 = 不同设计的数量**；
-    /// 别名收编越多 ratio 越高，新词入账必须带来新属性（见 `docs/GOAL.md`）。
+    /// 别名收编越多 ratio 越高，新词入账必须带来新属性（见 `crates/trit-immune/docs/GOAL.md`）。
     pub fn absorption(&self) -> Absorption {
         let aliases: usize = self.concepts.iter().map(|c| c.aliases.len()).sum();
         let concepts = self.concepts.len();

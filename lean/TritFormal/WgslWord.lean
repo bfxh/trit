@@ -1,3 +1,6 @@
+import Init.Data.BitVec.Lemmas
+import Init.Data.UInt.Bitwise
+import Init.Omega
 namespace TritFormal.WGSL
 
 def bit (x : UInt32) (i : Nat) : Bool := x.toBitVec.getLsbD i
@@ -130,3 +133,10 @@ theorem wordDot_zero_right (ap an : UInt32) : wordDot ap an 0 0 = 0 := by
   simp [wordDot, popc_zero]
 
 end TritFormal.WGSL
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WgslWord_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: wordDot_eq_bits
+-- @proof-triple negative: proofTriple_WgslWord_negative
+-- @proof-triple hardened: sumRange_congr

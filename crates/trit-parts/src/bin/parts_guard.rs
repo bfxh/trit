@@ -15,9 +15,11 @@
 mod free_space;
 #[path = "parts_guard/guard_io.rs"]
 mod guard_io;
+#[path = "parts_guard/tee.rs"]
+mod tee;
 use free_space::free_gb;
+use tee::tee;
 
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant, SystemTime};
@@ -172,11 +174,7 @@ fn append_registry(path: &Option<PathBuf>, run: &str, state: &str, detail: &str)
     if let Ok(txt) = std::fs::read_to_string(p) {
         let lines: Vec<&str> = txt.lines().collect();
         if lines.len() > 200 {
-            let keep = lines[lines.len() - 200..].join(
-                "
-",
-            ) + "
-";
+            let keep = format!("{}\n", lines[lines.len() - 200..].join("\n"));
             trit_fsguard::save::write(p, keep.as_bytes(), "guard 日志").ok();
         }
     }
@@ -209,35 +207,19 @@ fn spawn(cmd: &[String], log: Option<&Path>) -> std::io::Result<Child> {
     c.args(&cmd[1..]);
     if let Some(p) = log {
         let mut child = c.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
-        if let Some(out) = child.stdout.take() {
-            tee(out, p.to_path_buf());
-        }
-        if let Some(err) = child.stderr.take() {
-            tee(err, p.to_path_buf());
+        let p = p.to_path_buf();
+        let out = child.stdout.take().map(|r| tee(r, p.clone()));
+        let err = child.stderr.take().map(|r| tee(r, p));
+        let failure = out.into_iter().chain(err).find_map(Result::err);
+        if let Some(e) = failure {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(e);
         }
         Ok(child)
     } else {
         c.stdout(Stdio::inherit()).stderr(Stdio::inherit()).spawn()
     }
-}
-
-/// 把子进程输出原样追加进日志——日志 mtime 就是看门狗的心跳源。
-fn tee(r: impl Read + Send + 'static, log: PathBuf) {
-    if guard_io::reject_symlink(&log).is_err() {
-        return;
-    }
-    std::thread::spawn(move || {
-        let mut r = std::io::BufReader::new(r);
-        let mut buf = [0u8; 4096];
-        loop {
-            match r.read(&mut buf) {
-                Ok(0) | Err(_) => break,
-                Ok(n) => {
-                    let _ = trit_fsguard::save::append(&log, &buf[..n], "guard 日志");
-                }
-            }
-        }
-    });
 }
 
 fn alive_pid(pid: u32) -> bool {

@@ -1,5 +1,5 @@
 //! wgpu 后端的 `Backend` 适配器：把现有 `Gpu` + `Net` 包成统一接口
-//! （见 `docs/MULTI-CHIP.md` §4.1）。
+//! （见 `docs/plans/MULTI-CHIP.md` §4.1）。
 
 use crate::gpu::Gpu;
 use crate::model::{Backend, Caps};

@@ -25,6 +25,9 @@ Rust 侧对应 `edit/exact/mag.rs` 的 `reconcile`（目标为空就补这条清
 零依赖：只用 Lean 核心库。
 -/
 import TritFormal.WSP
+import Init.RCases
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP
@@ -53,7 +56,7 @@ def runF32 (f : List Int) : List Edit → List Int
   | [] => f
   | e :: es => runF32 (stepF32 f e) es
 
-/-- 逐点编辑：`Patch::diff`（`edit.rs:220`）只会产出 `SetTrit` / `SetBias` / `SetScale`
+/-- 逐点编辑：`Patch::diff`（`crates/trit-wspace/src/edit.rs:201`）只会产出 `SetTrit` / `SetBias` / `SetScale`
 这三类；换位、取反、整块写都不在差集里。 -/
 def Pointwise : Edit → Prop
   | .setTrit _ _ => True
@@ -166,3 +169,7 @@ theorem runF32_ne_self_of_setBias (f : List Int) (hf : f ≠ []) (p : List Edit)
 end DiffExact
 end WSP
 end TritFormal
+
+-- @proof-triple positive: runF32_eq
+-- @proof-triple negative: runF32_ne_self_of_setBias
+-- @proof-triple hardened: stepF32_eq

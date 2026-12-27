@@ -38,6 +38,9 @@ JSON 序列化（字段顺序、转义、数字格式）不在模型里——这
 -/
 
 import TritFormal.WSPChecksum
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option maxRecDepth 100000
 
@@ -299,3 +302,7 @@ theorem demoLog_verify : Verify demoLog := by
 end Audit
 end WSP
 end TritFormal
+
+-- @proof-triple positive: verifyFrom_append_iff
+-- @proof-triple negative: byte_tamper_rejected
+-- @proof-triple hardened: verify_append_singleton_iff

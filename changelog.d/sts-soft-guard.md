@@ -1,0 +1,6 @@
+### Added（真实 STS 束搜索的保持集软惩罚与分级 margin 风险评分）
+
+- `sts_beam_loop` 新增 `--guard-penalty P` 与 `--guard-margin-penalty M`（默认 0，范围 `0..=1e6`，任一 >0 时要求 `--guard-keep` 非 `off`）：两者均为 0 时保持旧硬约束；任一 >0 时不再硬淘汰 guard 回归候选，改用 `selection_cost = fit_cost + P * guard_regressions + M * guard_risk` 做束内比较与外层接受，其中 `guard_risk` 为每个 baseline 判对 guard pair 的 `max(0, 0.05 - signed_margin)` 之和。报告新增配置惩罚字段、单切分/CV 每折 `final_guard_margin_risk` 与每轮 `search_selection_before_fast`/`search_selection_after_fast`/`guard_margin_risk`。
+- 为守住模块行数预算拆出 `sts_beam_loop/args.rs`、`features.rs`、`guard_soft.rs`、`report.rs`、`single.rs`；`cli.rs` 仅保留 `Args` 与导出，`guard.rs` 恢复原硬约束实现；`search.rs`/`run.rs`/`cv.rs` 复用公共报告构造。默认 `off`/硬约束 `train` 在真实 seed 7 数据上与旧版逐项一致（238/101/137、16 步、`oracle_evals` 10240/8716、`guard_rejects` 0/1524）。
+- 读数：margin 单切分仅 `P` 无稳定收益，仅 `M`/组合在 seed 7 可拿 102/136/238/0 回归但 seed 11/23 仍有 1–2 个 test 回归；misclass `--guard-keep train` 软 `P=0.5` 使 seed 11 从硬约束 2 步 93/147/240 变为 3 步 92/146/238、`guard_reg=0` 且证书通过（允许 horizon 内暂态回归后修复）。5 折 CV misclass 下 `val` hard 与软 `P=0.5/1/2` 相同且 5/5 通过，train guard 的 seed 11 有 1 折从 147→146；5 折 CV margin 结果混合。
+- 更新 `docs/research/WSP-REAL-STS-TASK-LOOP.md`（新增第 8 节，未证栏移至第 9 节）、`docs/research/WSP-RL-SUITE.md`、`docs/README.md`；模块预算与职责面台账同步。

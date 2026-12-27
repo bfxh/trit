@@ -1,6 +1,6 @@
 //! 高压不变量：极端向量、跨字边界、大规模随机，以及**二进制基线在场**。
 //!
-//! 规则见 `docs/TERNARY-BOUNDARIES.md` §6/§7：对比必须带二进制基线，位运算结论必须扛住极端输入。
+//! 规则见 `docs/positioning/TERNARY-BOUNDARIES.md` §6/§7：对比必须带二进制基线，位运算结论必须扛住极端输入。
 
 use trit_dot::{TernaryBits, bipolar_dot, float_dot, float_dot_4acc, pack_bipolar, scalar_dot};
 use trit_fuzz::SeedRng;

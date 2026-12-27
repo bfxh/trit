@@ -174,5 +174,13 @@
   "new": "        value",
   "pkg": "trit-count",
   "filter": "library_ruler_agrees_with_the_independent_enumeration"
- }
+ },
+  {
+  "name": "count: 门真值表把 Unknown 输出压成 False",
+  "file": "crates/trit-count/src/cnf.rs",
+  "old": "                Ternary::Unknown => (false, true),",
+  "new": "                Ternary::Unknown => (false, false),",
+  "pkg": "trit-count",
+  "filter": "fixed_expressions_match_exhaustive"
+}
 ]

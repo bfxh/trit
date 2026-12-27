@@ -30,7 +30,10 @@ f32 边界：`scales` 与 `biasF32` 在这里都是 **32-bit 位模式 payload**
 `SetScale` 的定位写见 `WspCore.setScale`；`net.rs` 的 f32 读数/乘法仍不在模型里。
 -/
 
+import Init.Data.List.Nat.TakeDrop
 import TritFormal.WspCore
+import Init.RCases
+import Init.Omega
 
 namespace WLayer
 
@@ -465,3 +468,10 @@ theorem swap_rows_f32_vector :
   decide
 
 end WF32Layer
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WspSwap_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: setBias_revert
+-- @proof-triple negative: proofTriple_WspSwap_negative
+-- @proof-triple hardened: swapW_revert

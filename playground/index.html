@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>trit playground</title>
+<link rel="icon" href="data:,">
 <style>
   :root {
     --bg: #0b0d10;
@@ -47,7 +48,8 @@
   }
   textarea { resize: vertical; min-height: 58px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 14px; }
   input { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: #48566a; }
+  input:focus, select:focus, textarea:focus { border-color: #48566a; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
   button.run {
@@ -55,6 +57,8 @@
     color: var(--text); padding: 8px 16px; border-radius: 6px; cursor: pointer;
   }
   button.run:hover { border-color: #4c5b6e; }
+  button.run:disabled { opacity: .45; cursor: not-allowed; }
+  select:disabled { opacity: .7; cursor: not-allowed; }
   button.primary { border-color: #6b5a22; color: var(--accent); }
 
   .out {
@@ -64,8 +68,10 @@
   .out-head {
     display: flex; justify-content: space-between; align-items: center;
     padding: 8px 12px; border-bottom: 1px solid var(--line);
+    gap: 4px 12px;
     color: var(--muted); font-size: 12px;
   }
+  #status, #meta { min-width: 0; overflow-wrap: anywhere; }
   #status.ok { color: var(--ok); }
   #status.bad { color: var(--bad); }
   pre {
@@ -73,10 +79,72 @@
     font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
     font-size: 13.5px; line-height: 1.5; color: #d6dbe3; white-space: pre;
   }
-  #result:empty::before { content: "运行一次看结果"; color: #5d6673; }
+  #result:empty::before { content: "运行一次看结果"; color: #7b8796; }
+
+  .atpg { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .atpg h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+  .hint { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+  .atpg .actions { margin-top: 10px; }
+  @media (max-width: 560px) {
+    body { padding: 20px 14px 36px; }
+    header { flex-wrap: wrap; gap: 4px 12px; }
+    .tabs { flex-wrap: wrap; }
+    .row { grid-template-columns: 1fr; }
+    .actions button.run { flex: 1 1 auto; }
+  }
+  @media print {
+    :root {
+      --bg: #ffffff;
+      --panel: #ffffff;
+      --line: #666666;
+      --text: #111111;
+      --muted: #444444;
+      --accent: #6b4e00;
+      --ok: #065f46;
+      --bad: #991b1b;
+    }
+    html, body { height: auto; }
+    body { background: #ffffff; color: #111111; padding: 0; }
+    main { max-width: none; }
+    .tab[aria-selected="true"] { color: #111111; border-color: #555555; background: #f2f2f2; }
+    input, select, textarea { background: #ffffff; color: #111111; border-color: #666666; }
+    button.run { background: #ffffff; color: #111111; border-color: #666666; }
+    button.primary { color: #6b4e00; border-color: #6b4e00; }
+    pre { color: #111111; white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+    #result:empty::before { color: #555555; }
+  }
+  @media (forced-colors: active) {
+    :root {
+      --bg: Canvas;
+      --panel: Canvas;
+      --line: CanvasText;
+      --text: CanvasText;
+      --muted: CanvasText;
+      --accent: Highlight;
+      --ok: LinkText;
+      --bad: CanvasText;
+    }
+    body { background: Canvas; color: CanvasText; }
+    .tab { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
+    .tab[aria-selected="true"] {
+      background: Canvas; color: CanvasText; border: 2px solid CanvasText; font-weight: 700; text-decoration: underline;
+    }
+    input, select, textarea { background: Field; color: FieldText; border: 1px solid ButtonText; }
+    button.run { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
+    button.primary { border-color: Highlight; color: LinkText; }
+    button.run:disabled, input:disabled, select:disabled, textarea:disabled {
+      color: GrayText; border-color: GrayText; border-style: dashed; opacity: 1;
+    }
+    :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+    #status.ok { color: LinkText; font-weight: 600; }
+    #status.bad { color: CanvasText; font-weight: 700; text-decoration: underline; }
+    pre { color: CanvasText; }
+    #result:empty::before { color: CanvasText; }
+    .out, .out-head, .atpg { border-color: CanvasText; }
+  }
 </style>
 </head>
-<body>
+<body data-wasm="loading" data-mode="ternary" data-seq="0">
 <main>
   <header>
     <h1>trit playground</h1>
@@ -85,11 +153,11 @@
   <p class="lede">在浏览器里跑同一套 Rust 引擎：单点求值、真值表、等价判定。按 <code>Ctrl+Enter</code> 运行。</p>
 
   <div class="tabs" role="tablist">
-    <button class="tab" role="tab" id="tab3" aria-selected="true">三值</button>
-    <button class="tab" role="tab" id="tab4" aria-selected="false">四值 Belnap</button>
+    <button type="button" class="tab" role="tab" id="tab3" tabindex="0" aria-selected="true" aria-controls="mainGrid">三值</button>
+    <button type="button" class="tab" role="tab" id="tab4" tabindex="-1" aria-selected="false" aria-controls="mainGrid">四值 Belnap</button>
   </div>
 
-  <div class="grid">
+  <div class="grid" id="mainGrid" role="tabpanel" aria-labelledby="tab3">
     <div>
       <label for="exprA">表达式 A</label>
       <textarea id="exprA" spellcheck="false">a &amp; (b | c)</textarea>
@@ -104,7 +172,7 @@
         <input id="assign" spellcheck="false" value="a=1,b=X,c=0">
       </div>
       <div>
-        <label for="algebra">语义</label>
+        <label for="algebra">三值语义</label>
         <select id="algebra">
           <option value="kleene">Kleene</option>
           <option value="lukasiewicz">Łukasiewicz</option>
@@ -115,31 +183,98 @@
   </div>
 
   <div class="actions">
-    <button class="run primary" id="btn-eval">求值</button>
-    <button class="run" id="btn-table">真值表</button>
-    <button class="run" id="btn-equiv">等价</button>
+    <button type="button" class="run primary" id="btn-eval" disabled>求值</button>
+    <button type="button" class="run" id="btn-table" disabled>真值表</button>
+    <button type="button" class="run" id="btn-equiv" disabled>等价</button>
   </div>
 
+  <section class="atpg">
+    <h2>网表 ATPG</h2>
+    <p class="hint">每行一条 input / output / gate；最多 10 个主输入，输出覆盖率与测试向量。</p>
+    <div class="grid">
+      <div class="row">
+        <div>
+          <label for="netlist">网表</label>
+          <textarea id="netlist" spellcheck="false">input a
+input b
+output y
+gate AND a b y</textarea>
+        </div>
+        <div>
+          <label for="atpg-algebra">网表语义</label>
+          <select id="atpg-algebra">
+            <option value="kleene">Kleene</option>
+            <option value="lukasiewicz">Łukasiewicz</option>
+            <option value="bochvar">Bochvar</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="run" id="btn-atpg" disabled>生成测试向量</button>
+    </div>
+  </section>
+
   <section class="out">
-    <div class="out-head"><span id="status">就绪</span><span id="meta"></span></div>
-    <pre id="result"></pre>
+    <div class="out-head"><span id="status" role="status" aria-live="polite">正在加载 WASM…</span><span id="meta"></span></div>
+    <pre id="result" role="region" aria-label="求值结果" aria-live="polite" aria-atomic="true" aria-describedby="meta"></pre>
   </section>
 </main>
 
 <script type="module">
-import init, {
-  evalExpr, truthTable, equivalent, belnapEval, belnapTable,
-} from "./pkg/trit_wasm.js";
+let init;
+let evalExpr, truthTable, equivalent, belnapEval, belnapTable, belnapEquiv, atpg_js;
 
 const $ = (id) => document.getElementById(id);
 const statusEl = $("status");
 const metaEl = $("meta");
 const resultEl = $("result");
 let mode = "ternary";
+let wasmReady = false;
 
 function setStatus(text, kind) {
   statusEl.textContent = text;
   statusEl.className = kind || "";
+}
+
+const FIELD_IDS = ["exprA", "exprB", "assign", "netlist"];
+
+function clearFieldErrors() {
+  for (const id of FIELD_IDS) {
+    const field = $(id);
+    field.removeAttribute("aria-invalid");
+    field.removeAttribute("aria-describedby");
+  }
+}
+
+function markFieldErrors(ids) {
+  for (const id of ids) {
+    const field = $(id);
+    field.setAttribute("aria-invalid", "true");
+    field.setAttribute("aria-describedby", "status");
+  }
+}
+
+function errorFieldsFor(action, message) {
+  const text = String(message);
+  if (action === "atpg") return ["netlist"];
+  if (action === "table") return ["exprA"];
+  if (action === "equiv") {
+    if (text.startsWith("左式解析失败：")) return ["exprA"];
+    if (text.startsWith("右式解析失败：")) return ["exprB"];
+    if (text.startsWith("解析失败：")) return ["exprA"];
+    return ["exprA", "exprB"];
+  }
+  if (text.startsWith("赋值") || text.startsWith("未知取值") || text.startsWith("未知四值")) return ["assign"];
+  return ["exprA"];
+}
+
+function setWasmState(state) {
+  document.body.dataset.wasm = state;
+  const ready = state === "ready";
+  for (const button of document.querySelectorAll("button.run")) {
+    button.disabled = !ready;
+  }
 }
 
 function renderTable(data) {
@@ -159,6 +294,23 @@ function renderCounterexample(counterexample) {
   const entries = Object.entries(counterexample);
   if (!entries.length) return "（无自由变量）";
   return entries.map(([k, v]) => `${k}=${v}`).join("，");
+}
+
+function renderAtpg(data) {
+  const pct = (data.coverage * 100).toFixed(1);
+  const xPct = (data.x_coverage * 100).toFixed(1);
+  const lines = [
+    `覆盖 ${pct}%（${data.testable}/${data.total} 可测）`,
+    `测试向量 ${data.patterns.length} 个（穷举：${data.exhaustive ? "是" : "否"}；最优：${data.optimal ? "是" : "否"}；不可测：${data.untestable}；X 覆盖：${xPct}%）`,
+  ];
+  for (const [index, pattern] of data.patterns.entries()) {
+    const inputs = Object.entries(pattern.inputs).map(([k, v]) => `${k}=${v}`).join("，");
+    const covers = pattern.covers.length ? pattern.covers.join(",") : "无";
+    const dontCare = pattern.dont_care.length ? `；无关位 ${pattern.dont_care.join(",")}` : "";
+    lines.push(`  ${index + 1}. ${inputs} → 覆盖 [${covers}]${dontCare}`);
+  }
+  if (!data.patterns.length) lines.push("  （没有测试向量）");
+  return lines.join("\n");
 }
 
 async function runEval() {
@@ -185,17 +337,16 @@ async function runTable() {
 }
 
 async function runEquiv() {
-  if (mode !== "ternary") {
-    setStatus("Belnap 等价请用 CLI：trit belnap equiv", "bad");
-    return;
-  }
+  const left = $("exprA").value;
+  const right = $("exprB").value;
+  const algebra = mode === "ternary" ? $("algebra").value : "belnap";
   const data = JSON.parse(
-    equivalent($("exprA").value, $("exprB").value, $("algebra").value),
+    mode === "ternary" ? equivalent(left, right, algebra) : belnapEquiv(left, right),
   );
   if (data.equivalent) {
     setStatus("等价", "ok");
     metaEl.textContent = `${data.variable_count} 个变量`;
-    resultEl.textContent = `A ≡ B 在 ${$("algebra").value} 下逐点相等\n变量数 ${data.variable_count}`;
+    resultEl.textContent = `A ≡ B 在 ${algebra} 下逐点相等\n变量数 ${data.variable_count}`;
   } else {
     setStatus("不等价", "bad");
     metaEl.textContent = `${data.variable_count} 个变量`;
@@ -203,41 +354,110 @@ async function runEquiv() {
   }
 }
 
+async function runAtpg() {
+  const algebra = $("atpg-algebra").value;
+  const data = JSON.parse(atpg_js($("netlist").value, algebra));
+  setStatus("ATPG 完成", "ok");
+  metaEl.textContent = `覆盖 ${(data.coverage * 100).toFixed(1)}% · ${data.patterns.length} 个向量 · ${algebra}`;
+  resultEl.textContent = renderAtpg(data);
+}
+
 function setMode(next) {
+  if (next === mode) return;
+  clearFieldErrors();
   mode = next;
+  document.body.dataset.mode = next;
   $("tab3").setAttribute("aria-selected", String(next === "ternary"));
   $("tab4").setAttribute("aria-selected", String(next === "belnap"));
+  $("tab3").tabIndex = next === "ternary" ? 0 : -1;
+  $("tab4").tabIndex = next === "belnap" ? 0 : -1;
+  $("mainGrid").setAttribute("aria-labelledby", next === "ternary" ? "tab3" : "tab4");
   $("algebra").disabled = next === "belnap";
   $("assign").value = next === "ternary" ? "a=1,b=X,c=0" : "a=N,b=B,c=T";
   $("exprA").value = next === "ternary" ? "a & (b | c)" : "a & b";
   $("exprB").value = next === "ternary" ? "(a & b) | (a & c)" : "b & a";
+  if (wasmReady) {
+    metaEl.textContent = "";
+    resultEl.textContent = "";
+    setStatus(next === "ternary" ? "已切换到三值模式" : "已切换到四值 Belnap 模式", "ok");
+  }
 }
 
-function guard(fn) {
+let opSeq = 0;
+
+function guard(fn, action) {
   return async () => {
+    if (!wasmReady) return;
+    clearFieldErrors();
     try {
       await fn();
     } catch (error) {
-      setStatus(String(error), "bad");
+      const message = String(error);
+      setStatus(message, "bad");
+      markFieldErrors(errorFieldsFor(action, message));
+    } finally {
+      document.body.dataset.seq = String(++opSeq);
     }
   };
 }
 
-$("btn-eval").addEventListener("click", guard(runEval));
-$("btn-table").addEventListener("click", guard(runTable));
-$("btn-equiv").addEventListener("click", guard(runEquiv));
+$("btn-eval").addEventListener("click", guard(runEval, "eval"));
+$("btn-table").addEventListener("click", guard(runTable, "table"));
+$("btn-equiv").addEventListener("click", guard(runEquiv, "equiv"));
+$("btn-atpg").addEventListener("click", guard(runAtpg, "atpg"));
 $("tab3").addEventListener("click", () => setMode("ternary"));
 $("tab4").addEventListener("click", () => setMode("belnap"));
+const TABS = [$("tab3"), $("tab4")];
+function selectTab(tab) {
+  setMode(tab === TABS[0] ? "ternary" : "belnap");
+  tab.focus();
+}
+document.querySelector(".tabs").addEventListener("keydown", (event) => {
+  const current = event.target.closest('[role="tab"]');
+  const index = TABS.indexOf(current);
+  if (index < 0) return;
+  let next = null;
+  if (event.key === "ArrowRight") next = TABS[(index + 1) % TABS.length];
+  else if (event.key === "ArrowLeft") next = TABS[(index - 1 + TABS.length) % TABS.length];
+  else if (event.key === "Home") next = TABS[0];
+  else if (event.key === "End") next = TABS[TABS.length - 1];
+  if (!next) return;
+  event.preventDefault();
+  selectTab(next);
+});
 document.addEventListener("keydown", (event) => {
+  if (event.isComposing || event.keyCode === 229) return;
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     event.preventDefault();
-    guard(runEval)();
+    guard(runEval, "eval")();
   }
 });
 
-await init();
-setStatus("WASM 已就绪", "ok");
-guard(runEval)();
+try {
+  const wasmModule = await import("./pkg/trit_wasm.js");
+  ({ evalExpr, truthTable, equivalent, belnapEval, belnapTable, belnapEquiv, atpg_js, default: init } = wasmModule);
+  if (typeof init !== "function") throw new Error("模块缺少 init 导出");
+} catch (error) {
+  setWasmState("error");
+  const message = error instanceof Error ? error.message : String(error);
+  setStatus(`JS 胶水加载失败：${message}`, "bad");
+}
+
+if (typeof init === "function") {
+  try {
+    await init();
+    wasmReady = true;
+    setWasmState("ready");
+    setStatus("WASM 已就绪", "ok");
+    await guard(runEval, "eval")();
+    window.__tritReadyMs = Math.round(performance.now());
+    performance.mark("trit:ready");
+  } catch (error) {
+    setWasmState("error");
+    const message = error instanceof Error ? error.message : String(error);
+    setStatus(`WASM 加载失败：${message}`, "bad");
+  }
+}
 </script>
 </body>
 </html>

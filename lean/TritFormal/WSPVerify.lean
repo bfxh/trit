@@ -28,6 +28,9 @@ trit-formal / WSPVerify.lean
 -/
 
 import TritFormal.WSP
+import Init.RCases
+import Init.Omega
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP
@@ -189,3 +192,7 @@ theorem bounded_not_global :
 
 end WSP
 end TritFormal
+
+-- @proof-triple positive: allInputs_length_eq
+-- @proof-triple negative: bounded_not_global
+-- @proof-triple hardened: mem_allInputs

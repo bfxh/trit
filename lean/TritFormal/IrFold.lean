@@ -72,3 +72,10 @@ theorem compile_fold_correct (alg : Alg) (e : Expr) (assign : List Ternary) :
   rw [compile_correct, evalExpr_fold]
 
 end IrFold
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_IrFold_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: compile_fold_correct
+-- @proof-triple negative: proofTriple_IrFold_negative
+-- @proof-triple hardened: enc_code

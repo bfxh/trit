@@ -23,6 +23,7 @@ trit-formal / TriPlaneLastMask.lean
 import TritFormal.TriPlane
 import TritFormal.TriPlaneBinary
 import TritFormal.TriPlaneWord
+import Init.Omega
 
 namespace TriPlane
 
@@ -128,3 +129,7 @@ theorem maskOf_getLsbD (len word j : Nat) (hword : word < wordCount len) (hj : j
     simp [active, hj, hin]
 
 end TriPlane
+
+-- @proof-triple positive: lastMask_getLsbD_of_lt
+-- @proof-triple negative: lastMask_of_mod_ne_zero
+-- @proof-triple hardened: lastMask_of_mod_zero

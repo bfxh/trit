@@ -25,5 +25,32 @@
     "pkg": "scripts/lean_proof_triple.py",
     "filter": "",
     "runner": "python"
+  },
+  {
+    "name": "lean-proof-triple: 规格可混入 theorem",
+    "file": "scripts/lean_proof_triple.py",
+    "old": "    for m in SPEC_FORBIDDEN_DECL.finditer(code):",
+    "new": "    for m in []:",
+    "pkg": "scripts/lean_proof_triple.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-proof-triple: 空规格不再判红",
+    "file": "scripts/lean_proof_triple.py",
+    "old": "    if not SPEC_HAS_DECL.search(code):",
+    "new": "    if False:",
+    "pkg": "scripts/lean_proof_triple.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-proof-triple: 变异 old 计数不校验",
+    "file": "scripts/lean_proof_triple.py",
+    "old": "            if count != 1:",
+    "new": "            if False:",
+    "pkg": "scripts/lean_proof_triple.py",
+    "filter": "",
+    "runner": "python"
   }
 ]

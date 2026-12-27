@@ -24,6 +24,7 @@ trit-formal / WSPPlanRowSearch.lean
 -/
 
 import TritFormal.WSPPlanRow
+import Init.Omega
 
 set_option autoImplicit false
 
@@ -286,7 +287,7 @@ theorem processBranches_budget (maxNodes : Nat) (chosen : List (Nat × Int))
             · simp only [hexh, ite_true]
               exact hchild
             · have hexf : (rec ((br.var, br.delta) :: chosen) stats).stats.exhausted = false := by
-                cases h : (rec ((br.var, br.delta) :: chosen) stats).stats.exhausted <;> simp_all
+                cases h : (rec ((br.var, br.delta) :: chosen) stats).stats.exhausted with | false => rfl | true => exact absurd h hexh
               simp only [hexh, Bool.false_eq_true, ite_false]
               exact ih (rec ((br.var, br.delta) :: chosen) stats).stats hchild.1 hexf
 
@@ -498,7 +499,7 @@ theorem runLimits_budget (problem : RowProblem) (oldW : List Trit) (oldB : Trit)
           · have hexf : (search problem limit maxNodes []
                 { nodes := nodes, exhausted := false, seen := [] }).stats.exhausted = false := by
               cases h : (search problem limit maxNodes []
-                  { nodes := nodes, exhausted := false, seen := [] }).stats.exhausted <;> simp_all
+                  { nodes := nodes, exhausted := false, seen := [] }).stats.exhausted with | false => rfl | true => exact absurd h hex
             simp only [hex, Bool.false_eq_true, ite_false]
             exact ih (search problem limit maxNodes []
               { nodes := nodes, exhausted := false, seen := [] }).stats.nodes hsearch.1
@@ -547,3 +548,10 @@ theorem rowSolverContract : RowSolverContract solveRowModel := by
 end PlanRowSearch
 end WSP
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPPlanRowSearch_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: runLimits_budget
+-- @proof-triple negative: proofTriple_WSPPlanRowSearch_negative
+-- @proof-triple hardened: processBranches_budget

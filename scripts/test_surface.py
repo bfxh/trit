@@ -25,6 +25,8 @@ import json
 import pathlib
 import re
 import sys
+sys.dont_write_bytecode = True  # self_update 的预览夹具要求仓库零写入，import 不得落 __pycache__
+from rust_lex import body_of
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BASELINE = pathlib.Path(__file__).resolve().parent / "test_surface_baseline.json"
@@ -85,27 +87,6 @@ def strip_comments(text: str) -> str:
     text = re.sub(r"//[^\n]*", "", text)
     text = re.sub(r"#[ \t][^\n]*", "", text)  # python/bash 行注释（不误伤 #[test]）
     return text
-
-
-def body_of(lines: list[str], start: int) -> str:
-    """从 start 行往下，取第一个 `{` 与配对 `}` **之间**的内容。
-
-    签名不算进体内：算进去的话 `fn hollow() { // 注释 }` 会被当成"有内容"，
-    空壳检测就废了（第一版正是这样漏的）。
-    """
-    text = "\n".join(lines[start: start + 60])
-    begin = text.find("{")
-    if begin < 0:
-        return ""
-    depth = 0
-    for index in range(begin, len(text)):
-        if text[index] == "{":
-            depth += 1
-        elif text[index] == "}":
-            depth -= 1
-            if depth == 0:
-                return text[begin + 1: index]
-    return text[begin + 1:]
 
 
 def rust_findings(path: pathlib.Path, text: str) -> tuple[list[dict], int]:
@@ -332,12 +313,24 @@ def self_test() -> int:
               any(f["kind"] == "无断言测试" for f in
                   rust_findings(cdir / "lib.rs", (cdir / "lib.rs").read_text(encoding="utf-8"))[0]), False)
 
-        # 反证 11：#[should_panic] 的测试不需要自己写 assert
+        # 反证 11：#\[should_panic\] 的测试不需要自己写 assert
         (cdir / "lib.rs").write_text("#[test]\n#[should_panic(expected = \"x\")]\nfn boom() { run(0); }\n",
                                      encoding="utf-8")
         check("should_panic 不算无断言",
               any(f["kind"] == "无断言测试" for f in
                   rust_findings(cdir / "lib.rs", (cdir / "lib.rs").read_text(encoding="utf-8"))[0]), False)
+
+        # 反证 12：字符串/注释里的花括号不截断测试体；字符串里的 assert 也不算断言
+        braced = ('#[test]\nfn braces() {\n    let _ = "}";\n    // }\n'
+                  '    let raw = r#"{"}"#;\n    assert_eq!(raw.len(), 5);\n}\n')
+        (cdir / "lib.rs").write_text(braced, encoding="utf-8")
+        findings, _ = rust_findings(cdir / "lib.rs", braced)
+        check("字符串里的花括号不截断测试体",
+              any(f["kind"] == "空壳测试" for f in findings), False)
+        fake_assert = '#[test]\nfn fake() {\n    let _ = "assert!";\n}\n'
+        findings, _ = rust_findings(cdir / "lib.rs", fake_assert)
+        check("字符串里的 assert 不算断言",
+              any(f["kind"] == "无断言测试" for f in findings), True)
 
     print(f"self-test: {total - len(failures)}/{total} passed")
     return 1 if failures else 0

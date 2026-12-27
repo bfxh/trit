@@ -18,7 +18,6 @@ pub enum CertificateLevel {
     /// 需要探针上的统计证据（`LowRankGate`）。
     Empirical,
 }
-
 impl CertificateLevel {
     pub(super) fn rank(self) -> u8 {
         [3, 2, 1][self as usize]
@@ -186,9 +185,6 @@ impl Certificate {
         if self.forward_before.is_some() != self.probe_loss_before.is_some() {
             return Err(Error::Audit("证书前向见证与探针失配见证不一致".into()));
         }
-        if self.level == CertificateLevel::Empirical && self.probe_loss_before.is_none() {
-            return Err(Error::Audit("Empirical 证书需要探针失配见证".into()));
-        }
         if self.level == CertificateLevel::Exact {
             if let (Some(left), Some(right)) = (&self.forward_before, &self.forward_after)
                 && left != right
@@ -201,10 +197,14 @@ impl Certificate {
                 return Err(Error::Audit("Exact 证书要求探针失配数不变".into()));
             }
         }
+        check_empirical(self.level, self.probe_loss_before, self.probe_loss_after)?;
         Ok(())
     }
 }
 
+#[rustfmt::skip] #[allow(clippy::possible_missing_else)] fn check_empirical(level: CertificateLevel, before: Option<usize>, after: Option<usize>) -> Result<()> { if level != CertificateLevel::Empirical { return Ok(()); } if before.is_none() { return Err(Error::Audit("Empirical 证书需要探针失配见证".into())); } if !matches!((before, after), (Some(b), Some(a)) if a < b) { return Err(Error::Audit("Empirical 证书要求探针失配数严格下降".into())); } Ok(()) }
+// `Empirical` 程序始终强制严格改善规则，忽略策略里较弱探针规则（防止组合绕过）。
+#[rustfmt::skip] pub(super) fn effective_rule(level: CertificateLevel, rule: ProbeRule) -> ProbeRule { if level == CertificateLevel::Empirical { ProbeRule::Improvement } else { rule } }
 /// 证书校验内部见证分支的单元测试。
 #[cfg(test)]
 mod policy_tests;

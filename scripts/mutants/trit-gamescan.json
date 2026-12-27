@@ -70,5 +70,13 @@
     "pkg": "trit-gamescan",
     "filter": "nan_position_is_detected_and_recovered",
     "runner": "cargo"
+  },
+  {
+    "name": "gamescan: 规则未知结论压成 False",
+    "file": "crates/trit-gamescan/src/findings.rs",
+    "old": "    pub fn unknown(rule_id: &'static str, findings: Vec<Finding>) -> Self {\n        debug_assert!(!findings.is_empty());\n        Self {\n            rule_id,\n            trit: Ternary::Unknown,\n            findings,\n        }\n    }",
+    "new": "    pub fn unknown(rule_id: &'static str, findings: Vec<Finding>) -> Self {\n        debug_assert!(!findings.is_empty());\n        Self {\n            rule_id,\n            trit: Ternary::False,\n            findings,\n        }\n    }",
+    "pkg": "trit-gamescan",
+    "filter": "duplicate_ids_fail_and_cycle_rule_is_unknown"
   }
 ]

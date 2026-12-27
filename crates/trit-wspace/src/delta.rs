@@ -4,13 +4,14 @@
 //! safetensors）。先把两者按 absmean 三值化，再只对**三值发生变化**的坐标生成
 //! `SetTrit` / `SetBias`；`trim` 按原始 f32 差分幅度保留 top 比例。scale 不迁移，
 //! 保留 base 的 scale（行为判据只看 trit/bias）。
-
 use crate::analyze::edit_key;
 use crate::edit::{Edit, Patch};
 use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::safetensors::Weights;
 
+mod guard;
+mod importance;
 /// 差分统计。
 #[derive(Clone, Debug, PartialEq)]
 pub struct DiffStats {
@@ -30,19 +31,20 @@ impl DiffStats {
     /// trim 前的变化总数。
     #[must_use]
     pub fn changed(&self) -> usize {
-        self.changed_trits + self.changed_bias
+        self.changed_trits.saturating_add(self.changed_bias)
     }
 
     /// trim 后保留的编辑数。
     #[must_use]
     pub fn kept(&self) -> usize {
-        self.kept_trits + self.kept_bias
+        self.kept_trits.saturating_add(self.kept_bias)
     }
 }
 
 /// 把 base/tuned 的 f32 权重差转成三值补丁；返回补丁、base 的三值网络与统计。
 ///
-/// `trim=1.0` 保留全部变化，`trim=0.5` 按 `|tuned - base|` 保留 top 50%。
+/// `trim=1.0` 保留全部变化，`trim=0.5` 按 `|tuned - base|` 保留 top 50%，必须是 `[0, 1]` 内的有限数。
+#[rustfmt::skip]
 pub fn diff_weights(
     base: &Weights,
     tuned: &Weights,
@@ -50,17 +52,21 @@ pub fn diff_weights(
     tuned_bias: Option<&[f32]>,
     trim: f32,
 ) -> Result<(Patch, Net, DiffStats)> {
+    if !trim.is_finite() || !(0.0..=1.0).contains(&trim) {
+        return Err(Error::Wire(format!("trim 必须是 [0, 1] 内的有限数，得到 {trim}")));
+    }
     if base.rows != tuned.rows || base.cols != tuned.cols {
         return Err(Error::Wire(format!(
             "base/tuned 形状不一致：{}×{} vs {}×{}",
             base.rows, base.cols, tuned.rows, tuned.cols
         )));
     }
+    guard::check(base.rows, base.cols)?;
     let base_layer = base.to_layer_with_bias(base_bias)?;
     let tuned_layer = tuned.to_layer_with_bias(tuned_bias)?;
     let base_net = Net::new(vec![base_layer])?;
     let tuned_net = Net::new(vec![tuned_layer])?;
-    let mut candidates: Vec<(f32, Edit)> = Vec::new();
+    let mut candidates: Vec<(f64, Edit)> = Vec::new();
     for row in 0..base.rows {
         for col in 0..base.cols {
             let from = base_net.layers()[0].trit(row, col).expect("trit");
@@ -69,10 +75,7 @@ pub fn diff_weights(
                 continue;
             }
             let index = row * base.cols + col;
-            let importance = (tuned.values[index] - base.values[index]).abs();
-            if !importance.is_finite() {
-                continue;
-            }
+            let importance = importance::weight(tuned.values[index], base.values[index]);
             candidates.push((
                 importance,
                 Edit::SetTrit {
@@ -88,13 +91,7 @@ pub fn diff_weights(
         if from == to {
             continue;
         }
-        let importance = match (base_bias, tuned_bias) {
-            (Some(left), Some(right)) => (right[row] - left[row]).abs(),
-            _ => 1.0,
-        };
-        if !importance.is_finite() {
-            continue;
-        }
+        let importance = importance::bias(base_bias, tuned_bias, row);
         candidates.push((importance, Edit::SetBias { layer: 0, row, to }));
     }
     let changed_trits = candidates
@@ -108,11 +105,6 @@ pub fn diff_weights(
             .total_cmp(&left.0)
             .then_with(|| edit_key(&left.1).cmp(&edit_key(&right.1)))
     });
-    let trim = if trim.is_finite() {
-        trim.clamp(0.0, 1.0)
-    } else {
-        1.0
-    };
     let keep = ((candidates.len() as f32) * trim).ceil() as usize;
     let selected: Vec<Edit> = candidates
         .iter()

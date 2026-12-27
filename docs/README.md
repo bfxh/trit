@@ -53,6 +53,7 @@
 | [CODEBASE-DATA.md](reference/CODEBASE-DATA.md) | 大型代码库数据：RepoUnit、依赖图、仓库级质量门 |
 | [REPO-SCAN.md](reference/REPO-SCAN.md) | 本地代码库全量扫描读数：依赖图、测试关联、去重、上下文 |
 | [PROVE-MODN.md](reference/PROVE-MODN.md) | `prove --mod-n`：模展开后端的界、互素要求、证书格式（含 `--cert-digest` 只存摘要）与 345 次上限 |
+| [PROVE-NORMALIZE.md](reference/PROVE-NORMALIZE.md) | `prove --normalize`：有理函数规范形、多变量 GCD、证书字段与边界 |
 | [TRACE-BACKENDS.md](TRACE-BACKENDS.md) | 轨迹后端：JSONL 或 trit-db 的取舍与迁移 |
 
 ## results/ — 读数与结论
@@ -81,13 +82,22 @@
 | [MDD-VS-BDD.md](research/MDD-VS-BDD.md) | 三值原生 MDD vs 双轨 BDD 同函数族对撞：节点数 / 耗时读数 + 负结果 |
 | [MDD-VS-BDD-ROUND2.md](research/MDD-VS-BDD-ROUND2.md) | 公平口径重测（完整三值函数 + 四种序 + Ł3/B3 + 等价/反例）、3^n vs 4^n 指数墙量化、radix 3/9/27 扫参 |
 | [TRIT-MOD3-DEGREE.md](research/TRIT-MOD3-DEGREE.md) | 和 mod 3 谓词的 F₂ ANF 满次数 2n + 指数稠密 vs F₃ 二次式（Lean 定理与 n≤4 复算） |
+| [TRIT-PARITY.md](research/TRIT-PARITY.md) | 合法域模三和：线性探针 1 次、自适应 XOR 恰 n+1 次、固定 XOR 恰 2n 次、随机下界与进位实现 |
+| [TRIT-LINEAR.md](research/TRIT-LINEAR.md) | 任意非零权重 F₃ 线性式：坐标缩放双射搬运精确界，覆盖校验行/线性草图 |
+| [TRIT-CPU.md](research/TRIT-CPU.md) | 加权 F₃ 线性式的 CPU 可落地性：Golay 伴随式 6+5 分块查表 7.3×，流式预打包位平面 4.5× / 现场打包 0.14× 负结果 |
+| [TRIT-FRAME.md](research/TRIT-FRAME.md) | ECC 帧路径端到端：checksum 预计算权重 + 十六进制快路径，Golay 413 B encode 3.26× / decode 1.78× / 合计 2.68×（校验和单项 encode ≈1.18× / decode ≈1.64×） |
+| [TRIT-PACKED-F3.md](research/TRIT-PACKED-F3.md) | 帧解码直吃 tryte/双平面（G11/H13/H41 413 B decode 2.16×/4.03×/7.49×）+ `TriVec` F₃ 线性接口（mdd_mod3 4.63×、f3_sketch 5.21× 标量 / 4.38× 2-bit LUT） |
+| [TRIT-NATIVE-MACHINE.md](research/TRIT-NATIVE-MACHINE.md) | NTVM-1 原生三值向量执行模型：文本汇编/反汇编与 `native asm/disasm/run` CLI、完整 Lean 状态/编解码证明与 Rust 黄金向量 `decide` 对齐；对布尔双轨 VM 1.76×/1.80×，对直接编译标量 0.41×/0.49× 边界 |
 | [TRYTE-LUT-COMPARISON.md](research/TRYTE-LUT-COMPARISON.md) | tryte 整表/拆表的建表、查表及完整 GEMV 分测，局部性对照与 L1 未证边界 |
 | [AFFINITY-COMPARISON.md](research/AFFINITY-COMPARISON.md) | P/E 绑核与优先级对照：16/24 线程崩盘归因（调度/抢占 × 自旋屏障） |
 | [WSP-RESEARCH-ROADMAP.md](research/WSP-RESEARCH-ROADMAP.md) | 权重空间编程的论文地图、技术树（L0–L7）与任务清单 |
 | [WSP-INTERNAL-LOGIC.md](research/WSP-INTERNAL-LOGIC.md) | 从「读特征」升级到「读程序」：最小自动机提取、轨迹承重、Tracr 反向闭环的判据与 M0 |
 | [WSP-INTERNAL-LOGIC-RESULTS.md](research/WSP-INTERNAL-LOGIC-RESULTS.md) | M0 读数：三值网络 → 最小 DFA 的提取与参考对拍（DIFF=0，7/7 状态） |
+| [WSP-LATENT-SPACE.md](research/WSP-LATENT-SPACE.md) | 权重神经网络的隐空间：参数/激活/轨迹/编辑/行为/生成/INR/未观测域八类对象与实验设计（含 E4.13–E4.20 特征可线性化、特征选择、四三次项 fold 别名/嵌套选择、fold 划分敏感性与折划分随机化/`p3` inner 并列归因/`p2` epoch 诊断、多非线性项目标与四非线性输出位联合/嵌套选择、随机划分别名折模型验证边界） |
+| [WSP-LATENT-SPACE-RESULTS.md](research/WSP-LATENT-SPACE-RESULTS.md) | E1–E5 隐空间实验读数（含 E4.6/E4.7/E4.8/E4.9/E4.10/E4.11/E4.12/E4.13/E4.14/E4.15/E4.16/E4.17/E4.18/E4.19/E4.20/E5b）：QAT/MiniLM 残差侧车与随机方向对照、激活 census、任务向量随机基线、训练小网络与真冲突任务对（弱 2/3 层混合 base、3 层三比特多数强 base、匹配冲突随机对照）、固定几何真值表语义距离控制、离散生成 toy、可训练生成器、4 fold × 4 seed 未见条件泛化、16 条件 × 27 码 × 3 输出规模/低秩交互外推与公平预算拼接 MLP 复测、E4.5 连续随机条件 VAE、E4.6 采样/先验缺口扫描（β 扫描与条件先验，负结果）、E4.7 离散 mode 码本 + 连续残差混合 latent（K/R/β 7 配置，提升 recon/sample/swap 但先验缺口未闭合）、E4.8 先验缺口归因与 mode 条件残差先验（5 配置，残差先验 mismatch 为主、条件均值不闭合、残差 KL×2 以坍缩换 prior）、E4.9 先验缺口修复（7 配置 × 800 轮：分离式 per-mode 解码器 + mode 位自监督 + 条件-模式先验均值 + 先验样本去噪；recon/sample/swap/prior 达 `0.930/0.923/0.888/0.967`，残差未坍缩）、E4.10 非仿射结构/新种子外推（10 配置 × dev/fresh 两 16 模型家族：二次非线性目标 + raw/Cycle/Quadratic 特征；dev 精确复现 E4.9，fresh 上最优仍 `0.893/0.879/0.886/0.949`，二次目标 `quad-cycle-best` 达 `0.900/0.896/0.852/0.941`，全二次特征秩亏 held recon 仅 `0.312`）、E4.11 嵌套选择/超参泄漏检验（2 任务 × 8 候选 × 4 外层 fold × 12 留一条件 inner fold × 2 inner seed，每任务 896 模型；Affine nested `0.869/0.854/0.846/0.883` vs fixed_best `0.908/0.896/0.896/0.939` vs fixed_p0 `0.719/0.690/0.660/0.768`；Quadratic nested `0.871/0.869/0.867/0.905` vs fixed_best `0.898/0.893/0.897/0.933` vs fixed_p0 `0.084/0.082/0.075/0.146`；8/8 外层选择取 `bits_aux=1.5`，固定最优读数有乐观偏差、prior/denoise 选择不稳）、E4.12 非线性条件残差先验（2 任务 × 5 配置 × 4 fold × 4 seed = 160 模型：零先验、线性 CondMode、16 隐层 tanh MLP 的 per-mode 均值 + 对角 log 方差高斯先验，denoise 关/开；`cp-b1-d1`/`p0-b1-d1` 逐位复现 E4.10 dev；Affine `cn-b1-d1` `0.902/0.896/0.890/0.935` vs `cp-b1-d1` `0.930/0.923/0.888/0.967`，Quadratic `0.900/0.894/0.901/0.923` vs `0.900/0.896/0.852/0.941`，`cn_d1-cp_d1` 全 CI 跨 0；无 denoise 也无显著收益；denoise 对 `cn` 仍显著提升 swap（Affine `+0.243`、Quadratic `+0.273`），`cn` 先验/后验方差饱和到 `2.718`、active_res 降到 `0.69/4` 与 `0.56/4`，本 toy 上线性条件先验均值已足够、单隐层 MLP 未带来额外收益）、E4.13 特征可线性化对照（同 toy，Raw 与追加 `c0c1c2` 的 Triple 特征 × 5 配置 × 4 fold × 4 seed = 160 模型；三次双射目标；Raw 上 `cp-b1-d1` recon/prior `0.055/0.067`、`cn-b1-d1` `0.896/0.918`，`cn_d1-cp_d1` `+0.842/+0.851` 且 CI 不跨 0；Triple 上 `cp-b1-d1` `0.924/0.965`、`cn-b1-d1` `0.934/0.952`，`cn_d1-cp_d1` 五项 CI 全跨 0；表明 E4.12 零增益是任务在给定特征下线性可分，特征缺失立方项时 CondMLP 补足缺口）、E4.14 三次特征选择与全三次特征秩亏对照（同 toy，Cubic 目标下在 6 二次 + 4 三次单项式字典上按训练折 y0 OLS 残差选择；4 特征集 × 2 配置 × 4 fold × 4 seed = 128 模型；4/4 fold 选中 `tri012`、Selected 与 oracle Triple 逐位一致（`cp` `0.924/0.897/0.646/0.965`、`cn` `0.934/0.917/0.706/0.952`），Raw 复现 E4.13；AllTriple 在 12 条件训练折列 9 秩 7，recon_seen `0.896/0.895` 而 held recon 崩至 `0.006/0.000`、相对 oracle `-0.918/-0.934`）、E4.15 四个三次单项式目标的 fold 别名审计与嵌套选择（11 候选字典上 outer OLS 与 12 留一条件 nested LOCO；`tri012/tri013/tri023` 的 outer/nested 都 12/12 选中正确项、设计秩 5→6、Oracle 上 `cp` recon `0.910–0.945` 且 `cn-cp` 五项 CI 全跨 0；`tri123` 因每个 12 条件训练折上 Raw 仿射已精确别名 `c1c2c3`，outer/nested 均选 raw、设计秩 5 而全 16 秩 6，Oracle held recon 仍仅 `0.012–0.018`）、E4.16 fold 划分敏感性（四种平衡划分 `p0_coset/p1_highblock/p2_lowstride/p3_mixed` 下仅 `p0` 别名 `tri123`，其余三种划分四目标 outer/nested 都选中对应三次项且设计秩 5→6；`Cubic123` Oracle `cp` held recon `0.898–0.926`、`oracle_cp-raw_cp` recon `+0.893/+0.438/+0.848`，Raw `cn` 也学到 `0.898/0.756/0.918`）、E4.17 折划分随机化与 inner 并列归因/`p2` epoch 诊断（32 个固定随机平衡 4-fold 划分 × 四目标：outer/nested `127/128/127/127`、nested=outer 512/512、3/512 fold 出现二次项 `p02/p13` 与真三次项并列且设计秩 6；`p3_mixed` 18/192 inner 近零并列（3 个 all11 + 15 个二项并列）；4 随机划分 256 模型 pooled Oracle `cn-cp` recon `-0.005 [-0.033,+0.023]`、`oracle_cp-raw_cp` `+0.727 [+0.689,+0.765]`；`p2_lowstride` Oracle 800→3200 轮 `cn-cp` recon/swap `-0.180/-0.218`→`-0.018/-0.003` 且五项 CI 全跨 0）、E4.18 多非线性项目标上的特征选择（两共享二次因子的三次目标 `cubic2a/cubic2b`；6 二次 + 4 三次单项式字典逐输出位训练折 OLS 选择；4/4 fold 同时选中两真三次项且合并设计秩 7，SelectedPair 与 OraclePair 逐位一致；OraclePair `cp` recon/prior `0.914/0.935` 与 `0.910/0.958`，Raw/OracleOne 的 `cp` 近零而 `cn` 补非线性缺口；AllTriple 训练折算子 9 列秩 7、held recon `0.000–0.010`；32 随机划分 pair_ok `127/128`、`126/128`，3 个别名 fold 均为 `p02` 与真三次项近零并列）、E4.19 四非线性输出位特征选择、联合子集选择与嵌套 LOCO（`nonlin4a`/`nonlin4b` 前 4 位全换成非线性项；10 候选逐输出独立 OLS 4/4 fold 选中全部真四项且合并秩 9，`SelectedInd4` 与 `OracleFour` 一致（`cp`/`cn` recon `0.934/0.924`、`0.928/0.902`）；穷举 C(10,4)=210 共享 4 项子集在固定 4/4 fold 选中近零别名、模型 `SelectedJoint4` held recon 仅 `0.039–0.141`；`AllTriple` 列 9 秩 7、held recon `0.000–0.088`；32 随机划分逐输出命中 `125/128`、`126/128`，nested=outer 128/128，联合仅 `64/128`、`123/128`）、E4.20 随机划分别名折模型验证（预声明划分 `[0,8,15,18]`、16 fold/目标，Raw/OracleFour/SelectedInd4/SelectedJoint4 × `cp-b1-d1`/`cn-b1-d1` × 4 fold × 4 seed = 1024 模型；`nonlin4a` 3 个逐输出别名 fold 上 SelectedInd4-OracleFour recon/sample CI 跨 0 但 cn swap `-0.216`、prior_valid `-0.396/-0.384` 显著为负，16 fold 汇总仅 prior_valid `-0.074/-0.072` 显著；`nonlin4b` 2 个别名 fold oracle 基线仅 recon `0.03`、prior `0.05`，SelectedInd4 重建局部偏高但 prior_valid 约 `-0.05` 一致下降；联合别名在 `nonlin4a` 14 fold 上 recon/sample/swap/prior 全大幅显著下降（16 fold SelectedJoint4 recon `-0.294/-0.282`），`nonlin4b` 2 个联合别名 fold 仅 prior 显著）、E5 隐藏状态商空间审计（碰撞/交叠块/最小 DFA 与进位参考）、E5b 最小三值隐状态宽度与 gauge 商比较（声明搜索类内枚举与行为商/紧凑网对照，含 CI） |
 | [WSP-LIMITS.md](research/WSP-LIMITS.md) | `trit-wspace` 未证栏汇总（每条给来源与补证所需） |
 | [WSP-BRANCH-MAP.md](research/WSP-BRANCH-MAP.md) | WSP 分支盘点、归档 refs 与恢复方式 |
+| [RADIX-TUNING.md](research/RADIX-TUNING.md) | 进制调参：LSD 排序默认 11 bit、倾斜/重复分布用 std、固定扇出 trie 默认 k=4、ART/Patricia 稀疏对照（1M ART 反超 dense4 且省内存） |
 | [WSP-FORMALIZATION-GUARDRAILS.md](research/WSP-FORMALIZATION-GUARDRAILS.md) | WSP 形式化问题登记、已知坑与绕过模式 |
 | [WSP-SESSION-INDEX.md](research/WSP-SESSION-INDEX.md) | WSP 相关豆包会话索引与不要重复踩的结论 |
 | [MCP-HARDENING.md](research/MCP-HARDENING.md) | MCP 工具面硬化：验证分层、结构化错误、引用缓存、指标、并发与边界 |
@@ -111,6 +121,9 @@
 | [WSP-TIES.md](research/WSP-TIES.md) | `task-merge --trim`：TIES 的裁剪步骤 |
 | [WSP-LEARNED-PROPOSER.md](research/WSP-LEARNED-PROPOSER.md) | 学习式单点编辑提议器 |
 | [WSP-GRADIENT-PROPOSER.md](research/WSP-GRADIENT-PROPOSER.md) | 从手工特征到梯度提议器 |
+| [WSP-RL-PROPOSER.md](research/WSP-RL-PROPOSER.md) | 强化学习多步编辑提议器（REINFORCE；两处破坏 3/8 vs 监督 1/8） |
+| [WSP-RL-SUITE.md](research/WSP-RL-SUITE.md) | 跨任务强化学习提议器：共享策略 + 全候选预筛束搜索（32×256 同宽/宽均 8/8 零失配，无需逐任务训练） |
+| [WSP-REAL-STS-TASK-LOOP.md](research/WSP-REAL-STS-TASK-LOOP.md) | 真实 MiniLM STS 任务闭环：三值 query 层编辑 + 保持集证书；含共享 RL 策略预筛/束搜索对照、保持集硬约束（train-safe 与全量 oracle）、train 内 K 折交叉验证、保持集软惩罚/分级 margin 风险评分、终态零回归与跨数据集/跨切分外部审计、统一精确阈值判定与仅偏置/双坐标/非三值线性微调基线对照、held-out 泛化专项（对称 margin/官方 STS-B 切分/负结果）、逐对显著性检验与 10 seed 复核、结构化行级编辑与 train+validation 监督负结果、低秩结构编辑（连续松弛+行 absmean 三值投影，10 seed validation/test 显著改善）、块对角低秩结构编辑（G=4,r=8，6,144 参数/10.15% trit 改动，10 seed validation/test 均 10/10 改善）、外部未触碰预注册确认（STS12/STS13 test：block 10/10 seed 改善，STS12 平均 +35.0 对，STS13 平均 +45.2 对；lowrank 10/10 seed 改善，平均 +127.3/+109.6 对） |
 | [WSP-GPU-SCALE.md](research/WSP-GPU-SCALE.md) | 更大模型与 GPU 落点 |
 | [WSP-EVOLUTION.md](research/WSP-EVOLUTION.md) | 三值红蓝共同进化：想法进化的多智能体机制 |
 | [WSP-ADV-TRAIN.md](research/WSP-ADV-TRAIN.md) | 对抗训练：蓝方吃进化攻击样本（RowDropout 行级注入） |
@@ -155,7 +168,7 @@
 | 文档 | 一句话 |
 |---|---|
 | [BUILD-PERF.md](engineering/BUILD-PERF.md) | 构建性能：本机 / CI 实测、缓存边界、采纳与未采纳项 |
-| [RUST-UPDATES.md](engineering/RUST-UPDATES.md) | Rust stable 更新策略：安全优先、全量重编是预期成本、CI 版本记录与 1.100 首轮读数 |
+| [RUST-UPDATES.md](engineering/RUST-UPDATES.md) | Rust stable 更新策略：安全优先、全量重编是预期成本、CI 版本记录与 1.101 读数 |
 | [GPU-TEST-VECTORS.md](engineering/GPU-TEST-VECTORS.md) | GPU 精确穷举门：可选后端、Windows 自托管 runner、读数与边界 |
 | [HARDWARE-H1.md](engineering/HARDWARE-H1.md) | H1 嵌入式底座：no_std tryte GEMV、Cortex-M4 QEMU 读数与板级边界 |
 | [HARDWARE-H2.md](engineering/HARDWARE-H2.md) | H2 RTL 原型：串行 tryte GEMV、ECP5 综合 / PnR、fmax 18.36 MHz 与未上板边界 |
@@ -180,8 +193,12 @@
 | [CMD-DRIVER.md](engineering/CMD-DRIVER.md) | PTC 命令行降错：plan 预检、argv 无 shell、逐步 verify、无盲重试、错误分类与摘要/本地回执分离；34/34 自测，work-bench 4 步 13/13、81/81 质量不变 |
 | [CI-CD.md](engineering/CI-CD.md) | CI/CD 与发布：开发侧 work-bench/PTC 质量门、agent-quality workflow、Release 质量前置与用户侧资产过滤、CI 预算规则 |
 | [VERIFICATION.md](engineering/VERIFICATION.md) | 主库三值语义的 Verus 验证锚点：K3 规格与代数律证明、3×3 完备对拍 `trit-core`、`scripts/verify.py` 统一入口（固定版本 + SHA-256）与 CI；覆盖范围与路线图 |
+| [TERNARY-BIAS-AUDIT.md](engineering/TERNARY-BIAS-AUDIT.md) | 三值偏见审计：公开三值面台账、固定第三态塌缩变异门与一页审稿卡 |
+| [FRONTEND-VERIFICATION.md](engineering/FRONTEND-VERIFICATION.md) | 浏览器前端四层验证：原生 oracle 与 WASM 差分、真实 DOM 场景、变异/篡改反向证明、运行命令与边界 |
 | [CREUSOT.md](engineering/CREUSOT.md) | Creusot 评估（M4.4）：结论不接必跑；上游只覆盖 Linux/macOS、opam + Why3 安装实测停在 35 分钟、与 Verus/Kani/proptest 覆盖重叠，附复评条件与最小接入形态 |
 | [LEAN.md](engineering/LEAN.md) | Lean 4 证明锚点（模型层）：零 Mathlib 小仓库直证 TriVec 单点与位平面公式，与 Verus 代码层分工同一批命题 |
+| [PROOF-TOUCH-GUARD.md](engineering/PROOF-TOUCH-GUARD.md) | 通用证明面触碰守卫（Lean / Verus / Kani）：相对基准核验未触碰、分段保护清单、哈希链审计日志与告警、pre-commit/CI 拦截、开发者白名单显式授权例外与诚实边界 |
+| [ENGINE-PROOF-MATRIX.md](engineering/ENGINE-PROOF-MATRIX.md) | 引擎语义安全包证明覆盖矩阵：引擎热路径 → 纯规格 → refinement 定理 → 证明三件套 → 规格反向变异 → 公理审计，当前 34 项覆盖、0 pending（pending 只减不增） |
 | [LOGGING.md](engineering/LOGGING.md) | 统一运行时日志：`TRIT_LOG` 级别/前缀过滤、文本与 JSONL、文件输出；诊断走 `trit_log`、结果留 stdout 的口径与迁移现状 |
 | [WORKTREES.md](engineering/WORKTREES.md) | worktree 负责人表（`git worktree list` 实时生成） |
 | [AUTO-UPDATE.md](engineering/AUTO-UPDATE.md) | 自动更新与一键更新（`--check` / `--apply`） |
@@ -244,6 +261,13 @@
 | [tensor-core-path-audit-2026-10-26.md](review/tensor-core-path-audit-2026-10-26.md) | 有没有张量核 GEMM 路径（存在性核查） |
 | [mimosa-deep-scan-2026-10-28.md](review/mimosa-deep-scan-2026-10-28.md) | Mimosa 深度安全扫描复核 |
 | [self-audit-2026-10-28.md](review/self-audit-2026-10-28.md) | 工具链自审：用自己的扫描器挖自己 |
+
+## 噪声与独立性审计
+
+| 文档 | 一句话 |
+|---|---|
+| [noise-model-register.md](noise-model-register.md) | 主库多副本 / 重试 / 校验 / 冗余设计的独立性与 `rho` 登记表；空白或未测即未定价，不列发布清单 |
+| [consensus-noise-audit.md](consensus-noise-audit.md) | `trit-orch` 与 `netsec` 的投票/仲裁/重试独立性审计：无多数票，重点收口同盘回退与可选锚点口径 |
 
 ## 其他
 

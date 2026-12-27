@@ -166,15 +166,23 @@ gh attestation verify SHA256SUMS --repo bfxh/trit
 |---|---|---|
 | [`bfxh/trit-vcs`](https://github.com/bfxh/trit-vcs) | 内容寻址的协作版本库：BLAKE3 + CDC 分块 + 哈希链审计 + 写前认领门 + MCP 工具面 | `git subtree split` 带 12 笔历史迁出；`trit-core`/`trit-orch` 按 `rev` pin 回本仓，**不复制**（正本仍在这里） |
 
-本仓不再保留 `crates/trit-vcs`，也不保留它的变异登记表与夜间 Git 镜像脚本（`scripts/nightly_mirror.sh` 随仓走）。
+本仓不再保留 `crates/trit-vcs`，也不保留它的变异登记表与夜间 Git 镜像脚本（已随 trit-vcs 退场）。
 
 ## 其他语言参考实现（非默认）
 
-`other-languages/` 存放跨语言**参考实现**，只用于借鉴语义与边界；**不进入 Cargo 工作区、不参与默认 CI/发布、不作为本仓默认实现**。
+`other-languages/` 存放跨语言**参考实现**，只用于借鉴语义与边界；**不进入 Cargo 工作区、不被 Rust crate 依赖、不参与默认发布、不作为本仓默认实现**。
 
-| 语言 | 路径 | 范围 | 状态 |
-|---|---|---|---|
-| Go | `other-languages/go/` | 平衡三进制整数 + K3 + 5 trits/byte + 准入表 | 参考实现，`go test` 通过 |
+<!-- OTHER-LANGUAGES:START -->
+| 语言 | 路径 | 定位 | stable 覆盖 | 缺口 |
+|---|---|---|---|---|
+| Lean 4 | `interop/lean/` | 形式语义锚点（无 Mathlib） | 738/738 | 无 |
+| asm | `other-languages/asm/` | 三进制热内核验证（scalar/intrinsics/asm） | 699/738 | `pack5` 缺 15 条：错误向量由标量/主仓覆盖，asm 快路径跳过；`belnap4_bitplane`(8)、`k3_bitplane`(7) 未承诺：不提供 interop 位平面编解码入口；`kgate`(9) 未承诺：准入表不在汇编热点范围 |
+| asm-arm64 | `other-languages/asm-arm64/` | GF(3) NEON 内核基准 | —（内核基准） | 仅内核基准，不承诺 interop profile |
+| C | `other-languages/c/` | core 参考切片（header-only） | 694/738 | `belnap4`(36)、`belnap4_bitplane`(8) 未承诺：opt-in Belnap4 不在 C core 切片范围 |
+| Go | `other-languages/go/` | K3/KGate/pack5 参考实现 | 687/738 | `belnap4`(36)、`belnap4_bitplane`(8) 未承诺：README 明确不实现 Belnap4；`k3_bitplane`(7) 未承诺：未提供 K3 位平面编解码 API |
+<!-- OTHER-LANGUAGES:END -->
+
+表由各实现的 `port.json` 生成（`python3 scripts/other_languages_gate.py --write`）；缺口按 golden vectors 逐条对账。
 
 新增语言前先读 [other-languages/README.md](other-languages/README.md)：只有存在明确消费方或生态桥接时才加，避免把维护面摊大。
 
@@ -361,6 +369,8 @@ cargo run --release -p trit-cli -- prove --int "(x+1)^2" "x^2+2*x+1"            
 cargo run --release -p trit-cli -- prove --int "(x+y)^2" "x^2+2*x*y+y^2"          # 多变量：交叉项
 cargo run --release -p trit-cli -- prove --int "(x+y+z)^2" "x^2+y^2+z^2+2*x*y+2*x*z+2*y*z"
 cargo run --release -p trit-cli -- prove --int "(x^2-1)/(x-1)" "x+1"               # 有理函数：交叉相乘
+cargo run --release -p trit-cli -- prove --normalize "(x^2-1)/(x-1)"              # 化简：规范形 x + 1
+cargo run --release -p trit-cli -- prove --normalize "(2*x+2)/(4*x+4)"            # 约去整数内容：1/2
 cargo run --release -p trit-cli -- prove --mod-n 65537 "(x+1)^1000" "(x+1)^1000"   # Z/nZ：每步取模，1001 项不溢出
 cargo run --release -p trit-cli -- prove --mod-n 5 "(x^2-1)/(x-1)" "x+1"        # 模 n 下的除法：交叉相乘
 cargo run --release -p trit-cli -- prove "x^2" "x"                              # 赋值反例：x = -1
@@ -399,6 +409,13 @@ cargo run --release -p trit-cli -- prove --check - < cert.json                 #
 有限域后端保持**未展开**，`^` 在商环里走快速幂，所以 `(x+1)^128` 不需要 129 项；
 `--int` 必须展开，系数一旦越过 `i128` 就报 `Unknown` 并提示换后端，不猜。
 退出码 `0` 证成、`2` 证伪、`1` 判不了；`--cert` 写出的证书自包含，`--check` 只读它复算。
+
+`prove --normalize` 把单个表达式化简成规范有理式：分子和分母都在 `Z[x…q]` 上展开，按本原
+伪余式序列约去多变量最大公因子与整数内容，并让分母首项为正；输出形如 `x + 1`、
+`(x + 1)/(x + 2)`、`1/2`。分母恒为零或整数中间系数越过 `i128` 时如实报判不了，不猜结论。
+展开前先按 `--max-terms` 预估项数；`--cert` 写出的证书带 `numerator` / `denominator` 项表，
+`--check` 从原表达式重算规范形与两张表并逐项比对。详见
+[docs/reference/PROVE-NORMALIZE.md](docs/reference/PROVE-NORMALIZE.md)。
 
 多变量在 `--int` 和 `--mod-n` 上都成立：词法上是 `x` `y` `z` `w` `u` `v` `p` `q` 八个变量名、
 指数 `u16`；`--int` 的系数是 `i128`、存储是稀疏表，`--mod-n` 每步取模、不碰 `i128`。
@@ -562,7 +579,7 @@ cargo run --release -p trit-cli -- prove --check - < cert.json                 #
 **可复算的质量数据**：`scripts/mutation_check.py` 的登记表（`scripts/mutants/*.json`）现有 **958**
 条关键规则的单点文本变异，逐条跑对应回归（复算：`python -c "import json,glob;print(sum(len(json.load(open(f,encoding='utf-8'))) for f in glob.glob('scripts/mutants/*.json')))"`）；
 fuzz 目标 8 个（netlist / verilog / atpg / blif / aiger / expr / policy / netlist_json）；
-测试矩阵覆盖 Linux / Windows / macOS 三平台 + MSRV 1.89 + wasm32。贡献流程见
+测试矩阵覆盖 Linux / Windows / macOS 三平台 + MSRV 1.101 + wasm32。贡献流程见
 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 **对比与测量的规则**见 [`docs/positioning/TERNARY-BOUNDARIES.md`](docs/positioning/TERNARY-BOUNDARIES.md) §6/§7：
@@ -812,7 +829,7 @@ trit belnap equiv "a | !a" "1"             # 不等价，反例 a=N，退出码 
 ## WASM Playground
 
 `playground/` 是浏览器端的同一套 Rust 引擎（`trit-wasm`，wasm-bindgen）。
-三值面板支持求值 / 真值表 / 等价，四值面板支持 Belnap 求值与真值表。
+三值面板支持求值 / 真值表 / 等价，四值面板支持 Belnap 求值、真值表与等价判定（反例给出 B4 赋值）；另提供网表 ATPG 面板，输入 `input` / `output` / `gate` 网表并选择语义，输出覆盖率与测试向量。
 
 ```bash
 rustup target add wasm32-unknown-unknown
@@ -821,7 +838,16 @@ python -m http.server 8765 --directory playground
 # 打开 http://127.0.0.1:8765/
 ```
 
-`playground/pkg/` 是生成物，不入库；CI 只做 `cargo build -p trit-wasm --target wasm32-unknown-unknown`。
+`playground/pkg/` 是生成物，不入库；CI 会构建并在真实浏览器里验证前端。
+
+浏览器面验证（零 npm 依赖；自动发现 Edge/Chrome 矩阵 + 原生/WASM 差分 + DOM 场景 + 固定种子随机交互/LTL 状态机属性 + 键盘无障碍/性能预算 + 反向变异门）：
+
+```bash
+node playground/verify/cli.mjs --build --repeat 2 --mutation
+```
+
+论文/技术依据、四层结构与不证明边界见
+[`docs/engineering/FRONTEND-VERIFICATION.md`](docs/engineering/FRONTEND-VERIFICATION.md)。
 
 ## 网表
 
@@ -1031,7 +1057,7 @@ cargo build --profile lean -p trit-build
 `trit-redteam binary` 会把这些路径标成 `rust-toolchain`（而非我们的问题）。
 
 CI 另外覆盖：`docs`（rustdoc `-D warnings`）、`action`（用 `examples/policy.json` 跑复合 Action 自测）、
-`MSRV`（1.89，`--locked`）、`wasm`（wasm32 构建）与 `package`（每个 crate 可打包）。
+`MSRV`（1.101，`--locked`）、`wasm`（wasm32 构建）与 `package`（每个 crate 可打包）。
 Release 前会校验 tag 与 `trit-cli` 版本一致。
 
 `main` 使用线性历史；贡献流程与本地检查见 [CONTRIBUTING.md](CONTRIBUTING.md)。

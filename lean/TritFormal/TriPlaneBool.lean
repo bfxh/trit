@@ -23,7 +23,12 @@ Lean 的 `Packed.isBinary` 是 `∀ i, unknowns i = false`，在 `Nat → Bool`
 （padding 已由 `Packed` 不变式保证）。
 -/
 
+import Init.Data.List.Nat.Count
+import Init.Data.List.OfFn
+import Init.Data.List.Nat.Range
+import Init.Data.List.Count
 import TritFormal.TriPlaneSet
+import Init.Omega
 
 namespace TriPlane
 namespace Packed
@@ -347,7 +352,7 @@ theorem countUnknowns_set_unknown_of_true (v : Packed) (i : Nat) (hi : i < v.len
 /-- 已知值的 `laneUnknowns` 为 `false`。 -/
 theorem laneUnknowns_known (x : Ternary) (hx : x ≠ .Unknown) :
     laneUnknowns x = false := by
-  cases x <;> simp_all [laneUnknowns]
+  cases x <;> simp [laneUnknowns] at *
 
 /-- 本位原为已知，写已知值后计数不变。 -/
 theorem countUnknowns_set_known_of_false (v : Packed) (i : Nat) (hi : i < v.len)
@@ -405,3 +410,7 @@ example : toBools (ofTernary [Ternary.True, Ternary.False]) = some [true, false]
 
 end Packed
 end TriPlane
+
+-- @proof-triple positive: countUnknowns_eq_zero_iff
+-- @proof-triple negative: laneUnknowns_known
+-- @proof-triple hardened: isBinaryB_iff

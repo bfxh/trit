@@ -64,3 +64,7 @@ theorem countUnknowns_trySet_some_known_of_unknown (h : HeapVec) (i : Nat) (x : 
 
 end HeapVec
 end TriPlane
+
+-- @proof-triple positive: trySet_some_eq_setAt
+-- @proof-triple negative: countUnknowns_trySet_some_known_of_unknown
+-- @proof-triple hardened: countUnknowns_trySet_some_unknown_of_known

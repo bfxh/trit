@@ -2,6 +2,9 @@ import TritFormal.WgslMask2
 import TritFormal.WgslTernary
 import TritFormal.WgslDp4a
 import TritFormal.WgslMask2VariantsSource
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 /-!
 `crates/trit-gpu/src/matmul/mask2/` 下实验变体的源级模型。
@@ -469,3 +472,7 @@ theorem reuse_split_safety (words factor : Nat) (hfactor : reuseFactorValid fact
     exact reuseBegin_add_lt_2p32 words factor z hfactor hw hz
 
 end TritFormal.WGSL
+
+-- @proof-triple positive: div64_add_eq
+-- @proof-triple negative: reuse_cover
+-- @proof-triple hardened: colmap_safety

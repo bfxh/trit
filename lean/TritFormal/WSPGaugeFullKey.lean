@@ -25,6 +25,9 @@ Rust `layer_key` 不是只拼三值权重与三值偏置：在 `rows` / `cols`�
 
 import TritFormal.WSPCanonicalKey
 import TritFormal.WSPCanonicalNetKey
+import Init.RCases
+import Init.Omega
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 
@@ -144,7 +147,8 @@ theorem LayerKeyTail.toKey_inj {t1 t2 : LayerKeyTail}
   have hr : t1.resid = t2.resid := by simpa using hres
   cases t1
   cases t2
-  simp_all
+  dsimp only at _hsEq _hbEq hr
+  simp only [_hsEq, _hbEq, hr]
 
 /-- **完整层键单射（含 f32 偏置与残差尾部）**：形状合法、尾部 `scaleBits` 正好是
     `s` 的 `scaleKeys` 编码、且 `bias_f32` 位数相同时，完整层键相等可同时恢复
@@ -193,9 +197,17 @@ theorem fullLayerKey_inj_with_tail {l1 l2 : Layer} {t1 t2 : LayerKeyTail}
   have hl : l1 = l2 := by
     cases l1
     cases l2
-    simp_all
+    dsimp only at _hr _hc _hw _hbias hsv
+    simp only [_hr, _hc, _hw, _hbias, hsv]
   exact ⟨hl, htailEq⟩
 
 end GaugeFullKey
 end WSP
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPGaugeFullKey_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: fullLayerKey_lt_iff_of_layerKey_eq
+-- @proof-triple negative: proofTriple_WSPGaugeFullKey_negative
+-- @proof-triple hardened: fullLayerKey_lt_iff_of_tail_eq

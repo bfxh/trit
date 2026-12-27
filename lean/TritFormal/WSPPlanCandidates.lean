@@ -21,7 +21,10 @@ trit-formal / WSPPlanCandidates.lean
 候选列表的逐例一致由 `lean_vectors/candidates.rs` 真跑 `hidden_candidates` 对拍。
 -/
 
+import Init.Data.List.Pairwise
 import TritFormal.WSPPlanVerify
+import Init.RCases
+import Init.Omega
 
 set_option autoImplicit false
 
@@ -82,7 +85,7 @@ def flipOptions : Trit → List Trit
 /-- 翻转选项不会是当前值。 -/
 theorem flipOptions_ne {value option : Trit} (h : option ∈ flipOptions value) :
     option ≠ value := by
-  cases value <;> cases option <;> simp_all [flipOptions]
+  cases value <;> cases option <;> simp [flipOptions] at *
 
 /-- 翻转选项非空。 -/
 theorem flipOptions_nonempty (value : Trit) : (flipOptions value).length > 0 := by
@@ -386,3 +389,7 @@ def mismatchIndices (N : PlanNet) (samples : List Sample) : List Nat :=
 end PlanCandidates
 end WSP
 end TritFormal
+
+-- @proof-triple positive: mem_candidatePatterns_length
+-- @proof-triple negative: flipOptions_ne
+-- @proof-triple hardened: mem_dedupList_iff

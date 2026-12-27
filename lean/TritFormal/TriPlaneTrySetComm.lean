@@ -31,6 +31,8 @@ trit-formal / TriPlaneTrySetComm.lean
 import TritFormal.TriPlaneTrySetBind
 import TritFormal.TriPlaneSetCommPacked
 import TritFormal.TriPlaneSetCommHeapKnown
+import Init.RCases
+import Init.Omega
 
 namespace TriPlane
 namespace HeapVec
@@ -107,3 +109,7 @@ theorem trySet_trySet_bind_comm (h : HeapVec) (i j : Nat) (x y : Ternary)
 
 end HeapVec
 end TriPlane
+
+-- @proof-triple positive: get_trySet_trySet_comm
+-- @proof-triple negative: countUnknowns_trySet_trySet_comm
+-- @proof-triple hardened: toPacked_trySet_trySet_comm

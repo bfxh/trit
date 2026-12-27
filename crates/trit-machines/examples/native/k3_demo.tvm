@@ -1,0 +1,9 @@
+# Lane-wise K3 chain over memory words 0 and 1.
+LOAD r0, [0]
+LOAD r1, [1]
+NEG r2, r0
+AND r3, r0, r1
+OR r4, r0, r1
+XOR r5, r0, r1
+STORE r5, [2]
+HALT

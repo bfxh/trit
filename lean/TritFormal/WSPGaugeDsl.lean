@@ -22,6 +22,11 @@ trit-formal / WSPGaugeDsl.lean
 -/
 
 import TritFormal.WSPGaugeNeg
+import Init.RCases
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
+import TritFormal.WSPGaugeNet
+import TritFormal.WSPGaugeRowNet
 
 namespace TritFormal
 namespace WSP
@@ -344,3 +349,7 @@ theorem xorSetScale_apply :
 end GaugeDsl
 end WSP
 end TritFormal
+
+-- @proof-triple positive: forward_eq
+-- @proof-triple negative: setScale_zero_not_safe
+-- @proof-triple hardened: setScale_safe_iff

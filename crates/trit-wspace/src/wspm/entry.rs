@@ -30,7 +30,7 @@ pub struct ModelEntry {
 }
 
 /// 从容器字节解析一个 entry（`pos` 推进到下一 entry 起点）。
-pub(super) fn read_entry(bytes: &[u8], pos: &mut usize) -> Result<ModelEntry> {
+#[rustfmt::skip] pub(super) fn read_entry(bytes: &[u8], pos: &mut usize) -> Result<ModelEntry> {
     if *pos + 2 > bytes.len() {
         return Err(Error::Wire("WSPM entry 名长度截断".into()));
     }
@@ -50,19 +50,17 @@ pub(super) fn read_entry(bytes: &[u8], pos: &mut usize) -> Result<ModelEntry> {
     if method > 2 {
         return Err(Error::Wire(format!("`{name}` 的 method {method} 不受支持")));
     }
-    let vector = fixed[1] != 0;
+    let vector = match fixed[1] { 0 => false, 1 => true, other => return Err(Error::Wire(format!("`{name}` 的 vector 标志 {other} 非规范（应为 0 或 1）"))), };
     let bias_raw = u32::from_le_bytes(fixed[2..6].try_into().expect("4 字节 bias_ref"));
     let read_u64 =
         |start: usize| u64::from_le_bytes(fixed[start..start + 8].try_into().expect("8 字节字段"));
-    let (rows, cols) = (read_u64(6) as usize, read_u64(14) as usize);
+    let rows = super::guard::usize_field(read_u64(6), &name, "rows")?;
+    let cols = super::guard::usize_field(read_u64(14), &name, "cols")?;
     let (offset, len) = (read_u64(22), read_u64(30));
     if len == 0 {
         return Err(Error::Wire(format!("`{name}` 的 blob 为空")));
     }
-    let bias = match bias_raw {
-        NO_BIAS => None,
-        index => Some(index as usize),
-    };
+    let bias = (bias_raw != NO_BIAS).then_some(bias_raw as usize);
     Ok(ModelEntry {
         name,
         method,

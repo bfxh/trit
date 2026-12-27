@@ -115,3 +115,7 @@ theorem disagree_strongAdd : strongAdd .Unknown .Unknown ≠ K3.kstrongAdd .Unkn
   decide
 
 end L3
+
+-- @proof-triple positive: strongAdd_comm
+-- @proof-triple negative: disagree_strongAdd
+-- @proof-triple hardened: imp_refl

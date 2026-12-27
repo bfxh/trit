@@ -1,17 +1,9 @@
 //! 三值权重的 GPTQ 式逐列补偿（OBS 近似，免训练）。
-//! [`absmean`] 是原始逐行 absmean 三值化；[`quantize`] 在此之上用校准集的
-//! `H = XᵀX`（`X` 是该层的 f32 输入）逐列量化并补偿尚未处理的列：
-//! ```text
-//! q_j = clamp(round(w_j / s), -1, 1)
-//! e_j = (w_j - s·q_j) / [H⁻¹]_jj
-//! w_k -= e_j · [H⁻¹]_jk        （k 尚未量化）
-//! ```
-//!
-//! 列顺序按 `diag(H)` 降序（GPTQ 的 act-order），`H` 加 1% 对角阻尼保证可逆。
-//! 补偿系数必须用 `H⁻¹` 而不是 `H`：两者非对角元素常反号，用 `H` 会把误差推向
-//! **增大** 的方向（实测 H 加权误差从 0.27 涨到 0.86，端到端 STS 从 0.733 掉到 0.492）。
-
+//! `H = XᵀX`：`q_j = clamp(round(w_j/s), -1, 1)`，`e_j = (w_j - s·q_j)/[H⁻¹]_jj`，列按 diag(H) 降序、H 加 1% 对角阻尼。
+//! 非有限权重 / Hessian 与溢出成非有限或非正的 scale 一律报错，不产出不可用结果。
 use crate::error::{Error, Result};
+mod check;
+pub(crate) mod group;
 mod inverse;
 use inverse::{check_shape, damped_inverse};
 
@@ -19,18 +11,17 @@ use inverse::{check_shape, damped_inverse};
 ///
 /// 全零行的 `scale` 记为 `1.0`（与 [`crate::safetensors::Weights::to_layer_with_bias`]
 /// 同口径），这样调用方不必再做除零保护。
+#[rustfmt::skip]
 pub fn absmean(weight: &[f32], rows: usize, cols: usize) -> Result<(Vec<i8>, Vec<f32>)> {
-    check_shape(weight, rows, cols, "weight")?;
-    let mut trits = Vec::with_capacity(rows * cols);
-    let mut scales = Vec::with_capacity(rows);
+    check_shape(weight, rows, cols, "weight")?; check::finite(weight, "weight")?;
+    if rows == 0 || cols == 0 { return Err(Error::EmptyLayer { rows, cols }); }
+    let mut trits = Vec::with_capacity(rows * cols); let mut scales = Vec::with_capacity(rows);
     for row in 0..rows {
-        let quantized = trit_learn::ternarize(&weight[row * cols..(row + 1) * cols]);
-        trits.extend_from_slice(&quantized.q);
-        scales.push(if quantized.scale == 0.0 {
-            1.0
-        } else {
-            quantized.scale
-        });
+        let (quantized, scale) = crate::safetensors::quant::row_quantized(
+            &weight[row * cols..(row + 1) * cols],
+        );
+        trits.extend_from_slice(&quantized);
+        scales.push(check::scale(if scale == 0.0 { 1.0 } else { scale }, row)?);
     }
     Ok((trits, scales))
 }
@@ -61,23 +52,23 @@ pub fn quantize_grouped(
 ) -> Result<(Vec<i8>, Vec<f32>)> {
     check_shape(weight, rows, cols, "weight")?;
     check_shape(hessian, cols, cols, "hessian")?;
+    check::finite(weight, "weight")?;
+    check::finite(hessian, "hessian")?;
     if rows == 0 || cols == 0 {
         return Err(Error::EmptyLayer { rows, cols });
     }
-    let group = group.clamp(1, cols);
+    let group = group::checked_group(group, cols)?;
     let groups = cols.div_ceil(group);
-    let inverse = damped_inverse(hessian, cols);
+    let inverse = damped_inverse(hessian, rows, cols)?;
     let mut scales = vec![0.0f32; rows * groups];
     for row in 0..rows {
         for chunk in 0..groups {
             let start = chunk * group;
             let end = (start + group).min(cols);
-            let sum = weight[row * cols + start..row * cols + end]
-                .iter()
-                .map(|value| value.abs())
-                .sum::<f32>();
-            let mean = sum / (end - start) as f32;
-            scales[row * groups + chunk] = if mean == 0.0 { 1.0 } else { mean };
+            let mean = crate::safetensors::quant::absmean_scale(
+                &weight[row * cols + start..row * cols + end],
+            );
+            scales[row * groups + chunk] = check::scale(if mean == 0.0 { 1.0 } else { mean }, row)?;
         }
     }
     let mut working = weight.to_vec();

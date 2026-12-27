@@ -1,15 +1,12 @@
 //! `--check` 的输出与分派：单份一行（JSON 一份对象）、失败出口、按 `backend` 重算。
-
-use std::path::Path;
-
-use anyhow::{Context, Result, bail};
-use serde_json::{Value, json};
-
 use super::check::{check_gf2, check_gf3};
 use super::check_batch::{Refusal, inspect};
 use super::report::Note;
-use super::{modn, schema, witness, zcheck};
+use super::{modn, normalize, schema, witness, zcheck};
 use crate::output::Format;
+use anyhow::{Context, Result, bail};
+use serde_json::{Value, json};
+use std::path::Path;
 
 /// 单份入口：输出与批量之前逐字一致，失败退出 1。
 pub(crate) fn cmd(path: &Path, format: Format) -> Result<()> {
@@ -61,13 +58,15 @@ pub(crate) fn evaluate(value: &Value) -> Result<Note> {
         );
     }
     schema::verify(value)?;
-
+    if backend == "normalize" {
+        return normalize::check_normalize(value, lhs_src, rhs_src, verdict);
+    }
     match backend {
         "gf3" => check_gf3(value, lhs_src, rhs_src, verdict),
         "gf2" => check_gf2(value, lhs_src, rhs_src, verdict),
         "z" => zcheck::check_z(value, lhs_src, rhs_src, verdict),
         "modn" => modn::check_modn(value, lhs_src, rhs_src, verdict),
         "witness" => witness::check_witness(value, lhs_src, rhs_src, verdict),
-        other => bail!("未知后端 {other:?}，可选 gf3 / gf2 / z / modn / witness"),
+        other => bail!("未知后端 {other:?}，可选 gf3 / gf2 / z / modn / witness / normalize"),
     }
 }

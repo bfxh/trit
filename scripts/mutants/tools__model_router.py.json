@@ -1,7 +1,7 @@
 [
  {
   "name": "model_router: 配置版本校验反转",
-  "file": "tools/model_router.py",
+  "file": "tools/model_router_config.py",
   "old": "    if cfg.get(\"version\") != VERSION:",
   "new": "    if cfg.get(\"version\") == VERSION:",
   "pkg": "tools/model_router.py",

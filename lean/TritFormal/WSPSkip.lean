@@ -17,7 +17,11 @@ trit-formal / WSPSkip.lean
 
 零依赖：只用 Lean 核心库（与 `TritFormal` 其余模块同一条约束）。
 -/
+import Init.Data.List.Nat.TakeDrop
+import Init.Data.List.Zip
 import TritFormal.WSP
+import Init.RCases
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP
@@ -262,3 +266,7 @@ theorem resid2x2_negate_breaks :
 end SkipConn
 end WSP
 end TritFormal
+
+-- @proof-triple positive: resid2x2_forward
+-- @proof-triple negative: skipChecked_none_iff
+-- @proof-triple hardened: skipChecked_some_iff

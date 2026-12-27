@@ -366,3 +366,7 @@ example : (not (constant 64 .False)).get 63 = .True := by
 
 end Packed
 end TriPlane
+
+-- @proof-triple positive: andK_ones_of_padded
+-- @proof-triple negative: get_of_padded
+-- @proof-triple hardened: active_lt

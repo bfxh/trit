@@ -1,0 +1,47 @@
+[
+  {
+    "name": "stale_refs: 旧路径不存在不拦",
+    "file": "scripts/stale_refs.py",
+    "old": "            target = root / raw\n            if not target.is_file():",
+    "new": "            target = root / raw\n            if False:",
+    "pkg": "scripts/stale_refs.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "stale_refs: 行号越界不拦",
+    "file": "scripts/stale_refs.py",
+    "old": "    if start < 1 or finish > len(lines) or finish < start:\n        return [",
+    "new": "    if False:\n        return [",
+    "pkg": "scripts/stale_refs.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "stale_refs: 邻近符号核对关掉",
+    "file": "scripts/stale_refs.py",
+    "old": "            if symbol not in window:\n                problems.append(",
+    "new": "            if False:\n                problems.append(",
+    "pkg": "scripts/stale_refs.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "stale_refs: stale-ref-ok 豁免关掉",
+    "file": "scripts/stale_refs.py",
+    "old": "    if MARKER in full_line:\n        return []",
+    "new": "    if False:\n        return []",
+    "pkg": "scripts/stale_refs.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "stale_refs: record 文档不再跳过",
+    "file": "scripts/stale_refs.py",
+    "old": "        if not is_record(rel, globs):\n            out.append(path)",
+    "new": "        if True:\n            out.append(path)",
+    "pkg": "scripts/stale_refs.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

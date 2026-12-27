@@ -1,7 +1,5 @@
-//! TIES 的 trim 步骤（从 `task_merge.rs` 拆出，控制单文件行数）。
-//!
-//! 三值空间里一票的幅度 |Δ| 只有 0/1/2 三档：符号翻转、与 0 互换、没变。
-//! 所以 trim 退化成“按档位裁剪”：先保符号翻转的票，再保 ±0 互换的票。
+//! TIES trim 步骤（从 `task_merge.rs` 拆出）：三值票幅只有 0/1/2 三档，
+//! 按档位裁剪：先保符号翻转，再保 ±0 互换。
 
 use crate::error::Result;
 use crate::net::Net;
@@ -9,6 +7,7 @@ use crate::task::TaskVector;
 use crate::trit::Trit;
 
 use super::{MergeReport, merge_weighted, validate_weights};
+mod trim_check;
 
 /// TIES 的 trim 保留规则。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -37,6 +36,9 @@ impl TrimOptions {
             None => available,
             Some(TrimTop::Count(count)) => count.min(available),
             Some(TrimTop::Fraction(ratio)) => {
+                if available == 0 {
+                    return 0;
+                }
                 let scaled = (f64::from(ratio) * available as f64).ceil() as usize;
                 scaled.clamp(1, available)
             }
@@ -54,7 +56,6 @@ impl TrimOptions {
 fn vote_magnitude(vote: &(Trit, f64), current: Trit) -> i8 {
     (vote.0.to_i8() - current.to_i8()).abs()
 }
-
 /// 裁剪一个坐标的票并返回加权票和；调用方再用 `trim.margin` 判是否丢弃。
 pub(super) fn trim_and_sum(
     targets: &mut Vec<(Trit, f64)>,
@@ -75,7 +76,6 @@ pub(super) fn trim_and_sum(
         .map(|(target, weight)| f64::from(target.to_i8()) * weight)
         .sum()
 }
-
 /// TIES 式合并：先逐坐标裁剪票（[`TrimOptions`]），再投票。
 ///
 /// `TrimOptions::default()` 与 [`super::merge_tasks_weighted_report`] 逐位一致。
@@ -86,9 +86,9 @@ pub fn merge_tasks_weighted_trim_report(
     trim: &TrimOptions,
 ) -> Result<(Net, MergeReport)> {
     validate_weights(tasks.len(), weights)?;
+    trim_check::validate(trim)?;
     merge_weighted(base, tasks, weights, trim)
 }
-
 /// TIES 式合并（不带报告）。
 pub fn merge_tasks_weighted_trim(
     base: &Net,

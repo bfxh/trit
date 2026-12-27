@@ -35,7 +35,7 @@ pub fn annotate(units: &mut [Unit]) {
     }
 }
 
-/// 起点容错：接受工作区相对路径（`crates/x/src/lib.rs`）或仓库相对路径。
+/// 起点容错：接受工作区相对路径（`crates/<name>/src/lib.rs`）或仓库相对路径。
 fn match_start(units: &[Unit], start: &str) -> String {
     if units.iter().any(|u| u.path == start) {
         return start.to_string();

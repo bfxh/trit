@@ -2,7 +2,6 @@
 //!
 //! 数据清洗里“未知 / 矛盾 / 待定”本来就是三值判定：本 crate 把规则编译成三值求值与 CNF，
 //! 用 [`trit_count`] 的 DPLL 做**精确计数**，给出可解释的清洁度分数与最小修复条数。
-//!
 //! ```
 //! use trit_clean::{parse_rules, evaluate, Column, Table, Ty, Value};
 //!
@@ -14,7 +13,6 @@
 //! assert_eq!(report.counts().no, 2); // 一行 NULL 违反 NOT NULL，一行 -1 违反 CHECK
 //! assert!(report.score() < 0.5);
 //! ```
-//!
 //! 精确计数（[`completions`] / [`minimal_repairs`]）的边界：变量数、候选格数有硬上限；
 //! 变量超限时可显式改用 [`completions_or_sample`]（抽样结果带标记与置信区间），
 //! 其余超限仍是结构化错误。两条独立计数链（DPLL / BDD）可用 [`crosscheck`] 对拍。
@@ -29,6 +27,7 @@ pub mod bdd;
 pub mod dsl;
 pub mod eval;
 pub mod gate;
+pub mod merge;
 pub mod repair;
 pub mod sample;
 pub mod value;
@@ -40,6 +39,7 @@ pub use gate::{
     Action, Costs, EvidenceNote, GateCounts, GateError, GateReport, ItemDecision, Policy, Reason,
     RowEvidence, ScanPoint, gate, scan_confidence,
 };
+pub use merge::*;
 pub use repair::{
     Completion, Fill, MAX_CELLS, MAX_VARS, RepairCount, RepairError, completions, minimal_repairs,
     minimal_repairs_auto,

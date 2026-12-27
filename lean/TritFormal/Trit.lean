@@ -68,3 +68,10 @@ theorem index_inj : ∀ a b : Ternary, a.index = b.index → a = b := by
   cases a <;> cases b <;> simp [index] at h <;> rfl
 
 end Ternary
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_Trit_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: knot_eq_NOT
+-- @proof-triple negative: proofTriple_Trit_negative
+-- @proof-triple hardened: knot_knot

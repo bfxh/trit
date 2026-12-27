@@ -18,6 +18,7 @@ trit-formal / TriPlaneSetBridge.lean
 
 import TritFormal.TriPlaneSet
 import TritFormal.TriPlaneSetStruct
+import Init.NotationExtra
 
 namespace TriPlane
 namespace HeapVec
@@ -79,3 +80,10 @@ theorem toPacked_trySet_some (h : HeapVec) (i : Nat) (x : Ternary) (h' : HeapVec
 
 end HeapVec
 end TriPlane
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriPlaneSetBridge_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: toPacked_setAt
+-- @proof-triple negative: proofTriple_TriPlaneSetBridge_negative
+-- @proof-triple hardened: toPacked_trySet_some

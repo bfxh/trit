@@ -10,25 +10,23 @@ fn k3_not() {
 }
 
 #[test]
-fn k3_and_or_tables() {
+fn k3_and_or_tables_match_literal_tables() {
     let vals = [Vulnerable, Unknown, Hardened];
-    for a in vals {
-        for b in vals {
-            // AND：-1 支配，否则 0 传染
-            let exp_and = match (a, b) {
-                (Vulnerable, _) | (_, Vulnerable) => Vulnerable,
-                (Unknown, _) | (_, Unknown) => Unknown,
-                _ => Hardened,
-            };
-            assert_eq!(a.and(b), exp_and, "and({a}, {b})");
-
-            // OR：+1 支配，否则 0 传染
-            let exp_or = match (a, b) {
-                (Hardened, _) | (_, Hardened) => Hardened,
-                (Unknown, _) | (_, Unknown) => Unknown,
-                _ => Vulnerable,
-            };
-            assert_eq!(a.or(b), exp_or, "or({a}, {b})");
+    // 逐格手写：AND 为 -1 支配、否则 0 传染；OR 为 +1 支配、否则 0 传染。
+    let and_table = [
+        [Vulnerable, Vulnerable, Vulnerable],
+        [Vulnerable, Unknown, Unknown],
+        [Vulnerable, Unknown, Hardened],
+    ];
+    let or_table = [
+        [Vulnerable, Unknown, Hardened],
+        [Unknown, Unknown, Hardened],
+        [Hardened, Hardened, Hardened],
+    ];
+    for (i, &a) in vals.iter().enumerate() {
+        for (j, &b) in vals.iter().enumerate() {
+            assert_eq!(a.and(b), and_table[i][j], "and({a}, {b})");
+            assert_eq!(a.or(b), or_table[i][j], "or({a}, {b})");
         }
     }
 }
@@ -36,7 +34,6 @@ fn k3_and_or_tables() {
 #[test]
 fn k3_implies_table() {
     let vals = [Vulnerable, Unknown, Hardened];
-    // table[a][b]
     let table = [
         [Hardened, Hardened, Hardened],  // a = Vulnerable（空真）
         [Unknown, Unknown, Hardened],    // a = Unknown
@@ -80,6 +77,7 @@ fn k3_xor_table() {
     for (i, &a) in vals.iter().enumerate() {
         for (j, &b) in vals.iter().enumerate() {
             assert_eq!(a.xor(b), table[i][j], "xor({a}, {b})");
+            assert_eq!(a ^ b, table[i][j], "bitxor({a}, {b})");
         }
     }
 }
@@ -90,8 +88,10 @@ fn folds_and_identities() {
     assert_eq!(Trit::fold_or(Vec::<Trit>::new()), Vulnerable);
     assert_eq!(Trit::fold_and([Hardened, Unknown]), Unknown);
     assert_eq!(Trit::fold_and([Unknown, Vulnerable]), Vulnerable);
+    assert_eq!(Trit::fold_and([Vulnerable, Unknown, Hardened]), Vulnerable);
     assert_eq!(Trit::fold_or([Unknown, Vulnerable]), Unknown);
     assert_eq!(Trit::fold_or([Vulnerable, Hardened]), Hardened);
+    assert_eq!(Trit::fold_or([Vulnerable, Unknown, Hardened]), Hardened);
 }
 
 #[test]

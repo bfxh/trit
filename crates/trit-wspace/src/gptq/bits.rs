@@ -14,16 +14,16 @@ use super::{Error, Result, check_shape, damped_inverse};
     group: usize,
     bits: u32,
 ) -> Result<(Vec<i8>, Vec<f32>)> {
-    check_shape(weight, rows, cols, "weight")?;
-    check_shape(hessian, cols, cols, "hessian")?;
+    check_shape(weight, rows, cols, "weight")?; super::check::finite(weight, "weight")?;
+    check_shape(hessian, cols, cols, "hessian")?; super::check::finite(hessian, "hessian")?;
     if rows == 0 || cols == 0 {
         return Err(Error::EmptyLayer { rows, cols });
     }
     if !(2..=8).contains(&bits) { return Err(Error::Wire(format!("均匀位宽要在 2..=8，得到 {bits}"))); }
-    let group = group.clamp(1, cols);
+        let group = super::group::checked_group(group, cols)?;
     let groups = cols.div_ceil(group);
     let qmax = ((1i32 << (bits - 1)) - 1) as f32;
-    let inverse = damped_inverse(hessian, cols);
+    let inverse = damped_inverse(hessian, rows, cols)?;
     let mut scales = vec![0.0f32; rows * groups];
     for row in 0..rows {
         for chunk in 0..groups {
@@ -32,7 +32,7 @@ use super::{Error, Result, check_shape, damped_inverse};
             let max = weight[row * cols + start..row * cols + end]
                 .iter()
                 .fold(0.0f32, |max, value| max.max(value.abs()));
-            scales[row * groups + chunk] = if max == 0.0 { 1.0 } else { max / qmax };
+            let raw = if max == 0.0 { 1.0 } else { max / qmax }; scales[row * groups + chunk] = super::check::scale(raw, row)?;
         }
     }
     let mut working = weight.to_vec();

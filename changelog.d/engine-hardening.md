@@ -1,0 +1,6 @@
+### Added（引擎护栏三件：f16 全位模式穷举、TriVec padding Verus 证明、Belnap 多源合并）
+
+- `trit-ops` f16 浮点 SIMD 护栏压实：新增 `crates/trit-ops/src/simd/tests_f16.rs`，穷举全部 65,536 个 binary16 位模式（`imp::f16_to_f32` 与 `scalar::f16_to_f32` 逐位一致、NaN 同判；每个位模式轮流进 16 车道 `row_dot_f16` 覆盖 `_mm256_cvtph_ps`/FMA/横向求和），并用固定种子 SplitMix64 做 512 组随机位模式行点积差分；`simd::avx2()` 运行时检测补上 `f16c`，避免 AVX2+FMA 但无 F16C 的机器误入浮点内核。
+- `verus/src/bulk/padding.rs` 建模主库同构的 `last_mask` / `mask_of`：`not_planes`、`and_planes_lattice`、`or_planes_lattice` 与 B3 两个 `*_planes_b3` 增加输入 `padded` 前提与输出两平面 `padded` 结论，证明有效位处掩码为 1（`view` 等价不变）且 `& mask` 后 padding 位清零；B3 运算与证明拆到 `bulk/b3_ops.rs`、`bulk/proofs/b3_proofs.rs`，并新增 `verus/tests/bridge_padding.rs` 对拍主库全部代数/运算符的物理尾位。
+- `trit-clean` 接入 `trit-belnap` 多源合并：新增 `crates/trit-clean/src/merge.rs`（`MergeStrategy::{Truth, Knowledge}`、`merge_claims`、`merge_cell`、`merge_tables`、`MergeReport`/`CellMerge`/`Candidate`），Truth 用 `merge_truth` 真序 join、Knowledge 用 `merge_knowledge` 知识序 meet；候选值确定性排序，冲突/未定格写 SQL `NULL` 并保留逐格四值审计，可直接续接 `evaluate`/`gate`；新增 9 条 `tests/merge_strategy.rs`，与 `trit-belnap` 逐对拍并验证冲突 → UNKNOWN → defer。
+- 台账同步：`scripts/module_budget_baseline.json` 登记新增/拆分文件，`scripts/god_object_surface.json` 登记新增的 10 个公开类型/impl 职责面条目（最高 3），`scripts/mutants/trit-clean.json` 补 6 条合并变异锚点。

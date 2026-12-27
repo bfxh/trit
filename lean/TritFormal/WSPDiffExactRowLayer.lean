@@ -19,6 +19,9 @@ trit-formal / WSPDiffExactRowLayer.lean
 -/
 import TritFormal.WSPDiffExactLayer
 import TritFormal.WSPDiffExactRow
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP
@@ -242,3 +245,7 @@ theorem two_layers_row_demo :
 end DiffExactRowLayer
 end WSP
 end TritFormal
+
+-- @proof-triple positive: runRL_getElem
+-- @proof-triple negative: stripEdit_eq_none_iff
+-- @proof-triple hardened: getElem

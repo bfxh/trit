@@ -1,7 +1,7 @@
 //! WSP3 的 PackBits 字节级 RLE。
 
 use crate::error::{Error, Result};
-
+mod guard;
 /// PackBits 编码：literal 1–128 字节（header 0..=127）与重复 3–130 次（header `0x80|(n-3)` + 1 字节）。
 #[must_use]
 pub fn rle_encode(input: &[u8]) -> Vec<u8> {
@@ -33,10 +33,9 @@ pub fn rle_encode(input: &[u8]) -> Vec<u8> {
     }
     out
 }
-
 /// PackBits 解码；解压长度必须等于 `expected`，超出/不足都报错。
 pub fn rle_decode(input: &[u8], expected: usize) -> Result<Vec<u8>> {
-    let mut out = Vec::with_capacity(expected.min(input.len().saturating_mul(130)));
+    let mut out = guard::output(expected, input.len())?;
     let mut index = 0;
     while index < input.len() {
         let header = input[index];

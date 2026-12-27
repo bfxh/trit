@@ -58,6 +58,9 @@
 - `simp` 会把 `(if c then a else b) = x` 拆成 `c = false → …` 的蕴含；`simp only` 带上 `ite_true` / `ite_false` / `Bool.false_eq_true` 可以保住目标形状。
 - `(mkStats …).best`、`(mkStatsCounts …).best` 不会自动归约；把 `mkStats` / `mkStatsCounts` 放进 simp 集，或最后用 `rfl` 收。
 
+- 规格与证明分文件：`lean/TritFormal/Spec/` 只放纯定义（`def` / `abbrev` / `structure` / `inductive` / `class`），不得出现 `theorem` / `lemma` / `by` / `sorry` / `axiom` / `partial` / `unsafe`；新增规格必须登记 `.github/lean-spec-files.txt` 并由非伞证明模块 import，同时在 `scripts/lean_spec_mutants.json` 配至少一条 `expect=reject` 反向变异。
+- 规格/证明改动跑：`python3 scripts/lean_proof_triple.py --spec-audit` 与 `--spec-mutation`；公理集合变化跑 `python3 scripts/lean_choice_free.py`；`partial` 基线只降不升，新增 `unsafe` 一律判红。
+- WSP 类型状态改造不要把新代码堆进既有模块超过 `module_budget.py` 台账：新增实现放新子模块，旧文件只留最小接线并同步跑 `python3 scripts/module_budget.py --update` 收紧台账。
 ### 构建与提交
 
 - 提交前先 `git status --short`，只 `git add --` 明确路径；禁止 `git add -A`。

@@ -61,40 +61,29 @@ pub struct Oracle {
 }
 
 impl Oracle {
+    fn check_boolean_samples(n: usize, what: &str) -> Result<()> {
+        let samples = 1usize << n;
+        if samples > MAX_SAMPLES {
+            return Err(Error::Wire(format!(
+                "{what}样本数 {samples} 超过上限 {MAX_SAMPLES}"
+            )));
+        }
+        Ok(())
+    }
+
     /// 从输入/期望输出构造；两者非空、等长、各自维度一致。
-    pub fn new(inputs: Vec<Vec<Trit>>, outputs: Vec<Vec<Trit>>) -> Result<Self> {
-        if inputs.is_empty() {
-            return Err(Error::EmptyOracle);
-        }
-        if inputs.len() != outputs.len() {
-            return Err(Error::Shape {
-                what: "oracle",
-                expected: inputs.len(),
-                got: outputs.len(),
-            });
-        }
+    #[rustfmt::skip]    pub fn new(inputs: Vec<Vec<Trit>>, outputs: Vec<Vec<Trit>>) -> Result<Self> {
+        if inputs.is_empty() { return Err(Error::EmptyOracle); }
+        if inputs.len() > MAX_SAMPLES { return Err(Error::Wire(format!("验证集样本数 {} 超过上限 {MAX_SAMPLES}", inputs.len()))); }
+        if inputs.len() != outputs.len() { return Err(Error::Shape { what: "oracle", expected: inputs.len(), got: outputs.len() }); }
         let input_dim = inputs[0].len();
         let output_dim = outputs[0].len();
-        if input_dim == 0 || output_dim == 0 {
-            return Err(Error::EmptySizes);
-        }
+        if input_dim == 0 || output_dim == 0 { return Err(Error::EmptySizes); }
         for row in &inputs {
-            if row.len() != input_dim {
-                return Err(Error::Shape {
-                    what: "input",
-                    expected: input_dim,
-                    got: row.len(),
-                });
-            }
+            if row.len() != input_dim { return Err(Error::Shape { what: "input", expected: input_dim, got: row.len() }); }
         }
         for row in &outputs {
-            if row.len() != output_dim {
-                return Err(Error::Shape {
-                    what: "output",
-                    expected: output_dim,
-                    got: row.len(),
-                });
-            }
+            if row.len() != output_dim { return Err(Error::Shape { what: "output", expected: output_dim, got: row.len() }); }
         }
         Ok(Self { inputs, outputs })
     }
@@ -109,6 +98,7 @@ impl Oracle {
                 limit: MAX_BOOLEAN_VARS,
             });
         }
+        Self::check_boolean_samples(n, "boolean 域")?;
         let mut inputs = Vec::with_capacity(1 << n);
         let mut outputs = Vec::with_capacity(1 << n);
         for mask in 0..(1usize << n) {
@@ -136,6 +126,7 @@ impl Oracle {
                 limit: MAX_BOOLEAN_VARS,
             });
         }
+        Self::check_boolean_samples(n, "boolean_trit 域")?;
         let mut inputs = Vec::with_capacity(1 << n);
         let mut outputs = Vec::with_capacity(1 << n);
         for mask in 0..(1usize << n) {
@@ -190,6 +181,7 @@ impl Oracle {
         if samples > MAX_SAMPLES {
             return Err(Error::Wire(format!("采样数 {samples} 超过上限 {MAX_SAMPLES}")));
         }
+        sampling_guard::check(net, samples, "行为探针")?;
         if net.input_dim() != vars {
             return Err(Error::Shape {
                 what: "input",
@@ -246,29 +238,16 @@ impl Oracle {
     }
 
     /// 检查网络与验证集维度是否匹配。
-    pub fn check_arch(&self, net: &Net) -> Result<()> {
-        let input_dim = self.inputs[0].len();
-        let output_dim = self.outputs[0].len();
-        if net.input_dim() != input_dim {
-            return Err(Error::Shape {
-                what: "input",
-                expected: input_dim,
-                got: net.input_dim(),
-            });
-        }
-        if net.output_dim() != output_dim {
-            return Err(Error::Shape {
-                what: "output",
-                expected: output_dim,
-                got: net.output_dim(),
-            });
-        }
+    #[rustfmt::skip]    pub fn check_arch(&self, net: &Net) -> Result<()> {
+        let input_dim = self.inputs[0].len(); let output_dim = self.outputs[0].len();
+        if net.input_dim() != input_dim { return Err(Error::Shape { what: "input", expected: input_dim, got: net.input_dim() }); }
+        if net.output_dim() != output_dim { return Err(Error::Shape { what: "output", expected: output_dim, got: net.output_dim() }); }
         Ok(())
     }
 
     /// 网络在整个验证集上的输出。
     pub fn outputs_of(&self, net: &Net) -> Result<Vec<Vec<Trit>>> {
-        self.check_arch(net)?;
+        #[rustfmt::skip] let () = { self.check_arch(net)?; sampling_guard::check(net, self.len(), "验证集评估")?; };
         self.inputs.iter().map(|row| net.forward(row)).collect()
     }
 
@@ -308,10 +287,5 @@ impl Oracle {
     }
 }
 
-fn fnv(mut hash: u64, bytes: &[u8]) -> u64 {
-    for &byte in bytes {
-        hash ^= u64::from(byte);
-        hash = hash.wrapping_mul(0x100_0000_01b3);
-    }
-    hash
-}
+#[rustfmt::skip] fn fnv(mut hash: u64, bytes: &[u8]) -> u64 { for &byte in bytes { hash ^= u64::from(byte); hash = hash.wrapping_mul(0x100_0000_01b3); } hash }
+pub(crate) mod sampling_guard;

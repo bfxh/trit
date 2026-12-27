@@ -84,7 +84,7 @@ pub fn merge_tasks(base: &Net, tasks: &[TaskVector]) -> Result<Net> {
             values[values.len() / 2]
         } else {
             let mid = values.len() / 2;
-            (values[mid - 1] + values[mid]) * 0.5
+            crate::merge::midpoint(values[mid - 1], values[mid])
         };
         let current = base
             .layer(layer)
@@ -102,10 +102,10 @@ pub fn merge_tasks(base: &Net, tasks: &[TaskVector]) -> Result<Net> {
     Patch::new(edits).apply(&mut net)?;
     Patch::new(scale_edits).apply(&mut net)?;
     let bias_f32 = merge_bias_f32(base, tasks, &vec![1.0; tasks.len()])?;
+    copy_bias_f32(base, &mut net)?;
     apply_bias_f32(&mut net, &bias_f32)?;
     Ok(net)
 }
-
 /// 多任务加权合并：每个任务带一个权重，票和按权重累加。
 ///
 /// `weights` 必须与 `tasks` 等长，每个权重是有限非负数；`0.0` 表示忽略该任务
@@ -132,9 +132,8 @@ pub fn merge_tasks_weighted_report(
     validate_weights(tasks.len(), weights)?;
     merge_weighted(base, tasks, weights, &TrimOptions::default())
 }
-
-/// 把 f32 偏置整层复制到另一个同架构网络（DARE 只改三值差分，幅度另行保留）。
-fn copy_bias_f32(from: &Net, to: &mut Net) -> Result<()> {
+/// 把 f32 偏置整层复制到另一个同架构网络（应用 SetBias 清空层后恢复基准幅度）。
+pub(crate) fn copy_bias_f32(from: &Net, to: &mut Net) -> Result<()> {
     for (index, source) in from.layers().iter().enumerate() {
         let target = to
             .layer(index)
@@ -148,7 +147,6 @@ fn copy_bias_f32(from: &Net, to: &mut Net) -> Result<()> {
     }
     Ok(())
 }
-
 pub(crate) fn validate_weights(task_count: usize, weights: &[f32]) -> Result<()> {
     if weights.len() != task_count {
         return Err(Error::Shape {
@@ -167,7 +165,6 @@ pub(crate) fn validate_weights(task_count: usize, weights: &[f32]) -> Result<()>
     }
     Ok(())
 }
-
 pub(super) fn merge_weighted(
     base: &Net,
     tasks: &[TaskVector],
@@ -211,6 +208,10 @@ pub(super) fn merge_weighted(
     for ((layer, row, col), mut targets) in votes {
         let current = current_value(base, layer, row, col)?;
         let sum = trim::trim_and_sum(&mut targets, current, trim);
+        if targets.is_empty() {
+            dropped += 1;
+            continue;
+        }
         if trim.margin > 0.0 && sum.abs() < trim.margin {
             dropped += 1;
             continue;
@@ -277,6 +278,7 @@ pub(super) fn merge_weighted(
     Patch::new(weighted_edits).apply(&mut net)?;
     Patch::new(scales).apply(&mut net)?;
     let bias_f32 = merge_bias_f32(base, tasks, weights)?;
+    copy_bias_f32(base, &mut net)?;
     apply_bias_f32(&mut net, &bias_f32)?;
     Ok((
         net,
@@ -291,7 +293,6 @@ pub(super) fn merge_weighted(
         },
     ))
 }
-
 fn weighted_median(mut items: Vec<(f32, f64)>) -> Option<f32> {
     items.retain(|(_, weight)| *weight > 0.0);
     if items.is_empty() {
@@ -308,7 +309,7 @@ fn weighted_median(mut items: Vec<(f32, f64)>) -> Option<f32> {
         }
         if next == half {
             if let Some((next_value, _)) = items.get(index + 1) {
-                return Some((*value + *next_value) * 0.5);
+                return Some(crate::merge::midpoint(*value, *next_value));
             }
             return Some(*value);
         }
@@ -316,7 +317,6 @@ fn weighted_median(mut items: Vec<(f32, f64)>) -> Option<f32> {
     }
     items.last().map(|(value, _)| *value)
 }
-
 fn current_value(base: &Net, layer: usize, row: usize, col: usize) -> Result<Trit> {
     let target = base
         .layer(layer)

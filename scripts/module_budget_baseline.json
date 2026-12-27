@@ -1,7 +1,11 @@
 {
   "limit": 800,
-  "note": "默认全量棘轮：每个 .rs 一条上限。--update 只登记新文件与收紧，**永不抬高**；抬高 = 把变胖写成合法，判红。",
+  "note": "默认全量棘轮：每个源码文件（SOURCE_SUFFIXES，含 .rs/.py/.lean/.sh/.ps1/.wgsl 等）一条上限。--update 只登记新文件与收紧，**永不抬高**；抬高 = 把变胖写成合法，判红。",
   "caps": [
+    {
+      "file": "benchmarks/cram-drift-2d/python/bfs_ref.py",
+      "lines": 139
+    },
     {
       "file": "benchmarks/cram-drift-2d/src/dataset.rs",
       "lines": 192
@@ -39,6 +43,46 @@
       "lines": 28
     },
     {
+      "file": "benchmarks/radix-tune/src/cli.rs",
+      "lines": 36
+    },
+    {
+      "file": "benchmarks/radix-tune/src/main.rs",
+      "lines": 15
+    },
+    {
+      "file": "benchmarks/radix-tune/src/radix_sort.rs",
+      "lines": 101
+    },
+    {
+      "file": "benchmarks/radix-tune/src/sort_bench.rs",
+      "lines": 138
+    },
+    {
+      "file": "benchmarks/radix-tune/src/sort_dist_bench.rs",
+      "lines": 228
+    },
+    {
+      "file": "benchmarks/radix-tune/src/sparse_trie.rs",
+      "lines": 571
+    },
+    {
+      "file": "benchmarks/radix-tune/src/trie.rs",
+      "lines": 147
+    },
+    {
+      "file": "benchmarks/radix-tune/src/trie_bench.rs",
+      "lines": 136
+    },
+    {
+      "file": "benchmarks/radix-tune/src/trie_compare.rs",
+      "lines": 227
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/addition.rs",
+      "lines": 664
+    },
+    {
       "file": "benchmarks/wsp-internal-logic/src/audit.rs",
       "lines": 186
     },
@@ -67,8 +111,240 @@
       "lines": 95
     },
     {
+      "file": "benchmarks/wsp-internal-logic/src/latent.rs",
+      "lines": 37
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e1.rs",
+      "lines": 503
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e2.rs",
+      "lines": 269
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e2/forcing.rs",
+      "lines": 83
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e3.rs",
+      "lines": 249
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e3/conflict.rs",
+      "lines": 477
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e3/conflict/controls.rs",
+      "lines": 174
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e3/conflict/mlp.rs",
+      "lines": 171
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e3/conflict/stats.rs",
+      "lines": 90
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e3/semantic.rs",
+      "lines": 363
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e3/trained.rs",
+      "lines": 280
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4.rs",
+      "lines": 358
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/generalization.rs",
+      "lines": 320
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/scale.rs",
+      "lines": 543
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/scale/metrics.rs",
+      "lines": 181
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae.rs",
+      "lines": 337
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/data.rs",
+      "lines": 152
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e410.rs",
+      "lines": 788
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e410/eval.rs",
+      "lines": 364
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e410/tests.rs",
+      "lines": 145
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e411.rs",
+      "lines": 744
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e411/eval.rs",
+      "lines": 502
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e411/tests.rs",
+      "lines": 178
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412.rs",
+      "lines": 644
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/eval.rs",
+      "lines": 378
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/ops.rs",
+      "lines": 199
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/prior.rs",
+      "lines": 71
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/spec.rs",
+      "lines": 2
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/spec/features.rs",
+      "lines": 101
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/spec/features/targets.rs",
+      "lines": 66
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/spec/features/targets/nonlinear.rs",
+      "lines": 34
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/spec/features/terms.rs",
+      "lines": 21
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/tests.rs",
+      "lines": 186
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e413.rs",
+      "lines": 102
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e413/tests.rs",
+      "lines": 202
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e414.rs",
+      "lines": 387
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e414/tests.rs",
+      "lines": 147
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e415.rs",
+      "lines": 284
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e415/tests.rs",
+      "lines": 161
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e416.rs",
+      "lines": 231
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e416/tests.rs",
+      "lines": 118
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e417.rs",
+      "lines": 402
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e417/tests.rs",
+      "lines": 126
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e418.rs",
+      "lines": 476
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e418/tests.rs",
+      "lines": 175
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e419.rs",
+      "lines": 681
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e419/tests.rs",
+      "lines": 208
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e420.rs",
+      "lines": 404
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e420/tests.rs",
+      "lines": 119
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e46.rs",
+      "lines": 612
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e47.rs",
+      "lines": 657
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e48.rs",
+      "lines": 794
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e49.rs",
+      "lines": 735
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e49/eval.rs",
+      "lines": 228
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/net.rs",
+      "lines": 488
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e5.rs",
+      "lines": 263
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e5/width.rs",
+      "lines": 533
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/util.rs",
+      "lines": 58
+    },
+    {
       "file": "benchmarks/wsp-internal-logic/src/main.rs",
-      "lines": 652
+      "lines": 650
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/recurrent.rs",
@@ -81,6 +357,18 @@
     {
       "file": "benchmarks/wsp-internal-logic/src/word.rs",
       "lines": 67
+    },
+    {
+      "file": "benchmarks/wsp-no-transformer/python/dump_logits.py",
+      "lines": 55
+    },
+    {
+      "file": "benchmarks/wsp-no-transformer/python/eval_det_topk.py",
+      "lines": 77
+    },
+    {
+      "file": "benchmarks/wsp-no-transformer/python/export_baseline.py",
+      "lines": 74
     },
     {
       "file": "benchmarks/wsp-no-transformer/src/apply.rs",
@@ -115,6 +403,10 @@
       "lines": 105
     },
     {
+      "file": "benchmarks/wsp-no-transformer/src/prepare.wgsl",
+      "lines": 180
+    },
+    {
       "file": "benchmarks/wsp-no-transformer/src/quant.rs",
       "lines": 24
     },
@@ -123,8 +415,20 @@
       "lines": 45
     },
     {
+      "file": "benchmarks/wsp-no-transformer/src/reader.wgsl",
+      "lines": 132
+    },
+    {
       "file": "benchmarks/wsp-no-transformer/src/rows.rs",
       "lines": 48
+    },
+    {
+      "file": "benchmarks/wsp-no-transformer/src/serial.wgsl",
+      "lines": 119
+    },
+    {
+      "file": "benchmarks/wsp-no-transformer/src/serial_fixed.wgsl",
+      "lines": 128
     },
     {
       "file": "benchmarks/wsp-no-transformer/src/topk.rs",
@@ -133,6 +437,10 @@
     {
       "file": "benchmarks/wsp-no-transformer/src/weights.rs",
       "lines": 76
+    },
+    {
+      "file": "cognition/collect.py",
+      "lines": 306
     },
     {
       "file": "crates/pwaudit/src/cli.rs",
@@ -363,6 +671,10 @@
       "lines": 78
     },
     {
+      "file": "crates/trit-bdd/tests/lean_model_anchor.rs",
+      "lines": 42
+    },
+    {
       "file": "crates/trit-bdd/tests/ordering.rs",
       "lines": 123
     },
@@ -375,12 +687,24 @@
       "lines": 566
     },
     {
+      "file": "crates/trit-belnap/tests/lean_merge_anchor.rs",
+      "lines": 126
+    },
+    {
       "file": "crates/trit-bench/src/lib.rs",
       "lines": 195
     },
     {
       "file": "crates/trit-bench/tests/bench.rs",
       "lines": 174
+    },
+    {
+      "file": "crates/trit-build/runtime/trit_runtime.c",
+      "lines": 183
+    },
+    {
+      "file": "crates/trit-build/runtime/trit_runtime.h",
+      "lines": 46
     },
     {
       "file": "crates/trit-build/src/artifacts.rs",
@@ -1039,6 +1363,30 @@
       "lines": 129
     },
     {
+      "file": "crates/trit-build/tests/groups/build_artifacts.rs",
+      "lines": 14
+    },
+    {
+      "file": "crates/trit-build/tests/groups/build_backends.rs",
+      "lines": 16
+    },
+    {
+      "file": "crates/trit-build/tests/groups/build_cache.rs",
+      "lines": 10
+    },
+    {
+      "file": "crates/trit-build/tests/groups/build_core.rs",
+      "lines": 12
+    },
+    {
+      "file": "crates/trit-build/tests/groups/build_lower.rs",
+      "lines": 12
+    },
+    {
+      "file": "crates/trit-build/tests/groups/build_machines.rs",
+      "lines": 6
+    },
+    {
       "file": "crates/trit-build/tests/hdl.rs",
       "lines": 103
     },
@@ -1391,6 +1739,10 @@
       "lines": 48
     },
     {
+      "file": "crates/trit-clean/src/merge.rs",
+      "lines": 315
+    },
+    {
       "file": "crates/trit-clean/src/repair.rs",
       "lines": 545
     },
@@ -1409,6 +1761,14 @@
     {
       "file": "crates/trit-clean/tests/crosscheck_bdd.rs",
       "lines": 78
+    },
+    {
+      "file": "crates/trit-clean/tests/lean_merge_anchor.rs",
+      "lines": 139
+    },
+    {
+      "file": "crates/trit-clean/tests/merge_strategy.rs",
+      "lines": 303
     },
     {
       "file": "crates/trit-clean/tests/repair_crosscheck.rs",
@@ -1588,7 +1948,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/check_out.rs",
-      "lines": 73
+      "lines": 72
     },
     {
       "file": "crates/trit-cli/src/prove/cli.rs",
@@ -1811,6 +2171,14 @@
       "lines": 28
     },
     {
+      "file": "crates/trit-cli/src/prove/normalize.rs",
+      "lines": 235
+    },
+    {
+      "file": "crates/trit-cli/src/prove/normalize_equiv.rs",
+      "lines": 393
+    },
+    {
       "file": "crates/trit-cli/src/prove/report.rs",
       "lines": 26
     },
@@ -1987,6 +2355,62 @@
       "lines": 80
     },
     {
+      "file": "crates/trit-cli/tests/fixtures/and2.v",
+      "lines": 6
+    },
+    {
+      "file": "crates/trit-cli/tests/fixtures/params.v",
+      "lines": 15
+    },
+    {
+      "file": "crates/trit-cli/tests/fixtures/two_leaves.v",
+      "lines": 7
+    },
+    {
+      "file": "crates/trit-cli/tests/fixtures/xor_assign.v",
+      "lines": 6
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_cert.rs",
+      "lines": 8
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_core.rs",
+      "lines": 14
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_prove_auto.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_prove_cert.rs",
+      "lines": 30
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_prove_check.rs",
+      "lines": 10
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_prove_core.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_prove_modn.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_prove_normalize.rs",
+      "lines": 4
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_prove_normalize_equiv.rs",
+      "lines": 4
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_prove_witness.rs",
+      "lines": 12
+    },
+    {
       "file": "crates/trit-cli/tests/prove_auto_cmd.rs",
       "lines": 111
     },
@@ -2145,6 +2569,14 @@
     {
       "file": "crates/trit-cli/tests/prove_multi_cmd.rs",
       "lines": 72
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_normalize_cmd.rs",
+      "lines": 132
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_normalize_equiv_cmd.rs",
+      "lines": 168
     },
     {
       "file": "crates/trit-cli/tests/prove_rat_cmd.rs",
@@ -2351,6 +2783,10 @@
       "lines": 574
     },
     {
+      "file": "crates/trit-core/src/f3.rs",
+      "lines": 136
+    },
+    {
       "file": "crates/trit-core/src/fingerprint.rs",
       "lines": 162
     },
@@ -2364,11 +2800,11 @@
     },
     {
       "file": "crates/trit-core/src/pack.rs",
-      "lines": 345
+      "lines": 343
     },
     {
       "file": "crates/trit-core/src/pack/pack_alloc.rs",
-      "lines": 130
+      "lines": 127
     },
     {
       "file": "crates/trit-core/src/parallel.rs",
@@ -2396,7 +2832,31 @@
     },
     {
       "file": "crates/trit-core/src/value.rs",
-      "lines": 295
+      "lines": 294
+    },
+    {
+      "file": "crates/trit-core/tests/algebra_truth_table.rs",
+      "lines": 131
+    },
+    {
+      "file": "crates/trit-core/tests/core_f3_mod3_anchor.rs",
+      "lines": 86
+    },
+    {
+      "file": "crates/trit-core/tests/core_limits_anchor.rs",
+      "lines": 138
+    },
+    {
+      "file": "crates/trit-core/tests/core_pack_anchor.rs",
+      "lines": 110
+    },
+    {
+      "file": "crates/trit-core/tests/core_tristate_anchor.rs",
+      "lines": 296
+    },
+    {
+      "file": "crates/trit-core/tests/lean_model_anchor.rs",
+      "lines": 153
     },
     {
       "file": "crates/trit-core/tests/proptest_algebra.rs",
@@ -2405,6 +2865,10 @@
     {
       "file": "crates/trit-core/tests/structure.rs",
       "lines": 84
+    },
+    {
+      "file": "crates/trit-core/tests/tristate_truth_table.rs",
+      "lines": 190
     },
     {
       "file": "crates/trit-count/examples/evolved_count.rs",
@@ -2623,6 +3087,10 @@
       "lines": 43
     },
     {
+      "file": "crates/trit-data/src/bin/trit_data/commands/gate_mods.inc",
+      "lines": 14
+    },
+    {
       "file": "crates/trit-data/src/bin/trit_data/commands/gate_opts.rs",
       "lines": 10
     },
@@ -2677,6 +3145,10 @@
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/mix_opts.rs",
       "lines": 65
+    },
+    {
+      "file": "crates/trit-data/src/bin/trit_data/commands/mods.inc",
+      "lines": 62
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/out_dir.rs",
@@ -2919,6 +3391,10 @@
       "lines": 117
     },
     {
+      "file": "crates/trit-data/src/modules.inc",
+      "lines": 35
+    },
+    {
       "file": "crates/trit-data/src/project.rs",
       "lines": 159
     },
@@ -3007,6 +3483,10 @@
       "lines": 45
     },
     {
+      "file": "crates/trit-data/src/repo/mods.inc",
+      "lines": 37
+    },
+    {
       "file": "crates/trit-data/src/repo/paths.rs",
       "lines": 40
     },
@@ -3077,6 +3557,10 @@
     {
       "file": "crates/trit-data/src/rewrite/kill.rs",
       "lines": 46
+    },
+    {
+      "file": "crates/trit-data/src/rewrite/mods.inc",
+      "lines": 14
     },
     {
       "file": "crates/trit-data/src/rewrite/tests.rs",
@@ -3163,6 +3647,10 @@
       "lines": 110
     },
     {
+      "file": "crates/trit-doctor/src/selftest_source.rs",
+      "lines": 31
+    },
+    {
       "file": "crates/trit-doctor/src/simchain.rs",
       "lines": 217
     },
@@ -3185,6 +3673,10 @@
     {
       "file": "crates/trit-doctor/tests/run.rs",
       "lines": 42
+    },
+    {
+      "file": "crates/trit-doctor/tests/split_source.rs",
+      "lines": 22
     },
     {
       "file": "crates/trit-dot/src/bipolar.rs",
@@ -3259,8 +3751,20 @@
       "lines": 470
     },
     {
+      "file": "crates/trit-eval/tests/eval_bitwise_truth_table.rs",
+      "lines": 77
+    },
+    {
       "file": "crates/trit-eval/tests/eval_semantics.rs",
       "lines": 425
+    },
+    {
+      "file": "crates/trit-eval/tests/lean_derived_anchor.rs",
+      "lines": 101
+    },
+    {
+      "file": "crates/trit-eval/tests/lean_model_anchor.rs",
+      "lines": 228
     },
     {
       "file": "crates/trit-eval/tests/properties.rs",
@@ -3515,6 +4019,10 @@
       "lines": 102
     },
     {
+      "file": "crates/trit-fsguard/tests/symlink_trailing.rs",
+      "lines": 44
+    },
+    {
       "file": "crates/trit-fuzz/src/corpus.rs",
       "lines": 156
     },
@@ -3584,7 +4092,11 @@
     },
     {
       "file": "crates/trit-gemm/src/kernel.rs",
-      "lines": 198
+      "lines": 139
+    },
+    {
+      "file": "crates/trit-gemm/src/kernel_tests.rs",
+      "lines": 87
     },
     {
       "file": "crates/trit-gemm/src/lib.rs",
@@ -3596,7 +4108,11 @@
     },
     {
       "file": "crates/trit-gemm/src/pack.rs",
-      "lines": 209
+      "lines": 174
+    },
+    {
+      "file": "crates/trit-gemm/src/pack_tests.rs",
+      "lines": 60
     },
     {
       "file": "crates/trit-gemm/src/report.rs",
@@ -3687,6 +4203,10 @@
       "lines": 61
     },
     {
+      "file": "crates/trit-gpu/examples/multiqueue_vk.rs",
+      "lines": 495
+    },
+    {
       "file": "crates/trit-gpu/examples/render_scene_gpu.rs",
       "lines": 197
     },
@@ -3703,6 +4223,50 @@
       "lines": 124
     },
     {
+      "file": "crates/trit-gpu/src/adam.rs",
+      "lines": 323
+    },
+    {
+      "file": "crates/trit-gpu/src/adam.wgsl",
+      "lines": 50
+    },
+    {
+      "file": "crates/trit-gpu/src/adam_dev.rs",
+      "lines": 441
+    },
+    {
+      "file": "crates/trit-gpu/src/attn_core.rs",
+      "lines": 425
+    },
+    {
+      "file": "crates/trit-gpu/src/attn_core.wgsl",
+      "lines": 210
+    },
+    {
+      "file": "crates/trit-gpu/src/attn_core/readback.rs",
+      "lines": 40
+    },
+    {
+      "file": "crates/trit-gpu/src/attn_fused.rs",
+      "lines": 232
+    },
+    {
+      "file": "crates/trit-gpu/src/attn_fused.wgsl",
+      "lines": 179
+    },
+    {
+      "file": "crates/trit-gpu/src/attn_fused/shared.rs",
+      "lines": 211
+    },
+    {
+      "file": "crates/trit-gpu/src/attn_fused/tiled.rs",
+      "lines": 103
+    },
+    {
+      "file": "crates/trit-gpu/src/attn_fused_tiled.wgsl",
+      "lines": 213
+    },
+    {
       "file": "crates/trit-gpu/src/bench.rs",
       "lines": 143
     },
@@ -3711,12 +4275,48 @@
       "lines": 42
     },
     {
+      "file": "crates/trit-gpu/src/block.rs",
+      "lines": 794
+    },
+    {
+      "file": "crates/trit-gpu/src/block/fused.rs",
+      "lines": 89
+    },
+    {
+      "file": "crates/trit-gpu/src/block/passes.rs",
+      "lines": 363
+    },
+    {
+      "file": "crates/trit-gpu/src/block/training.rs",
+      "lines": 216
+    },
+    {
+      "file": "crates/trit-gpu/src/block/training.wgsl",
+      "lines": 68
+    },
+    {
+      "file": "crates/trit-gpu/src/block/training/stats.rs",
+      "lines": 8
+    },
+    {
       "file": "crates/trit-gpu/src/dp4a.rs",
       "lines": 157
     },
     {
+      "file": "crates/trit-gpu/src/dp4a.wgsl",
+      "lines": 99
+    },
+    {
       "file": "crates/trit-gpu/src/dp4a_gpu.rs",
       "lines": 246
+    },
+    {
+      "file": "crates/trit-gpu/src/f32_gemm.wgsl",
+      "lines": 173
+    },
+    {
+      "file": "crates/trit-gpu/src/float.wgsl",
+      "lines": 31
     },
     {
       "file": "crates/trit-gpu/src/forward.rs",
@@ -3727,12 +4327,44 @@
       "lines": 453
     },
     {
+      "file": "crates/trit-gpu/src/gpu_arena.rs",
+      "lines": 287
+    },
+    {
+      "file": "crates/trit-gpu/src/host_adam.rs",
+      "lines": 87
+    },
+    {
       "file": "crates/trit-gpu/src/lib.rs",
-      "lines": 282
+      "lines": 220
+    },
+    {
+      "file": "crates/trit-gpu/src/ln.rs",
+      "lines": 355
+    },
+    {
+      "file": "crates/trit-gpu/src/ln.wgsl",
+      "lines": 156
+    },
+    {
+      "file": "crates/trit-gpu/src/ln_proj.rs",
+      "lines": 124
+    },
+    {
+      "file": "crates/trit-gpu/src/ln_proj.wgsl",
+      "lines": 105
+    },
+    {
+      "file": "crates/trit-gpu/src/ln_proj/shared.rs",
+      "lines": 215
     },
     {
       "file": "crates/trit-gpu/src/main.rs",
       "lines": 165
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul.wgsl",
+      "lines": 779
     },
     {
       "file": "crates/trit-gpu/src/matmul/baseline.rs",
@@ -3759,16 +4391,40 @@
       "lines": 402
     },
     {
+      "file": "crates/trit-gpu/src/matmul/mask2.wgsl",
+      "lines": 107
+    },
+    {
       "file": "crates/trit-gpu/src/matmul/mask2/arith.rs",
       "lines": 12
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul/mask2/arith_core.wgsl",
+      "lines": 58
     },
     {
       "file": "crates/trit-gpu/src/matmul/mask2/bench.rs",
       "lines": 94
     },
     {
+      "file": "crates/trit-gpu/src/matmul/mask2/burst_core.wgsl",
+      "lines": 41
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul/mask2/burst_scalar.wgsl",
+      "lines": 15
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul/mask2/burst_vec.wgsl",
+      "lines": 8
+    },
+    {
       "file": "crates/trit-gpu/src/matmul/mask2/colmap.rs",
       "lines": 36
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul/mask2/colmap.wgsl",
+      "lines": 44
     },
     {
       "file": "crates/trit-gpu/src/matmul/mask2/reuse.rs",
@@ -3779,12 +4435,28 @@
       "lines": 182
     },
     {
+      "file": "crates/trit-gpu/src/matmul/mask2/reuse_head.wgsl",
+      "lines": 14
+    },
+    {
       "file": "crates/trit-gpu/src/matmul/mask2/stripe.rs",
       "lines": 68
     },
     {
+      "file": "crates/trit-gpu/src/matmul/mask2/stripe_core.wgsl",
+      "lines": 65
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul/mask2/stripe_wave.wgsl",
+      "lines": 43
+    },
+    {
       "file": "crates/trit-gpu/src/matmul/mask2/tests.rs",
       "lines": 115
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul/mask2_k16.wgsl",
+      "lines": 80
     },
     {
       "file": "crates/trit-gpu/src/matmul/mod.rs",
@@ -3799,32 +4471,264 @@
       "lines": 249
     },
     {
+      "file": "crates/trit-gpu/src/matmul_f16.wgsl",
+      "lines": 114
+    },
+    {
       "file": "crates/trit-gpu/src/matmul_f32.rs",
       "lines": 131
     },
     {
+      "file": "crates/trit-gpu/src/matmul_f32.wgsl",
+      "lines": 544
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_f32_gemm.rs",
+      "lines": 492
+    },
+    {
       "file": "crates/trit-gpu/src/matmul_wf32.rs",
-      "lines": 297
+      "lines": 237
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32.wgsl",
+      "lines": 52
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32/device.rs",
+      "lines": 12
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32/tests.rs",
+      "lines": 82
     },
     {
       "file": "crates/trit-gpu/src/matmul_wf32_plan.rs",
-      "lines": 455
+      "lines": 387
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32_plan/adaptive.rs",
+      "lines": 131
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32_plan/chain.rs",
+      "lines": 126
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32_plan/resident.rs",
+      "lines": 22
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32_plan/resident_pass.rs",
+      "lines": 19
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32_plan/state.rs",
+      "lines": 81
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32_plan/stream.rs",
+      "lines": 151
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32_plan/tune.rs",
+      "lines": 83
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32_reg4.wgsl",
+      "lines": 93
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32_sparse.wgsl",
+      "lines": 29
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32_tiled.wgsl",
+      "lines": 82
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32_tiled64x32.wgsl",
+      "lines": 124
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32_transpose.wgsl",
+      "lines": 36
     },
     {
       "file": "crates/trit-gpu/src/popc.rs",
       "lines": 92
     },
     {
+      "file": "crates/trit-gpu/src/qat_quant.rs",
+      "lines": 677
+    },
+    {
+      "file": "crates/trit-gpu/src/quant.wgsl",
+      "lines": 156
+    },
+    {
+      "file": "crates/trit-gpu/src/raster_entry.wgsl",
+      "lines": 80
+    },
+    {
       "file": "crates/trit-gpu/src/render.rs",
       "lines": 500
+    },
+    {
+      "file": "crates/trit-gpu/src/resident.rs",
+      "lines": 38
+    },
+    {
+      "file": "crates/trit-gpu/src/resident.wgsl",
+      "lines": 28
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/cache.rs",
+      "lines": 44
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/direct.rs",
+      "lines": 103
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/epilogue.rs",
+      "lines": 120
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/fusion.rs",
+      "lines": 156
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/gemm.rs",
+      "lines": 27
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/graph.rs",
+      "lines": 184
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/graph_api.rs",
+      "lines": 37
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/infer.rs",
+      "lines": 46
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/io.rs",
+      "lines": 109
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/ln2.rs",
+      "lines": 99
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/plan.rs",
+      "lines": 65
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/poll.rs",
+      "lines": 29
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/qkv.rs",
+      "lines": 76
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/w3_split.rs",
+      "lines": 131
+    },
+    {
+      "file": "crates/trit-gpu/src/resident_attn.wgsl",
+      "lines": 204
+    },
+    {
+      "file": "crates/trit-gpu/src/resident_epilogue.wgsl",
+      "lines": 146
+    },
+    {
+      "file": "crates/trit-gpu/src/resident_ln2.wgsl",
+      "lines": 96
+    },
+    {
+      "file": "crates/trit-gpu/src/resident_qkv.wgsl",
+      "lines": 42
+    },
+    {
+      "file": "crates/trit-gpu/src/resident_qkv_epilogue.wgsl",
+      "lines": 136
+    },
+    {
+      "file": "crates/trit-gpu/src/resident_w3_reduce.wgsl",
+      "lines": 34
+    },
+    {
+      "file": "crates/trit-gpu/src/resident_w3_split.wgsl",
+      "lines": 120
+    },
+    {
+      "file": "crates/trit-gpu/src/row_scale.wgsl",
+      "lines": 25
     },
     {
       "file": "crates/trit-gpu/src/sampler.rs",
       "lines": 458
     },
     {
+      "file": "crates/trit-gpu/src/sampler_common.wgsl",
+      "lines": 158
+    },
+    {
+      "file": "crates/trit-gpu/src/sampler_entry.wgsl",
+      "lines": 58
+    },
+    {
+      "file": "crates/trit-gpu/src/ternary.wgsl",
+      "lines": 76
+    },
+    {
+      "file": "crates/trit-gpu/src/tests.rs",
+      "lines": 79
+    },
+    {
       "file": "crates/trit-gpu/src/texture.rs",
       "lines": 179
+    },
+    {
+      "file": "crates/trit-gpu/src/texture.wgsl",
+      "lines": 92
+    },
+    {
+      "file": "crates/trit-gpu/src/train_block.rs",
+      "lines": 461
+    },
+    {
+      "file": "crates/trit-gpu/src/train_block/small.rs",
+      "lines": 130
+    },
+    {
+      "file": "crates/trit-gpu/src/train_block/window.rs",
+      "lines": 173
+    },
+    {
+      "file": "crates/trit-gpu/src/train_block/window/loss_stats.wgsl",
+      "lines": 12
+    },
+    {
+      "file": "crates/trit-gpu/src/train_block/window/stats.rs",
+      "lines": 335
+    },
+    {
+      "file": "crates/trit-gpu/src/wf32_packed.rs",
+      "lines": 368
+    },
+    {
+      "file": "crates/trit-gpu/src/wf32_packed.wgsl",
+      "lines": 103
+    },
+    {
+      "file": "crates/trit-gpu/src/wf32_tune_state.rs",
+      "lines": 407
     },
     {
       "file": "crates/trit-gpu/src/wgsl_sources.rs",
@@ -3835,12 +4739,52 @@
       "lines": 41
     },
     {
+      "file": "crates/trit-gpu/tests/adam_parity.rs",
+      "lines": 68
+    },
+    {
+      "file": "crates/trit-gpu/tests/adam_step.rs",
+      "lines": 137
+    },
+    {
+      "file": "crates/trit-gpu/tests/attn_fused.rs",
+      "lines": 166
+    },
+    {
+      "file": "crates/trit-gpu/tests/attn_grad.rs",
+      "lines": 383
+    },
+    {
+      "file": "crates/trit-gpu/tests/attn_tiled.rs",
+      "lines": 95
+    },
+    {
+      "file": "crates/trit-gpu/tests/block_devpath.rs",
+      "lines": 216
+    },
+    {
+      "file": "crates/trit-gpu/tests/block_train.rs",
+      "lines": 157
+    },
+    {
       "file": "crates/trit-gpu/tests/dot_identity.rs",
       "lines": 145
     },
     {
       "file": "crates/trit-gpu/tests/gpu.rs",
       "lines": 17
+    },
+    {
+      "file": "crates/trit-gpu/tests/gpu_arena.rs",
+      "lines": 207
+    },
+    {
+      "file": "crates/trit-gpu/tests/ln_grad.rs",
+      "lines": 253
+    },
+    {
+      "file": "crates/trit-gpu/tests/ln_proj.rs",
+      "lines": 131
     },
     {
       "file": "crates/trit-gpu/tests/matmul.rs",
@@ -3863,6 +4807,34 @@
       "lines": 361
     },
     {
+      "file": "crates/trit-gpu/tests/resident.rs",
+      "lines": 187
+    },
+    {
+      "file": "crates/trit-gpu/tests/resident/bench.rs",
+      "lines": 100
+    },
+    {
+      "file": "crates/trit-gpu/tests/resident_fresh.rs",
+      "lines": 53
+    },
+    {
+      "file": "crates/trit-gpu/tests/resident_fused.rs",
+      "lines": 52
+    },
+    {
+      "file": "crates/trit-gpu/tests/resident_infer.rs",
+      "lines": 37
+    },
+    {
+      "file": "crates/trit-gpu/tests/resident_infer_into.rs",
+      "lines": 95
+    },
+    {
+      "file": "crates/trit-gpu/tests/resident_stats.rs",
+      "lines": 186
+    },
+    {
       "file": "crates/trit-gpu/tests/texture_decode.rs",
       "lines": 155
     },
@@ -3871,8 +4843,28 @@
       "lines": 466
     },
     {
+      "file": "crates/trit-gpu/tests/wf32_packed.rs",
+      "lines": 245
+    },
+    {
       "file": "crates/trit-gpu/tests/wf32_plan.rs",
-      "lines": 271
+      "lines": 270
+    },
+    {
+      "file": "crates/trit-gpu/tests/wf32_plan/adaptive.rs",
+      "lines": 71
+    },
+    {
+      "file": "crates/trit-gpu/tests/wf32_plan/stream.rs",
+      "lines": 45
+    },
+    {
+      "file": "crates/trit-gpu/tests/wf32_tune_plan.rs",
+      "lines": 146
+    },
+    {
+      "file": "crates/trit-gpu/tests/wf32_tune_state.rs",
+      "lines": 304
     },
     {
       "file": "crates/trit-gpu/tests/wgsl_naga.rs",
@@ -3880,7 +4872,31 @@
     },
     {
       "file": "crates/trit-gpu/tests/wgsl_naga_all.rs",
-      "lines": 346
+      "lines": 291
+    },
+    {
+      "file": "crates/trit-gpu/tests/wgsl_naga_all/extra.rs",
+      "lines": 36
+    },
+    {
+      "file": "crates/trit-gpu/tests/wgsl_naga_all/resident_all.rs",
+      "lines": 28
+    },
+    {
+      "file": "crates/trit-gpu/tests/wgsl_naga_all/tiled.rs",
+      "lines": 9
+    },
+    {
+      "file": "crates/trit-gpu/tests/wgsl_naga_all/training.rs",
+      "lines": 100
+    },
+    {
+      "file": "crates/trit-gpu/tests/wgsl_naga_negative.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-gpu/tests/wgsl_naga_raster.rs",
+      "lines": 33
     },
     {
       "file": "crates/trit-graph/src/classifier.rs",
@@ -3977,6 +4993,14 @@
     {
       "file": "crates/trit-immune/fuzz/fuzz_targets/lsp_stream_parse.rs",
       "lines": 8
+    },
+    {
+      "file": "crates/trit-immune/scripts/cli_smoke.sh",
+      "lines": 184
+    },
+    {
+      "file": "crates/trit-immune/scripts/sync-upstream.sh",
+      "lines": 138
     },
     {
       "file": "crates/trit-immune/src/adoption.rs",
@@ -4216,7 +5240,11 @@
     },
     {
       "file": "crates/trit-immune/src/recovery.rs",
-      "lines": 417
+      "lines": 406
+    },
+    {
+      "file": "crates/trit-immune/src/recovery_guard.rs",
+      "lines": 69
     },
     {
       "file": "crates/trit-immune/src/sandbox.rs",
@@ -4356,11 +5384,15 @@
     },
     {
       "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept.rs",
-      "lines": 91
+      "lines": 77
     },
     {
       "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept/retry.rs",
       "lines": 72
+    },
+    {
+      "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept/serial.rs",
+      "lines": 74
     },
     {
       "file": "crates/trit-immune/src/sync/tcp/keyring/serve/mode.rs",
@@ -4523,6 +5555,10 @@
       "lines": 360
     },
     {
+      "file": "crates/trit-immune/tests/recovery_guard.rs",
+      "lines": 134
+    },
+    {
       "file": "crates/trit-immune/tests/rotation_tcp.rs",
       "lines": 93
     },
@@ -4583,6 +5619,10 @@
       "lines": 175
     },
     {
+      "file": "crates/trit-ir/kani/proofs.rs",
+      "lines": 105
+    },
+    {
       "file": "crates/trit-ir/src/cert.rs",
       "lines": 489
     },
@@ -4599,8 +5639,12 @@
       "lines": 400
     },
     {
+      "file": "crates/trit-ir/src/oracle.rs",
+      "lines": 79
+    },
+    {
       "file": "crates/trit-ir/src/passes.rs",
-      "lines": 432
+      "lines": 422
     },
     {
       "file": "crates/trit-ir/src/skeleton.rs",
@@ -4627,8 +5671,28 @@
       "lines": 93
     },
     {
+      "file": "crates/trit-ir/tests/ir_code_anchor.rs",
+      "lines": 257
+    },
+    {
+      "file": "crates/trit-ir/tests/ir_pipeline_anchor.rs",
+      "lines": 94
+    },
+    {
+      "file": "crates/trit-ir/tests/ir_roundtrip_anchor.rs",
+      "lines": 31
+    },
+    {
+      "file": "crates/trit-ir/tests/missing_variable.rs",
+      "lines": 15
+    },
+    {
       "file": "crates/trit-ir/tests/oracle_battery.rs",
       "lines": 160
+    },
+    {
+      "file": "crates/trit-ir/tests/oracle_cert.rs",
+      "lines": 54
     },
     {
       "file": "crates/trit-ir/tests/skeleton.rs",
@@ -4791,6 +5855,14 @@
       "lines": 278
     },
     {
+      "file": "crates/trit-machines/benches/native.rs",
+      "lines": 735
+    },
+    {
+      "file": "crates/trit-machines/examples/native_vectors.rs",
+      "lines": 316
+    },
+    {
       "file": "crates/trit-machines/src/ca.rs",
       "lines": 192
     },
@@ -4819,6 +5891,38 @@
       "lines": 202
     },
     {
+      "file": "crates/trit-machines/src/native.rs",
+      "lines": 27
+    },
+    {
+      "file": "crates/trit-machines/src/native/asm.rs",
+      "lines": 322
+    },
+    {
+      "file": "crates/trit-machines/src/native/machine.rs",
+      "lines": 228
+    },
+    {
+      "file": "crates/trit-machines/src/native/tests.rs",
+      "lines": 328
+    },
+    {
+      "file": "crates/trit-machines/src/native/tests/tool_tests.rs",
+      "lines": 159
+    },
+    {
+      "file": "crates/trit-machines/src/native/text.rs",
+      "lines": 345
+    },
+    {
+      "file": "crates/trit-machines/src/native/word.rs",
+      "lines": 329
+    },
+    {
+      "file": "crates/trit-machines/src/native_cli.rs",
+      "lines": 179
+    },
+    {
       "file": "crates/trit-machines/src/snn.rs",
       "lines": 474
     },
@@ -4835,12 +5939,24 @@
       "lines": 293
     },
     {
+      "file": "crates/trit-machines/tests/ca_unknown.rs",
+      "lines": 20
+    },
+    {
       "file": "crates/trit-machines/tests/cli.rs",
       "lines": 68
     },
     {
+      "file": "crates/trit-machines/tests/lean_model_anchor.rs",
+      "lines": 140
+    },
+    {
       "file": "crates/trit-machines/tests/limits.rs",
       "lines": 61
+    },
+    {
+      "file": "crates/trit-machines/tests/native_cli.rs",
+      "lines": 93
     },
     {
       "file": "crates/trit-machines/tests/ticks.rs",
@@ -4865,6 +5981,10 @@
     {
       "file": "crates/trit-mdd/benches/wall.rs",
       "lines": 117
+    },
+    {
+      "file": "crates/trit-mdd/examples/mod3_parity.rs",
+      "lines": 381
     },
     {
       "file": "crates/trit-mdd/src/cert.rs",
@@ -4911,6 +6031,10 @@
       "lines": 305
     },
     {
+      "file": "crates/trit-mdd/src/ratfunc.rs",
+      "lines": 543
+    },
+    {
       "file": "crates/trit-mdd/src/residue.rs",
       "lines": 493
     },
@@ -4937,6 +6061,10 @@
     {
       "file": "crates/trit-mdd/tests/int_expr.rs",
       "lines": 102
+    },
+    {
+      "file": "crates/trit-mdd/tests/lean_apply_anchor.rs",
+      "lines": 85
     },
     {
       "file": "crates/trit-mdd/tests/proof.rs",
@@ -4992,7 +6120,11 @@
     },
     {
       "file": "crates/trit-net/src/infer.rs",
-      "lines": 510
+      "lines": 294
+    },
+    {
+      "file": "crates/trit-net/src/infer/tests.rs",
+      "lines": 227
     },
     {
       "file": "crates/trit-net/src/lib.rs",
@@ -5004,7 +6136,11 @@
     },
     {
       "file": "crates/trit-net/src/model.rs",
-      "lines": 130
+      "lines": 112
+    },
+    {
+      "file": "crates/trit-net/src/model/error.rs",
+      "lines": 26
     },
     {
       "file": "crates/trit-net/src/netsec/attack.rs",
@@ -5179,8 +6315,24 @@
       "lines": 195
     },
     {
+      "file": "crates/trit-ops/benches/f3_linear.rs",
+      "lines": 506
+    },
+    {
+      "file": "crates/trit-ops/benches/frame_codec.rs",
+      "lines": 90
+    },
+    {
       "file": "crates/trit-ops/benches/interval_bench.rs",
       "lines": 281
+    },
+    {
+      "file": "crates/trit-ops/benches/packed_f3.rs",
+      "lines": 193
+    },
+    {
+      "file": "crates/trit-ops/kani/proofs.rs",
+      "lines": 155
     },
     {
       "file": "crates/trit-ops/src/bench.rs",
@@ -5207,8 +6359,28 @@
       "lines": 114
     },
     {
+      "file": "crates/trit-ops/src/ecc_packed.rs",
+      "lines": 392
+    },
+    {
       "file": "crates/trit-ops/src/frame.rs",
-      "lines": 401
+      "lines": 360
+    },
+    {
+      "file": "crates/trit-ops/src/frame/checksum.rs",
+      "lines": 73
+    },
+    {
+      "file": "crates/trit-ops/src/frame/checksum/tests.rs",
+      "lines": 88
+    },
+    {
+      "file": "crates/trit-ops/src/frame/decode.rs",
+      "lines": 370
+    },
+    {
+      "file": "crates/trit-ops/src/frame/hex_tests.rs",
+      "lines": 22
     },
     {
       "file": "crates/trit-ops/src/frame/tests.rs",
@@ -5227,6 +6399,10 @@
       "lines": 382
     },
     {
+      "file": "crates/trit-ops/src/golay_syn.rs",
+      "lines": 137
+    },
+    {
       "file": "crates/trit-ops/src/interval.rs",
       "lines": 766
     },
@@ -5236,7 +6412,7 @@
     },
     {
       "file": "crates/trit-ops/src/pack.rs",
-      "lines": 325
+      "lines": 323
     },
     {
       "file": "crates/trit-ops/src/pool.rs",
@@ -5348,15 +6524,31 @@
     },
     {
       "file": "crates/trit-ops/src/simd.rs",
-      "lines": 378
+      "lines": 293
     },
     {
       "file": "crates/trit-ops/src/simd/act.rs",
       "lines": 68
     },
     {
+      "file": "crates/trit-ops/src/simd/anchor_tests.rs",
+      "lines": 12
+    },
+    {
+      "file": "crates/trit-ops/src/simd/scalar.rs",
+      "lines": 104
+    },
+    {
       "file": "crates/trit-ops/src/simd/tests.rs",
       "lines": 144
+    },
+    {
+      "file": "crates/trit-ops/src/simd/tests_f16.rs",
+      "lines": 145
+    },
+    {
+      "file": "crates/trit-ops/src/simd/tests_precision.rs",
+      "lines": 404
     },
     {
       "file": "crates/trit-ops/src/trit.rs",
@@ -5381,6 +6573,10 @@
     {
       "file": "crates/trit-ops/tests/frame_non_ascii.rs",
       "lines": 16
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_model_anchor.rs",
+      "lines": 151
     },
     {
       "file": "crates/trit-ops/tests/ops_numeric.rs",
@@ -5417,6 +6613,10 @@
     {
       "file": "crates/trit-ops/tests/quant_errors.rs",
       "lines": 48
+    },
+    {
+      "file": "crates/trit-ops/tests/rail_ops.rs",
+      "lines": 10
     },
     {
       "file": "crates/trit-ops/tests/shape_guards.rs",
@@ -6588,7 +7788,7 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_guard.rs",
-      "lines": 492
+      "lines": 474
     },
     {
       "file": "crates/trit-parts/src/bin/parts_guard/free_space.rs",
@@ -6597,6 +7797,10 @@
     {
       "file": "crates/trit-parts/src/bin/parts_guard/guard_io.rs",
       "lines": 10
+    },
+    {
+      "file": "crates/trit-parts/src/bin/parts_guard/tee.rs",
+      "lines": 93
     },
     {
       "file": "crates/trit-parts/src/bin/parts_guard/tests.rs",
@@ -6913,6 +8117,18 @@
     {
       "file": "crates/trit-parts/src/scenefp.rs",
       "lines": 217
+    },
+    {
+      "file": "crates/trit-parts/src/shaders.wgsl",
+      "lines": 211
+    },
+    {
+      "file": "crates/trit-parts/src/shaders_bwd.wgsl",
+      "lines": 586
+    },
+    {
+      "file": "crates/trit-parts/src/shaders_depth.wgsl",
+      "lines": 276
     },
     {
       "file": "crates/trit-parts/src/side.rs",
@@ -7292,11 +8508,15 @@
     },
     {
       "file": "crates/trit-policy/tests/god_object_surface.rs",
-      "lines": 307
+      "lines": 215
     },
     {
       "file": "crates/trit-policy/tests/god_object_surface/manifest.rs",
       "lines": 40
+    },
+    {
+      "file": "crates/trit-policy/tests/god_object_surface/scan.rs",
+      "lines": 318
     },
     {
       "file": "crates/trit-policy/tests/policy.rs",
@@ -7651,6 +8871,10 @@
       "lines": 263
     },
     {
+      "file": "crates/trit-re/tests/fixtures/inject_sample.c",
+      "lines": 32
+    },
+    {
       "file": "crates/trit-re/tests/fuzz_sigscan.rs",
       "lines": 222
     },
@@ -7727,6 +8951,10 @@
       "lines": 17
     },
     {
+      "file": "crates/trit-redteam/fixtures/three_rail.v",
+      "lines": 18
+    },
+    {
       "file": "crates/trit-redteam/src/attrib.rs",
       "lines": 126
     },
@@ -7795,16 +9023,32 @@
       "lines": 222
     },
     {
+      "file": "crates/trit-sat/src/cert.rs",
+      "lines": 616
+    },
+    {
+      "file": "crates/trit-sat/src/encoder.rs",
+      "lines": 426
+    },
+    {
       "file": "crates/trit-sat/src/lib.rs",
       "lines": 10
     },
     {
       "file": "crates/trit-sat/src/symbolic.rs",
-      "lines": 720
+      "lines": 320
+    },
+    {
+      "file": "crates/trit-sat/tests/cert.rs",
+      "lines": 234
     },
     {
       "file": "crates/trit-sat/tests/crosscheck.rs",
       "lines": 86
+    },
+    {
+      "file": "crates/trit-sat/tests/lean_unsat_anchor.rs",
+      "lines": 137
     },
     {
       "file": "crates/trit-sat/tests/symbolic.rs",
@@ -8739,12 +9983,28 @@
       "lines": 33
     },
     {
+      "file": "crates/trit-wasm/examples/frontend_oracle.rs",
+      "lines": 71
+    },
+    {
+      "file": "crates/trit-wasm/src/api.rs",
+      "lines": 167
+    },
+    {
+      "file": "crates/trit-wasm/src/api_belnap.rs",
+      "lines": 134
+    },
+    {
+      "file": "crates/trit-wasm/src/exports.rs",
+      "lines": 54
+    },
+    {
       "file": "crates/trit-wasm/src/js_args.rs",
-      "lines": 94
+      "lines": 86
     },
     {
       "file": "crates/trit-wasm/src/lib.rs",
-      "lines": 212
+      "lines": 13
     },
     {
       "file": "crates/trit-wspace/examples/adaptive_defense/adv_train.rs",
@@ -9115,6 +10375,18 @@
       "lines": 149
     },
     {
+      "file": "crates/trit-wspace/examples/export_bert6.py",
+      "lines": 209
+    },
+    {
+      "file": "crates/trit-wspace/examples/export_bias_activations.py",
+      "lines": 106
+    },
+    {
+      "file": "crates/trit-wspace/examples/export_sts_embeddings.py",
+      "lines": 109
+    },
+    {
       "file": "crates/trit-wspace/examples/gauge_rule_dump.rs",
       "lines": 135
     },
@@ -9160,7 +10432,11 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/geom.rs",
-      "lines": 202
+      "lines": 87
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/geom_cases.rs",
+      "lines": 131
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/index_io.rs",
@@ -9236,7 +10512,11 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/net_f32.rs",
-      "lines": 665
+      "lines": 656
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/net_repair_rat.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/net_rest.rs",
@@ -9304,7 +10584,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/weight_program_tx.rs",
-      "lines": 180
+      "lines": 179
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/wsp2_wire.rs",
@@ -9317,6 +10597,10 @@
     {
       "file": "crates/trit-wspace/examples/mcp_bench_write.rs",
       "lines": 143
+    },
+    {
+      "file": "crates/trit-wspace/examples/net_repair_vectors.rs",
+      "lines": 303
     },
     {
       "file": "crates/trit-wspace/examples/program_xor.rs",
@@ -9339,6 +10623,30 @@
       "lines": 170
     },
     {
+      "file": "crates/trit-wspace/examples/rl_beam_bench.rs",
+      "lines": 216
+    },
+    {
+      "file": "crates/trit-wspace/examples/rl_beam_scale_bench.rs",
+      "lines": 176
+    },
+    {
+      "file": "crates/trit-wspace/examples/rl_proposer_bench.rs",
+      "lines": 282
+    },
+    {
+      "file": "crates/trit-wspace/examples/rl_shared_full_bench.rs",
+      "lines": 167
+    },
+    {
+      "file": "crates/trit-wspace/examples/rl_suite_bench.rs",
+      "lines": 275
+    },
+    {
+      "file": "crates/trit-wspace/examples/rl_test_time_bench.rs",
+      "lines": 217
+    },
+    {
       "file": "crates/trit-wspace/examples/row_guard/main.rs",
       "lines": 218
     },
@@ -9359,6 +10667,174 @@
       "lines": 170
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop.rs",
+      "lines": 36
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/args.rs",
+      "lines": 29
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/args_parse.rs",
+      "lines": 70
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/args_parse_gen.rs",
+      "lines": 26
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/args_validate.rs",
+      "lines": 37
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/args_validate_baseline.rs",
+      "lines": 21
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/args_validate_gen.rs",
+      "lines": 34
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/args_validate_row.rs",
+      "lines": 21
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/args_validate_tests.rs",
+      "lines": 40
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/baseline_check.rs",
+      "lines": 16
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/beam.rs",
+      "lines": 381
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/beam_tests.rs",
+      "lines": 63
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/block.rs",
+      "lines": 432
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/block_args.rs",
+      "lines": 106
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/cli.rs",
+      "lines": 3
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/cv.rs",
+      "lines": 306
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/data.rs",
+      "lines": 204
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/data_extra.rs",
+      "lines": 48
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/external.rs",
+      "lines": 65
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/feature_parts.rs",
+      "lines": 85
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/features.rs",
+      "lines": 118
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/gen_args.rs",
+      "lines": 16
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/guard.rs",
+      "lines": 111
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/guard_soft.rs",
+      "lines": 107
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank.rs",
+      "lines": 382
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank_args.rs",
+      "lines": 94
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank_report.rs",
+      "lines": 4
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/math.rs",
+      "lines": 16
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/mods.rs",
+      "lines": 51
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/objective.rs",
+      "lines": 36
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/policy.rs",
+      "lines": 85
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/report.rs",
+      "lines": 45
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/row_edit.rs",
+      "lines": 199
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/run.rs",
+      "lines": 112
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/search.rs",
+      "lines": 369
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/significance.rs",
+      "lines": 117
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/single.rs",
+      "lines": 100
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/steps.rs",
+      "lines": 43
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_args.rs",
+      "lines": 49
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_report.rs",
+      "lines": 114
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_linear_finetune.py",
+      "lines": 223
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_task_loop.rs",
+      "lines": 451
+    },
+    {
       "file": "crates/trit-wspace/examples/trit_train_tasks.rs",
       "lines": 727
     },
@@ -9367,8 +10843,12 @@
       "lines": 16
     },
     {
+      "file": "crates/trit-wspace/src/activations/bounded.rs",
+      "lines": 76
+    },
+    {
       "file": "crates/trit-wspace/src/activations/mask.rs",
-      "lines": 39
+      "lines": 27
     },
     {
       "file": "crates/trit-wspace/src/activations/matrix.rs",
@@ -9376,31 +10856,79 @@
     },
     {
       "file": "crates/trit-wspace/src/activations/matrix/limit.rs",
-      "lines": 47
+      "lines": 35
     },
     {
       "file": "crates/trit-wspace/src/analyze.rs",
-      "lines": 365
+      "lines": 353
+    },
+    {
+      "file": "crates/trit-wspace/src/analyze/budget.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-wspace/src/analyze/keys.rs",
       "lines": 31
     },
     {
+      "file": "crates/trit-wspace/src/analyze/work.rs",
+      "lines": 6
+    },
+    {
+      "file": "crates/trit-wspace/src/analyze/work/combination.rs",
+      "lines": 26
+    },
+    {
+      "file": "crates/trit-wspace/src/analyze/work/guard.rs",
+      "lines": 144
+    },
+    {
       "file": "crates/trit-wspace/src/artifact_shard.rs",
-      "lines": 202
+      "lines": 158
+    },
+    {
+      "file": "crates/trit-wspace/src/artifact_shard/manifest.rs",
+      "lines": 64
     },
     {
       "file": "crates/trit-wspace/src/audit.rs",
-      "lines": 603
+      "lines": 442
+    },
+    {
+      "file": "crates/trit-wspace/src/audit/fields.rs",
+      "lines": 60
+    },
+    {
+      "file": "crates/trit-wspace/src/audit/flags.rs",
+      "lines": 27
+    },
+    {
+      "file": "crates/trit-wspace/src/audit/limits.rs",
+      "lines": 5
+    },
+    {
+      "file": "crates/trit-wspace/src/audit/limits/preflight.rs",
+      "lines": 47
+    },
+    {
+      "file": "crates/trit-wspace/src/audit/replay_state.rs",
+      "lines": 130
+    },
+    {
+      "file": "crates/trit-wspace/src/audit/verified.rs",
+      "lines": 38
     },
     {
       "file": "crates/trit-wspace/src/certify.rs",
-      "lines": 370
+      "lines": 368
     },
     {
       "file": "crates/trit-wspace/src/certify/facts.rs",
-      "lines": 214
+      "lines": 210
+    },
+    {
+      "file": "crates/trit-wspace/src/certify/facts/seen.rs",
+      "lines": 75
     },
     {
       "file": "crates/trit-wspace/src/certify/verdicts.rs",
@@ -9408,7 +10936,7 @@
     },
     {
       "file": "crates/trit-wspace/src/cli.rs",
-      "lines": 641
+      "lines": 582
     },
     {
       "file": "crates/trit-wspace/src/cli/args_utf8.rs",
@@ -9425,6 +10953,10 @@
     {
       "file": "crates/trit-wspace/src/cli/cli_certify.rs",
       "lines": 91
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_dare.rs",
+      "lines": 90
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_gguf.rs",
@@ -9456,11 +10988,103 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http.rs",
-      "lines": 309
+      "lines": 232
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/batch.rs",
+      "lines": 6
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/batch/guard.rs",
+      "lines": 88
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/precheck.rs",
+      "lines": 62
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http/request.rs",
-      "lines": 201
+      "lines": 99
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/body.rs",
+      "lines": 91
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/checked.rs",
+      "lines": 44
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/deadline.rs",
+      "lines": 82
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/head.rs",
+      "lines": 72
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/headers.rs",
+      "lines": 39
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/read.rs",
+      "lines": 37
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/read_head.rs",
+      "lines": 41
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/respond.rs",
+      "lines": 114
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/respond_tests.rs",
+      "lines": 61
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/serve.rs",
+      "lines": 63
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/serve/accept.rs",
+      "lines": 34
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http_round39_tests.rs",
+      "lines": 58
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http_round44_tests.rs",
+      "lines": 55
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http_round45_tests.rs",
+      "lines": 150
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http_round50_tests.rs",
+      "lines": 78
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http_round51_tests.rs",
+      "lines": 126
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http_round53_tests.rs",
+      "lines": 42
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http_round56_tests.rs",
+      "lines": 79
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http_round59_tests.rs",
+      "lines": 160
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http_round60_tests.rs",
+      "lines": 58
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http_security_tests.rs",
@@ -9483,16 +11107,40 @@
       "lines": 88
     },
     {
+      "file": "crates/trit-wspace/src/cli/cli_rl.rs",
+      "lines": 157
+    },
+    {
       "file": "crates/trit-wspace/src/cli/cli_safetensors.rs",
-      "lines": 404
+      "lines": 402
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_task.rs",
-      "lines": 674
+      "lines": 143
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_task/cli_task_combine.rs",
       "lines": 50
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_task/cli_task_combine/args.rs",
+      "lines": 16
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_task/cli_task_options.rs",
+      "lines": 157
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale.rs",
+      "lines": 382
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale_dims.rs",
+      "lines": 44
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale_lambda.rs",
+      "lines": 24
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_task/cli_task_trim.rs",
@@ -9547,20 +11195,56 @@
       "lines": 302
     },
     {
+      "file": "crates/trit-wspace/src/codec/guard.rs",
+      "lines": 17
+    },
+    {
       "file": "crates/trit-wspace/src/codec/sizes.rs",
       "lines": 68
     },
     {
       "file": "crates/trit-wspace/src/dare.rs",
-      "lines": 302
+      "lines": 283
+    },
+    {
+      "file": "crates/trit-wspace/src/dare/check.rs",
+      "lines": 19
+    },
+    {
+      "file": "crates/trit-wspace/src/dare/guard.rs",
+      "lines": 25
+    },
+    {
+      "file": "crates/trit-wspace/src/dare/hash.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-wspace/src/dare/plan.rs",
+      "lines": 68
+    },
+    {
+      "file": "crates/trit-wspace/src/dare/scale.rs",
+      "lines": 14
     },
     {
       "file": "crates/trit-wspace/src/delta.rs",
-      "lines": 138
+      "lines": 130
+    },
+    {
+      "file": "crates/trit-wspace/src/delta/guard.rs",
+      "lines": 17
+    },
+    {
+      "file": "crates/trit-wspace/src/delta/importance.rs",
+      "lines": 12
     },
     {
       "file": "crates/trit-wspace/src/edit.rs",
-      "lines": 263
+      "lines": 260
+    },
+    {
+      "file": "crates/trit-wspace/src/edit/apply_guard.rs",
+      "lines": 32
     },
     {
       "file": "crates/trit-wspace/src/edit/coord.rs",
@@ -9568,7 +11252,7 @@
     },
     {
       "file": "crates/trit-wspace/src/edit/exact.rs",
-      "lines": 35
+      "lines": 34
     },
     {
       "file": "crates/trit-wspace/src/edit/exact/mag.rs",
@@ -9583,12 +11267,16 @@
       "lines": 93
     },
     {
+      "file": "crates/trit-wspace/src/edit/guard.rs",
+      "lines": 41
+    },
+    {
       "file": "crates/trit-wspace/src/edit/journal.rs",
       "lines": 41
     },
     {
       "file": "crates/trit-wspace/src/edit/journal/checked.rs",
-      "lines": 51
+      "lines": 39
     },
     {
       "file": "crates/trit-wspace/src/edit/ops.rs",
@@ -9597,6 +11285,10 @@
     {
       "file": "crates/trit-wspace/src/edit/ops/validate.rs",
       "lines": 43
+    },
+    {
+      "file": "crates/trit-wspace/src/edit/typestate.rs",
+      "lines": 124
     },
     {
       "file": "crates/trit-wspace/src/edit/undo.rs",
@@ -9608,7 +11300,7 @@
     },
     {
       "file": "crates/trit-wspace/src/eval.rs",
-      "lines": 663
+      "lines": 657
     },
     {
       "file": "crates/trit-wspace/src/explain.rs",
@@ -9616,7 +11308,7 @@
     },
     {
       "file": "crates/trit-wspace/src/gauge.rs",
-      "lines": 564
+      "lines": 543
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical.rs",
@@ -9687,20 +11379,36 @@
       "lines": 29
     },
     {
+      "file": "crates/trit-wspace/src/gauge/rule_traits.rs",
+      "lines": 200
+    },
+    {
       "file": "crates/trit-wspace/src/gptq.rs",
-      "lines": 117
+      "lines": 108
     },
     {
       "file": "crates/trit-wspace/src/gptq/bits.rs",
       "lines": 69
     },
     {
+      "file": "crates/trit-wspace/src/gptq/check.rs",
+      "lines": 23
+    },
+    {
+      "file": "crates/trit-wspace/src/gptq/group.rs",
+      "lines": 3
+    },
+    {
       "file": "crates/trit-wspace/src/gptq/inverse.rs",
-      "lines": 84
+      "lines": 68
+    },
+    {
+      "file": "crates/trit-wspace/src/gptq/inverse/guard.rs",
+      "lines": 30
     },
     {
       "file": "crates/trit-wspace/src/learned.rs",
-      "lines": 375
+      "lines": 364
     },
     {
       "file": "crates/trit-wspace/src/learned/features.rs",
@@ -9708,7 +11416,35 @@
     },
     {
       "file": "crates/trit-wspace/src/learned/gradient.rs",
-      "lines": 117
+      "lines": 105
+    },
+    {
+      "file": "crates/trit-wspace/src/learned/guard.rs",
+      "lines": 19
+    },
+    {
+      "file": "crates/trit-wspace/src/learned/model_check.rs",
+      "lines": 52
+    },
+    {
+      "file": "crates/trit-wspace/src/learned/rl.rs",
+      "lines": 632
+    },
+    {
+      "file": "crates/trit-wspace/src/learned/rl_beam.rs",
+      "lines": 190
+    },
+    {
+      "file": "crates/trit-wspace/src/learned/rl_suite.rs",
+      "lines": 199
+    },
+    {
+      "file": "crates/trit-wspace/src/learned/rl_test_time.rs",
+      "lines": 29
+    },
+    {
+      "file": "crates/trit-wspace/src/learned/samples.rs",
+      "lines": 31
     },
     {
       "file": "crates/trit-wspace/src/lib.rs",
@@ -9719,16 +11455,32 @@
       "lines": 279
     },
     {
+      "file": "crates/trit-wspace/src/localize/guard.rs",
+      "lines": 51
+    },
+    {
+      "file": "crates/trit-wspace/src/localize/input.rs",
+      "lines": 36
+    },
+    {
       "file": "crates/trit-wspace/src/main.rs",
       "lines": 5
     },
     {
       "file": "crates/trit-wspace/src/manifest.rs",
-      "lines": 191
+      "lines": 156
+    },
+    {
+      "file": "crates/trit-wspace/src/manifest/shape.rs",
+      "lines": 44
+    },
+    {
+      "file": "crates/trit-wspace/src/manifest/verify.rs",
+      "lines": 84
     },
     {
       "file": "crates/trit-wspace/src/mcp.rs",
-      "lines": 590
+      "lines": 589
     },
     {
       "file": "crates/trit-wspace/src/mcp/cache.rs",
@@ -9743,6 +11495,10 @@
       "lines": 139
     },
     {
+      "file": "crates/trit-wspace/src/mcp/exact.rs",
+      "lines": 13
+    },
+    {
       "file": "crates/trit-wspace/src/mcp/load.rs",
       "lines": 65
     },
@@ -9752,15 +11508,87 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_core.rs",
-      "lines": 515
+      "lines": 378
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_dare.rs",
-      "lines": 62
+      "lines": 53
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_dare/options.rs",
+      "lines": 43
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_dare/options_tests.rs",
+      "lines": 23
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_edit.rs",
+      "lines": 139
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_edit/guard.rs",
+      "lines": 13
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_edit/rows.rs",
+      "lines": 20
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
-      "lines": 639
+      "lines": 146
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/combine.rs",
+      "lines": 33
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/combine/args.rs",
+      "lines": 22
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/dare_options.rs",
+      "lines": 36
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
+      "lines": 236
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/scale/array.rs",
+      "lines": 19
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/scale/block_size.rs",
+      "lines": 43
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/scale/maps.rs",
+      "lines": 43
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/scale/precheck.rs",
+      "lines": 71
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/scale/scale_tests.rs",
+      "lines": 22
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/scale/shape.rs",
+      "lines": 41
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/task_guard.rs",
+      "lines": 45
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/tune_options.rs",
+      "lines": 92
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/weights.rs",
+      "lines": 33
     },
     {
       "file": "crates/trit-wspace/src/mcp/metrics.rs",
@@ -9784,7 +11612,11 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/validate/value.rs",
-      "lines": 277
+      "lines": 259
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/validate/value/lazy.rs",
+      "lines": 48
     },
     {
       "file": "crates/trit-wspace/src/mcp/verify.rs",
@@ -9803,16 +11635,32 @@
       "lines": 68
     },
     {
+      "file": "crates/trit-wspace/src/merge/guard.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-wspace/src/merge/guard/total.rs",
+      "lines": 34
+    },
+    {
+      "file": "crates/trit-wspace/src/merge/mid.rs",
+      "lines": 11
+    },
+    {
       "file": "crates/trit-wspace/src/merge/vote.rs",
-      "lines": 50
+      "lines": 25
     },
     {
       "file": "crates/trit-wspace/src/net.rs",
-      "lines": 665
+      "lines": 648
     },
     {
       "file": "crates/trit-wspace/src/net/access.rs",
       "lines": 23
+    },
+    {
+      "file": "crates/trit-wspace/src/net/alloc.rs",
+      "lines": 17
     },
     {
       "file": "crates/trit-wspace/src/net/residual.rs",
@@ -9827,12 +11675,28 @@
       "lines": 26
     },
     {
+      "file": "crates/trit-wspace/src/net/state/key.rs",
+      "lines": 27
+    },
+    {
+      "file": "crates/trit-wspace/src/net/topology.rs",
+      "lines": 24
+    },
+    {
       "file": "crates/trit-wspace/src/ops.rs",
-      "lines": 82
+      "lines": 29
+    },
+    {
+      "file": "crates/trit-wspace/src/ops/apply.rs",
+      "lines": 110
     },
     {
       "file": "crates/trit-wspace/src/oracle.rs",
-      "lines": 317
+      "lines": 291
+    },
+    {
+      "file": "crates/trit-wspace/src/oracle/sampling_guard.rs",
+      "lines": 20
     },
     {
       "file": "crates/trit-wspace/src/plan/candidates.rs",
@@ -9840,7 +11704,19 @@
     },
     {
       "file": "crates/trit-wspace/src/plan/gauge.rs",
-      "lines": 371
+      "lines": 340
+    },
+    {
+      "file": "crates/trit-wspace/src/plan/gauge/guard.rs",
+      "lines": 28
+    },
+    {
+      "file": "crates/trit-wspace/src/plan/gauge/row_match.rs",
+      "lines": 58
+    },
+    {
+      "file": "crates/trit-wspace/src/plan/guard.rs",
+      "lines": 35
     },
     {
       "file": "crates/trit-wspace/src/plan/lean_probe.rs",
@@ -9852,35 +11728,67 @@
     },
     {
       "file": "crates/trit-wspace/src/plan/mod.rs",
-      "lines": 124
+      "lines": 27
     },
     {
       "file": "crates/trit-wspace/src/plan/row.rs",
-      "lines": 503
+      "lines": 485
+    },
+    {
+      "file": "crates/trit-wspace/src/plan/row/verify.rs",
+      "lines": 41
     },
     {
       "file": "crates/trit-wspace/src/plan/types.rs",
       "lines": 121
     },
     {
+      "file": "crates/trit-wspace/src/plan/verify.rs",
+      "lines": 105
+    },
+    {
       "file": "crates/trit-wspace/src/probe.rs",
-      "lines": 477
+      "lines": 473
+    },
+    {
+      "file": "crates/trit-wspace/src/probe/rows.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-wspace/src/program.rs",
-      "lines": 282
+      "lines": 272
+    },
+    {
+      "file": "crates/trit-wspace/src/program/report_traits.rs",
+      "lines": 240
     },
     {
       "file": "crates/trit-wspace/src/program/run.rs",
       "lines": 69
     },
     {
+      "file": "crates/trit-wspace/src/program/traits.rs",
+      "lines": 305
+    },
+    {
+      "file": "crates/trit-wspace/src/program/work.rs",
+      "lines": 49
+    },
+    {
       "file": "crates/trit-wspace/src/rebase.rs",
-      "lines": 83
+      "lines": 81
     },
     {
       "file": "crates/trit-wspace/src/rebase/classify.rs",
-      "lines": 260
+      "lines": 217
+    },
+    {
+      "file": "crates/trit-wspace/src/rebase/classify/rows.rs",
+      "lines": 109
+    },
+    {
+      "file": "crates/trit-wspace/src/rebase/guard.rs",
+      "lines": 39
     },
     {
       "file": "crates/trit-wspace/src/repair.rs",
@@ -9889,6 +11797,10 @@
     {
       "file": "crates/trit-wspace/src/repair/energy.rs",
       "lines": 28
+    },
+    {
+      "file": "crates/trit-wspace/src/repair/guard.rs",
+      "lines": 156
     },
     {
       "file": "crates/trit-wspace/src/repair/options.rs",
@@ -9908,23 +11820,135 @@
     },
     {
       "file": "crates/trit-wspace/src/residual.rs",
-      "lines": 345
+      "lines": 340
+    },
+    {
+      "file": "crates/trit-wspace/src/residual/guard.rs",
+      "lines": 36
+    },
+    {
+      "file": "crates/trit-wspace/src/residual/input.rs",
+      "lines": 25
+    },
+    {
+      "file": "crates/trit-wspace/src/residual/row.rs",
+      "lines": 16
     },
     {
       "file": "crates/trit-wspace/src/safetensors.rs",
-      "lines": 483
+      "lines": 453
+    },
+    {
+      "file": "crates/trit-wspace/src/safetensors/layout.rs",
+      "lines": 46
+    },
+    {
+      "file": "crates/trit-wspace/src/safetensors/quant.rs",
+      "lines": 67
+    },
+    {
+      "file": "crates/trit-wspace/src/safetensors/quant/mean.rs",
+      "lines": 14
     },
     {
       "file": "crates/trit-wspace/src/scale.rs",
-      "lines": 533
+      "lines": 494
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/dims.rs",
+      "lines": 70
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/expected.rs",
+      "lines": 28
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/guard.rs",
+      "lines": 73
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/guard/arity.rs",
+      "lines": 16
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/guard/scan.rs",
+      "lines": 27
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/guard/setup.rs",
+      "lines": 21
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/keep.rs",
+      "lines": 82
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/keep/checked.rs",
+      "lines": 59
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/selectors.rs",
+      "lines": 5
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/selectors/label.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/selectors/lambda.rs",
+      "lines": 11
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/selectors/maps.rs",
+      "lines": 6
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/selectors/maps/parse.rs",
+      "lines": 76
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/selectors/patterns.rs",
+      "lines": 91
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/selectors/patterns/key.rs",
+      "lines": 16
     },
     {
       "file": "crates/trit-wspace/src/shard.rs",
-      "lines": 743
+      "lines": 564
     },
     {
       "file": "crates/trit-wspace/src/shard/checkpoint.rs",
       "lines": 86
+    },
+    {
+      "file": "crates/trit-wspace/src/shard/into.rs",
+      "lines": 78
+    },
+    {
+      "file": "crates/trit-wspace/src/shard/oracles.rs",
+      "lines": 107
+    },
+    {
+      "file": "crates/trit-wspace/src/shard/replay.rs",
+      "lines": 101
+    },
+    {
+      "file": "crates/trit-wspace/src/shard/replay_resume.rs",
+      "lines": 8
+    },
+    {
+      "file": "crates/trit-wspace/src/shard/resume.rs",
+      "lines": 45
+    },
+    {
+      "file": "crates/trit-wspace/src/shard/text.rs",
+      "lines": 58
+    },
+    {
+      "file": "crates/trit-wspace/src/shard/validated.rs",
+      "lines": 82
     },
     {
       "file": "crates/trit-wspace/src/task.rs",
@@ -9939,8 +11963,16 @@
       "lines": 100
     },
     {
+      "file": "crates/trit-wspace/src/task_merge/bias/guard.rs",
+      "lines": 23
+    },
+    {
       "file": "crates/trit-wspace/src/task_merge/dare.rs",
-      "lines": 164
+      "lines": 151
+    },
+    {
+      "file": "crates/trit-wspace/src/task_merge/dare/guard.rs",
+      "lines": 46
     },
     {
       "file": "crates/trit-wspace/src/task_merge/report.rs",
@@ -9951,8 +11983,16 @@
       "lines": 100
     },
     {
+      "file": "crates/trit-wspace/src/task_merge/trim/trim_check.rs",
+      "lines": 22
+    },
+    {
       "file": "crates/trit-wspace/src/transplant.rs",
-      "lines": 102
+      "lines": 82
+    },
+    {
+      "file": "crates/trit-wspace/src/transplant/guard.rs",
+      "lines": 20
     },
     {
       "file": "crates/trit-wspace/src/trit.rs",
@@ -9963,8 +12003,12 @@
       "lines": 362
     },
     {
+      "file": "crates/trit-wspace/src/tune/guard.rs",
+      "lines": 49
+    },
+    {
       "file": "crates/trit-wspace/src/weight_program.rs",
-      "lines": 277
+      "lines": 276
     },
     {
       "file": "crates/trit-wspace/src/weight_program/digest.rs",
@@ -9973,6 +12017,10 @@
     {
       "file": "crates/trit-wspace/src/weight_program/digest/rule.rs",
       "lines": 40
+    },
+    {
+      "file": "crates/trit-wspace/src/weight_program/guard.rs",
+      "lines": 76
     },
     {
       "file": "crates/trit-wspace/src/weight_program/policy.rs",
@@ -9988,15 +12036,47 @@
     },
     {
       "file": "crates/trit-wspace/src/weight_program/semantic/gate.rs",
-      "lines": 73
+      "lines": 48
+    },
+    {
+      "file": "crates/trit-wspace/src/weight_program/semantic/gate/guard.rs",
+      "lines": 38
     },
     {
       "file": "crates/trit-wspace/src/wire/compose.rs",
-      "lines": 242
+      "lines": 33
+    },
+    {
+      "file": "crates/trit-wspace/src/wire/compose/behavior.rs",
+      "lines": 36
+    },
+    {
+      "file": "crates/trit-wspace/src/wire/compose/checkpoint.rs",
+      "lines": 44
+    },
+    {
+      "file": "crates/trit-wspace/src/wire/compose/checkpoint/check_state.rs",
+      "lines": 21
+    },
+    {
+      "file": "crates/trit-wspace/src/wire/compose/checkpoint/counts.rs",
+      "lines": 33
+    },
+    {
+      "file": "crates/trit-wspace/src/wire/compose/checkpoint/oracles.rs",
+      "lines": 33
+    },
+    {
+      "file": "crates/trit-wspace/src/wire/compose/script.rs",
+      "lines": 286
+    },
+    {
+      "file": "crates/trit-wspace/src/wire/limit.rs",
+      "lines": 14
     },
     {
       "file": "crates/trit-wspace/src/wire/mod.rs",
-      "lines": 691
+      "lines": 689
     },
     {
       "file": "crates/trit-wspace/src/wire/tile.rs",
@@ -10007,20 +12087,32 @@
       "lines": 107
     },
     {
+      "file": "crates/trit-wspace/src/wsp2/anchor.rs",
+      "lines": 205
+    },
+    {
       "file": "crates/trit-wspace/src/wsp2/bytes.rs",
       "lines": 77
     },
     {
       "file": "crates/trit-wspace/src/wsp2/geom.rs",
-      "lines": 122
+      "lines": 97
+    },
+    {
+      "file": "crates/trit-wspace/src/wsp2/geom_blocks.rs",
+      "lines": 59
     },
     {
       "file": "crates/trit-wspace/src/wsp2/index.rs",
-      "lines": 680
+      "lines": 670
     },
     {
       "file": "crates/trit-wspace/src/wsp2/index_io.rs",
-      "lines": 167
+      "lines": 163
+    },
+    {
+      "file": "crates/trit-wspace/src/wsp2/read_guard.rs",
+      "lines": 34
     },
     {
       "file": "crates/trit-wspace/src/wsp2/write.rs",
@@ -10036,27 +12128,55 @@
     },
     {
       "file": "crates/trit-wspace/src/wsp3/rle.rs",
-      "lines": 73
+      "lines": 72
+    },
+    {
+      "file": "crates/trit-wspace/src/wsp3/rle/guard.rs",
+      "lines": 16
     },
     {
       "file": "crates/trit-wspace/src/wsp4.rs",
-      "lines": 282
+      "lines": 224
     },
     {
       "file": "crates/trit-wspace/src/wsp4/bitwriter.rs",
       "lines": 38
     },
     {
+      "file": "crates/trit-wspace/src/wsp4/encode.rs",
+      "lines": 31
+    },
+    {
+      "file": "crates/trit-wspace/src/wsp4/huffman.rs",
+      "lines": 75
+    },
+    {
+      "file": "crates/trit-wspace/src/wspm/bias.rs",
+      "lines": 30
+    },
+    {
+      "file": "crates/trit-wspace/src/wspm/check.rs",
+      "lines": 23
+    },
+    {
       "file": "crates/trit-wspace/src/wspm/entry.rs",
-      "lines": 76
+      "lines": 74
+    },
+    {
+      "file": "crates/trit-wspace/src/wspm/guard.rs",
+      "lines": 42
     },
     {
       "file": "crates/trit-wspace/src/wspm/intervals.rs",
-      "lines": 44
+      "lines": 29
+    },
+    {
+      "file": "crates/trit-wspace/src/wspm/layout.rs",
+      "lines": 38
     },
     {
       "file": "crates/trit-wspace/src/wspm/mod.rs",
-      "lines": 266
+      "lines": 252
     },
     {
       "file": "crates/trit-wspace/tests/activations.rs",
@@ -10203,6 +12323,42 @@
       "lines": 163
     },
     {
+      "file": "crates/trit-wspace/tests/groups/mcp.rs",
+      "lines": 14
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/redteam.rs",
+      "lines": 9
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_analyze.rs",
+      "lines": 26
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_core.rs",
+      "lines": 36
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_diff.rs",
+      "lines": 26
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_format.rs",
+      "lines": 32
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_plan.rs",
+      "lines": 24
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_weights.rs",
+      "lines": 32
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_wsp.rs",
+      "lines": 20
+    },
+    {
       "file": "crates/trit-wspace/tests/invariants.rs",
       "lines": 469
     },
@@ -10283,6 +12439,10 @@
       "lines": 112
     },
     {
+      "file": "crates/trit-wspace/tests/net_state_key.rs",
+      "lines": 50
+    },
+    {
       "file": "crates/trit-wspace/tests/plan_diagnostics.rs",
       "lines": 369
     },
@@ -10311,24 +12471,244 @@
       "lines": 232
     },
     {
+      "file": "crates/trit-wspace/tests/redteam_round10.rs",
+      "lines": 135
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round11.rs",
+      "lines": 98
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round12.rs",
+      "lines": 141
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round13.rs",
+      "lines": 140
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round13_cli.rs",
+      "lines": 31
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round14.rs",
+      "lines": 133
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round15.rs",
+      "lines": 143
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round16.rs",
+      "lines": 140
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round17.rs",
+      "lines": 172
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round18.rs",
+      "lines": 170
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round19.rs",
+      "lines": 206
+    },
+    {
       "file": "crates/trit-wspace/tests/redteam_round2.rs",
       "lines": 167
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round20.rs",
+      "lines": 217
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round21.rs",
+      "lines": 167
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round22.rs",
+      "lines": 142
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round23.rs",
+      "lines": 191
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round24.rs",
+      "lines": 205
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round25.rs",
+      "lines": 138
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round26.rs",
+      "lines": 210
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round27.rs",
+      "lines": 151
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round28.rs",
+      "lines": 132
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round29.rs",
+      "lines": 89
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round3.rs",
       "lines": 165
     },
     {
+      "file": "crates/trit-wspace/tests/redteam_round30.rs",
+      "lines": 98
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round31.rs",
+      "lines": 101
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round32.rs",
+      "lines": 106
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round33.rs",
+      "lines": 153
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round34.rs",
+      "lines": 148
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round35.rs",
+      "lines": 106
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round36.rs",
+      "lines": 80
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round37.rs",
+      "lines": 159
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round38.rs",
+      "lines": 106
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round39.rs",
+      "lines": 128
+    },
+    {
       "file": "crates/trit-wspace/tests/redteam_round4.rs",
-      "lines": 228
+      "lines": 224
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round40.rs",
+      "lines": 134
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round41.rs",
+      "lines": 150
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round42.rs",
+      "lines": 126
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round43.rs",
+      "lines": 78
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round44.rs",
+      "lines": 43
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round45.rs",
+      "lines": 44
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round46.rs",
+      "lines": 69
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round47.rs",
+      "lines": 107
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round48.rs",
+      "lines": 140
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round49.rs",
+      "lines": 196
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round5.rs",
       "lines": 95
     },
     {
+      "file": "crates/trit-wspace/tests/redteam_round50.rs",
+      "lines": 154
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round51.rs",
+      "lines": 65
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round52.rs",
+      "lines": 161
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round53.rs",
+      "lines": 174
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round54.rs",
+      "lines": 263
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round55.rs",
+      "lines": 261
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round56.rs",
+      "lines": 139
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round57.rs",
+      "lines": 285
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round58.rs",
+      "lines": 341
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round59.rs",
+      "lines": 160
+    },
+    {
       "file": "crates/trit-wspace/tests/redteam_round6.rs",
       "lines": 44
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round60.rs",
+      "lines": 82
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round7.rs",
+      "lines": 87
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round8.rs",
+      "lines": 147
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round9.rs",
+      "lines": 61
     },
     {
       "file": "crates/trit-wspace/tests/redteam_semantics.rs",
@@ -10359,6 +12739,22 @@
       "lines": 64
     },
     {
+      "file": "crates/trit-wspace/tests/rl.rs",
+      "lines": 266
+    },
+    {
+      "file": "crates/trit-wspace/tests/rl_beam.rs",
+      "lines": 170
+    },
+    {
+      "file": "crates/trit-wspace/tests/rl_suite.rs",
+      "lines": 142
+    },
+    {
+      "file": "crates/trit-wspace/tests/rl_test_time.rs",
+      "lines": 137
+    },
+    {
       "file": "crates/trit-wspace/tests/safetensors.rs",
       "lines": 607
     },
@@ -10372,7 +12768,7 @@
     },
     {
       "file": "crates/trit-wspace/tests/shard.rs",
-      "lines": 382
+      "lines": 381
     },
     {
       "file": "crates/trit-wspace/tests/swap_rows_f32.rs",
@@ -10435,6 +12831,10 @@
       "lines": 36
     },
     {
+      "file": "crates/trit-wspace/tests/typestate.rs",
+      "lines": 183
+    },
+    {
       "file": "crates/trit-wspace/tests/weight_program.rs",
       "lines": 104
     },
@@ -10487,6 +12887,90 @@
       "lines": 129
     },
     {
+      "file": "docs/research/scripts/wsp_m138/cv_seed_stability.py",
+      "lines": 218
+    },
+    {
+      "file": "docs/research/scripts/wsp_m138/hate_domain_audit.py",
+      "lines": 186
+    },
+    {
+      "file": "docs/research/scripts/wsp_m138/make_matched_prior_tsv.py",
+      "lines": 117
+    },
+    {
+      "file": "docs/research/scripts/wsp_m138/matched_c_full.py",
+      "lines": 123
+    },
+    {
+      "file": "docs/research/scripts/wsp_m138/matched_prior_full.py",
+      "lines": 100
+    },
+    {
+      "file": "docs/research/scripts/wsp_m139/split_half_confirm.py",
+      "lines": 241
+    },
+    {
+      "file": "docs/research/scripts/wsp_m140/hatexplain_target_prior.py",
+      "lines": 342
+    },
+    {
+      "file": "docs/research/scripts/wsp_m140/make_chunk_inputs.py",
+      "lines": 167
+    },
+    {
+      "file": "docs/research/scripts/wsp_m140/prepare_hatexplain.py",
+      "lines": 231
+    },
+    {
+      "file": "docs/research/scripts/wsp_m141/domain_prior.py",
+      "lines": 426
+    },
+    {
+      "file": "docs/research/scripts/wsp_m142/fit_only_threshold.py",
+      "lines": 252
+    },
+    {
+      "file": "docs/research/scripts/wsp_m143/merge_chunks.py",
+      "lines": 74
+    },
+    {
+      "file": "docs/research/scripts/wsp_m143/three_class.py",
+      "lines": 233
+    },
+    {
+      "file": "docs/research/scripts/wsp_m144/cost_pareto.py",
+      "lines": 150
+    },
+    {
+      "file": "docs/research/scripts/wsp_m145/davidson_probe.py",
+      "lines": 249
+    },
+    {
+      "file": "docs/research/scripts/wsp_m145/prepare_davidson.py",
+      "lines": 109
+    },
+    {
+      "file": "docs/research/scripts/wsp_m145/run_encode.ps1",
+      "lines": 77
+    },
+    {
+      "file": "docs/research/scripts/wsp_m146/balanced_probe.py",
+      "lines": 322
+    },
+    {
+      "file": "docs/research/scripts/wsp_m146/merge_results.py",
+      "lines": 206
+    },
+    {
+      "file": "docs/research/scripts/wsp_m147/split_audit.py",
+      "lines": 264
+    },
+    {
+      "file": "docs/research/scripts/wsp_m148/split_replication.py",
+      "lines": 300
+    },
+    {
       "file": "firmware/qemu-gemv/src/main.rs",
       "lines": 126
     },
@@ -10523,6 +13007,54 @@
       "lines": 33
     },
     {
+      "file": "interop/lean/AuditBulk.lean",
+      "lines": 5
+    },
+    {
+      "file": "interop/lean/Main.lean",
+      "lines": 146
+    },
+    {
+      "file": "interop/lean/Trit.lean",
+      "lines": 4
+    },
+    {
+      "file": "interop/lean/Trit/Belnap4.lean",
+      "lines": 106
+    },
+    {
+      "file": "interop/lean/Trit/Bulk.lean",
+      "lines": 380
+    },
+    {
+      "file": "interop/lean/Trit/BulkEmit.lean",
+      "lines": 58
+    },
+    {
+      "file": "interop/lean/Trit/K3.lean",
+      "lines": 117
+    },
+    {
+      "file": "interop/lean/Trit/Pack5.lean",
+      "lines": 101
+    },
+    {
+      "file": "interop/lean/lakefile.lean",
+      "lines": 11
+    },
+    {
+      "file": "interop/lean/openai_math/audit.py",
+      "lines": 303
+    },
+    {
+      "file": "interop/lean/openai_math/fetch_sparse.sh",
+      "lines": 53
+    },
+    {
+      "file": "interop/lean/openai_math/run_comparator.sh",
+      "lines": 106
+    },
+    {
       "file": "interop/runner/src/bridge.rs",
       "lines": 181
     },
@@ -10541,6 +13073,1390 @@
     {
       "file": "interop/runner/tests/bulk_bridge.rs",
       "lines": 109
+    },
+    {
+      "file": "lean/CompileDump.lean",
+      "lines": 105
+    },
+    {
+      "file": "lean/GaugeDump.lean",
+      "lines": 182
+    },
+    {
+      "file": "lean/TritFormal.lean",
+      "lines": 765
+    },
+    {
+      "file": "lean/TritFormal/AssignmentMetaRefines.lean",
+      "lines": 37
+    },
+    {
+      "file": "lean/TritFormal/B3.lean",
+      "lines": 135
+    },
+    {
+      "file": "lean/TritFormal/B4.lean",
+      "lines": 209
+    },
+    {
+      "file": "lean/TritFormal/Balanced.lean",
+      "lines": 325
+    },
+    {
+      "file": "lean/TritFormal/BalancedCodec.lean",
+      "lines": 157
+    },
+    {
+      "file": "lean/TritFormal/BalancedString.lean",
+      "lines": 201
+    },
+    {
+      "file": "lean/TritFormal/BelnapMerge.lean",
+      "lines": 696
+    },
+    {
+      "file": "lean/TritFormal/BulkApiRefines.lean",
+      "lines": 256
+    },
+    {
+      "file": "lean/TritFormal/BulkNotRefines.lean",
+      "lines": 69
+    },
+    {
+      "file": "lean/TritFormal/BulkOrRefines.lean",
+      "lines": 183
+    },
+    {
+      "file": "lean/TritFormal/BulkQueryRefines.lean",
+      "lines": 273
+    },
+    {
+      "file": "lean/TritFormal/BulkRefines.lean",
+      "lines": 183
+    },
+    {
+      "file": "lean/TritFormal/CheckerAnchorRefines.lean",
+      "lines": 62
+    },
+    {
+      "file": "lean/TritFormal/CorePackRefines.lean",
+      "lines": 344
+    },
+    {
+      "file": "lean/TritFormal/DratCert.lean",
+      "lines": 548
+    },
+    {
+      "file": "lean/TritFormal/EmitRefines.lean",
+      "lines": 28
+    },
+    {
+      "file": "lean/TritFormal/EnumerateRefines.lean",
+      "lines": 301
+    },
+    {
+      "file": "lean/TritFormal/EquivCert.lean",
+      "lines": 217
+    },
+    {
+      "file": "lean/TritFormal/EvalEntryRefines.lean",
+      "lines": 242
+    },
+    {
+      "file": "lean/TritFormal/EvalEnumRefines.lean",
+      "lines": 601
+    },
+    {
+      "file": "lean/TritFormal/EvalRefines.lean",
+      "lines": 138
+    },
+    {
+      "file": "lean/TritFormal/F3Mod3Refines.lean",
+      "lines": 296
+    },
+    {
+      "file": "lean/TritFormal/GeneratedTables.lean",
+      "lines": 161
+    },
+    {
+      "file": "lean/TritFormal/HybridTranscript.lean",
+      "lines": 298
+    },
+    {
+      "file": "lean/TritFormal/IrCert.lean",
+      "lines": 349
+    },
+    {
+      "file": "lean/TritFormal/IrCse.lean",
+      "lines": 407
+    },
+    {
+      "file": "lean/TritFormal/IrEvalRefines.lean",
+      "lines": 54
+    },
+    {
+      "file": "lean/TritFormal/IrFold.lean",
+      "lines": 81
+    },
+    {
+      "file": "lean/TritFormal/IrPassRefines.lean",
+      "lines": 81
+    },
+    {
+      "file": "lean/TritFormal/IrRoundtripRefines.lean",
+      "lines": 431
+    },
+    {
+      "file": "lean/TritFormal/IrSemantics.lean",
+      "lines": 251
+    },
+    {
+      "file": "lean/TritFormal/K3.lean",
+      "lines": 184
+    },
+    {
+      "file": "lean/TritFormal/KeyRotation.lean",
+      "lines": 277
+    },
+    {
+      "file": "lean/TritFormal/L3.lean",
+      "lines": 121
+    },
+    {
+      "file": "lean/TritFormal/LimitsRefines.lean",
+      "lines": 415
+    },
+    {
+      "file": "lean/TritFormal/MachinesRefines.lean",
+      "lines": 299
+    },
+    {
+      "file": "lean/TritFormal/MaskLutRefines.lean",
+      "lines": 121
+    },
+    {
+      "file": "lean/TritFormal/ModNCert.lean",
+      "lines": 548
+    },
+    {
+      "file": "lean/TritFormal/NativeCodec.lean",
+      "lines": 436
+    },
+    {
+      "file": "lean/TritFormal/NativeMachine.lean",
+      "lines": 511
+    },
+    {
+      "file": "lean/TritFormal/NativeVectors.lean",
+      "lines": 111
+    },
+    {
+      "file": "lean/TritFormal/PackRowRefines.lean",
+      "lines": 349
+    },
+    {
+      "file": "lean/TritFormal/PipelineRefines.lean",
+      "lines": 194
+    },
+    {
+      "file": "lean/TritFormal/ProveCert.lean",
+      "lines": 701
+    },
+    {
+      "file": "lean/TritFormal/RailBitsRefines.lean",
+      "lines": 142
+    },
+    {
+      "file": "lean/TritFormal/RailDotRefines.lean",
+      "lines": 417
+    },
+    {
+      "file": "lean/TritFormal/RailRefines.lean",
+      "lines": 160
+    },
+    {
+      "file": "lean/TritFormal/SimplifyDerivedRefines.lean",
+      "lines": 46
+    },
+    {
+      "file": "lean/TritFormal/SimplifyRefines.lean",
+      "lines": 375
+    },
+    {
+      "file": "lean/TritFormal/SimplifyRefinesSemantics.lean",
+      "lines": 769
+    },
+    {
+      "file": "lean/TritFormal/Spec/AssignmentMetaSpec.lean",
+      "lines": 38
+    },
+    {
+      "file": "lean/TritFormal/Spec/BulkApiSpec.lean",
+      "lines": 88
+    },
+    {
+      "file": "lean/TritFormal/Spec/BulkNotSpec.lean",
+      "lines": 42
+    },
+    {
+      "file": "lean/TritFormal/Spec/BulkOrSpec.lean",
+      "lines": 48
+    },
+    {
+      "file": "lean/TritFormal/Spec/BulkQuerySpec.lean",
+      "lines": 61
+    },
+    {
+      "file": "lean/TritFormal/Spec/BulkSpec.lean",
+      "lines": 49
+    },
+    {
+      "file": "lean/TritFormal/Spec/CheckerAnchorSpec.lean",
+      "lines": 60
+    },
+    {
+      "file": "lean/TritFormal/Spec/CorePackSpec.lean",
+      "lines": 193
+    },
+    {
+      "file": "lean/TritFormal/Spec/EmitSpec.lean",
+      "lines": 43
+    },
+    {
+      "file": "lean/TritFormal/Spec/EnumerateSpec.lean",
+      "lines": 159
+    },
+    {
+      "file": "lean/TritFormal/Spec/EvalEntrySpec.lean",
+      "lines": 148
+    },
+    {
+      "file": "lean/TritFormal/Spec/EvalEnumSpec.lean",
+      "lines": 321
+    },
+    {
+      "file": "lean/TritFormal/Spec/EvalSpec.lean",
+      "lines": 89
+    },
+    {
+      "file": "lean/TritFormal/Spec/F3Mod3Spec.lean",
+      "lines": 121
+    },
+    {
+      "file": "lean/TritFormal/Spec/IrEvalSpec.lean",
+      "lines": 40
+    },
+    {
+      "file": "lean/TritFormal/Spec/IrPassSpec.lean",
+      "lines": 41
+    },
+    {
+      "file": "lean/TritFormal/Spec/IrRoundtripSpec.lean",
+      "lines": 79
+    },
+    {
+      "file": "lean/TritFormal/Spec/LimitsSpec.lean",
+      "lines": 188
+    },
+    {
+      "file": "lean/TritFormal/Spec/MaskLutSpec.lean",
+      "lines": 37
+    },
+    {
+      "file": "lean/TritFormal/Spec/PackRowSpec.lean",
+      "lines": 68
+    },
+    {
+      "file": "lean/TritFormal/Spec/PipelineSpec.lean",
+      "lines": 78
+    },
+    {
+      "file": "lean/TritFormal/Spec/RailBitsSpec.lean",
+      "lines": 74
+    },
+    {
+      "file": "lean/TritFormal/Spec/RailDotSpec.lean",
+      "lines": 57
+    },
+    {
+      "file": "lean/TritFormal/Spec/RailSpec.lean",
+      "lines": 56
+    },
+    {
+      "file": "lean/TritFormal/Spec/SimplifyDerivedSpec.lean",
+      "lines": 80
+    },
+    {
+      "file": "lean/TritFormal/Spec/SimplifySpec.lean",
+      "lines": 44
+    },
+    {
+      "file": "lean/TritFormal/Spec/SpecCheckerSpec.lean",
+      "lines": 31
+    },
+    {
+      "file": "lean/TritFormal/Spec/TriStateSpec.lean",
+      "lines": 287
+    },
+    {
+      "file": "lean/TritFormal/Spec/TrytesSpec.lean",
+      "lines": 105
+    },
+    {
+      "file": "lean/TritFormal/SpecCheckerRefines.lean",
+      "lines": 28
+    },
+    {
+      "file": "lean/TritFormal/SyncMerge.lean",
+      "lines": 641
+    },
+    {
+      "file": "lean/TritFormal/TriBit.lean",
+      "lines": 254
+    },
+    {
+      "file": "lean/TritFormal/TriPlane.lean",
+      "lines": 372
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneAccess.lean",
+      "lines": 212
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneAssign.lean",
+      "lines": 271
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneBinary.lean",
+      "lines": 156
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneBool.lean",
+      "lines": 416
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneCountBridge.lean",
+      "lines": 53
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneCountDelta.lean",
+      "lines": 66
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneCountTryDelta.lean",
+      "lines": 70
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneCountTwoKnown.lean",
+      "lines": 76
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneCountTwoMixed.lean",
+      "lines": 157
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneCountTwoUnknown.lean",
+      "lines": 75
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneHeap.lean",
+      "lines": 143
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneHeapAssignB.lean",
+      "lines": 457
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneHeapAssignBinary.lean",
+      "lines": 351
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneHeapAssignDispatch.lean",
+      "lines": 182
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneHeapAssignDispatchEq.lean",
+      "lines": 150
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneHeapAssignK.lean",
+      "lines": 311
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneHeapAssignKBridge.lean",
+      "lines": 237
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneHeapCount.lean",
+      "lines": 102
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneHeapNot.lean",
+      "lines": 177
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneHeapReplaceUnknowns.lean",
+      "lines": 123
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneHeapTail.lean",
+      "lines": 73
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneLastMask.lean",
+      "lines": 135
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneSet.lean",
+      "lines": 121
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneSetAt.lean",
+      "lines": 315
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneSetBridge.lean",
+      "lines": 89
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneSetComm.lean",
+      "lines": 128
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneSetCommHeapBinary.lean",
+      "lines": 103
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneSetCommHeapKnown.lean",
+      "lines": 227
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneSetCommHeapUnknown.lean",
+      "lines": 120
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneSetCommPacked.lean",
+      "lines": 86
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneSetFrame.lean",
+      "lines": 197
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneSetStruct.lean",
+      "lines": 426
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneSetUpdate.lean",
+      "lines": 74
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneShape.lean",
+      "lines": 143
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneTrySetApi.lean",
+      "lines": 76
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneTrySetBind.lean",
+      "lines": 89
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneTrySetComm.lean",
+      "lines": 115
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneTrySetFrame.lean",
+      "lines": 71
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneWord.lean",
+      "lines": 350
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneWordAlgebra.lean",
+      "lines": 161
+    },
+    {
+      "file": "lean/TritFormal/TriPlaneWordCount.lean",
+      "lines": 200
+    },
+    {
+      "file": "lean/TritFormal/TriStateRefines.lean",
+      "lines": 636
+    },
+    {
+      "file": "lean/TritFormal/TriVec.lean",
+      "lines": 251
+    },
+    {
+      "file": "lean/TritFormal/Trit.lean",
+      "lines": 77
+    },
+    {
+      "file": "lean/TritFormal/TritBDD.lean",
+      "lines": 348
+    },
+    {
+      "file": "lean/TritFormal/TritLinear.lean",
+      "lines": 156
+    },
+    {
+      "file": "lean/TritFormal/TritMDD.lean",
+      "lines": 338
+    },
+    {
+      "file": "lean/TritFormal/TritMDDApply.lean",
+      "lines": 205
+    },
+    {
+      "file": "lean/TritFormal/TritMod3.lean",
+      "lines": 660
+    },
+    {
+      "file": "lean/TritFormal/TritMod3Core.lean",
+      "lines": 443
+    },
+    {
+      "file": "lean/TritFormal/TritParity.lean",
+      "lines": 740
+    },
+    {
+      "file": "lean/TritFormal/TritSketch.lean",
+      "lines": 200
+    },
+    {
+      "file": "lean/TritFormal/TrytesRefines.lean",
+      "lines": 481
+    },
+    {
+      "file": "lean/TritFormal/WSP.lean",
+      "lines": 144
+    },
+    {
+      "file": "lean/TritFormal/WSP2Geom.lean",
+      "lines": 471
+    },
+    {
+      "file": "lean/TritFormal/WSP2IndexIO.lean",
+      "lines": 237
+    },
+    {
+      "file": "lean/TritFormal/WSP2IndexJson.lean",
+      "lines": 286
+    },
+    {
+      "file": "lean/TritFormal/WSP2IndexRead.lean",
+      "lines": 437
+    },
+    {
+      "file": "lean/TritFormal/WSP2Scan.lean",
+      "lines": 280
+    },
+    {
+      "file": "lean/TritFormal/WSPAudit.lean",
+      "lines": 308
+    },
+    {
+      "file": "lean/TritFormal/WSPAuditVectors.lean",
+      "lines": 27
+    },
+    {
+      "file": "lean/TritFormal/WSPBudget.lean",
+      "lines": 237
+    },
+    {
+      "file": "lean/TritFormal/WSPBudgetPair.lean",
+      "lines": 310
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalBestSearch.lean",
+      "lines": 673
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalBoundedSearch.lean",
+      "lines": 441
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalBoundedStats.lean",
+      "lines": 270
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalComposeRules.lean",
+      "lines": 179
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalCostBoundedStats.lean",
+      "lines": 461
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalCostBoundedStatsLayer.lean",
+      "lines": 517
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalCostSearch.lean",
+      "lines": 757
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalCostSearchBounds.lean",
+      "lines": 453
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalCostSearchExact.lean",
+      "lines": 447
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalCostTree.lean",
+      "lines": 135
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalCostZipper.lean",
+      "lines": 336
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalDedupSearch.lean",
+      "lines": 728
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalEntry.lean",
+      "lines": 219
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalFuelSearch.lean",
+      "lines": 422
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalFuelSearchCore.lean",
+      "lines": 696
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalKey.lean",
+      "lines": 292
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalLayerSearch.lean",
+      "lines": 223
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalNetKey.lean",
+      "lines": 531
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalNetZipper.lean",
+      "lines": 751
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalNetZipperKeys.lean",
+      "lines": 429
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalNormalizeSearch.lean",
+      "lines": 519
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalPrefix.lean",
+      "lines": 138
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalPrunedSearch.lean",
+      "lines": 585
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalRuleTrace.lean",
+      "lines": 142
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalSearch.lean",
+      "lines": 455
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalSearchLoop.lean",
+      "lines": 374
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalStatePath.lean",
+      "lines": 300
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalStateSearch.lean",
+      "lines": 409
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalStateSearchDedup.lean",
+      "lines": 777
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalStateSearchLayers.lean",
+      "lines": 459
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalStateSearchRules.lean",
+      "lines": 465
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalStateSearchScale.lean",
+      "lines": 787
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalStateSearchShaped.lean",
+      "lines": 632
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalTrace.lean",
+      "lines": 127
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalTraceData.lean",
+      "lines": 297
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalWriteback.lean",
+      "lines": 281
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalWritebackChecked.lean",
+      "lines": 384
+    },
+    {
+      "file": "lean/TritFormal/WSPCanonicalWritebackPath.lean",
+      "lines": 359
+    },
+    {
+      "file": "lean/TritFormal/WSPChecksum.lean",
+      "lines": 285
+    },
+    {
+      "file": "lean/TritFormal/WSPDiff.lean",
+      "lines": 191
+    },
+    {
+      "file": "lean/TritFormal/WSPDiffExact.lean",
+      "lines": 175
+    },
+    {
+      "file": "lean/TritFormal/WSPDiffExactLayer.lean",
+      "lines": 282
+    },
+    {
+      "file": "lean/TritFormal/WSPDiffExactRow.lean",
+      "lines": 110
+    },
+    {
+      "file": "lean/TritFormal/WSPDiffExactRowLayer.lean",
+      "lines": 251
+    },
+    {
+      "file": "lean/TritFormal/WSPF32Bits.lean",
+      "lines": 280
+    },
+    {
+      "file": "lean/TritFormal/WSPGauge.lean",
+      "lines": 159
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeBubble.lean",
+      "lines": 411
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeBubbleRust.lean",
+      "lines": 697
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeCandidate.lean",
+      "lines": 390
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeChoice.lean",
+      "lines": 239
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeChoiceFast.lean",
+      "lines": 241
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeChoiceNet.lean",
+      "lines": 153
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeDsl.lean",
+      "lines": 355
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeFilterScan.lean",
+      "lines": 349
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeFullKey.lean",
+      "lines": 213
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeFullKeyScan.lean",
+      "lines": 125
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeIndex.lean",
+      "lines": 675
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeInlineScan.lean",
+      "lines": 240
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeNeg.lean",
+      "lines": 331
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeNet.lean",
+      "lines": 106
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugePerm.lean",
+      "lines": 428
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugePrefilter.lean",
+      "lines": 142
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeRow.lean",
+      "lines": 143
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeRowNet.lean",
+      "lines": 116
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeRowSort.lean",
+      "lines": 613
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeRowSortNormalize.lean",
+      "lines": 564
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeRowTable.lean",
+      "lines": 387
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeRule.lean",
+      "lines": 583
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeRuleAlg.lean",
+      "lines": 276
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeRuleCandidateCheck.lean",
+      "lines": 308
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeRuleCheck.lean",
+      "lines": 318
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeRuleNet.lean",
+      "lines": 199
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeRuleSafe.lean",
+      "lines": 762
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeRuleSafeNormalize.lean",
+      "lines": 387
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeScaleCheck.lean",
+      "lines": 423
+    },
+    {
+      "file": "lean/TritFormal/WSPGaugeScan.lean",
+      "lines": 404
+    },
+    {
+      "file": "lean/TritFormal/WSPKeyLt.lean",
+      "lines": 478
+    },
+    {
+      "file": "lean/TritFormal/WSPLogic.lean",
+      "lines": 375
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicAddition.lean",
+      "lines": 335
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicAnchors.lean",
+      "lines": 337
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicCell.lean",
+      "lines": 266
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicCellAccept.lean",
+      "lines": 554
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicCellAny.lean",
+      "lines": 690
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicCellAnyStep.lean",
+      "lines": 487
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicCellRefine.lean",
+      "lines": 70
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicCellWords.lean",
+      "lines": 218
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicCompile.lean",
+      "lines": 706
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicCompileAny.lean",
+      "lines": 713
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicCompileAnyOr.lean",
+      "lines": 466
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicCompileAnyOut.lean",
+      "lines": 499
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicCompileExtract.lean",
+      "lines": 433
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicCompileReadout.lean",
+      "lines": 195
+    },
+    {
+      "file": "lean/TritFormal/WSPLogicXor.lean",
+      "lines": 177
+    },
+    {
+      "file": "lean/TritFormal/WSPNegateBias.lean",
+      "lines": 124
+    },
+    {
+      "file": "lean/TritFormal/WSPNetF32.lean",
+      "lines": 460
+    },
+    {
+      "file": "lean/TritFormal/WSPNetLayers.lean",
+      "lines": 112
+    },
+    {
+      "file": "lean/TritFormal/WSPNetReadout.lean",
+      "lines": 152
+    },
+    {
+      "file": "lean/TritFormal/WSPNetRepairVectors.lean",
+      "lines": 107
+    },
+    {
+      "file": "lean/TritFormal/WSPNetRest.lean",
+      "lines": 208
+    },
+    {
+      "file": "lean/TritFormal/WSPNetStateKey.lean",
+      "lines": 121
+    },
+    {
+      "file": "lean/TritFormal/WSPPack.lean",
+      "lines": 173
+    },
+    {
+      "file": "lean/TritFormal/WSPPatchDsl.lean",
+      "lines": 179
+    },
+    {
+      "file": "lean/TritFormal/WSPPatchTx.lean",
+      "lines": 566
+    },
+    {
+      "file": "lean/TritFormal/WSPPlanCandidates.lean",
+      "lines": 395
+    },
+    {
+      "file": "lean/TritFormal/WSPPlanErrors.lean",
+      "lines": 162
+    },
+    {
+      "file": "lean/TritFormal/WSPPlanGauge.lean",
+      "lines": 674
+    },
+    {
+      "file": "lean/TritFormal/WSPPlanGaugeDefs.lean",
+      "lines": 401
+    },
+    {
+      "file": "lean/TritFormal/WSPPlanLift.lean",
+      "lines": 193
+    },
+    {
+      "file": "lean/TritFormal/WSPPlanRow.lean",
+      "lines": 432
+    },
+    {
+      "file": "lean/TritFormal/WSPPlanRowSearch.lean",
+      "lines": 557
+    },
+    {
+      "file": "lean/TritFormal/WSPPlanSearch.lean",
+      "lines": 789
+    },
+    {
+      "file": "lean/TritFormal/WSPPlanSearchTypes.lean",
+      "lines": 121
+    },
+    {
+      "file": "lean/TritFormal/WSPPlanTypes.lean",
+      "lines": 94
+    },
+    {
+      "file": "lean/TritFormal/WSPPlanVerify.lean",
+      "lines": 422
+    },
+    {
+      "file": "lean/TritFormal/WSPProgram.lean",
+      "lines": 539
+    },
+    {
+      "file": "lean/TritFormal/WSPRefactor.lean",
+      "lines": 663
+    },
+    {
+      "file": "lean/TritFormal/WSPRepair.lean",
+      "lines": 368
+    },
+    {
+      "file": "lean/TritFormal/WSPRepairCore.lean",
+      "lines": 179
+    },
+    {
+      "file": "lean/TritFormal/WSPRepairDedup.lean",
+      "lines": 249
+    },
+    {
+      "file": "lean/TritFormal/WSPRepairSearch.lean",
+      "lines": 531
+    },
+    {
+      "file": "lean/TritFormal/WSPSkip.lean",
+      "lines": 272
+    },
+    {
+      "file": "lean/TritFormal/WSPSkipVectors.lean",
+      "lines": 35
+    },
+    {
+      "file": "lean/TritFormal/WSPVectorsGen.lean",
+      "lines": 66
+    },
+    {
+      "file": "lean/TritFormal/WSPVerify.lean",
+      "lines": 198
+    },
+    {
+      "file": "lean/TritFormal/WSPWeightProgram.lean",
+      "lines": 773
+    },
+    {
+      "file": "lean/TritFormal/WSPWeightProgramSemantics.lean",
+      "lines": 461
+    },
+    {
+      "file": "lean/TritFormal/WSPWire.lean",
+      "lines": 700
+    },
+    {
+      "file": "lean/TritFormal/Wf32AdamOrder.lean",
+      "lines": 71
+    },
+    {
+      "file": "lean/TritFormal/Wf32BitPlane.lean",
+      "lines": 182
+    },
+    {
+      "file": "lean/TritFormal/Wf32Dispatch.lean",
+      "lines": 125
+    },
+    {
+      "file": "lean/TritFormal/Wf32Order.lean",
+      "lines": 138
+    },
+    {
+      "file": "lean/TritFormal/Wf32Queue.lean",
+      "lines": 120
+    },
+    {
+      "file": "lean/TritFormal/Wf32Resident.lean",
+      "lines": 97
+    },
+    {
+      "file": "lean/TritFormal/Wf32Staging.lean",
+      "lines": 90
+    },
+    {
+      "file": "lean/TritFormal/WgslConcurrency.lean",
+      "lines": 261
+    },
+    {
+      "file": "lean/TritFormal/WgslDp4a.lean",
+      "lines": 320
+    },
+    {
+      "file": "lean/TritFormal/WgslDp4aSource.lean",
+      "lines": 11
+    },
+    {
+      "file": "lean/TritFormal/WgslFloat.lean",
+      "lines": 126
+    },
+    {
+      "file": "lean/TritFormal/WgslFloatSource.lean",
+      "lines": 11
+    },
+    {
+      "file": "lean/TritFormal/WgslMask2.lean",
+      "lines": 608
+    },
+    {
+      "file": "lean/TritFormal/WgslMask2Slots.lean",
+      "lines": 261
+    },
+    {
+      "file": "lean/TritFormal/WgslMask2Source.lean",
+      "lines": 15
+    },
+    {
+      "file": "lean/TritFormal/WgslMask2Variants.lean",
+      "lines": 478
+    },
+    {
+      "file": "lean/TritFormal/WgslMask2VariantsSource.lean",
+      "lines": 34
+    },
+    {
+      "file": "lean/TritFormal/WgslMatmulF.lean",
+      "lines": 357
+    },
+    {
+      "file": "lean/TritFormal/WgslMatmulFSource.lean",
+      "lines": 14
+    },
+    {
+      "file": "lean/TritFormal/WgslO23.lean",
+      "lines": 328
+    },
+    {
+      "file": "lean/TritFormal/WgslO23Source.lean",
+      "lines": 12
+    },
+    {
+      "file": "lean/TritFormal/WgslPack.lean",
+      "lines": 294
+    },
+    {
+      "file": "lean/TritFormal/WgslPackSource.lean",
+      "lines": 21
+    },
+    {
+      "file": "lean/TritFormal/WgslSplitK.lean",
+      "lines": 494
+    },
+    {
+      "file": "lean/TritFormal/WgslSplitKSource.lean",
+      "lines": 12
+    },
+    {
+      "file": "lean/TritFormal/WgslTernary.lean",
+      "lines": 259
+    },
+    {
+      "file": "lean/TritFormal/WgslTernarySource.lean",
+      "lines": 11
+    },
+    {
+      "file": "lean/TritFormal/WgslTexture.lean",
+      "lines": 335
+    },
+    {
+      "file": "lean/TritFormal/WgslTextureSource.lean",
+      "lines": 20
+    },
+    {
+      "file": "lean/TritFormal/WgslTiled.lean",
+      "lines": 249
+    },
+    {
+      "file": "lean/TritFormal/WgslTiled24.lean",
+      "lines": 170
+    },
+    {
+      "file": "lean/TritFormal/WgslTiled24Source.lean",
+      "lines": 16
+    },
+    {
+      "file": "lean/TritFormal/WgslTiled2VW16.lean",
+      "lines": 253
+    },
+    {
+      "file": "lean/TritFormal/WgslTiled2VW16Source.lean",
+      "lines": 16
+    },
+    {
+      "file": "lean/TritFormal/WgslTiledSource.lean",
+      "lines": 12
+    },
+    {
+      "file": "lean/TritFormal/WgslWf32.lean",
+      "lines": 317
+    },
+    {
+      "file": "lean/TritFormal/WgslWf32Source.lean",
+      "lines": 20
+    },
+    {
+      "file": "lean/TritFormal/WgslWord.lean",
+      "lines": 142
+    },
+    {
+      "file": "lean/TritFormal/WitnessCert.lean",
+      "lines": 181
+    },
+    {
+      "file": "lean/TritFormal/WspCore.lean",
+      "lines": 232
+    },
+    {
+      "file": "lean/TritFormal/WspF32Negate.lean",
+      "lines": 78
+    },
+    {
+      "file": "lean/TritFormal/WspJournal.lean",
+      "lines": 562
+    },
+    {
+      "file": "lean/TritFormal/WspNet.lean",
+      "lines": 182
+    },
+    {
+      "file": "lean/TritFormal/WspNetEdit.lean",
+      "lines": 223
+    },
+    {
+      "file": "lean/TritFormal/WspNetEditChecked.lean",
+      "lines": 223
+    },
+    {
+      "file": "lean/TritFormal/WspNetJournal.lean",
+      "lines": 472
+    },
+    {
+      "file": "lean/TritFormal/WspPatch.lean",
+      "lines": 142
+    },
+    {
+      "file": "lean/TritFormal/WspPatchAll.lean",
+      "lines": 287
+    },
+    {
+      "file": "lean/TritFormal/WspRow.lean",
+      "lines": 107
+    },
+    {
+      "file": "lean/TritFormal/WspSwap.lean",
+      "lines": 477
+    },
+    {
+      "file": "lean/TritFormal/WspTile.lean",
+      "lines": 399
+    },
+    {
+      "file": "lean/TritFormal/WspTileChecked.lean",
+      "lines": 187
+    },
+    {
+      "file": "lean/TritFormal/WspTileLoop.lean",
+      "lines": 190
+    },
+    {
+      "file": "lean/TritFormal/WspUsize.lean",
+      "lines": 194
+    },
+    {
+      "file": "lean/TritFormal/WspVectors.lean",
+      "lines": 11
+    },
+    {
+      "file": "lean/TritFormal/WspVectorsPlan.lean",
+      "lines": 537
+    },
+    {
+      "file": "lean/TritFormal/WspVectorsPlanDeep.lean",
+      "lines": 411
+    },
+    {
+      "file": "lean/TritFormal/WspVectorsPlanIndex.lean",
+      "lines": 512
+    },
+    {
+      "file": "lean/TritFormal/WspVectorsPlanVerify.lean",
+      "lines": 520
+    },
+    {
+      "file": "lean/TritFormal/WspVectorsRuntime.lean",
+      "lines": 548
+    },
+    {
+      "file": "lean/TritFormal/WspVectorsRuntimeNet.lean",
+      "lines": 603
+    },
+    {
+      "file": "lean/TritFormal/WspVectorsRuntimeWeight.lean",
+      "lines": 379
+    },
+    {
+      "file": "lean/lakefile.lean",
+      "lines": 140
+    },
+    {
+      "file": "lean/scripts/equiv_vectors.lean",
+      "lines": 33
+    },
+    {
+      "file": "lean/scripts/ir_vectors.lean",
+      "lines": 35
+    },
+    {
+      "file": "lean/scripts/modn_vectors.lean",
+      "lines": 60
+    },
+    {
+      "file": "lean/scripts/normalize_vectors.lean",
+      "lines": 31
+    },
+    {
+      "file": "lean/scripts/prelude_init.lean",
+      "lines": 18
+    },
+    {
+      "file": "lean/scripts/prove_vectors.lean",
+      "lines": 53
+    },
+    {
+      "file": "lean/scripts/witness_vectors.lean",
+      "lines": 31
     },
     {
       "file": "other-languages/asm-arm64/src/main.rs",
@@ -10569,6 +14485,958 @@
     {
       "file": "other-languages/asm/src/pack5.rs",
       "lines": 673
+    },
+    {
+      "file": "other-languages/c/conformance.c",
+      "lines": 206
+    },
+    {
+      "file": "other-languages/c/test_trit.c",
+      "lines": 143
+    },
+    {
+      "file": "other-languages/c/trit.h",
+      "lines": 198
+    },
+    {
+      "file": "other-languages/go/cmd/demo/main.go",
+      "lines": 38
+    },
+    {
+      "file": "other-languages/go/conformance_test.go",
+      "lines": 233
+    },
+    {
+      "file": "other-languages/go/ternary.go",
+      "lines": 314
+    },
+    {
+      "file": "other-languages/go/ternary_test.go",
+      "lines": 186
+    },
+    {
+      "file": "playground/verify/cdp.mjs",
+      "lines": 314
+    },
+    {
+      "file": "playground/verify/cli.mjs",
+      "lines": 279
+    },
+    {
+      "file": "playground/verify/corpus.mjs",
+      "lines": 191
+    },
+    {
+      "file": "playground/verify/driver.mjs",
+      "lines": 345
+    },
+    {
+      "file": "playground/verify/fuzz.mjs",
+      "lines": 263
+    },
+    {
+      "file": "playground/verify/interaction.mjs",
+      "lines": 200
+    },
+    {
+      "file": "playground/verify/mutants.mjs",
+      "lines": 531
+    },
+    {
+      "file": "playground/verify/oracle.mjs",
+      "lines": 33
+    },
+    {
+      "file": "playground/verify/property.mjs",
+      "lines": 170
+    },
+    {
+      "file": "playground/verify/server.mjs",
+      "lines": 113
+    },
+    {
+      "file": "playground/verify/shrink.mjs",
+      "lines": 53
+    },
+    {
+      "file": "playground/verify/suite_checks.mjs",
+      "lines": 77
+    },
+    {
+      "file": "playground/verify/suite_page.mjs",
+      "lines": 28
+    },
+    {
+      "file": "playground/verify/suite_tables.mjs",
+      "lines": 50
+    },
+    {
+      "file": "playground/verify/suites.mjs",
+      "lines": 56
+    },
+    {
+      "file": "playground/verify/suites_a11y.mjs",
+      "lines": 509
+    },
+    {
+      "file": "playground/verify/suites_core.mjs",
+      "lines": 397
+    },
+    {
+      "file": "playground/verify/suites_modes.mjs",
+      "lines": 629
+    },
+    {
+      "file": "playground/verify/suites_runtime.mjs",
+      "lines": 498
+    },
+    {
+      "file": "playground/verify/suites_visual.mjs",
+      "lines": 582
+    },
+    {
+      "file": "playground/verify/visual.mjs",
+      "lines": 402
+    },
+    {
+      "file": "rtl/run_rtl.sh",
+      "lines": 36
+    },
+    {
+      "file": "rtl/tb_tryte_gemv.sv",
+      "lines": 78
+    },
+    {
+      "file": "rtl/tb_tryte_mac.sv",
+      "lines": 71
+    },
+    {
+      "file": "rtl/tryte_gemv.sv",
+      "lines": 145
+    },
+    {
+      "file": "rtl/tryte_mac.sv",
+      "lines": 45
+    },
+    {
+      "file": "scripts/agent_claims.py",
+      "lines": 789
+    },
+    {
+      "file": "scripts/agent_claims_cli.py",
+      "lines": 31
+    },
+    {
+      "file": "scripts/agent_claims_console.py",
+      "lines": 15
+    },
+    {
+      "file": "scripts/agent_claims_crate.py",
+      "lines": 52
+    },
+    {
+      "file": "scripts/agent_claims_selftest.py",
+      "lines": 521
+    },
+    {
+      "file": "scripts/agent_quality_gate.py",
+      "lines": 267
+    },
+    {
+      "file": "scripts/ai_vendor_scan.py",
+      "lines": 236
+    },
+    {
+      "file": "scripts/alloc_guard.py",
+      "lines": 389
+    },
+    {
+      "file": "scripts/autoflow.py",
+      "lines": 171
+    },
+    {
+      "file": "scripts/bench.sh",
+      "lines": 5
+    },
+    {
+      "file": "scripts/blender_gt.py",
+      "lines": 538
+    },
+    {
+      "file": "scripts/branch_update.py",
+      "lines": 640
+    },
+    {
+      "file": "scripts/cert_manifest_gate.py",
+      "lines": 439
+    },
+    {
+      "file": "scripts/check_k3_impl.py",
+      "lines": 100
+    },
+    {
+      "file": "scripts/check_obj_blender.py",
+      "lines": 58
+    },
+    {
+      "file": "scripts/ci_budget.py",
+      "lines": 543
+    },
+    {
+      "file": "scripts/ci_integrity.py",
+      "lines": 723
+    },
+    {
+      "file": "scripts/ci_integrity_release.py",
+      "lines": 200
+    },
+    {
+      "file": "scripts/ci_scope.py",
+      "lines": 486
+    },
+    {
+      "file": "scripts/cite_check.py",
+      "lines": 189
+    },
+    {
+      "file": "scripts/claims_audit.py",
+      "lines": 209
+    },
+    {
+      "file": "scripts/claims_evidence.py",
+      "lines": 195
+    },
+    {
+      "file": "scripts/crypto_scan.py",
+      "lines": 277
+    },
+    {
+      "file": "scripts/deps.py",
+      "lines": 570
+    },
+    {
+      "file": "scripts/depth_catalogue.py",
+      "lines": 650
+    },
+    {
+      "file": "scripts/depth_sweep.py",
+      "lines": 797
+    },
+    {
+      "file": "scripts/depth_sweep_lease.py",
+      "lines": 108
+    },
+    {
+      "file": "scripts/depth_sweep_report.py",
+      "lines": 68
+    },
+    {
+      "file": "scripts/depth_sweep_selftest.py",
+      "lines": 221
+    },
+    {
+      "file": "scripts/dev.py",
+      "lines": 633
+    },
+    {
+      "file": "scripts/device_matrix.py",
+      "lines": 452
+    },
+    {
+      "file": "scripts/disk_guard.py",
+      "lines": 414
+    },
+    {
+      "file": "scripts/doc_gate.py",
+      "lines": 759
+    },
+    {
+      "file": "scripts/doc_pointers.py",
+      "lines": 360
+    },
+    {
+      "file": "scripts/docs_hygiene.py",
+      "lines": 309
+    },
+    {
+      "file": "scripts/encode_sts_bench.py",
+      "lines": 102
+    },
+    {
+      "file": "scripts/encode_sts_pairs.py",
+      "lines": 247
+    },
+    {
+      "file": "scripts/eval_boundary.sh",
+      "lines": 52
+    },
+    {
+      "file": "scripts/eval_s63.py",
+      "lines": 125
+    },
+    {
+      "file": "scripts/extract_frames.py",
+      "lines": 74
+    },
+    {
+      "file": "scripts/fetch_guard.py",
+      "lines": 371
+    },
+    {
+      "file": "scripts/fetch_objaverse.py",
+      "lines": 125
+    },
+    {
+      "file": "scripts/fetch_textures.py",
+      "lines": 243
+    },
+    {
+      "file": "scripts/flake_ledger.py",
+      "lines": 391
+    },
+    {
+      "file": "scripts/fork_flush.py",
+      "lines": 191
+    },
+    {
+      "file": "scripts/gen_docs_charts.py",
+      "lines": 139
+    },
+    {
+      "file": "scripts/ghost_sim.py",
+      "lines": 166
+    },
+    {
+      "file": "scripts/gitflow.py",
+      "lines": 83
+    },
+    {
+      "file": "scripts/gitflow_parts/01_foundation.py",
+      "lines": 488
+    },
+    {
+      "file": "scripts/gitflow_parts/02_branch_stack.py",
+      "lines": 740
+    },
+    {
+      "file": "scripts/gitflow_parts/03_pr_publish.py",
+      "lines": 783
+    },
+    {
+      "file": "scripts/gitflow_parts/04_watch_lock.py",
+      "lines": 794
+    },
+    {
+      "file": "scripts/gitflow_parts/05_cli.py",
+      "lines": 167
+    },
+    {
+      "file": "scripts/gitflow_parts/06_selftest_driver.py",
+      "lines": 68
+    },
+    {
+      "file": "scripts/gitflow_parts/07_selftest_01.py",
+      "lines": 636
+    },
+    {
+      "file": "scripts/gitflow_parts/08_selftest_02.py",
+      "lines": 606
+    },
+    {
+      "file": "scripts/gitflow_parts/09_selftest_03.py",
+      "lines": 637
+    },
+    {
+      "file": "scripts/gitflow_parts/10_selftest_04.py",
+      "lines": 641
+    },
+    {
+      "file": "scripts/god_object_surface_nonrust.py",
+      "lines": 791
+    },
+    {
+      "file": "scripts/green_audit.py",
+      "lines": 385
+    },
+    {
+      "file": "scripts/hazard_gate.py",
+      "lines": 690
+    },
+    {
+      "file": "scripts/hooks.py",
+      "lines": 703
+    },
+    {
+      "file": "scripts/impact.py",
+      "lines": 405
+    },
+    {
+      "file": "scripts/ir_align.py",
+      "lines": 172
+    },
+    {
+      "file": "scripts/layers.py",
+      "lines": 250
+    },
+    {
+      "file": "scripts/lean_align.py",
+      "lines": 94
+    },
+    {
+      "file": "scripts/lean_axioms.py",
+      "lines": 333
+    },
+    {
+      "file": "scripts/lean_choice_free.py",
+      "lines": 267
+    },
+    {
+      "file": "scripts/lean_engine_matrix.py",
+      "lines": 800
+    },
+    {
+      "file": "scripts/lean_engine_scan.py",
+      "lines": 78
+    },
+    {
+      "file": "scripts/lean_proof_triple.py",
+      "lines": 736
+    },
+    {
+      "file": "scripts/lean_scope.py",
+      "lines": 722
+    },
+    {
+      "file": "scripts/lod_gate.py",
+      "lines": 195
+    },
+    {
+      "file": "scripts/mcp_smoke.py",
+      "lines": 296
+    },
+    {
+      "file": "scripts/merge_forensics.py",
+      "lines": 405
+    },
+    {
+      "file": "scripts/merge_gate.py",
+      "lines": 792
+    },
+    {
+      "file": "scripts/merge_json_union.py",
+      "lines": 652
+    },
+    {
+      "file": "scripts/model_status.py",
+      "lines": 357
+    },
+    {
+      "file": "scripts/module_budget.py",
+      "lines": 452
+    },
+    {
+      "file": "scripts/mutant_anchors.py",
+      "lines": 230
+    },
+    {
+      "file": "scripts/mutation_check.py",
+      "lines": 537
+    },
+    {
+      "file": "scripts/mutation_check_cli.py",
+      "lines": 82
+    },
+    {
+      "file": "scripts/mutation_check_registry.py",
+      "lines": 651
+    },
+    {
+      "file": "scripts/mutation_check_runtime.py",
+      "lines": 438
+    },
+    {
+      "file": "scripts/mutation_check_selftest.py",
+      "lines": 743
+    },
+    {
+      "file": "scripts/mutation_check_selftest_shards.py",
+      "lines": 302
+    },
+    {
+      "file": "scripts/mutation_sweep.py",
+      "lines": 216
+    },
+    {
+      "file": "scripts/n1_tables.py",
+      "lines": 79
+    },
+    {
+      "file": "scripts/native_lean_align.py",
+      "lines": 126
+    },
+    {
+      "file": "scripts/oops.py",
+      "lines": 549
+    },
+    {
+      "file": "scripts/other_languages_gate.py",
+      "lines": 509
+    },
+    {
+      "file": "scripts/output_write_gate.py",
+      "lines": 197
+    },
+    {
+      "file": "scripts/package_publishable.py",
+      "lines": 97
+    },
+    {
+      "file": "scripts/parity_scan.py",
+      "lines": 212
+    },
+    {
+      "file": "scripts/perf/deep.py",
+      "lines": 94
+    },
+    {
+      "file": "scripts/perf/matrix.py",
+      "lines": 88
+    },
+    {
+      "file": "scripts/perf/node_client.js",
+      "lines": 157
+    },
+    {
+      "file": "scripts/perf/pg_client.py",
+      "lines": 221
+    },
+    {
+      "file": "scripts/perf/scale.py",
+      "lines": 120
+    },
+    {
+      "file": "scripts/perf/soak.py",
+      "lines": 140
+    },
+    {
+      "file": "scripts/pr_hygiene.py",
+      "lines": 237
+    },
+    {
+      "file": "scripts/prep_textures.py",
+      "lines": 41
+    },
+    {
+      "file": "scripts/privacy_scan.py",
+      "lines": 299
+    },
+    {
+      "file": "scripts/proof_touch_guard.py",
+      "lines": 734
+    },
+    {
+      "file": "scripts/proof_touch_guard_selftest.py",
+      "lines": 203
+    },
+    {
+      "file": "scripts/prove_align.py",
+      "lines": 786
+    },
+    {
+      "file": "scripts/prove_align_canon.py",
+      "lines": 82
+    },
+    {
+      "file": "scripts/publish.sh",
+      "lines": 19
+    },
+    {
+      "file": "scripts/publish_graph.py",
+      "lines": 272
+    },
+    {
+      "file": "scripts/pwaudit_budget.py",
+      "lines": 45
+    },
+    {
+      "file": "scripts/pwaudit_compare.py",
+      "lines": 65
+    },
+    {
+      "file": "scripts/pwaudit_corpus.py",
+      "lines": 161
+    },
+    {
+      "file": "scripts/pwaudit_coverage.py",
+      "lines": 209
+    },
+    {
+      "file": "scripts/pwaudit_dict.py",
+      "lines": 140
+    },
+    {
+      "file": "scripts/pwaudit_order_eval.py",
+      "lines": 246
+    },
+    {
+      "file": "scripts/pwaudit_paircost.py",
+      "lines": 49
+    },
+    {
+      "file": "scripts/pwaudit_pi_tables.py",
+      "lines": 131
+    },
+    {
+      "file": "scripts/pwaudit_public_eval.py",
+      "lines": 265
+    },
+    {
+      "file": "scripts/pwaudit_replay.py",
+      "lines": 345
+    },
+    {
+      "file": "scripts/pwaudit_seeds.py",
+      "lines": 141
+    },
+    {
+      "file": "scripts/pwaudit_train.py",
+      "lines": 172
+    },
+    {
+      "file": "scripts/quilt_class_sweep.py",
+      "lines": 132
+    },
+    {
+      "file": "scripts/ratchet_guard.py",
+      "lines": 553
+    },
+    {
+      "file": "scripts/readme_crates.py",
+      "lines": 213
+    },
+    {
+      "file": "scripts/refit_ood.sh",
+      "lines": 72
+    },
+    {
+      "file": "scripts/regress_holdout.sh",
+      "lines": 64
+    },
+    {
+      "file": "scripts/release.py",
+      "lines": 319
+    },
+    {
+      "file": "scripts/release_preflight.py",
+      "lines": 276
+    },
+    {
+      "file": "scripts/release_size.py",
+      "lines": 427
+    },
+    {
+      "file": "scripts/release_verify.py",
+      "lines": 786
+    },
+    {
+      "file": "scripts/render_obj.py",
+      "lines": 119
+    },
+    {
+      "file": "scripts/repo_doctor.py",
+      "lines": 621
+    },
+    {
+      "file": "scripts/rerender_matched.py",
+      "lines": 78
+    },
+    {
+      "file": "scripts/rust_lex.py",
+      "lines": 104
+    },
+    {
+      "file": "scripts/s1_gen_scenes.py",
+      "lines": 285
+    },
+    {
+      "file": "scripts/secret_scan.py",
+      "lines": 288
+    },
+    {
+      "file": "scripts/secret_wiring.py",
+      "lines": 554
+    },
+    {
+      "file": "scripts/self_update.py",
+      "lines": 235
+    },
+    {
+      "file": "scripts/self_update_build.py",
+      "lines": 257
+    },
+    {
+      "file": "scripts/self_update_common.py",
+      "lines": 29
+    },
+    {
+      "file": "scripts/self_update_ledgers.py",
+      "lines": 297
+    },
+    {
+      "file": "scripts/self_update_policy.py",
+      "lines": 547
+    },
+    {
+      "file": "scripts/self_update_refresh.py",
+      "lines": 80
+    },
+    {
+      "file": "scripts/self_update_runtime.py",
+      "lines": 555
+    },
+    {
+      "file": "scripts/self_update_selftest.py",
+      "lines": 553
+    },
+    {
+      "file": "scripts/self_update_selftest_gates.py",
+      "lines": 662
+    },
+    {
+      "file": "scripts/self_update_selftest_runtime.py",
+      "lines": 347
+    },
+    {
+      "file": "scripts/semantics_drift.py",
+      "lines": 355
+    },
+    {
+      "file": "scripts/snapshot.py",
+      "lines": 543
+    },
+    {
+      "file": "scripts/split.py",
+      "lines": 368
+    },
+    {
+      "file": "scripts/stale_refs.py",
+      "lines": 457
+    },
+    {
+      "file": "scripts/sts_external_prereg.py",
+      "lines": 263
+    },
+    {
+      "file": "scripts/sync_handoff_snapshot.py",
+      "lines": 225
+    },
+    {
+      "file": "scripts/task_card_lint.py",
+      "lines": 335
+    },
+    {
+      "file": "scripts/task_evidence.py",
+      "lines": 7
+    },
+    {
+      "file": "scripts/tech_collide.py",
+      "lines": 438
+    },
+    {
+      "file": "scripts/ternary_bias_audit.py",
+      "lines": 256
+    },
+    {
+      "file": "scripts/ternary_bias_audit_selftest.py",
+      "lines": 205
+    },
+    {
+      "file": "scripts/ternary_bias_scan.py",
+      "lines": 321
+    },
+    {
+      "file": "scripts/test_surface.py",
+      "lines": 365
+    },
+    {
+      "file": "scripts/train_ffn.py",
+      "lines": 175
+    },
+    {
+      "file": "scripts/train_guarded.sh",
+      "lines": 33
+    },
+    {
+      "file": "scripts/train_query_layer.py",
+      "lines": 147
+    },
+    {
+      "file": "scripts/trit-build-fast.sh",
+      "lines": 10
+    },
+    {
+      "file": "scripts/trit_mod3_repro.py",
+      "lines": 61
+    },
+    {
+      "file": "scripts/trit_train_tasks_smoke.py",
+      "lines": 95
+    },
+    {
+      "file": "scripts/vendor-tritdb.sh",
+      "lines": 41
+    },
+    {
+      "file": "scripts/vendor.py",
+      "lines": 239
+    },
+    {
+      "file": "scripts/verify.py",
+      "lines": 558
+    },
+    {
+      "file": "scripts/verify_materials.py",
+      "lines": 122
+    },
+    {
+      "file": "scripts/verify_report_gate.py",
+      "lines": 254
+    },
+    {
+      "file": "scripts/wgsl_lean_align.py",
+      "lines": 695
+    },
+    {
+      "file": "scripts/worktree_guard.py",
+      "lines": 414
+    },
+    {
+      "file": "scripts/wsp_budget.py",
+      "lines": 194
+    },
+    {
+      "file": "scripts/wsp_budget_bootstrap.py",
+      "lines": 131
+    },
+    {
+      "file": "scripts/wsp_budget_cv.py",
+      "lines": 538
+    },
+    {
+      "file": "scripts/wsp_budget_perturb.py",
+      "lines": 322
+    },
+    {
+      "file": "scripts/wsp_budget_rescan.py",
+      "lines": 422
+    },
+    {
+      "file": "scripts/wsp_budget_rule.py",
+      "lines": 280
+    },
+    {
+      "file": "scripts/wsp_budget_source_eval.py",
+      "lines": 139
+    },
+    {
+      "file": "scripts/wsp_budget_swap.py",
+      "lines": 293
+    },
+    {
+      "file": "scripts/wsp_budget_variant.py",
+      "lines": 131
+    },
+    {
+      "file": "scripts/wsp_chunk_embed_input.py",
+      "lines": 222
+    },
+    {
+      "file": "scripts/wsp_classify_cross.py",
+      "lines": 261
+    },
+    {
+      "file": "scripts/wsp_classify_direct_quant.py",
+      "lines": 324
+    },
+    {
+      "file": "scripts/wsp_classify_direction.py",
+      "lines": 181
+    },
+    {
+      "file": "scripts/wsp_classify_eval.py",
+      "lines": 481
+    },
+    {
+      "file": "scripts/wsp_classify_geometry.py",
+      "lines": 217
+    },
+    {
+      "file": "scripts/wsp_classify_interpolate.py",
+      "lines": 249
+    },
+    {
+      "file": "scripts/wsp_classify_pca.py",
+      "lines": 385
+    },
+    {
+      "file": "scripts/wsp_classify_residual.py",
+      "lines": 534
+    },
+    {
+      "file": "scripts/wsp_classify_residual_linear.py",
+      "lines": 416
+    },
+    {
+      "file": "scripts/wsp_classify_rotate.py",
+      "lines": 263
+    },
+    {
+      "file": "scripts/wsp_classify_subsample.py",
+      "lines": 187
+    },
+    {
+      "file": "scripts/wsp_compile_refine.py",
+      "lines": 279
+    },
+    {
+      "file": "scripts/wsp_export_scifact.py",
+      "lines": 251
+    },
+    {
+      "file": "scripts/wsp_export_sst2.py",
+      "lines": 352
+    },
+    {
+      "file": "scripts/wsp_export_sts_pairs.py",
+      "lines": 179
+    },
+    {
+      "file": "scripts/wsp_gauge_align.py",
+      "lines": 101
+    },
+    {
+      "file": "scripts/wsp_lean_align.py",
+      "lines": 228
+    },
+    {
+      "file": "scripts/wsp_retrieval_eval.py",
+      "lines": 173
+    },
+    {
+      "file": "scripts/wsp_trace_align.py",
+      "lines": 106
+    },
+    {
+      "file": "scripts/wt_target.py",
+      "lines": 636
+    },
+    {
+      "file": "scripts/yara_diff.py",
+      "lines": 203
+    },
+    {
+      "file": "scripts/yara_scale.py",
+      "lines": 248
     },
     {
       "file": "t3/crates/t3-cli/src/bench.rs",
@@ -10683,6 +15551,490 @@
       "lines": 634
     },
     {
+      "file": "tests/fixtures/sim_injection.c",
+      "lines": 82
+    },
+    {
+      "file": "tools/_python.sh",
+      "lines": 27
+    },
+    {
+      "file": "tools/_run.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/_run.py",
+      "lines": 90
+    },
+    {
+      "file": "tools/_run.sh",
+      "lines": 10
+    },
+    {
+      "file": "tools/_shim.ps1",
+      "lines": 38
+    },
+    {
+      "file": "tools/affected.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/affected.py",
+      "lines": 547
+    },
+    {
+      "file": "tools/affected.sh",
+      "lines": 28
+    },
+    {
+      "file": "tools/affected_rs_scan.py",
+      "lines": 357
+    },
+    {
+      "file": "tools/agent-verify.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/agent-verify.sh",
+      "lines": 20
+    },
+    {
+      "file": "tools/agent_audit.py",
+      "lines": 449
+    },
+    {
+      "file": "tools/agent_bench.py",
+      "lines": 607
+    },
+    {
+      "file": "tools/agent_metrics.py",
+      "lines": 700
+    },
+    {
+      "file": "tools/agent_settings.py",
+      "lines": 613
+    },
+    {
+      "file": "tools/agent_verify.py",
+      "lines": 459
+    },
+    {
+      "file": "tools/agent_verify_audits.py",
+      "lines": 236
+    },
+    {
+      "file": "tools/agent_verify_classifiers.py",
+      "lines": 178
+    },
+    {
+      "file": "tools/agent_verify_context.py",
+      "lines": 59
+    },
+    {
+      "file": "tools/agent_verify_execution.py",
+      "lines": 274
+    },
+    {
+      "file": "tools/agent_verify_io.py",
+      "lines": 216
+    },
+    {
+      "file": "tools/agent_verify_pre_gates.py",
+      "lines": 353
+    },
+    {
+      "file": "tools/agent_verify_receipt.py",
+      "lines": 368
+    },
+    {
+      "file": "tools/agent_verify_selftest.py",
+      "lines": 133
+    },
+    {
+      "file": "tools/agent_verify_spec.py",
+      "lines": 188
+    },
+    {
+      "file": "tools/agent_verify_store.py",
+      "lines": 119
+    },
+    {
+      "file": "tools/alignment_gate.py",
+      "lines": 339
+    },
+    {
+      "file": "tools/alignment_gate_schema.py",
+      "lines": 53
+    },
+    {
+      "file": "tools/alignment_gate_selftest.py",
+      "lines": 384
+    },
+    {
+      "file": "tools/alignment_gate_validate.py",
+      "lines": 798
+    },
+    {
+      "file": "tools/attest.py",
+      "lines": 562
+    },
+    {
+      "file": "tools/bench_orchestration.py",
+      "lines": 506
+    },
+    {
+      "file": "tools/capacity_env.py",
+      "lines": 270
+    },
+    {
+      "file": "tools/capacity_lease.py",
+      "lines": 622
+    },
+    {
+      "file": "tools/capacity_lease_selftest.py",
+      "lines": 214
+    },
+    {
+      "file": "tools/checks.ps1",
+      "lines": 11
+    },
+    {
+      "file": "tools/checks.py",
+      "lines": 469
+    },
+    {
+      "file": "tools/checks.sh",
+      "lines": 18
+    },
+    {
+      "file": "tools/checks_selftest.py",
+      "lines": 150
+    },
+    {
+      "file": "tools/claim_audit.py",
+      "lines": 784
+    },
+    {
+      "file": "tools/cmd_driver.py",
+      "lines": 703
+    },
+    {
+      "file": "tools/constraints.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/constraints.py",
+      "lines": 495
+    },
+    {
+      "file": "tools/constraints.sh",
+      "lines": 15
+    },
+    {
+      "file": "tools/context_guard.py",
+      "lines": 789
+    },
+    {
+      "file": "tools/context_guard_scan.py",
+      "lines": 737
+    },
+    {
+      "file": "tools/context_search_cross.py",
+      "lines": 149
+    },
+    {
+      "file": "tools/context_window.py",
+      "lines": 577
+    },
+    {
+      "file": "tools/costprobe.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/costprobe.py",
+      "lines": 307
+    },
+    {
+      "file": "tools/costprobe.sh",
+      "lines": 14
+    },
+    {
+      "file": "tools/declutter.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/declutter.py",
+      "lines": 596
+    },
+    {
+      "file": "tools/declutter.sh",
+      "lines": 19
+    },
+    {
+      "file": "tools/declutter_scan.py",
+      "lines": 418
+    },
+    {
+      "file": "tools/doctor.py",
+      "lines": 536
+    },
+    {
+      "file": "tools/doctor_ab.ps1",
+      "lines": 99
+    },
+    {
+      "file": "tools/git-safe.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/git-safe.sh",
+      "lines": 18
+    },
+    {
+      "file": "tools/git_safe.py",
+      "lines": 247
+    },
+    {
+      "file": "tools/guard_redteam.py",
+      "lines": 211
+    },
+    {
+      "file": "tools/handoff.py",
+      "lines": 476
+    },
+    {
+      "file": "tools/import_graph.py",
+      "lines": 100
+    },
+    {
+      "file": "tools/journal.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/journal.py",
+      "lines": 423
+    },
+    {
+      "file": "tools/journal.sh",
+      "lines": 18
+    },
+    {
+      "file": "tools/ledger.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/ledger.py",
+      "lines": 300
+    },
+    {
+      "file": "tools/ledger.sh",
+      "lines": 13
+    },
+    {
+      "file": "tools/lsp_registry.py",
+      "lines": 467
+    },
+    {
+      "file": "tools/memory.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/memory.py",
+      "lines": 415
+    },
+    {
+      "file": "tools/memory.sh",
+      "lines": 19
+    },
+    {
+      "file": "tools/model_router.py",
+      "lines": 785
+    },
+    {
+      "file": "tools/model_router_config.py",
+      "lines": 135
+    },
+    {
+      "file": "tools/mre.py",
+      "lines": 620
+    },
+    {
+      "file": "tools/pitfalls.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/pitfalls.py",
+      "lines": 425
+    },
+    {
+      "file": "tools/pitfalls.sh",
+      "lines": 20
+    },
+    {
+      "file": "tools/policy.ps1",
+      "lines": 11
+    },
+    {
+      "file": "tools/policy.py",
+      "lines": 747
+    },
+    {
+      "file": "tools/policy.sh",
+      "lines": 17
+    },
+    {
+      "file": "tools/proc_tree.py",
+      "lines": 192
+    },
+    {
+      "file": "tools/refactor-guard.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/refactor-guard.sh",
+      "lines": 15
+    },
+    {
+      "file": "tools/refactor_guard.py",
+      "lines": 256
+    },
+    {
+      "file": "tools/resume.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/resume.py",
+      "lines": 506
+    },
+    {
+      "file": "tools/resume.sh",
+      "lines": 18
+    },
+    {
+      "file": "tools/run-caps.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/run-caps.sh",
+      "lines": 16
+    },
+    {
+      "file": "tools/run_caps.py",
+      "lines": 324
+    },
+    {
+      "file": "tools/sandbox_matrix.py",
+      "lines": 177
+    },
+    {
+      "file": "tools/sandbox_run.py",
+      "lines": 675
+    },
+    {
+      "file": "tools/sandbox_run_manifest.py",
+      "lines": 256
+    },
+    {
+      "file": "tools/sandbox_run_selftest.py",
+      "lines": 533
+    },
+    {
+      "file": "tools/sandbox_run_wsl.py",
+      "lines": 100
+    },
+    {
+      "file": "tools/search_policy.py",
+      "lines": 777
+    },
+    {
+      "file": "tools/security_gate.py",
+      "lines": 759
+    },
+    {
+      "file": "tools/seed-memory-trit.ps1",
+      "lines": 148
+    },
+    {
+      "file": "tools/seed-timeline-trit.ps1",
+      "lines": 45
+    },
+    {
+      "file": "tools/selftest.ps1",
+      "lines": 85
+    },
+    {
+      "file": "tools/selftest/a-p.ps1",
+      "lines": 715
+    },
+    {
+      "file": "tools/selftest/aa-ad.ps1",
+      "lines": 760
+    },
+    {
+      "file": "tools/selftest/ae-af.ps1",
+      "lines": 626
+    },
+    {
+      "file": "tools/selftest/ag-ah.ps1",
+      "lines": 452
+    },
+    {
+      "file": "tools/selftest/ai-aj.ps1",
+      "lines": 663
+    },
+    {
+      "file": "tools/selftest/ak.ps1",
+      "lines": 420
+    },
+    {
+      "file": "tools/selftest/al.ps1",
+      "lines": 703
+    },
+    {
+      "file": "tools/selftest/q-z.ps1",
+      "lines": 726
+    },
+    {
+      "file": "tools/selftest/st-sv.ps1",
+      "lines": 749
+    },
+    {
+      "file": "tools/signal.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/signal.py",
+      "lines": 461
+    },
+    {
+      "file": "tools/signal.sh",
+      "lines": 18
+    },
+    {
+      "file": "tools/simchain.py",
+      "lines": 739
+    },
+    {
+      "file": "tools/simchain_faults.py",
+      "lines": 250
+    },
+    {
+      "file": "tools/stability_probe.py",
+      "lines": 674
+    },
+    {
+      "file": "tools/subagent_dispatch.py",
+      "lines": 748
+    },
+    {
+      "file": "tools/subagent_dispatch_selftest.py",
+      "lines": 312
+    },
+    {
+      "file": "tools/task_evidence.py",
+      "lines": 509
+    },
+    {
       "file": "tools/tech-stack-mcp/src/main.rs",
       "lines": 155
     },
@@ -10703,6 +16055,62 @@
       "lines": 29
     },
     {
+      "file": "tools/terminology.py",
+      "lines": 509
+    },
+    {
+      "file": "tools/tests/test_policy_security.py",
+      "lines": 67
+    },
+    {
+      "file": "tools/thread-sweep.ps1",
+      "lines": 111
+    },
+    {
+      "file": "tools/timeline.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/timeline.py",
+      "lines": 330
+    },
+    {
+      "file": "tools/timeline.sh",
+      "lines": 18
+    },
+    {
+      "file": "tools/trash.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/trash.py",
+      "lines": 598
+    },
+    {
+      "file": "tools/trash.sh",
+      "lines": 19
+    },
+    {
+      "file": "tools/watch.ps1",
+      "lines": 10
+    },
+    {
+      "file": "tools/watch.py",
+      "lines": 558
+    },
+    {
+      "file": "tools/watch.sh",
+      "lines": 17
+    },
+    {
+      "file": "tools/work_bench.py",
+      "lines": 751
+    },
+    {
+      "file": "tools/work_ooxml.py",
+      "lines": 405
+    },
+    {
       "file": "verus/src/b3.rs",
       "lines": 215
     },
@@ -10720,11 +16128,23 @@
     },
     {
       "file": "verus/src/bulk.rs",
-      "lines": 582
+      "lines": 489
+    },
+    {
+      "file": "verus/src/bulk/b3_ops.rs",
+      "lines": 365
+    },
+    {
+      "file": "verus/src/bulk/padding.rs",
+      "lines": 169
     },
     {
       "file": "verus/src/bulk/proofs.rs",
-      "lines": 402
+      "lines": 264
+    },
+    {
+      "file": "verus/src/bulk/proofs/b3_proofs.rs",
+      "lines": 214
     },
     {
       "file": "verus/src/k3.rs",
@@ -10732,7 +16152,7 @@
     },
     {
       "file": "verus/src/k3_impl.rs",
-      "lines": 66
+      "lines": 65
     },
     {
       "file": "verus/src/l3.rs",
@@ -10777,6 +16197,10 @@
     {
       "file": "verus/tests/bridge_bulk.rs",
       "lines": 106
+    },
+    {
+      "file": "verus/tests/bridge_padding.rs",
+      "lines": 79
     },
     {
       "file": "verus/tests/bridge_point.rs",

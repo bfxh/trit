@@ -1,7 +1,7 @@
 //! 与设备无关的模型表示 + 后端抽象。
 //!
 //! 目标：同一份三值权重，能在 wgpu（Vulkan/Metal/D3D12）、CPU 参考实现、以及后续的
-//! NEON/LUT/NPU 后端上跑出**可对拍**的结果。设计见 `docs/MULTI-CHIP.md`。
+//! NEON/LUT/NPU 后端上跑出**可对拍**的结果。设计见 `docs/plans/MULTI-CHIP.md`。
 //!
 //! 这里的 `TriModel` 只装「推理要用的东西」：有效权重 `E = q·scale`（f32）、
 //! 折叠后的 bias、以及 affine 的 γ/β。训练态（latent/Adam/RNG）留在 `net.rs`。
@@ -100,7 +100,7 @@ pub struct Caps {
     pub lut: bool,
 }
 
-/// 推理后端。**所有后端必须满足同一组门**（见 `docs/MULTI-CHIP.md` §5）：
+/// 推理后端。**所有后端必须满足同一组门**（见 `docs/plans/MULTI-CHIP.md` §5）：
 /// 同一份 `E` 下，与参考实现比 `max|Δlogit|` 与平面 argmax 一致率。
 pub trait Backend {
     fn caps(&self) -> Caps;

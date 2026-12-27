@@ -9,7 +9,9 @@ use std::collections::HashSet;
 
 use crate::edit::Edit;
 
+mod budget;
 mod keys;
+pub(crate) mod work;
 use crate::error::Result;
 use crate::net::Net;
 use crate::oracle::Oracle;
@@ -121,18 +123,14 @@ pub fn analyze_triples(
     limit: usize,
     max_triples: usize,
 ) -> Result<TripleAnalysis> {
-    oracle.check_arch(net)?;
+    work::prepare(net, oracle, oracle.len(), "三编辑分析")?;
     let before_outputs = oracle.outputs_of(net)?;
     let before_mismatches = mismatches(&before_outputs, oracle);
     let before_set: HashSet<usize> = before_mismatches.iter().copied().collect();
     let before_loss = before_mismatches.len();
 
     let candidates = repair::candidates(net, false);
-    let count = candidates.len();
-    let total = count
-        .saturating_mul(count.saturating_sub(1))
-        .saturating_mul(count.saturating_sub(2))
-        / 6;
+    let total = budget::triple_count(&candidates);
     if total > max_triples {
         return Err(crate::error::Error::CombinationBudget {
             depth: 3,
@@ -140,7 +138,7 @@ pub fn analyze_triples(
             limit: max_triples,
         });
     }
-
+    work::check_combination_work(net, total, oracle.len(), "三编辑分析")?;
     let mut impacts = Vec::new();
     for (index, first) in candidates.iter().enumerate() {
         for (second_index, second) in candidates.iter().enumerate().skip(index + 1) {
@@ -216,24 +214,21 @@ pub fn analyze_pairs(
     limit: usize,
     max_pairs: usize,
 ) -> Result<PairAnalysis> {
-    oracle.check_arch(net)?;
+    work::prepare(net, oracle, oracle.len(), "双编辑分析")?;
     let before_outputs = oracle.outputs_of(net)?;
     let before_mismatches = mismatches(&before_outputs, oracle);
     let before_set: HashSet<usize> = before_mismatches.iter().copied().collect();
     let before_loss = before_mismatches.len();
 
     let candidates = repair::candidates(net, false);
-    let total_pairs = candidates
-        .len()
-        .saturating_mul(candidates.len().saturating_sub(1))
-        / 2;
+    let total_pairs = budget::pair_count(&candidates);
     if total_pairs > max_pairs {
         return Err(crate::error::Error::PairBudget {
             pairs: total_pairs,
             limit: max_pairs,
         });
     }
-
+    work::check_combination_work(net, total_pairs, oracle.len(), "双编辑分析")?;
     let mut impacts = Vec::new();
     for (index, first) in candidates.iter().enumerate() {
         for second in &candidates[index + 1..] {
@@ -297,7 +292,7 @@ pub fn analyze_pairs(
 /// 排序键：`gain` 降序 → `after_loss` 升序 → `broken` 升序 → `changed` 升序 →
 /// 坐标字典序。最后一项保证同分时结果确定。
 pub fn analyze(net: &Net, oracle: &Oracle, limit: usize) -> Result<Analysis> {
-    oracle.check_arch(net)?;
+    work::prepare(net, oracle, oracle.len(), "单编辑分析")?;
     let before_outputs = oracle.outputs_of(net)?;
     let before_mismatches: Vec<usize> = mismatches(&before_outputs, oracle);
     let before_set: HashSet<usize> = before_mismatches.iter().copied().collect();
@@ -355,11 +350,4 @@ pub fn analyze(net: &Net, oracle: &Oracle, limit: usize) -> Result<Analysis> {
     })
 }
 
-fn mismatches(outputs: &[Vec<crate::trit::Trit>], oracle: &Oracle) -> Vec<usize> {
-    outputs
-        .iter()
-        .zip(oracle.outputs())
-        .enumerate()
-        .filter_map(|(index, (got, want))| (got != want).then_some(index))
-        .collect()
-}
+#[rustfmt::skip] fn mismatches(outputs: &[Vec<crate::trit::Trit>], oracle: &Oracle) -> Vec<usize> { outputs.iter().zip(oracle.outputs()).enumerate().filter_map(|(index, (got, want))| (got != want).then_some(index)).collect() }

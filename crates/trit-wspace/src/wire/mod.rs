@@ -11,8 +11,8 @@
 
 use serde_json::{Value, json};
 
+mod limit;
 mod tile;
-
 use crate::analyze::{
     Analysis, EditImpact, PairAnalysis, PairImpact, TripleAnalysis, TripleImpact,
 };
@@ -27,7 +27,6 @@ use crate::rebase::RebaseReport;
 use crate::repair::Repair;
 use crate::trit::Trit;
 #[rustfmt::skip] use crate::{codec::checksum, edit::{Cost, Edit, Patch}};
-
 mod compose;
 pub use compose::{
     behavior_from_value, behavior_to_value, checkpoint_from_value, checkpoint_to_value,
@@ -36,7 +35,6 @@ pub use compose::{
 
 /// 补丁线格式版本。
 pub const PATCH_VERSION: u64 = 1;
-
 /// 补丁 → JSON。
 #[must_use]
 pub fn patch_to_value(patch: &Patch) -> Value {
@@ -115,7 +113,8 @@ pub fn patch_from_value(value: &Value) -> Result<Patch> {
         .get("edits")
         .and_then(Value::as_array)
         .ok_or_else(|| wire("patch.edits 必须是数组"))?;
-    let mut out = Vec::with_capacity(edits.len());
+    limit::check_edits(edits.len())?;
+    let mut out = Vec::new();
     for edit in edits {
         out.push(edit_from_value(edit)?);
     }
@@ -136,7 +135,7 @@ pub fn cost_to_value(cost: &Cost) -> Value {
     })
 }
 
-/// 网络摘要 → JSON（不含 WSP1 正文）。
+/// 网络摘要 → JSON（state 是完整工件校验和，behavior_state 是行为哈希）。
 #[must_use]
 pub fn net_summary(net: &Net) -> Value {
     json!({
@@ -144,10 +143,10 @@ pub fn net_summary(net: &Net) -> Value {
         "depth": net.depth(),
         "trits": net.trit_count(),
         "checksum": format!("{:016x}", checksum(net)),
-        "state": format!("{:016x}", net.state_hash()),
+        "state": format!("{:016x}", checksum(net)),
+        "behavior_state": format!("{:016x}", net.state_hash()),
     })
 }
-
 /// 程序执行报告 → JSON。
 #[must_use]
 pub fn report_to_value(report: &Report) -> Value {
@@ -405,9 +404,9 @@ pub fn oracle_to_value(oracle: &Oracle) -> Value {
 /// 验证集 → JSON。
 #[rustfmt::skip] pub fn oracle_from_value(value: &Value) -> Result<Oracle> {
     if value.get("inputs").is_some() || value.get("outputs").is_some() {
-        let inputs = parse_rows(field(value, "inputs")?)?;
-        let outputs = parse_rows(field(value, "outputs")?)?;
-        return Oracle::new(inputs, outputs);
+        let in_value = field(value, "inputs")?; let out_value = field(value, "outputs")?;
+        if in_value.as_array().is_some_and(|rows| rows.len() > crate::oracle::MAX_SAMPLES) || out_value.as_array().is_some_and(|rows| rows.len() > crate::oracle::MAX_SAMPLES) { return Err(wire(format!("oracle 输入行数超过上限 {}", crate::oracle::MAX_SAMPLES))); }
+        let inputs = parse_rows(in_value)?; let outputs = parse_rows(out_value)?; return Oracle::new(inputs, outputs);
     }
     let domain = value
         .get("domain")
@@ -425,16 +424,15 @@ pub fn oracle_to_value(oracle: &Oracle) -> Value {
         "ternary" => return Err(Error::DomainTooLarge { vars, limit: crate::oracle::MAX_TERNARY_VARS }),
         other => return Err(wire(format!("未知 domain `{other}`（boolean / ternary）"))),
     };
-    let expected = base
-        .checked_pow(vars as u32)
-        .ok_or_else(|| wire(format!("{domain} vars 太大")))?;
-    let chars: Vec<char> = table.chars().collect();
-    if chars.len() != expected {
+    let expected = base.checked_pow(vars as u32).ok_or_else(|| wire(format!("{domain} vars 太大")))?;
+    let count = table.chars().count();
+    if count != expected {
         return Err(wire(format!(
-            "{domain} 表长度 {}，期望 {expected}（{base}^{vars}）",
-            chars.len()
+            "{domain} 表长度 {count}，期望 {expected}（{base}^{vars}）"
         )));
     }
+    if expected > crate::oracle::MAX_SAMPLES { return Err(wire(format!("oracle domain 样本数 {expected} 超过上限 {}", crate::oracle::MAX_SAMPLES))); }
+    let chars: Vec<char> = table.chars().collect();
     let mut inputs = Vec::with_capacity(expected);
     let mut outputs = Vec::with_capacity(expected);
     for (index, &c) in chars.iter().enumerate() {
@@ -470,12 +468,11 @@ pub fn metrics_value(net: &Net, oracle: &Oracle) -> Result<Value> {
 /// 一维输出按符号分类（2 类）；多维输出按最大 trit 的位置分类。输出维度同时作为
 /// 类别数。样本的期望类别与预测类别都落在 `0..classes`（越界样本不计入）。
 #[rustfmt::skip] pub fn classification_value(net: &Net, oracle: &Oracle) -> Result<Value> {
-    let actual = oracle.outputs_of(net)?;
+    oracle.check_arch(net)?;
     let expected = oracle.outputs();
-    let classes = expected
-        .first()
-        .map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });
+    let classes = expected.first().map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });
     if classes > 1024 { return Err(Error::Wire(format!("分类类别数 {classes} 超过上限 1024"))); }
+    let actual = oracle.outputs_of(net)?;
     let mut confusion = vec![vec![0usize; classes]; classes];
     let mut counts = vec![0usize; classes];
     let mut correct = vec![0usize; classes];
@@ -522,7 +519,7 @@ fn class_of(values: &[Trit]) -> usize {
     best
 }
 
-/// 失配见证 → JSON；`limit` 控制返回条数（`count` 始终是全量）。
+/// 失配见证 → JSON；`limit` 控制返回条数（`0`=全部、`count` 始终是全量）。
 pub fn mismatches_value(net: &Net, oracle: &Oracle, limit: usize) -> Result<Value> {
     let actual = oracle.outputs_of(net)?;
     let mut count = 0usize;
@@ -530,7 +527,7 @@ pub fn mismatches_value(net: &Net, oracle: &Oracle, limit: usize) -> Result<Valu
     for (index, (got, want)) in actual.iter().zip(oracle.outputs()).enumerate() {
         if got != want {
             count += 1;
-            if items.len() < limit {
+            if limit == 0 || items.len() < limit {
                 items.push(json!({
                     "index": index,
                     "input": trits_text(&oracle.inputs()[index]),
@@ -561,7 +558,8 @@ pub fn patch_from_candidate(value: &Value) -> Result<Patch> {
     if edits.is_empty() {
         return Err(wire("候选 edits 不能为空"));
     }
-    let mut out = Vec::with_capacity(edits.len());
+    limit::check_edits(edits.len())?;
+    let mut out = Vec::new();
     for edit in edits {
         out.push(edit_from_value(edit)?);
     }

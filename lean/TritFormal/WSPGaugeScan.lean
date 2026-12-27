@@ -25,6 +25,10 @@ trit-formal / WSPGaugeScan.lean
 -/
 
 import TritFormal.WSPGaugeChoice
+import Init.RCases
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
+import TritFormal.WSPGaugeChoiceNet
 
 set_option autoImplicit false
 
@@ -394,3 +398,7 @@ theorem exists_scanChoices_best_and_kept_fullKeyMin {l : Layer}
 end GaugeScan
 end WSP
 end TritFormal
+
+-- @proof-triple positive: scanChoices_best_eq_candidateMinKey
+-- @proof-triple negative: scanChoices_fst_some_of_ne_nil
+-- @proof-triple hardened: scanChoices_kept_iff_key

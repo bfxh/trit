@@ -32,7 +32,11 @@ trit-formal / WspNet.lean
 口径补齐再搬清单。本文件只证明三值前向这一条主路径。
 -/
 
+import Init.Data.List.Nat.Range
+import Init.Data.List.Monadic
 import TritFormal.WspPatch
+import Init.RCases
+import Init.NotationExtra
 
 /-- 一层权重在行 `r` 上的 `cols` 个权重（行主序切片）。 -/
 def rowW (L : WLayer) (r : Nat) : List WTrit :=
@@ -172,3 +176,7 @@ theorem no_chain_of_mismatch {L L' : WLayer} {ls : List WLayer}
   intro hc
   cases hc with
   | cons hrow _ => exact h hrow
+
+-- @proof-triple positive: forwardBatch_eq_mapM
+-- @proof-triple negative: no_chain_of_mismatch
+-- @proof-triple hardened: activate_length

@@ -1,5 +1,6 @@
 import TritFormal.WSPCanonicalTrace
 import TritFormal.WSPCanonicalRuleTrace
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP

@@ -120,7 +120,7 @@ realtime 24 线程比 8 线程（normal 静默 154 mask / 118 tryte）还高，�
 逐轮原始输出（单核扫描、各绑核矩阵、pool 诊断）未入库，表内数字可由下面命令复算。
 
 ```bash
-cargo build --release -p trit-ops --bin bench_affinity
+cargo build --release -p trit-ops --features bench-tools --bin bench_affinity
 # 单核：逐核 pin，测 imul 频率与 mask/tryte（24 核）
 ./target/release/bench_affinity --mode single --cpus 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 --rows 8192 --cols 1024 --iters 30
 # 绑核 + 优先级矩阵（P=0,1,10,11,12,13,22,23  E=2,3,4,5,6,7,8,9,14,15,16,17,18,19,20,21）

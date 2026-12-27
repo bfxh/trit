@@ -22,7 +22,7 @@ pub(crate) fn scoped_candidates(net: &Net, options: &RepairOptions) -> Vec<Edit>
                 for &(layer, row) in &rows {
                     out.push(Edit::NegateRow { layer, row });
                     let row_count = net.layer(layer).map_or(0, |weights| weights.rows());
-                    if row + 1 < row_count {
+                    if row.checked_add(1).is_some_and(|next| next < row_count) {
                         out.push(Edit::SwapRows {
                             layer,
                             a: row,

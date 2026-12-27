@@ -43,6 +43,9 @@ if prefix.cmp(best_key[..prefix.len]) == Equal         // 已完成层键相等
 -/
 
 import TritFormal.WSPCanonicalPrunedSearch
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option autoImplicit false
 
@@ -432,3 +435,7 @@ end BoundedSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: layerLowerPruneExact_eq_true_iff
+-- @proof-triple negative: layerLowerPruneExact_fires_not_prefix
+-- @proof-triple hardened: searchBestBoundedLayer_eq_mergeBest

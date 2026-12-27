@@ -1,5 +1,7 @@
 import TritFormal.WgslO23
 import TritFormal.WgslSplitKSource
+import Init.Omega
+import Init.NotationExtra
 
 /-!
 `crates/trit-gpu/src/matmul.wgsl` 的 `main_splitk` 内核模型。
@@ -486,3 +488,7 @@ theorem splitk_safety (p : Params) (rowBase colBase : Nat) (hfit : FitBounds p)
   · intro z _; rfl
 
 end TritFormal.WGSL
+
+-- @proof-triple positive: sliceThreadSum_eq_range
+-- @proof-triple negative: splitk_cover
+-- @proof-triple hardened: splitk_safety

@@ -1,9 +1,6 @@
-//! 全量 Naga 校验：覆盖所有独立/生成式 WGSL，并包含损坏文本反例。
-
 use naga::ir::ShaderStage;
 use naga::valid::Capabilities;
 use trit_gpu::wgsl_sources::{arith::Formula, colmap::Panel, reuse::Micro, stripe::Stripe};
-
 type EntryExpect = (&'static str, [u32; 3]);
 type ShaderCase = (
     &'static str,
@@ -11,8 +8,6 @@ type ShaderCase = (
     Capabilities,
     &'static [EntryExpect],
 );
-
-/// 钉住一个完整 compute 模块的入口集合、阶段和 workgroup 尺寸。
 fn assert_compute_entries(
     label: &str,
     source: &str,
@@ -56,7 +51,6 @@ fn assert_compute_entries(
         );
     }
 }
-
 #[test]
 fn all_standalone_wgsl_modules_validate_without_gpu() {
     let empty = Capabilities::empty();
@@ -162,41 +156,17 @@ fn all_standalone_wgsl_modules_validate_without_gpu() {
             empty,
             &[("main", [64, 1, 1])],
         ),
+        (
+            "resident_qkv.wgsl",
+            include_str!("../src/resident_qkv.wgsl"),
+            empty,
+            &[("qkv", [128, 1, 1])],
+        ),
     ];
-    for (label, source, caps, expected) in cases {
+    for (label, source, caps, expected) in cases.iter().chain(TR).chain(EX).chain(TL).chain(DI) {
         assert_compute_entries(label, source, *caps, expected);
     }
 }
-
-#[test]
-fn sampler_raster_wgsl_validates_without_gpu() {
-    let source = concat!(
-        include_str!("../src/sampler_common.wgsl"),
-        "\n",
-        include_str!("../src/raster_entry.wgsl")
-    );
-    let module = naga::front::wgsl::parse_str(source).expect("raster 入口必须能被 Naga 解析");
-    naga::valid::Validator::new(naga::valid::ValidationFlags::all(), Capabilities::empty())
-        .validate(&module)
-        .expect("raster 入口必须通过 Naga 校验");
-    assert_eq!(
-        module.entry_points.len(),
-        2,
-        "raster 模块应只有 vs_main / fs_main 两个入口"
-    );
-    for (name, stage) in [
-        ("vs_main", ShaderStage::Vertex),
-        ("fs_main", ShaderStage::Fragment),
-    ] {
-        let ep = module
-            .entry_points
-            .iter()
-            .find(|ep| ep.name == name)
-            .unwrap_or_else(|| panic!("找不到光栅化入口 {name}"));
-        assert_eq!(ep.stage, stage, "光栅化入口 {name} 的阶段不符");
-    }
-}
-
 #[test]
 fn mask2_rendered_wgsl_validates_without_gpu() {
     let empty = Capabilities::empty();
@@ -220,7 +190,6 @@ fn mask2_rendered_wgsl_validates_without_gpu() {
         let expected = [(m.entry(), [64, 1, 1])];
         assert_compute_entries("reuse", m.wgsl(), empty, &expected);
     }
-
     let solo_expected: &[(&str, [u32; 3])] = &[
         ("main_stripe_solo", [64, 1, 1]),
         ("main_stripe_lds8", [64, 1, 1]),
@@ -239,7 +208,6 @@ fn mask2_rendered_wgsl_validates_without_gpu() {
             Capabilities::SUBGROUP,
             subgroup_expected,
         );
-        // 显式校验：缺少 SUBGROUP 能力时 Naga 必须拒绝（不是空转）。
         let module = naga::front::wgsl::parse_str(s.wgsl()).expect("子组内核应可解析");
         assert!(
             naga::valid::Validator::new(naga::valid::ValidationFlags::all(), Capabilities::empty())
@@ -258,43 +226,18 @@ fn mask2_rendered_wgsl_validates_without_gpu() {
         }
     }
 }
-
-#[test]
-fn naga_rejects_broken_wgsl_not_vacuous() {
-    assert!(naga::front::wgsl::parse_str("@compute @workgroup_size(1) fn main( {").is_err());
-    let broken_type = "@compute @workgroup_size(1) fn main() { let x: u32 = true; }";
-    let rejected = match naga::front::wgsl::parse_str(broken_type) {
-        Ok(module) => {
-            naga::valid::Validator::new(naga::valid::ValidationFlags::all(), Capabilities::empty())
-                .validate(&module)
-                .is_err()
-        }
-        Err(_) => true,
-    };
-    assert!(rejected, "类型错误的 WGSL 必须被 Naga 拒绝");
-}
-
-fn collect_wgsl(dir: &std::path::Path, root: &std::path::Path, out: &mut Vec<String>) {
-    for entry in std::fs::read_dir(dir).expect("读取 WGSL 目录") {
-        let entry = entry.expect("读取 WGSL 目录项");
-        let path = entry.path();
-        if path.is_dir() {
-            collect_wgsl(&path, root, out);
-        } else if path.extension().and_then(|e| e.to_str()) == Some("wgsl") {
-            out.push(
-                path.strip_prefix(root)
-                    .expect("相对路径")
-                    .to_string_lossy()
-                    .replace('\\', "/"),
-            );
-        }
-    }
-}
-
+#[path = "wgsl_naga_all/extra.rs"]
+mod extra;
+#[path = "wgsl_naga_all/resident_all.rs"]
+mod resident;
+#[path = "wgsl_naga_all/tiled.rs"]
+mod tiled;
+#[path = "wgsl_naga_all/training.rs"]
+mod training;
+use training::{TRAINING as TR, collect_wgsl};
+use {extra::EXTRA as EX, resident::D as DI, tiled::TILED as TL};
 #[test]
 fn every_wgsl_file_is_validated_or_a_known_fragment() {
-    // 新增任何 .wgsl 文件都必须在这里归类：要么作为完整模块进上面的校验，
-    // 要么作为被显式拼接的片段登记，避免新文件绕过 Naga 前端检查。
     let validated: std::collections::BTreeSet<&str> = [
         "dp4a.wgsl",
         "float.wgsl",
@@ -312,8 +255,10 @@ fn every_wgsl_file_is_validated_or_a_known_fragment() {
         "sampler_common.wgsl",
         "sampler_entry.wgsl",
         "raster_entry.wgsl",
+        "resident_qkv.wgsl",
     ]
     .into_iter()
+    .chain(TR.iter().chain(EX).chain(TL).chain(DI).map(|case| case.0))
     .collect();
     let fragments: std::collections::BTreeSet<&str> = [
         "matmul/mask2/arith_core.wgsl",

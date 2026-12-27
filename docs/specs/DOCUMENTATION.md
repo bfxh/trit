@@ -38,6 +38,10 @@
 9. **命名**：文件名大写英文 + 连字符（`WSP-SHIELD.md`），目录名小写英文
    （`positioning/ reference/ results/ research/ security/ engineering/ plans/ specs/ review/`）。
    落地：`人` 评审（命名不合不会判红，但别新增风格）。
+10. **文件引用必须指向真实路径，源码行号指针不能漂**：活跃文档与源码注释里反引号点名的仓库路径必须存在；
+    源码注释的 `:行号` 指针必须在范围内且邻近符号在目标行上下 3 行里出现；Lean 注释不许写裸文件名行号；
+    历史记录、反例或外部仓引用必须在同一行写 `stale-ref-ok`。
+    落地：`门` `python scripts/stale_refs.py`。
 10. **数字同机同命令**：给命令、给规模、给对照；不同机的数字分开列，不混合平均。
     落地：`人` 评审。
 
@@ -46,7 +50,7 @@
 - 「已实现 WSP2 块索引」——缺读数与指针 ⇒ 规则 1 判红（`scripts/claims_evidence.py` 会拦）。
   「已实现，`cargo run -p trit-wspace -- index-artifact`，10240² 基面读一块 0.4 ms」——过。
 - 「某个 `docs/` 文件第 42 行说……」但那一行其实是别的内容 ⇒ 规则 5 判红。
-- 「见 `docs/WSP-SHIELD.md`」而文件已搬到 `docs/security/` ⇒ 规则 6 判红。
+- 「见 `docs/WSP-SHIELD.md`」而文件已搬到 `docs/security/` ⇒ 规则 6 判红。<!-- stale-ref-ok: 规则 6 反例 -->
 - 新文档写完了但 `docs/README.md` 没有它 ⇒ 规则 7 判红。
 - 在文档里写 `<本机盘符>/…/target` 这类路径 ⇒ 规则 4 判红。
 

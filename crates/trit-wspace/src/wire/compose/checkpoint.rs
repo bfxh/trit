@@ -1,0 +1,44 @@
+mod check_state;
+mod counts;
+mod oracles;
+use super::super::wire;
+use crate::codec::from_wsp;
+use crate::error::Result;
+use crate::shard::Checkpoint;
+use serde_json::Value;
+
+/// JSON → 检查点。
+#[rustfmt::skip] pub fn checkpoint_from_value(value: &Value) -> Result<Checkpoint> {
+    let version = value
+        .get("version")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| wire("checkpoint 缺少 version"))?;
+    if version != 1 {
+        return Err(wire(format!("checkpoint 版本 {version}（当前 1）")));
+    }
+    let field = |name: &str| {
+        value
+            .get(name)
+            .and_then(Value::as_u64)
+            .ok_or_else(|| wire(format!("checkpoint 缺少 `{name}`")))
+    };
+    let head_text = value
+        .get("head")
+        .and_then(Value::as_str)
+        .ok_or_else(|| wire("checkpoint 缺少 `head`"))?;
+    let head = u64::from_str_radix(head_text, 16)
+        .map_err(|_| wire(format!("checkpoint `head` 不是十六进制：{head_text}")))?;
+    let artifact = value
+        .get("artifact")
+        .and_then(Value::as_str)
+        .ok_or_else(|| wire("checkpoint 缺少 `artifact`"))?;
+    let raw_oracles = oracles::raw(value)?;
+    let (shard, entries) = (
+        usize::try_from(field("shard")?).map_err(|_| wire("checkpoint shard 超出 usize"))?,
+        usize::try_from(field("entries")?).map_err(|_| wire("checkpoint entries 超出 usize"))?,
+    );
+    let (applied, rolled_back, skipped, behavior_checked) = counts::parse(value, entries)?;
+    check_state::check(shard, entries, head, raw_oracles.is_some_and(|items| !items.is_empty()))?;
+    let oracles = oracles::parse(raw_oracles)?;
+    Ok(Checkpoint { shard, entries, head, net: from_wsp(artifact)?, applied, rolled_back, skipped, behavior_checked, oracles })
+}

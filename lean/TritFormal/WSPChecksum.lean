@@ -21,7 +21,10 @@ trit-formal / WSPChecksum.lean
 所有定理零 `Classical.choice`。
 -/
 
+import Init.Data.Nat.Coprime
 import TritFormal.WSPWire
+import Init.RCases
+import Init.Omega
 
 set_option maxRecDepth 100000
 
@@ -276,3 +279,7 @@ end TritFormal
 
 
 
+
+-- @proof-triple positive: eq_of_dvd_sub_mul
+-- @proof-triple negative: fnv_collision_two_ne
+-- @proof-triple hardened: fnvMod_eq

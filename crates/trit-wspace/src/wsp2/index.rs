@@ -13,7 +13,6 @@
 //! 读取整层时按 `scales → trits → bias` 解码；读取行块时把 trits 起点向下取整到
 //! 字节、解出块内前缀后截取目标行。索引本身不验证权重内容（`scan` 做一次全量
 //! FNV），随机读取只比较文件长度与尾部校验和。
-
 use serde_json::{Value, json};
 
 use crate::error::{Error, Result};
@@ -68,7 +67,6 @@ pub struct LayerIndex {
     /// 行块表（按行递增、无重叠、覆盖 `0..rows`）。
     pub row_blocks: Vec<RowBlock>,
 }
-
 /// WSP2 文件索引。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BlockIndex {
@@ -215,11 +213,7 @@ impl BlockIndex {
         let mut bias_f32 = Vec::with_capacity(rows);
         let mut row = row_start;
         while row < end {
-            let block = info
-                .row_blocks
-                .iter()
-                .find(|block| row >= block.row_start && row < block.row_end)
-                .ok_or_else(|| Error::Wire(format!("行 {row} 不在任何块内")))?;
+            let block = super::read_guard::block_for_row(info, row)?;
             let take = (block.row_end - row).min(end - row);
             let raw = read_block_raw(bytes, info, block, row, take)?;
             trits.extend_from_slice(&raw.trits);
@@ -277,8 +271,8 @@ impl BlockIndex {
             .get("layers")
             .and_then(Value::as_array)
             .ok_or_else(|| Error::Wire("索引缺 layers 数组".into()))?;
-        if entries.is_empty() {
-            return Err(Error::Wire("索引 layers 为空".into()));
+        if entries.is_empty() || entries.len() > MAX_LAYERS {
+            return Err(Error::Wire("索引 layers 为空或超过 4096".into()));
         }
         let mut layers = Vec::with_capacity(entries.len());
         for (index, entry) in entries.iter().enumerate() {
@@ -298,16 +292,12 @@ impl BlockIndex {
             layers,
         };
         super::geom::check(&index)?;
+        super::anchor::check_layout(&index)?;
         Ok(index)
     }
 
     pub(crate) fn layer(&self, index: usize) -> Result<&LayerIndex> {
-        self.layers.get(index).ok_or_else(|| {
-            Error::Wire(format!(
-                "层号 {index} 越界（索引共 {} 层）",
-                self.layers.len()
-            ))
-        })
+        super::read_guard::layer(self, index)
     }
 
     /// 轻量源检查：长度 + 尾部校验和（不重算整文件 FNV）。
@@ -329,10 +319,10 @@ impl BlockIndex {
                 got: tail,
             });
         }
+        super::anchor::check_source_header(bytes, self)?;
         Ok(())
     }
 }
-
 impl LayerIndex {
     fn to_json(&self) -> Value {
         json!({

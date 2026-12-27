@@ -1,6 +1,6 @@
 //! 端到端断言（`tests/` 级，不是同文件内联单点）。
 //!
-//! 立项目的：`docs/STATUS.md` §2 把 `DepthUNet` 与 `TriModel` 判成「已实现未测」——
+//! 立项目的：`docs/positioning/STATUS.md` §2 把 `DepthUNet` 与 `TriModel` 判成「已实现未测」——
 //! 断言全在实现文件的 `mod tests` 里，`crates/trit-parts/tests/` 一度**一个文件都没有**。
 //! 这里补的是「训练→存档→推理后端」这条链上的可复算判据，不是把内联测试抄一遍。
 

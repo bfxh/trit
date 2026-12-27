@@ -44,6 +44,10 @@ hybrid-design 的 `concat(X25519, ML-KEM-768)` 共享秘密与 transcript 覆盖
 Finished MAC 的密码学安全性；`rustls` 的真实实现不在模型内，这不是 Rust
 精化证明；`select` 只按客户端顺序模拟了 rustls 的 `kx_groups` 首选语义。
 -/
+import Init.RCases
+import Init.Data.List.Lemmas
+import Init.Data.Nat.Lemmas
+import Init.NotationExtra
 
 namespace TritFormal
 namespace HybridTranscript
@@ -167,7 +171,8 @@ theorem combine_inj {s t : Components} (h : combine s = combine t) : s = t := by
   clear hlen hrest htail
   cases s
   cases t
-  simp_all
+  simp only [Components.mk.injEq]
+  exact ⟨hcl, hpq⟩
 
 /-- 合并相等当且仅当两路分量相等。 -/
 theorem combine_eq_iff (s t : Components) : combine s = combine t ↔ s = t :=
@@ -287,3 +292,7 @@ theorem transcript_ne_of_client_share_diff {c c' : ClientHello} {s : ServerHello
 
 end HybridTranscript
 end TritFormal
+
+-- @proof-triple positive: combine_eq_iff
+-- @proof-triple negative: transcript_ne_of_server_diff
+-- @proof-triple hardened: select_head_eq

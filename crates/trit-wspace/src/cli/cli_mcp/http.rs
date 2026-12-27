@@ -5,22 +5,22 @@
 //!
 //! 安全边界（与 stdio 的差别都在这里）：只绑回环，对外暴露走反向代理 + TLS；带 `Origin` 的
 //! 请求必须是本机来源，挡 DNS rebinding；头 64 KiB、体 32 MiB 超了回 413；会话数有上限。
-
-use std::collections::HashMap;
-use std::io::{self, Write};
-use std::net::{SocketAddr, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
-use std::thread;
-use std::time::{SystemTime, UNIX_EPOCH};
-
-use serde_json::{Value, json};
-
 use crate::mcp::{Mcp, PROTOCOL_VERSIONS};
-
+use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::io;
+use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
+mod batch;
+mod precheck;
 mod request;
-use request::{REQUEST_WAIT, Request, configure_stream, origin_allowed, read_request};
-
+mod respond;
+mod serve;
+use request::{BodyBudget, Request, configure_stream, read_request_checked};
+use respond::{respond, respond_auto, respond_text};
+use serve::serve_on;
 /// 请求头上限：够长的 Bearer/UA，但不给慢速攻击留内存。
 pub(crate) const MAX_HEAD: usize = 64 * 1024;
 /// 请求体上限：与 stdio 的单帧上限对齐，超过走 413。
@@ -29,16 +29,13 @@ pub(crate) const MAX_BODY: usize = 32 * 1024 * 1024;
 const MAX_CONNS: usize = 64;
 /// 会话数上限：只增不删的客户端不该把进程撑爆。
 const MAX_SESSIONS: usize = 64;
-
 const SESSION_HEADER: &str = "mcp-session-id";
 const VERSION_HEADER: &str = "mcp-protocol-version";
-
 /// 会话表：一个会话一份 `Mcp`，缓存与指标各自独立。
 #[derive(Default)]
 struct Sessions {
     map: Mutex<HashMap<String, Mcp>>,
 }
-
 impl Sessions {
     fn get(&self, id: &str) -> Option<Mcp> {
         self.map.lock().ok()?.get(id).cloned()
@@ -63,7 +60,6 @@ impl Sessions {
             .unwrap_or(false)
     }
 }
-
 /// 绑定监听并阻塞服务，直到进程退出或监听失败；每连接一线程，起不来就还并发位、不拖垮 accept。
 pub(crate) fn serve(addr: &str) -> Result<(), String> {
     let (listener, bound) = bind(addr)?;
@@ -89,51 +85,16 @@ fn bind(addr: &str) -> Result<(TcpListener, SocketAddr), String> {
     Ok((listener, bound))
 }
 
-fn serve_on(listener: TcpListener) -> Result<(), String> {
-    let sessions = Arc::new(Sessions::default());
-    let live = Arc::new(AtomicUsize::new(0));
-    for stream in listener.incoming() {
-        let mut stream = stream.map_err(|error| format!("accept 失败：{error}"))?;
-        if live.fetch_add(1, Ordering::AcqRel) >= MAX_CONNS {
-            live.fetch_sub(1, Ordering::AcqRel);
-            let _ = respond(&mut stream, 503, &[], b"too many connections");
-            continue;
-        }
-        if configure_stream(&stream, REQUEST_WAIT).is_err() {
-            live.fetch_sub(1, Ordering::AcqRel);
-            continue;
-        }
-        let sessions = Arc::clone(&sessions);
-        let slot = Arc::clone(&live);
-        if thread::Builder::new()
-            .spawn(move || {
-                let _ = handle(&mut stream, &sessions);
-                slot.fetch_sub(1, Ordering::AcqRel);
-            })
-            .is_err()
-        {
-            live.fetch_sub(1, Ordering::AcqRel);
-        }
-    }
-    Ok(())
-}
-
-fn handle(stream: &mut TcpStream, sessions: &Sessions) -> io::Result<()> {
-    let request = match read_request(stream) {
+fn handle(stream: &mut TcpStream, sessions: &Sessions, bodies: &BodyBudget) -> io::Result<()> {
+    let request = match read_request_checked(stream, bodies, |method, path, headers| {
+        precheck::check(sessions, method, path, headers)
+    }) {
         Ok(request) => request,
         Err(rejected) => {
             let body = rejected.message.into_bytes();
-            return respond(stream, rejected.status, &[], &body);
+            return respond_auto(stream, rejected.status, &[], &body);
         }
     };
-    if let Some(origin) = header(&request.headers, "origin")
-        && !origin_allowed(origin)
-    {
-        return respond(stream, 403, &[], b"origin not allowed");
-    }
-    if request.path != "/mcp" {
-        return respond(stream, 404, &[], b"only /mcp is served");
-    }
     match request.method.as_str() {
         "POST" => post(stream, sessions, &request),
         "DELETE" => delete(stream, sessions, &request),
@@ -143,13 +104,8 @@ fn handle(stream: &mut TcpStream, sessions: &Sessions) -> io::Result<()> {
 }
 
 fn post(stream: &mut TcpStream, sessions: &Sessions, request: &Request) -> io::Result<()> {
-    if !content_type_is_json(&request.headers) {
-        return respond(stream, 415, &[], b"Content-Type must be application/json");
-    }
-    if let Some(version) = header(&request.headers, VERSION_HEADER)
-        && !PROTOCOL_VERSIONS.contains(&version)
-    {
-        return respond(stream, 400, &[], b"unsupported MCP-Protocol-Version");
+    if let Err(body) = batch::precheck(&request.body) {
+        return respond(stream, 413, &[], body.as_bytes());
     }
     let parsed: Value = match serde_json::from_slice(&request.body) {
         Ok(value) => value,
@@ -167,6 +123,9 @@ fn post(stream: &mut TcpStream, sessions: &Sessions, request: &Request) -> io::R
         let body = error_body(Value::Null, -32600, "空的 JSON-RPC 批次");
         return respond(stream, 400, &[], body.as_bytes());
     }
+    if let Some(body) = batch::error_if_large(messages.len()) {
+        return respond(stream, 413, &[], body.as_bytes());
+    }
     let (session_id, opened, mcp) = match header(&request.headers, SESSION_HEADER) {
         Some(id) => match sessions.get(id) {
             Some(mcp) => (id.to_string(), false, mcp),
@@ -177,7 +136,7 @@ fn post(stream: &mut TcpStream, sessions: &Sessions, request: &Request) -> io::R
         },
         None if messages.iter().any(is_initialize) => match sessions.open() {
             Some((id, mcp)) => (id, true, mcp),
-            None => return respond(stream, 503, &[], b"too many sessions"),
+            None => return respond_text(stream, 503, &[], b"too many sessions"),
         },
         None => {
             let body = error_body(Value::Null, -32600, "缺少 Mcp-Session-Id");
@@ -209,18 +168,16 @@ fn post(stream: &mut TcpStream, sessions: &Sessions, request: &Request) -> io::R
 
 fn delete(stream: &mut TcpStream, sessions: &Sessions, request: &Request) -> io::Result<()> {
     let Some(id) = header(&request.headers, SESSION_HEADER) else {
-        return respond(stream, 400, &[], b"missing Mcp-Session-Id");
+        return respond_text(stream, 400, &[], b"missing Mcp-Session-Id");
     };
     if sessions.close(id) {
         respond(stream, 204, &[], b"")
     } else {
-        respond(stream, 404, &[], b"unknown session")
+        respond_text(stream, 404, &[], b"unknown session")
     }
 }
 
-fn is_initialize(message: &Value) -> bool {
-    message.get("method").and_then(Value::as_str) == Some("initialize")
-}
+#[rustfmt::skip] fn is_initialize(message: &Value) -> bool { message.get("id").is_some() && message.get("method").and_then(Value::as_str) == Some("initialize") }
 
 fn content_type_is_json(headers: &[(String, String)]) -> bool {
     header(headers, "content-type").is_some_and(|value| {
@@ -260,50 +217,16 @@ fn new_session_id() -> String {
     format!("{:016x}{:016x}", left.finish(), right)
 }
 
-fn respond(
-    stream: &mut TcpStream,
-    status: u16,
-    extra: &[(&str, &str)],
-    body: &[u8],
-) -> io::Result<()> {
-    let mut head = format!(
-        "HTTP/1.1 {status} {}\r\nContent-Length: {}\r\nConnection: close\r\n",
-        reason(status),
-        body.len()
-    );
-    if !body.is_empty() {
-        head.push_str("Content-Type: application/json\r\n");
-    }
-    for (name, value) in extra {
-        head.push_str(&format!("{name}: {value}\r\n"));
-    }
-    stream.write_all(head.as_bytes())?;
-    stream.write_all(b"\r\n")?;
-    stream.write_all(body)
-}
-
-fn reason(status: u16) -> &'static str {
-    match status {
-        200 => "OK",
-        202 => "Accepted",
-        204 => "No Content",
-        400 => "Bad Request",
-        403 => "Forbidden",
-        404 => "Not Found",
-        405 => "Method Not Allowed",
-        411 => "Length Required",
-        413 => "Payload Too Large",
-        415 => "Unsupported Media Type",
-        431 => "Request Header Fields Too Large",
-        503 => "Service Unavailable",
-        _ => "OK",
-    }
-}
-
-#[cfg(test)]
-#[path = "http_tests.rs"]
-mod tests;
+#[rustfmt::skip] fn reason(status: u16) -> &'static str { match status { 200 => "OK", 202 => "Accepted", 204 => "No Content", 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed", 408 => "Request Timeout", 411 => "Length Required", 413 => "Payload Too Large", 415 => "Unsupported Media Type", 431 => "Request Header Fields Too Large", 503 => "Service Unavailable", _ => "OK" } }
 
 #[cfg(test)]
 #[path = "http_security_tests.rs"]
 mod security_tests;
+#[cfg(test)]
+#[path = "http_tests.rs"]
+mod tests;
+#[rustfmt::skip] #[cfg(test)] #[path = "http_round39_tests.rs"] mod round39_tests;
+#[rustfmt::skip] #[cfg(test)] #[path = "http_round44_tests.rs"] mod round44_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round45_tests.rs"] mod round45_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round50_tests.rs"] mod round50_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round51_tests.rs"] mod round51_tests;
+#[cfg(test)]
+#[path = "http_round53_tests.rs"]
+mod round53_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round56_tests.rs"] mod round56_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round59_tests.rs"] mod round59_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round60_tests.rs"] mod round60_tests;

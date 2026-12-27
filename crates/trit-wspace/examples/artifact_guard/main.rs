@@ -3,7 +3,7 @@
 //! 无签名锚点同理。数据集全自动生成、标注免费（9 种攻击模式 + 合法样本，
 //! 字节 4-gram 特征）。**负结果**：字节级特征对检测篡改无增量价值（校验和
 //! 已 100%+零误报），正确战场是行为级指纹——读数与根因见
-//! `docs/WSP-SEC-LOOP.md`。复算：`cargo run --release -p trit-wspace --example artifact_guard`。
+//! `docs/security/WSP-SEC-LOOP.md`。复算：`cargo run --release -p trit-wspace --example artifact_guard`。
 
 mod metrics;
 

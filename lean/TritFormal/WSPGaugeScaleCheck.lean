@@ -32,8 +32,14 @@ trit-formal / WSPGaugeScaleCheck.lean
 `tests/gauge_scale_check.rs` 共用同一张位模式表。
 -/
 
+import Init.Data.Order.PackageFactories
+import Init.Grind.Ordered.Rat
 import TritFormal.WSPGaugeRuleCheck
 import TritFormal.WSPF32Bits
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 
@@ -159,7 +165,9 @@ theorem decode_pos_iff (b : F32Bits.Bits) :
       · exact hfin
       · exfalso
         have hfalse : F32Bits.isFiniteb b = false := by
-          cases h : F32Bits.isFiniteb b <;> simp_all
+          cases h : F32Bits.isFiniteb b with
+          | false => rfl
+          | true => exact absurd h hfin
         have hexp : F32Bits.expField b = 0xFF := by
           simpa [F32Bits.isFiniteb, bne_iff_ne] using hfalse
         have hmag0 : magnitude b = 0 := by
@@ -409,3 +417,7 @@ theorem not_gate_net2x2_nan : ¬ ScaleGate net2x2 0 0 0x7FC00000 := by
 end GaugeScaleCheck
 end WSP
 end TritFormal
+
+-- @proof-triple positive: decode_pos_iff
+-- @proof-triple negative: not_gate_net2x2_row2
+-- @proof-triple hardened: scaleGate_iff_safeChecked

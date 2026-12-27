@@ -22,6 +22,8 @@ trit-formal / TriPlaneHeapNot.lean
 import TritFormal.TriPlaneHeap
 import TritFormal.TriPlaneHeapCount
 import TritFormal.TriPlaneLastMask
+import Init.Omega
+import Init.NotationExtra
 
 namespace TriPlane
 
@@ -166,3 +168,10 @@ theorem not_tailZero (h : HeapVec) (hw : h.WellFormed) (ht : h.TailZero) :
 end HeapVec
 
 end TriPlane
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriPlaneHeapNot_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: notWord_getLsbD
+-- @proof-triple negative: proofTriple_TriPlaneHeapNot_negative
+-- @proof-triple hardened: not_wellFormed

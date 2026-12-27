@@ -1,7 +1,7 @@
 //! Verilog 真值表压测入口（默认忽略）。
 //!
 //! ```text
-//! cargo test --release -p trit-build --test bench_verilog -- --ignored --nocapture
+//! cargo test --release -p trit-build --test build_lower -- --ignored --nocapture bench_verilog_table
 //! ```
 
 use std::fs;

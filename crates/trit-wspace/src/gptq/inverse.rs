@@ -1,8 +1,11 @@
 //! `H⁻¹` 与形状校验（从 `gptq.rs` 拆出，守住行数预算）。
 use crate::error::{Error, Result};
 
+mod guard;
+pub(super) use guard::damped_inverse;
+
 /// `H⁻¹`（1% 对角阻尼，GPTQ 惯例），f64 部分主元 Gauss-Jordan。
-pub(super) fn damped_inverse(hessian: &[f32], cols: usize) -> Vec<f64> {
+pub(super) fn damped_inverse_raw(hessian: &[f32], cols: usize) -> Vec<f64> {
     let width = 2 * cols;
     let mut aug = vec![0.0f64; cols * width];
     let mean = (0..cols)
@@ -62,23 +65,4 @@ pub(super) fn damped_inverse(hessian: &[f32], cols: usize) -> Vec<f64> {
     inverse
 }
 
-pub(super) fn check_shape(
-    values: &[f32],
-    rows: usize,
-    cols: usize,
-    what: &'static str,
-) -> Result<()> {
-    let expected = rows.checked_mul(cols).ok_or(Error::Shape {
-        what,
-        expected: usize::MAX,
-        got: values.len(),
-    })?;
-    if values.len() != expected {
-        return Err(Error::Shape {
-            what,
-            expected,
-            got: values.len(),
-        });
-    }
-    Ok(())
-}
+#[rustfmt::skip] pub(super) fn check_shape(values: &[f32], rows: usize, cols: usize, what: &'static str) -> Result<()> { let expected = rows.checked_mul(cols).ok_or(Error::Shape { what, expected: usize::MAX, got: values.len() })?; if values.len() != expected { return Err(Error::Shape { what, expected, got: values.len() }); } Ok(()) }

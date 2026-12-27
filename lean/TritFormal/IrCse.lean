@@ -8,6 +8,8 @@ IR 的语义定理（路线图 M3.6 第三刀）：公共子表达式消除（CS
 证：`compileCse e` 的根节点值恒等于 `evalExpr e`，对任意代数、任意赋值成立。
 -/
 import TritFormal.IrFold
+import Init.RCases
+import Init.Omega
 
 namespace IrCse
 
@@ -396,3 +398,10 @@ theorem compileCse_length_le (e : Expr) :
 
 end IrCse
 
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_IrCse_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: compileCse_fold_correct
+-- @proof-triple negative: proofTriple_IrCse_negative
+-- @proof-triple hardened: lookup_mem

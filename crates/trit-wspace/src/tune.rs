@@ -7,7 +7,7 @@ use crate::task_merge::{
     merge_tasks_weighted, merge_tasks_weighted_dare, merge_tasks_weighted_per_task_dare,
 };
 use crate::{task::TaskVector, trit::Trit};
-
+mod guard;
 /// 用验证集选任务权重的结果。
 #[derive(Clone, Debug, PartialEq)]
 pub struct WeightTuning {
@@ -137,6 +137,7 @@ pub fn tune_task_weights_with(
     evaluate: impl Fn(&Net) -> Result<usize>,
 ) -> Result<WeightTuning> {
     validate_grid(&DEFAULT_TUNE_GRID)?;
+    guard::check(base, tasks, rounds, DEFAULT_TUNE_GRID.len(), 0)?;
     tune_with(
         base,
         tasks,
@@ -158,6 +159,7 @@ pub fn tune_task_weights_metric(
     merge: TuneMerge,
 ) -> Result<WeightTuning> {
     validate_grid(grid)?;
+    guard::check(base, tasks, rounds, grid.len(), oracle.len())?;
     match metric {
         TuneMetric::Exact => tune_with(base, tasks, rounds, grid, merge, &|net| oracle.loss(net)),
         TuneMetric::Hamming => tune_with(base, tasks, rounds, grid, merge, &|net| {
@@ -172,7 +174,7 @@ pub fn tune_task_weights_metric(
     }
 }
 
-fn validate_grid(grid: &[f32]) -> Result<()> {
+pub(crate) fn validate_grid(grid: &[f32]) -> Result<()> {
     if grid.is_empty() {
         return Err(Error::Shape {
             what: "grid",
@@ -299,7 +301,6 @@ fn argmax(values: &[Trit]) -> usize {
     }
     best
 }
-
 /// 用验证集的 **f32 readout** 分类错误数选任务权重。
 ///
 /// 与 [`tune_task_weights_argmax`] 的区别：这里用 `Net::readout` 的连续分数取最大，
@@ -320,8 +321,8 @@ pub fn tune_task_weights_readout(
         TuneMerge::Plain,
     )
 }
-
 fn readout_loss(oracle: &Oracle, net: &Net) -> Result<usize> {
+    oracle.check_arch(net)?;
     let mut errors = 0usize;
     for (input, want) in oracle.inputs().iter().zip(oracle.outputs()) {
         let input_f32: Vec<f32> = input.iter().map(|trit| f32::from(trit.to_i8())).collect();
@@ -349,7 +350,6 @@ fn argmax_f32(values: &[f32]) -> usize {
     }
     best
 }
-
 /// 逐位 Hamming 失配数（所有样本、所有输出位）。
 fn hamming_loss(oracle: &Oracle, net: &Net) -> Result<usize> {
     let actual = oracle.outputs_of(net)?;

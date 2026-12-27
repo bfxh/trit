@@ -30,23 +30,23 @@
 5. Vectors 是**规范来源**：不得用被测实现生成期望值来自证；新增 vector 必须能由规范真值表/公式复算。
 6. 手写穷举小集合（K3/KGate/Belnap4/pack5）是 normative；未来的随机长向量只能作回归，不得替代穷举。
 
-## 当前 conformance 状态（2026-11-08）
+## 当前 conformance 状态
 
 - **Rust runner**：738/738（`interop/runner`，独立实现 spec）。
-- **Go**：`k3` 21/21、`kgate` 9/9、`pack5` 657/657（错误向量映射到 `ErrTrit` / `ErrPackRange` / `ErrShortData`）；未实现 Belnap4/bitplane。
-- **C**：`k3` 28/28、`kgate` 9/9、`pack5` 657/657（**694/694**，`--profiles k3,kgate,pack5`）；header-only，未实现 Belnap4。
-- **asm**：K3 21/21、Belnap4 36/36、pack5 644 pass / 0 fail / 15 skipped（错误向量跳过；asm 快路径假设合法输入）。
-- **Lean 4**：`lake build` 通过（Lean 4.37.1，无 Mathlib）；K3/KGate/Belnap4/pack5 核心定理；`lake exe tritLean` 输出 738 条 JSONL，经 `runner -- --bridge` 对比 **738/738**。
+- **各语言端口**：C / Go / asm / asm-arm64 / Lean 4 的逐 vector 文件覆盖、逐条 `skipped`
+  与缺口原因以各自 `port.json` 为准，汇总表见
+  [other-languages/README.md](../other-languages/README.md)；`python3 scripts/other_languages_gate.py`
+  校验覆盖数与 `port.json`、golden vectors、生成表一致。本文件不再复制一份会漂移的数字。
 - **执行证据**：ARM64 NEON / AVX-512 的 CI 读数见 [other-languages/asm/README.md](../other-languages/asm/README.md)。
 
 ## 各实现怎么接
 
 - **Rust**：`interop/runner` 对原有 profile 独立实现，对 bulk 调主库 `TriVec`；`cd interop/runner && cargo run --release`（默认读 `../vectors`）。
-- **Go**：`other-languages/go/conformance_test.go` 读取同一组 JSON，覆盖 k3/kgate/pack5；不复制期望值。
-- **C**：`other-languages/c` 是 header-only core 切片；`make test` + `--bridge ... --profiles k3,kgate,pack5`（694/694）。
-- **汇编验证**：`other-languages/asm` 用 `--conformance` 覆盖 K3/Belnap4/pack5。
+- **Go**：`other-languages/go/conformance_test.go` 读取同一组 JSON，不复制期望值；覆盖范围见 `other-languages/go/port.json`。
+- **C**：`other-languages/c` 是 header-only core 切片；`make test` + `--bridge ... --profiles k3,kgate,pack5`。
+- **汇编验证**：`other-languages/asm` 用 `--conformance`；跳过的 15 条错误向量逐条登记在 `other-languages/asm/port.json`。
 - **Lean 4**：`interop/lean` 是形式语义锚点；`cd interop/lean && lake build`；数据桥 `lake exe tritLean > /tmp/lean-vectors.jsonl` + `cd interop/runner && cargo run --release -- --bridge /tmp/lean-vectors.jsonl`。
-- **未来语言**：先实现 spec 的语义与 pack5，再跑 vectors；不要先写优化。
+- **未来语言**：按 [CONTRACT.md](../other-languages/CONTRACT.md) 建目录、写 `port.json` 并接 CI；先实现 spec 的语义与 pack5，再跑 vectors，不要先写优化。
 
 ## 版本与新增 vector
 

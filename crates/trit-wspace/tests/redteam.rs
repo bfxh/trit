@@ -2,7 +2,7 @@
 //!
 //! 每条用例模拟一个攻击者能力：**构造校验和合法的恶意容器**（FNV 无密钥，
 //! 攻击者可算）。修复前这些输入会触发 OOM abort / debug 溢出 panic / 任意文件
-//! 读取；修复后必须优雅报错。背景与清单见 `docs/WSP-REDTEAM-STACK.md`。
+//! 读取；修复后必须优雅报错。背景与清单见 `docs/security/WSP-REDTEAM-STACK.md`。
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -85,7 +85,6 @@ fn wsp3_huge_declared_len_rejected_by_expansion_bound() {
         "应按 RLE 最大展开率拒绝：{error}"
     );
 }
-
 /// WSP4 恶意容器：method=1、raw_len=2^40、码长表合法但位流为空。
 /// 修复前：`Vec::with_capacity(2^40)` ⇒ abort（266 字节攻击成本）。
 #[test]
@@ -100,11 +99,12 @@ fn wsp4_huge_symbol_count_rejected_by_bitstream_bound() {
     append_checksum(&mut bytes);
     let error = trit_wspace::wsp4::from_wsp4(&bytes).unwrap_err();
     assert!(
-        error.to_string().contains("符号上界") || error.to_string().contains("截断"),
+        error.to_string().contains("符号上界")
+            || error.to_string().contains("截断")
+            || error.to_string().contains("原始长度"),
         "应按位流容量拒绝：{error}"
     );
 }
-
 /// WSPM：blob offset 接近 u64::MAX，修复前 `start + len` 在 debug 溢出 panic。
 #[test]
 fn wspm_blob_offset_overflow_is_graceful() {

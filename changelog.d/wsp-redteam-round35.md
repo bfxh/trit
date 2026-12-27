@@ -1,0 +1,6 @@
+### Fixed（wspace：第三十五轮红队 R147–R150 MCP HTTP 请求总期限、任务缩放模式与单位工作量护栏、行为采样规模护栏）
+
+- 新增 `http/request/deadline.rs` 与 `http/request/read.rs`：MCP HTTP 请求读取按 `Deadline::after(budget)` 计算整请求剩余预算并设置每次读超时，慢速滴流请求在总预算耗尽后返回 `408 Request Timeout`，不再依靠每读一次重置的 15 秒超时长期占用连接线程；`http.rs` 的 `reason()` 增加 408 状态文本，`read_request` 仍以 `REQUEST_WAIT` 调用 `read_request_within`（R147）。
+- 新增 `scale/guard.rs`：`scale_task_rows_patterns` / `scale_task_blocks_patterns` 在排序后、匹配前按 `3 × 条目数 × 模式成本` 估算工作量，超过 `MAX_SCALE_WORK = 5_000_000` 返回含“超过上限”的 `Error::Wire`；`scale_task_units` 按 `2 × 条目数 × dims 长度` 对单位索引重复扫描设同一上限，`ScaleUnit::Layer` 与空 `dims` 保持放行（R148、R149）。
+- 新增 `oracle/sampling_guard.rs::check`：`certify::behavior_set` 与 `Oracle::sampled_behavior` 在样本数校验后按 `样本数 × (输入宽度 + 输出宽度 + 参数量)` 估算，超过 `MAX_SAMPLING_WORK = 5_000_000` 返回含“超过上限”的 `Error::Wire`，避免宽输入或大网络配合中等样本数触发大额分配与前向计算（R150）。
+- 新增 `tests/redteam_round35.rs`（R148–R150）及 `deadline.rs` 内 R147 单元测试；红队目标测试 149 → 152（target 154 → 157）。`scripts/mutants/trit-wspace.json` 557 → 565 条（新增 8 条逐条 caught）。`http/request/deadline.rs`、`http/request/read.rs`、`scale/guard.rs`、`oracle/sampling_guard.rs` 与 `tests/redteam_round35.rs` 由 `module_budget.py --update` 登记（2826 文件全部有上限），`http/request.rs`（201 → 156）、`http.rs`（309 → 293）、`scale.rs`（499 → 494）、`oracle.rs`（295 → 291）同步收紧。本轮无 Lean 模型/向量改动，上述路径均不在 `.github/lean-scope.txt`。

@@ -1,0 +1,92 @@
+[
+  {
+    "name": "proof-touch-guard: 白名单外身份也当开发者",
+    "file": "scripts/proof_touch_guard.py",
+    "old": "    return any(ident == d[0] or (bool(d[1]) and ident == d[1]) for d in devs)",
+    "new": "    return True",
+    "pkg": "scripts/proof_touch_guard.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "proof-touch-guard: 开发者身份无需显式理由",
+    "file": "scripts/proof_touch_guard.py",
+    "old": "    elif developer and reason:",
+    "new": "    elif developer:",
+    "pkg": "scripts/proof_touch_guard.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "proof-touch-guard: 非开发者带理由也放行",
+    "file": "scripts/proof_touch_guard.py",
+    "old": "    elif developer and reason:",
+    "new": "    elif reason:",
+    "pkg": "scripts/proof_touch_guard.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "proof-touch-guard: 有触碰也判未触碰",
+    "file": "scripts/proof_touch_guard.py",
+    "old": "    if not touch:",
+    "new": "    if True:",
+    "pkg": "scripts/proof_touch_guard.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "proof-touch-guard: staged 检查偷看工作树",
+    "file": "scripts/proof_touch_guard.py",
+    "old": "        now_snap = snapshot_index(root, patterns)",
+    "new": "        now_snap = snapshot_worktree(root, patterns)",
+    "pkg": "scripts/proof_touch_guard.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "proof-touch-guard: 日志截断不查头锚",
+    "file": "scripts/proof_touch_guard.py",
+    "old": "        if not isinstance(anchor, dict) or anchor.get(\"count\") != count or anchor.get(\"entry_hash\") != prev:",
+    "new": "        if False:",
+    "pkg": "scripts/proof_touch_guard.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "proof-touch-guard: 清单不覆盖自身也不报错",
+    "file": "scripts/proof_touch_guard.py",
+    "old": "        if not any(rx.match(required) for rx in rxs):",
+    "new": "        if False:",
+    "pkg": "scripts/proof_touch_guard.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "proof-touch-guard: 未跟踪新增证明文件被漏掉",
+    "file": "scripts/proof_touch_guard.py",
+    "old": "        if rel not in snap and rx.match(rel):",
+    "new": "        if rel in snap and rx.match(rel):",
+    "pkg": "scripts/proof_touch_guard.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "proof-touch-guard: 单域过滤忽略 verus/kani 段",
+    "file": "scripts/proof_touch_guard.py",
+    "old": "    return common + list(sections[domain])",
+    "new": "    return common",
+    "pkg": "scripts/proof_touch_guard.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "proof-touch-guard: 缺域锚点不判红",
+    "file": "scripts/proof_touch_guard.py",
+    "old": "        if anchor not in sections[domain]:",
+    "new": "        if False:",
+    "pkg": "scripts/proof_touch_guard.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

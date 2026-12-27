@@ -9,22 +9,24 @@
 //! `layer_frac, row_frac, col_frac, to, current, is_bias, row_nonzero, row_absmean,
 //! row_scale, row_bias, row_activation_mean, row_activation_active, col_input_mean,
 //! col_input_nonzero, to_matches_bias, row_is_output`。
-
-use serde_json::{Value, json};
-
 use crate::analyze::{Analysis, edit_key};
 use crate::edit::Edit;
 use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::oracle::Oracle;
 use crate::repair;
-
+use serde_json::{Value, json};
 mod features;
 mod gradient;
-pub use gradient::gradient_scores;
-
+mod guard;
+mod model_check;
+pub mod rl;
+pub mod rl_beam;
+pub mod rl_suite;
+pub mod rl_test_time;
+mod samples;
 use features::FeatureTable;
-
+pub use gradient::gradient_scores;
 /// 模型 JSON 的 magic。
 pub const MAGIC: &str = "TRIT-PROPOSER";
 /// 模型 JSON 的版本。
@@ -48,7 +50,6 @@ pub const FEATURE_NAMES: [&str; 16] = [
     "to_matches_bias",
     "row_is_output",
 ];
-
 /// 一个训练样本：特征 + 归一化收益（`gain / before_loss`）。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sample {
@@ -191,9 +192,7 @@ impl Scorer {
         if !bias.is_finite() {
             return Err(Error::Wire("模型 bias 非有限".into()));
         }
-        let samples = value.get("samples").and_then(Value::as_u64).unwrap_or(0) as usize;
-        let epochs = value.get("epochs").and_then(Value::as_u64).unwrap_or(0) as usize;
-        let lr = value.get("lr").and_then(Value::as_f64).unwrap_or(0.0) as f32;
+        let (samples, epochs, lr) = model_check::check(value)?;
         Ok(Self {
             weights,
             bias,
@@ -210,18 +209,7 @@ pub fn samples_from_analysis(
     oracle: &Oracle,
     analysis: &Analysis,
 ) -> Result<Vec<Sample>> {
-    let table = FeatureTable::new(net, oracle)?;
-    Ok(analysis
-        .candidates
-        .iter()
-        .map(|impact| {
-            let total = (analysis.before_loss + impact.after_loss).max(1) as f32;
-            Sample {
-                features: table.extract(&impact.edit),
-                target: impact.gain as f32 / total,
-            }
-        })
-        .collect())
+    samples::from_analysis(net, oracle, analysis)
 }
 
 /// 训练线性打分器（SGD + L2）。
@@ -312,7 +300,8 @@ pub fn propose(
     scorer: &Scorer,
     limit: usize,
 ) -> Result<Vec<ScoredEdit>> {
-    let table = FeatureTable::new(net, oracle)?;
+    guard::check_output(net, oracle, "学习式提议")?;
+    let table = FeatureTable::new(net, oracle, net.trit_count() * 2, "学习式提议")?;
     let mut scored: Vec<ScoredEdit> = repair::candidates(net, false)
         .into_iter()
         .map(|edit| ScoredEdit {

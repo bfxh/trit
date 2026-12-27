@@ -19,6 +19,7 @@ trit-formal / WSPRepairCore.lean
 -- @proof-triple positive: softplusBits_gt
 -- @proof-triple negative: softplusBits_neg_inf_ne_neg_inf
 -- @proof-triple hardened: energyLoop_none_of_readout_none
+import Init.Data.Order.PackageFactories
 import TritFormal.WSPRepairSearch
 
 set_option autoImplicit false

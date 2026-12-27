@@ -1,0 +1,74 @@
+[
+  {
+    "name": "ternary-bias: 缺登记的公开三值面不判红",
+    "file": "scripts/ternary_bias_audit.py",
+    "old": "    for crate in sorted(set(scanned) - set(registered)):",
+    "new": "    for crate in []:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "ternary-bias: 非法 domain 不判红",
+    "file": "scripts/ternary_bias_audit.py",
+    "old": "        if domain not in DOMAINS:",
+    "new": "        if False:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "ternary-bias: 缺少固定塌缩类别不判红",
+    "file": "scripts/ternary_bias_audit.py",
+    "old": "    if missing_categories:",
+    "new": "    if False:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "ternary-bias: 新增 API 缺证据不判红",
+    "file": "scripts/ternary_bias_scan.py",
+    "old": "            if key not in evidence:",
+    "new": "            if False:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "ternary-bias: 未登记布尔外泄不判红",
+    "file": "scripts/ternary_bias_scan.py",
+    "old": "    for key in sorted(set(leaks) - set(allow)):",
+    "new": "    for key in []:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "ternary-bias: API 基线漂移不判红",
+    "file": "scripts/ternary_bias_scan.py",
+    "old": "        if added or changed or removed:",
+    "new": "        if False:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "ternary-bias: 证据符号不存在不判红",
+    "file": "scripts/ternary_bias_scan.py",
+    "old": "            if not re.search(pattern, text):",
+    "new": "            if False:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "ternary-bias: logic 域 crate 缺塌缩变异不判红",
+    "file": "scripts/ternary_bias_audit.py",
+    "old": "            if missing_logic:",
+    "new": "            if False:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

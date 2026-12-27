@@ -1,6 +1,9 @@
 import TritFormal.WSPCanonicalStatePath
 import TritFormal.WSPCanonicalSearch
 import TritFormal.WSPCanonicalNormalizeSearch
+import Init.RCases
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 
@@ -664,3 +667,7 @@ end BestSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: foldBest_eq_none_iff
+-- @proof-triple negative: searchBest_normalizeNet_state_eq_selected
+-- @proof-triple hardened: filterMap_keyMin_eq_nil_of_all_nil

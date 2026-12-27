@@ -301,7 +301,7 @@ fn checkpoint_resume_matches_full_replay() {
         checkpoint
     );
 
-    let mut resumed = ShardReplay::resume(&checkpoint);
+    let mut resumed = ShardReplay::resume(&checkpoint).expect("resume");
     for text in &texts[1..] {
         resumed.push(text).expect("resume shard");
         replay.push(text).expect("full shard");
@@ -320,20 +320,19 @@ fn checkpoint_rejects_inconsistent_prefix() {
     let mut replay = ShardReplay::new(&xor_net());
     replay.push(&texts[0]).expect("first shard");
     let checkpoint = replay.checkpoint();
-
     let mut wrong = checkpoint.clone();
     wrong.head = 0;
-    assert!(ShardReplay::resume(&wrong).push(&texts[1]).is_err());
+    let mut resumed = ShardReplay::resume(&wrong).expect("resume");
+    assert!(resumed.push(&texts[1]).is_err());
 
     let mut wrong = checkpoint.clone();
     wrong.entries = 0;
-    assert!(ShardReplay::resume(&wrong).push(&texts[1]).is_err());
+    assert!(ShardReplay::resume(&wrong).is_err());
 
     let mut wrong = checkpoint;
     wrong.net = xor_net();
-    let error = ShardReplay::resume(&wrong)
-        .push(&texts[1])
-        .expect_err("before 不符");
+    let error = ShardReplay::resume(&wrong).expect("resume").push(&texts[1]);
+    let error = error.expect_err("before 不符");
     assert!(error.to_string().contains("before"), "{error}");
 }
 

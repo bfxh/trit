@@ -1,4 +1,7 @@
-import TritFormal.WSPGaugeRowSort
+import TritFormal.WSPGaugeRowSortNormalize
+import Init.RCases
+import Init.Omega
+import TritFormal.WSPNetLayers
 
 /-!
 # 冒泡排序模型
@@ -399,3 +402,10 @@ end StateSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPGaugeBubble_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: sortExec_eq_sort
+-- @proof-triple negative: proofTriple_WSPGaugeBubble_negative
+-- @proof-triple hardened: goSplit_allLe

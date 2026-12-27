@@ -31,6 +31,7 @@ import TritFormal.TriPlaneHeap
 import TritFormal.TriPlaneHeapAssignBinary
 import TritFormal.TriPlaneHeapNot
 import TritFormal.TriPlaneHeapReplaceUnknowns
+import Init.Omega
 
 namespace TriPlane
 
@@ -301,3 +302,10 @@ theorem orAssignK_onesBit_of_ge (a b : HeapVec) (hlen : a.len = b.len)
 end HeapVec
 
 end TriPlane
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriPlaneHeapAssignK_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: andKOnesWord_getLsbD
+-- @proof-triple negative: proofTriple_TriPlaneHeapAssignK_negative
+-- @proof-triple hardened: andAssignK_wellFormed

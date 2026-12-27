@@ -60,3 +60,7 @@ theorem countUnknowns_setAt_known_of_unknown (h : HeapVec) (i : Nat) (x : Ternar
 
 end HeapVec
 end TriPlane
+
+-- @proof-triple positive: countUnknowns_setAt_unknown_of_known
+-- @proof-triple negative: countUnknowns_setAt_known_of_unknown
+-- @proof-triple hardened: countUnknowns_setAt_unknown_of_unknown

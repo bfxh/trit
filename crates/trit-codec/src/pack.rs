@@ -46,7 +46,7 @@ pub fn unpack_canonical(bytes: &[u8], len: usize) -> Result<Vec<Ternary>, CodecE
 mod tests {
     use super::*;
 
-    // 薄壳只测映射本身；实现的行为测试在 `trit-core`（`crates/trit-core/tests/pack.rs`）。
+    // 薄壳只测映射本身；实现的行为测试在 `trit-core`（`crates/trit-core/src/pack.rs`）。
 
     #[test]
     fn facade_maps_every_pack_error_variant() {

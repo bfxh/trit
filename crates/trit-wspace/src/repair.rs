@@ -25,7 +25,7 @@ use scope::scoped_candidates;
 
 mod energy;
 use energy::energy;
-
+mod guard;
 mod softplus;
 pub use softplus::softplus_reference;
 /// 修补结果（只在验证集完全正确时返回）。
@@ -46,7 +46,7 @@ struct State {
     patch: Patch,
     loss: usize,
     energy: f32,
-    key: u64,
+    key: Vec<u8>,
 }
 
 /// 搜一个让 `oracle` 全部通过的补丁；预算内找不到返回 `None`。
@@ -68,7 +68,7 @@ pub fn repair(net: &Net, oracle: &Oracle, options: &RepairOptions) -> Result<Opt
         return Ok(None);
     }
 
-    let params = net.trit_count();
+    let params = guard::check_candidates(net, oracle, options)?;
     if params <= 20 && 3u64.pow(params as u32) <= options.exhaustive_states {
         return bfs(net, oracle, options, before_loss);
     }
@@ -93,18 +93,18 @@ pub fn repair(net: &Net, oracle: &Oracle, options: &RepairOptions) -> Result<Opt
         }
         let energy = energy(&trial, oracle, options.keep.as_ref())?;
         seeds.push(State {
-            key: trial.state_hash(),
+            key: trial.state_key(),
             net: trial,
             patch: Patch::new(vec![candidate.clone()]),
             loss,
             energy,
         });
     }
-    let mut visited: HashSet<u64> = seeds.iter().map(|state| state.key).collect();
-    visited.insert(net.state_hash());
+    let mut visited: HashSet<Vec<u8>> = seeds.iter().map(|state| state.key.clone()).collect();
+    visited.insert(net.state_key());
 
     // 半径 2：仍然是最小解（两条不同坐标的编辑）。
-    if options.max_edits >= 2 && candidates.len() * candidates.len() <= options.exhaustive_pairs {
+    if guard::exhaustive_pairs(net, oracle, options, &candidates)? {
         for (i, first) in candidates.iter().enumerate() {
             for second in &candidates[i + 1..] {
                 if first.same_coord(second) {
@@ -130,7 +130,7 @@ pub fn repair(net: &Net, oracle: &Oracle, options: &RepairOptions) -> Result<Opt
     }
 
     // 束搜索：从半径 1 的状态出发，逐层加一条编辑。
-    seeds.sort_by(rank);
+    guard::beam_seeds(&mut seeds, net, oracle, options, candidates.len())?;
     seeds.truncate(options.beam_width.max(1));
     let mut beam = seeds;
     for _depth in 2..=options.max_edits {
@@ -142,8 +142,8 @@ pub fn repair(net: &Net, oracle: &Oracle, options: &RepairOptions) -> Result<Opt
                 }
                 let mut trial = state.net.clone();
                 candidate.apply_to(&mut trial)?;
-                let key = trial.state_hash();
-                if !visited.insert(key) {
+                let key = trial.state_key();
+                if !visited.insert(key.clone()) {
                     continue;
                 }
                 evaluated += 1;
@@ -186,10 +186,10 @@ fn bfs(
     options: &RepairOptions,
     before_loss: usize,
 ) -> Result<Option<Repair>> {
-    let candidates = scoped_candidates(net, options);
+    let candidates = guard::bfs_candidates(net, oracle, options)?;
     let mut evaluated = 0usize;
-    let mut visited: HashSet<u64> = HashSet::new();
-    visited.insert(net.state_hash());
+    let mut visited: HashSet<Vec<u8>> = HashSet::new();
+    visited.insert(net.state_key());
     let mut frontier: Vec<(Net, Patch)> = vec![(net.clone(), Patch::default())];
     for _depth in 1..=options.max_edits {
         let mut next = Vec::new();
@@ -200,7 +200,7 @@ fn bfs(
                 }
                 let mut trial = state.clone();
                 candidate.apply_to(&mut trial)?;
-                let key = trial.state_hash();
+                let key = trial.state_key();
                 if !visited.insert(key) {
                     continue;
                 }

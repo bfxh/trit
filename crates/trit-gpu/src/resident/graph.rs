@@ -1,0 +1,184 @@
+//! 常驻前向图桥接：QKV 合并布局变换、残余/head bridge；`steps[i]` 分存写/弃 `saved` 绑定。
+#[path = "graph_api.rs"]
+mod api;
+#[path = "cache.rs"]
+mod cache;
+#[path = "direct.rs"]
+mod direct;
+#[path = "epilogue.rs"]
+mod epilogue;
+#[path = "fusion.rs"]
+mod fusion;
+#[path = "gemm.rs"]
+mod gemm;
+#[path = "ln2.rs"]
+mod ln2;
+#[path = "plan.rs"]
+mod plan;
+#[path = "qkv.rs"]
+mod qkv;
+#[path = "w3_split.rs"]
+mod w3_split;
+use crate::block::{Block, Cfg};
+use direct::DirectAttn;
+use epilogue::Epilogue;
+use ln2::FusedLn2;
+use qkv::Qkv;
+use std::cell::{OnceCell, RefCell};
+use wgpu::{Buffer, util::DeviceExt};
+pub(crate) struct Graph {
+    pipe: wgpu::ComputePipeline,
+    gemm: wgpu::ComputePipeline,
+    epi: Option<Epilogue>,
+    qkv_epi: Option<fusion::QkvEpi>,
+    w3_split: Option<w3_split::W3Split>,
+    qkv: Qkv,
+    steps: [(wgpu::BindGroup, wgpu::BindGroup, u32); 4],
+    direct: Option<DirectAttn>,
+    ln2: Option<FusedLn2>,
+    scales: Vec<Buffer>,
+    cached: RefCell<Vec<Vec<f32>>>,
+    pub(super) full: OnceCell<Buffer>,
+}
+impl Graph {
+    pub(super) fn new(b: &Block<'_>) -> Self {
+        let dev = b.gpu.device();
+        let Cfg {
+            tokens: t,
+            d_model: d,
+            d_ff: f,
+            ..
+        } = b.cfg;
+        let scales: Vec<_> = b
+            .proj
+            .iter()
+            .map(|s| {
+                dev.create_buffer(&wgpu::BufferDescriptor {
+                    label: Some("row-scale"),
+                    size: (s.shape.0 * 4) as u64,
+                    usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                    mapped_at_creation: false,
+                })
+            })
+            .collect();
+        let qkv = Qkv::new(b, &scales);
+
+        let shader = dev.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("block-bridges"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("../resident.wgsl").into()),
+        });
+        let pipe = dev.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some("bridge"),
+            layout: None,
+            module: &shader,
+            entry_point: Some("main"),
+            compilation_options: Default::default(),
+            cache: None,
+        });
+        let layout = pipe.get_bind_group_layout(0);
+        let saved_dummy = dev.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("bridge-no-save"),
+            size: 256,
+            usage: wgpu::BufferUsages::STORAGE,
+            mapped_at_creation: false,
+        });
+        let make = |op: u32,
+                    width: usize,
+                    src: &Buffer,
+                    dst: &Buffer,
+                    scale: &Buffer,
+                    skip: &Buffer,
+                    save: Option<&Buffer>| {
+            let bind = |op: u32| {
+                let dims = [t as u32, width as u32, b.cfg.dh() as u32, op];
+                let shape = dev.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("block-shape"),
+                    contents: bytemuck::cast_slice(&dims),
+                    usage: wgpu::BufferUsages::UNIFORM,
+                });
+                let bufs = [&shape, src, dst, scale, skip, save.unwrap_or(&saved_dummy)];
+                let entries: Vec<_> = bufs
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, buf)| wgpu::BindGroupEntry {
+                        binding: i as u32,
+                        resource: buf.as_entire_binding(),
+                    })
+                    .collect();
+                dev.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("bridge"),
+                    layout: &layout,
+                    entries: &entries,
+                })
+            };
+            let pitch = if op.is_multiple_of(2) {
+                width.div_ceil(32) * 32
+            } else {
+                width
+            };
+            let save_bind = bind(if save.is_some() { op } else { op | 16 });
+            let lean_bind = bind(op | 16);
+            (save_bind, lean_bind, (pitch * t).div_ceil(128) as u32)
+        };
+        let [_, _, _, o, w1, w3] = std::array::from_fn(|i| &b.proj[i]);
+        let steps = [
+            make(
+                2,
+                d,
+                &b.attn.o,
+                o.fwd.b_buffer(),
+                &scales[3],
+                &b.ln1.x,
+                Some(&b.attn.dq),
+            ),
+            make(
+                3,
+                d,
+                o.fwd.out_buffer(),
+                &b.ln2.x,
+                &scales[3],
+                &b.ln1.x,
+                None,
+            ),
+            make(
+                4,
+                f,
+                w1.fwd.out_buffer(),
+                w3.fwd.b_buffer(),
+                &scales[4],
+                &b.ln2.x,
+                Some(w3.bwd.out_buffer()),
+            ),
+            make(
+                3,
+                d,
+                w3.fwd.out_buffer(),
+                &b.ln1.x,
+                &scales[5],
+                &b.ln2.x,
+                Some(&b.attn.dk),
+            ),
+        ];
+        let direct = DirectAttn::new(b);
+        let ln2 = FusedLn2::new(b, &scales);
+        let epi = Epilogue::new(b, &scales);
+        let w3_split = epi
+            .as_ref()
+            .and_then(|_| w3_split::W3Split::new(b, &scales));
+        let qkv_epi = fusion::QkvEpi::new(b, &scales);
+        Self {
+            pipe,
+            gemm: gemm::pipeline(b.gpu),
+            epi,
+            qkv_epi,
+            w3_split,
+            qkv,
+            steps,
+            direct,
+            ln2,
+            scales,
+            cached: RefCell::new((0..10).map(|_| Vec::new()).collect()),
+            full: OnceCell::new(),
+        }
+    }
+}

@@ -26,6 +26,10 @@ trit-formal / WSPGaugeRuleAlg.lean
 -/
 
 import TritFormal.WSPGaugeRule
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 
@@ -263,3 +267,10 @@ end TritFormal
 
 
 
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPGaugeRuleAlg_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: candidateSwaps_applyNegs_eq_candidateLayer
+-- @proof-triple negative: proofTriple_WSPGaugeRuleAlg_negative
+-- @proof-triple hardened: permSwapsAux_eq

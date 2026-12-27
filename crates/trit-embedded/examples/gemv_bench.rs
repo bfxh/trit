@@ -4,7 +4,7 @@
 //! cargo run -p trit-embedded --example gemv_bench --release -- 384 384 200
 //! ```
 //!
-//! 输出一列 CSV 字段，便于直接追加到 `docs/results/embedded-h1.txt`：
+//! 输出一列 CSV 字段，便于记录到 `docs/engineering/HARDWARE-H1.md` 的实测表：
 //! `rows,cols,gpr,table_kb,pack_us,build_us,gemv_us,gmac_per_s,checksum`
 
 use std::time::Instant;

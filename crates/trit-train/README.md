@@ -310,11 +310,13 @@ SGD 的 `2×7` 只有 2.0×，仍是计时噪声；`5×9` 放大到 3.0–4.9×�
 
 ```bash
 cargo test -p trit-train                       # 37 个（位平面/打包/惰性 q/dW/Adam 单遍/带梯度单遍与标量回退对拍；量化/STE 的 6 个测试在 trit-learn）
-cargo run -p trit-train --release --bin train-bench -- --mtrits 16 --rounds 7 --ste-steps 3000
-cargo run -p trit-train --release --bin train-bench -- --mtrits 1 --rows 4096 --cols 576 --threads 1 --rounds 9 --train-steps 3
-cargo run -p trit-train --release --bin train-bench -- --mtrits 1 --rows 4096 --cols 576 --threads 1 --rounds 9 --train-steps 3 --adam-scalar
-cargo run -p trit-train --release --bin shape_bench
+cargo run -p trit-train --features bench-tools --release --bin train-bench -- --mtrits 16 --rounds 7 --ste-steps 3000
+cargo run -p trit-train --features bench-tools --release --bin train-bench -- --mtrits 1 --rows 4096 --cols 576 --threads 1 --rounds 9 --train-steps 3
+cargo run -p trit-train --features bench-tools --release --bin train-bench -- --mtrits 1 --rows 4096 --cols 576 --threads 1 --rounds 9 --train-steps 3 --adam-scalar
+cargo run -p trit-train --features bench-tools --release --bin shape_bench
 ```
+
+基准/剖析 bin（`train-bench`、`shape_bench`）默认不构建，需统一加 `--features bench-tools`。
 
 ## 边界与下一步
 

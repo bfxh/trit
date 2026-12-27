@@ -1,0 +1,11 @@
+[
+ {
+  "name": "native-align: 向量漂移也判同（对齐门空转）",
+  "file": "scripts/native_lean_align.py",
+  "old": "    return actual == expected",
+  "new": "    return True",
+  "pkg": "scripts/native_lean_align.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

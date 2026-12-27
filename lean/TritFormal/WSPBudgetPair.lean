@@ -1,4 +1,10 @@
 import TritFormal.WSP
+import Init.RCases
+import Init.Omega
+import Init.Data.Nat.Lemmas
+import Init.Data.List.Lemmas
+import Init.Data.List.Attach
+import Init.NotationExtra
 
 /-!
 # 两条运行预算的联合模型
@@ -298,3 +304,7 @@ theorem walk_contract {nodes scans : Nat} {t : CostTree} {ks : List (List Int)} 
 end TritFormal.WSP.BudgetPair
 
 
+
+-- @proof-triple positive: walk_short_fails
+-- @proof-triple negative: walk_complete
+-- @proof-triple hardened: stackNodes_append

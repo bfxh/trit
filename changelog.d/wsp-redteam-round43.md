@@ -1,0 +1,6 @@
+### Fixed（wspace：第四十三轮红队 R174–R176 权重差分候选规模、行内定位批量累计工作量与学习式输出候选上限）
+
+- 新增 `delta/guard.rs::check`，在 `diff_weights` 完成 trim / 形状校验后、构造三值层前按 `rows × cols + rows`（u128 饱和）估算候选规模，超过 1,000,000 返回含“权重差分候选计算量”与“超过上限”的 `Error::Wire`，拦截公开 `Weights` 手工大形状把候选向量与外层排序放大到百万级以上的路径（R174）。
+- 新增 `localize/guard.rs::check`，在 `localize` 调用 `probe_rows_adaptive` 前按 `可定位行上界 × (1 + 2 × 位置数) × 样本数 × 参数量` 估算整批行内定位累计成本，超过 100,000,000 返回含“行内定位批量复核计算量”与“超过上限”的 `Error::Wire`；单行 `localize_row` 继续沿用既有单行护栏（R175）。
+- 新增 `learned/guard.rs::check_output`，`propose` 与 `gradient_scores` 在构造 `FeatureTable` 前检查架构并按 `2 × 参数量` 计算输出候选数，超过 1,000,000 返回含“学习式提议输出候选” / “梯度打分输出候选”与“超过上限”的 `Error::Wire`，拦住窄列小样本网络绕过 CPU 估算后物化百万级 `ScoredEdit` 与梯度缓存的内存放大（R176）。
+- 新增 `tests/redteam_round43.rs`（3 条集成回归），`cargo test -p trit-wspace --test redteam --locked -- --list` 实际共 182 条；`scripts/mutants/trit-wspace.json` 589 → 592 条（新增 3 条逐条 caught：权重差分候选护栏方向反转、行内定位批量复核护栏方向反转、学习式输出候选上限方向反转）。`delta/guard.rs`（17）、`localize/guard.rs`（51）、`learned/guard.rs`（19）与 `tests/redteam_round43.rs`（78）由 `module_budget.py --update` 登记（2854 → 2858 文件全部有上限，debt=0）；`delta.rs`（130）、`localize.rs`（279）、`learned.rs`（364）与 `learned/gradient.rs`（105）通过压缩空行保持原上限。本轮无 Lean `.lean` 改动；`delta.rs` / `delta/**`、`localize.rs` / `localize/**`、`learned.rs` / `learned/**` 均不在 `.github/lean-scope.txt`，Lean 门禁只复核既有模型与向量。

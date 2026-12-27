@@ -154,16 +154,16 @@
  },
  {
   "name": "ci-integrity: 发布门被调用 workflow 缺 workflow_call 不判红",
-  "file": "scripts/ci_integrity.py",
-  "old": "if \"workflow_call\" not in trigger_events(source.read_text(encoding=\"utf-8\")):",
-  "new": "if False:",
+  "file": "scripts/ci_integrity_release.py",
+  "old": "elif \"workflow_call\" not in trigger_events_fn(source.read_text(encoding=\"utf-8\")):",
+  "new": "elif False:",
   "pkg": "scripts/ci_integrity.py",
   "filter": "",
   "runner": "python"
  },
  {
   "name": "ci-integrity: release.yml 缺证明调用不判红",
-  "file": "scripts/ci_integrity.py",
+  "file": "scripts/ci_integrity_release.py",
   "old": "if not proof_ids:",
   "new": "if False:",
   "pkg": "scripts/ci_integrity.py",
@@ -181,7 +181,7 @@
  },
  {
   "name": "ci-integrity: 证明 job 不在 release needs 链不判红",
-  "file": "scripts/ci_integrity.py",
+  "file": "scripts/ci_integrity_release.py",
   "old": "if proof_id not in reachable:",
   "new": "if False:",
   "pkg": "scripts/ci_integrity.py",

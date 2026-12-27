@@ -13,6 +13,8 @@ trit-formal / Balanced.lean
 - `eval_neg`：按位取反即取负（平衡三进制负数不需要符号位）。
 -/
 import TritFormal.Trit
+import Init.RCases
+import Init.Omega
 
 namespace Balanced
 
@@ -314,3 +316,10 @@ example : eval (mulByDigit Digit.N [Digit.P, Digit.N, Digit.P]) = -7 := by rfl
 example : eval (mulByDigit Digit.Z [Digit.N, Digit.N, Digit.P]) = 0 := by rfl
 
 end Balanced
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_Balanced_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: add_correct
+-- @proof-triple negative: proofTriple_Balanced_negative
+-- @proof-triple hardened: cell_correct

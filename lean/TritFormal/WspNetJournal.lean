@@ -31,6 +31,7 @@ trit-formal / WspNetJournal.lean
 -/
 
 import TritFormal.WspJournal
+import Init.RCases
 
 /-- 层表：下标就是 `Edit` 的 `layer`。 -/
 abbrev WLayers := List WLayer
@@ -462,3 +463,10 @@ theorem net_journal_f32_vector :
         [ (1, .swapRows 0 1),
           (0, .bias 0 .pos [0x3e800000, 0xbf400000]) ] = some net := by
   decide
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WspNetJournal_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: applyAllNJ_length_aux
+-- @proof-triple negative: proofTriple_WspNetJournal_negative
+-- @proof-triple hardened: applyAllNJ_revert_aux

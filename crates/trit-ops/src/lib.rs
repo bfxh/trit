@@ -1,11 +1,11 @@
 #![doc = include_str!("../README.md")]
 #![allow(unsafe_op_in_unsafe_fn)]
 
-// SIMD 模块整体是 `#[target_feature] unsafe fn`，内部每条 intrinsic 再套一层
-// `unsafe {}` 只会淹没真正需要审查的边界；安全性由 target_feature 与长度
-// 前置条件保证，故在 crate 级关闭该 lint。
+// SIMD 模块整体是 `#[target_feature] unsafe fn`；安全性由 target_feature
+// 与长度前置条件保证，故在 crate 级关闭该 lint。
 
 pub mod bench;
+mod ecc_packed;
 pub mod frame;
 pub mod gemv;
 pub mod gf3;

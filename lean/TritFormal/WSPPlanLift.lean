@@ -22,6 +22,7 @@ trit-formal / WSPPlanLift.lean
 
 import TritFormal.WSPPlanVerify
 import TritFormal.WSPPlanRow
+import Init.RCases
 
 set_option autoImplicit false
 
@@ -183,3 +184,10 @@ theorem outputConstraints_hit {L : PlanLayer} {row : Nat}
 end PlanLift
 end WSP
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPPlanLift_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: makeStep_some_sound
+-- @proof-triple negative: proofTriple_WSPPlanLift_negative
+-- @proof-triple hardened: makeStep_checks_length

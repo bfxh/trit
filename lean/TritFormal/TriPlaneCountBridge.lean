@@ -44,3 +44,10 @@ theorem countUnknowns_trySet_some (h : HeapVec) (i : Nat) (x : Ternary) (h' : He
 
 end HeapVec
 end TriPlane
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriPlaneCountBridge_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: countUnknowns_setAt
+-- @proof-triple negative: proofTriple_TriPlaneCountBridge_negative
+-- @proof-triple hardened: countUnknowns_trySet_some

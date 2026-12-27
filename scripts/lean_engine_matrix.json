@@ -1,0 +1,1051 @@
+{
+  "schema": 1,
+  "description": "引擎语义安全包：引擎热路径 → 纯规格 → refinement 定理 → 证明三件套 → 规格反向变异 → 公理审计 的覆盖矩阵",
+  "required_source_paths": [
+    "crates/trit-core/src/bulk.rs",
+    "crates/trit-eval/src/eval.rs",
+    "crates/trit-eval/src/simplify.rs",
+    "crates/trit-ir/src/passes.rs",
+    "crates/trit-ir/src/lib.rs",
+    "crates/trit-ops/src/pack.rs",
+    "crates/trit-ops/src/simd.rs",
+    "crates/trit-core/src/pack.rs",
+    "crates/trit-core/src/pack/pack_alloc.rs",
+    "crates/trit-core/src/f3.rs",
+    "crates/trit-core/src/limits.rs",
+    "crates/trit-core/src/tristate.rs"
+  ],
+  "entries": [
+    {
+      "id": "tri-vec-and-assign",
+      "component": "trit-core::bulk::TriVec::and_assign",
+      "source_paths": [
+        "crates/trit-core/src/bulk.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/BulkSpec.lean",
+      "proof": "lean/TritFormal/BulkRefines.lean",
+      "refinement": "andAssign_refines",
+      "triple": {
+        "positive": "andScalar_eq_k3_of_binary",
+        "negative": "andScalar_k3_ne_b3",
+        "hardened": "andAssign_refines"
+      },
+      "mutants": [
+        "bulk-spec-bochvar-to-k3",
+        "bulk-spec-kleene-to-b3",
+        "bulk-proof-wrong-alg"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/lean_model_anchor.rs",
+          "name": "and_assign_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "tri-vec-or-assign",
+      "component": "trit-core::bulk::TriVec::or_assign",
+      "source_paths": [
+        "crates/trit-core/src/bulk.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/BulkOrSpec.lean",
+      "proof": "lean/TritFormal/BulkOrRefines.lean",
+      "refinement": "orAssign_refines",
+      "triple": {
+        "positive": "orScalar_eq_k3_of_binary",
+        "negative": "orScalar_k3_ne_b3",
+        "hardened": "orAssign_refines"
+      },
+      "mutants": [
+        "bulk-or-spec-bochvar-to-k3",
+        "bulk-or-proof-wrong-alg"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/lean_model_anchor.rs",
+          "name": "or_assign_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "tri-vec-not",
+      "component": "trit-core::bulk::TriVec::not",
+      "source_paths": [
+        "crates/trit-core/src/bulk.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/BulkNotSpec.lean",
+      "proof": "lean/TritFormal/BulkNotRefines.lean",
+      "refinement": "not_refines",
+      "triple": {
+        "positive": "notScalar_involutive",
+        "negative": "notScalar_true_ne_false",
+        "hardened": "not_refines"
+      },
+      "mutants": [
+        "bulk-not-spec-knot-to-identity"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/lean_model_anchor.rs",
+          "name": "not_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "tri-vec-query-api",
+      "component": "trit-core::bulk::TriVec::{to_bools, count_unknowns, PartialEq}",
+      "source_paths": [
+        "crates/trit-core/src/bulk.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/BulkQuerySpec.lean",
+      "proof": "lean/TritFormal/BulkQueryRefines.lean",
+      "refinement": "query_refines",
+      "triple": {
+        "positive": "query_positive_example",
+        "negative": "query_negative_unknown_ne_false",
+        "hardened": "query_refines"
+      },
+      "mutants": [
+        "bulk-query-spec-to-bools-always-false",
+        "bulk-query-spec-count-unknown-plus-one",
+        "bulk-query-spec-eq-weakens-value",
+        "bulk-query-proof-drop-tail-zero"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/lean_model_anchor.rs",
+          "name": "bulk_query_api_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-eval-bitwise",
+      "component": "trit-eval::eval_bitwise",
+      "source_paths": [
+        "crates/trit-eval/src/eval.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/EvalSpec.lean",
+      "proof": "lean/TritFormal/EvalRefines.lean",
+      "refinement": "evalBit_refines",
+      "triple": {
+        "positive": "get_bitEquiv",
+        "negative": "evalOp_k3_ne_l3_xor",
+        "hardened": "evalBit_refines"
+      },
+      "mutants": [
+        "eval-spec-equiv-drops-symmetry",
+        "eval-proof-wrong-or-op"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-eval/tests/lean_model_anchor.rs",
+          "name": "eval_bitwise_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ir-constant-fold",
+      "component": "trit-ir::passes::ConstantFold",
+      "source_paths": [
+        "crates/trit-ir/src/passes.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/IrPassSpec.lean",
+      "proof": "lean/TritFormal/IrPassRefines.lean",
+      "refinement": "fold_refines",
+      "triple": {
+        "positive": "fold_refines",
+        "negative": "evalOp_k3_ne_b3_and",
+        "hardened": "cse_refines"
+      },
+      "mutants": [
+        "ir-pass-spec-size-strict",
+        "ir-pass-proof-wrong-alg"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_code_anchor.rs",
+          "name": "constant_fold_refines_model"
+        },
+        {
+          "kind": "kani",
+          "path": "crates/trit-ir/kani/proofs.rs",
+          "name": "eval_op_matches_lean_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ir-cse",
+      "component": "trit-ir::passes::Cse",
+      "source_paths": [
+        "crates/trit-ir/src/passes.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/IrPassSpec.lean",
+      "proof": "lean/TritFormal/IrPassRefines.lean",
+      "refinement": "cse_refines",
+      "triple": {
+        "positive": "fold_refines",
+        "negative": "evalOp_k3_ne_b3_and",
+        "hardened": "cse_refines"
+      },
+      "mutants": [
+        "ir-pass-spec-size-strict",
+        "ir-pass-proof-wrong-alg"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_code_anchor.rs",
+          "name": "cse_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-eval-simplify",
+      "component": "trit-eval::simplify",
+      "source_paths": [
+        "crates/trit-eval/src/simplify.rs"
+      ],
+      "refinement": "simplifyWith_refines",
+      "spec": "lean/TritFormal/Spec/SimplifySpec.lean",
+      "proof": "lean/TritFormal/SimplifyRefines.lean",
+      "triple": {
+        "positive": "evalExpr_rewrite",
+        "negative": "bochvar_no_absorption",
+        "hardened": "simplifyWith_refines"
+      },
+      "mutants": [
+        "simplify-spec-size-implies-true",
+        "simplify-proof-wrong-implies-k3"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-eval/tests/lean_model_anchor.rs",
+          "name": "eval_simplify_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ir-simplify",
+      "component": "trit-ir::passes::Simplify",
+      "source_paths": [
+        "crates/trit-ir/src/passes.rs"
+      ],
+      "refinement": "irSimplify_refines",
+      "spec": "lean/TritFormal/Spec/SimplifySpec.lean",
+      "proof": "lean/TritFormal/SimplifyRefines.lean",
+      "triple": {
+        "positive": "evalExpr_rewrite",
+        "negative": "bochvar_no_absorption",
+        "hardened": "simplifyWith_refines"
+      },
+      "mutants": [
+        "simplify-spec-size-implies-true",
+        "simplify-proof-wrong-implies-k3"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_code_anchor.rs",
+          "name": "simplify_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ir-from-expr",
+      "component": "trit-ir::Ir::from_expr",
+      "source_paths": [
+        "crates/trit-ir/src/lib.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/IrEvalSpec.lean",
+      "proof": "lean/TritFormal/IrEvalRefines.lean",
+      "refinement": "irCompile_refines",
+      "triple": {
+        "positive": "irEval_positive",
+        "negative": "irEval_negative",
+        "hardened": "irEval_refines"
+      },
+      "mutants": [
+        "ir-eval-spec-size-to-lt",
+        "ir-eval-proof-wrong-direction"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_code_anchor.rs",
+          "name": "from_expr_and_eval_match_lean_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ir-eval",
+      "component": "trit-ir::Ir::from_expr + Ir::eval",
+      "source_paths": [
+        "crates/trit-ir/src/lib.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/IrEvalSpec.lean",
+      "proof": "lean/TritFormal/IrEvalRefines.lean",
+      "refinement": "irEval_refines",
+      "triple": {
+        "positive": "irEval_positive",
+        "negative": "irEval_negative",
+        "hardened": "irEval_refines"
+      },
+      "mutants": [
+        "ir-eval-spec-size-to-lt",
+        "ir-eval-proof-wrong-direction"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_code_anchor.rs",
+          "name": "from_expr_and_eval_match_lean_model"
+        },
+        {
+          "kind": "kani",
+          "path": "crates/trit-ir/kani/proofs.rs",
+          "name": "ir_eval_matches_lean_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ops-pack-row",
+      "component": "trit-ops::pack::pack_row",
+      "source_paths": [
+        "crates/trit-ops/src/pack.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/PackRowSpec.lean",
+      "proof": "lean/TritFormal/PackRowRefines.lean",
+      "refinement": "packRow_refines",
+      "triple": {
+        "positive": "packRow_neg_only_pos_zero",
+        "negative": "packRow_pos_ne_neg",
+        "hardened": "packRow_refines"
+      },
+      "mutants": [
+        "packrow-spec-pos-set-wrong-rail",
+        "packrow-proof-wrong-rail"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_model_anchor.rs",
+          "name": "pack_row_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ops-mask-lut",
+      "component": "trit-ops::simd::MASK_LUT",
+      "source_paths": [
+        "crates/trit-ops/src/simd.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/MaskLutSpec.lean",
+      "proof": "lean/TritFormal/MaskLutRefines.lean",
+      "refinement": "maskLut_refines",
+      "triple": {
+        "positive": "maskLut_low_bit_is_neg",
+        "negative": "maskLut_bit_order_matters",
+        "hardened": "maskLut_refines"
+      },
+      "mutants": [
+        "mask-lut-spec-invert-polarity",
+        "mask-lut-proof-wrong-rows"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/src/simd/anchor_tests.rs",
+          "name": "mask_lut_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ops-rail-from-planes",
+      "component": "trit-ops::pack::Rail::from_planes",
+      "source_paths": [
+        "crates/trit-ops/src/pack.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/RailSpec.lean",
+      "proof": "lean/TritFormal/RailRefines.lean",
+      "refinement": "fromPlanes_refines",
+      "triple": {
+        "positive": "fromPlanes_accepts_clean",
+        "negative": "fromPlanes_rejects_overlap",
+        "hardened": "fromPlanes_refines"
+      },
+      "mutants": [
+        "rail-spec-no-overlap-true",
+        "rail-proof-wrong-overlap"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_model_anchor.rs",
+          "name": "rail_from_planes_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ops-trytes-codec",
+      "component": "trit-ops::pack::Trytes (from_trits / to_trits / from_codes)",
+      "source_paths": [
+        "crates/trit-ops/src/pack.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/TrytesSpec.lean",
+      "proof": "lean/TritFormal/TrytesRefines.lean",
+      "refinement": "trytes_refines",
+      "triple": {
+        "positive": "trytes_code_is_base3",
+        "negative": "trytes_rejects_out_of_range_code",
+        "hardened": "trytes_refines"
+      },
+      "mutants": [
+        "trytes-spec-states-242",
+        "trytes-proof-wrong-length"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_model_anchor.rs",
+          "name": "trytes_codec_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ops-rail-bits",
+      "component": "trit-ops::pack::Rail::from_trits / Rail::to_trits",
+      "source_paths": [
+        "crates/trit-ops/src/pack.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/RailBitsSpec.lean",
+      "proof": "lean/TritFormal/RailBitsRefines.lean",
+      "refinement": "railBits_refines",
+      "triple": {
+        "positive": "railBits_roundtrip_example",
+        "negative": "toTrits_pos_ne_neg",
+        "hardened": "railBits_refines"
+      },
+      "mutants": [
+        "railbits-spec-neg-bit-wrong-polarity",
+        "railbits-proof-wrong-rail-polarity"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_model_anchor.rs",
+          "name": "rail_bits_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ops-rail-dot",
+      "component": "trit-ops::pack::Rail::dot / Rail::dot_scalar",
+      "source_paths": [
+        "crates/trit-ops/src/pack.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/RailDotSpec.lean",
+      "proof": "lean/TritFormal/RailDotRefines.lean",
+      "refinement": "railDot_refines",
+      "triple": {
+        "positive": "railDot_positive_example",
+        "negative": "railDot_pos_ne_neg",
+        "hardened": "railDot_refines"
+      },
+      "mutants": [
+        "raildot-spec-positive-negative-swap",
+        "raildot-proof-wrong-empty-dirty-guard"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_model_anchor.rs",
+          "name": "rail_dot_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "tri-vec-constructors-single-point",
+      "component": "trit-core::bulk::TriVec::{try_from_binary, from_bools, from_ternary, try_get, try_set, try_word}",
+      "source_paths": [
+        "crates/trit-core/src/bulk.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/BulkApiSpec.lean",
+      "proof": "lean/TritFormal/BulkApiRefines.lean",
+      "refinement": "bulkApi_refines",
+      "triple": {
+        "positive": "bulkApi_positive",
+        "negative": "bulkApi_negative",
+        "hardened": "bulkApi_refines"
+      },
+      "mutants": [
+        "bulk-api-spec-tail-true",
+        "bulk-api-proof-lane-direction"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/lean_model_anchor.rs",
+          "name": "bulk_constructors_refine_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-eval-scalar-entry",
+      "component": "trit-eval::eval / eval_within + Assignment set/get",
+      "source_paths": [
+        "crates/trit-eval/src/eval.rs",
+        "crates/trit-core/src/ast.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/EvalEntrySpec.lean",
+      "proof": "lean/TritFormal/EvalEntryRefines.lean",
+      "refinement": "evalEntry_refines",
+      "triple": {
+        "positive": "evalEntry_positive",
+        "negative": "evalEntry_negative",
+        "hardened": "evalEntry_refines"
+      },
+      "mutants": [
+        "eval-entry-spec-lookup-misses-value",
+        "eval-entry-proof-within-value-unknown"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-eval/tests/lean_model_anchor.rs",
+          "name": "eval_scalar_entry_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ir-pipeline-orchestration",
+      "component": "trit-ir::passes::Pipeline::{run, run_verified}",
+      "source_paths": [
+        "crates/trit-ir/src/passes.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/PipelineSpec.lean",
+      "proof": "lean/TritFormal/PipelineRefines.lean",
+      "refinement": "foldSimplifyPipeline_refines",
+      "triple": {
+        "positive": "pipeline_positive",
+        "negative": "pipeline_negative",
+        "hardened": "foldSimplifyPipeline_refines"
+      },
+      "mutants": [
+        "pipeline-spec-report-length-off-by-one",
+        "pipeline-proof-swap-trans"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_pipeline_anchor.rs",
+          "name": "pipeline_orchestration_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-eval-enumerate-codec",
+      "component": "trit-eval::{truth_table, truth_table_within, equivalent, equivalent_within} + Assignment index codec",
+      "source_paths": [
+        "crates/trit-eval/src/eval.rs",
+        "crates/trit-core/src/limits.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/EvalEnumSpec.lean",
+      "proof": "lean/TritFormal/EvalEnumRefines.lean",
+      "refinement": "evalEnum_refines",
+      "triple": {
+        "positive": "evalEnum_positive",
+        "negative": "evalEnum_negative",
+        "hardened": "evalEnum_refines"
+      },
+      "mutants": [
+        "eval-enum-spec-digit-false-one",
+        "eval-enum-spec-truth-values-empty",
+        "eval-enum-proof-encode-acc-off-by-one"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-eval/tests/lean_model_anchor.rs",
+          "name": "eval_enumerate_codec_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ir-enumerate",
+      "component": "trit-ir::enumerate::{truth_table, equivalent}",
+      "source_paths": [
+        "crates/trit-ir/src/enumerate.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/EnumerateSpec.lean",
+      "proof": "lean/TritFormal/EnumerateRefines.lean",
+      "refinement": "irEnumerate_refines",
+      "triple": {
+        "positive": "irEnumerate_positive",
+        "negative": "irEnumerate_negative",
+        "hardened": "irEnumerate_refines"
+      },
+      "mutants": [
+        "enumerate-spec-max-vars-nine",
+        "enumerate-spec-truth-values-empty",
+        "enumerate-proof-get-wrong-type"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_pipeline_anchor.rs",
+          "name": "ir_enumerate_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-eval-assignment-meta",
+      "component": "trit-eval::Assignment::{variables, len, is_empty}",
+      "source_paths": [
+        "crates/trit-eval/src/eval.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/AssignmentMetaSpec.lean",
+      "proof": "lean/TritFormal/AssignmentMetaRefines.lean",
+      "refinement": "assignmentMeta_refines",
+      "triple": {
+        "positive": "assignmentMeta_positive",
+        "negative": "assignmentMeta_negative",
+        "hardened": "assignmentMeta_refines"
+      },
+      "mutants": [
+        "assignment-meta-spec-map-snd"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-eval/tests/lean_derived_anchor.rs",
+          "name": "assignment_meta_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-eval-simplify-derived",
+      "component": "trit-eval::simplify::{constant_value, semantic_fingerprint, semantically_equal}",
+      "source_paths": [
+        "crates/trit-eval/src/simplify.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/SimplifyDerivedSpec.lean",
+      "proof": "lean/TritFormal/SimplifyDerivedRefines.lean",
+      "refinement": "simplifyDerived_refines",
+      "triple": {
+        "positive": "simplifyDerived_positive",
+        "negative": "simplifyDerived_negative",
+        "hardened": "simplifyDerived_refines"
+      },
+      "mutants": [
+        "simplify-derived-spec-max-depth",
+        "simplify-derived-spec-fingerprint-byte"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-eval/tests/lean_derived_anchor.rs",
+          "name": "simplify_derived_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ir-roundtrip",
+      "component": "trit-ir::Ir::to_expr + enumerate::eval_matrix",
+      "source_paths": [
+        "crates/trit-ir/src/lib.rs",
+        "crates/trit-ir/src/enumerate.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/IrRoundtripSpec.lean",
+      "proof": "lean/TritFormal/IrRoundtripRefines.lean",
+      "refinement": "irRoundtrip_refines",
+      "triple": {
+        "positive": "irRoundtrip_positive",
+        "negative": "irRoundtrip_negative",
+        "hardened": "irRoundtrip_refines"
+      },
+      "mutants": [
+        "ir-roundtrip-spec-to-expr-none",
+        "ir-roundtrip-spec-const-zero"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_roundtrip_anchor.rs",
+          "name": "ir_roundtrip_refines_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ir-cert-format",
+      "component": "trit-ir::cert 证书检查器（格式契约 + 校验锚点）",
+      "source_paths": [
+        "crates/trit-ir/src/cert.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/CheckerAnchorSpec.lean",
+      "proof": "lean/TritFormal/CheckerAnchorRefines.lean",
+      "refinement": "irCertAnchor_refines",
+      "triple": {
+        "positive": "checkerAnchor_positive",
+        "negative": "checkerAnchor_negative",
+        "hardened": "checkerAnchor_refines"
+      },
+      "mutants": [
+        "checker-anchor-spec-ir-digit"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/cert_demo.rs",
+          "name": "cert_round_trips_and_checks"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/cert_demo.rs",
+          "name": "tampered_digit_is_rejected"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/cert_demo.rs",
+          "name": "self_referencing_node_is_rejected"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/cert_demo.rs",
+          "name": "var_table_must_match_the_dag"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/cert_demo.rs",
+          "name": "too_many_vars_is_refused_instead_of_sampled"
+        }
+      ]
+    },
+    {
+      "id": "trit-cli-prove-cert-format",
+      "component": "trit-cli prove 整数证书变量槽格式",
+      "source_paths": [
+        "crates/trit-cli/src/prove/zcheck.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/CheckerAnchorSpec.lean",
+      "proof": "lean/TritFormal/CheckerAnchorRefines.lean",
+      "refinement": "proveCertAnchor_refines",
+      "triple": {
+        "positive": "checkerAnchor_positive",
+        "negative": "checkerAnchor_negative",
+        "hardened": "checkerAnchor_refines"
+      },
+      "mutants": [
+        "checker-anchor-spec-prove-var"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-cli/tests/prove_cert_vars_cmd.rs",
+          "name": "a_z_certificate_recomputes_both_variable_tables"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-cli/tests/prove_cert_vars_cmd.rs",
+          "name": "a_z_certificate_keeps_its_strength_and_names_real_variables"
+        }
+      ]
+    },
+    {
+      "id": "trit-cli-modn-cert-format",
+      "component": "trit-cli prove 模 n 证书字母表/系数编码格式",
+      "source_paths": [
+        "crates/trit-cli/src/prove/modn/cert.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/CheckerAnchorSpec.lean",
+      "proof": "lean/TritFormal/CheckerAnchorRefines.lean",
+      "refinement": "modnCertAnchor_refines",
+      "triple": {
+        "positive": "checkerAnchor_positive",
+        "negative": "checkerAnchor_negative",
+        "hardened": "checkerAnchor_refines"
+      },
+      "mutants": [
+        "checker-anchor-spec-modn-a"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-cli/tests/prove_cert_modn_vars_cmd.rs",
+          "name": "a_modn_certificate_recomputes_its_variable_table"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-cli/tests/prove_cert_modn_vars_cmd.rs",
+          "name": "a_multi_modn_certificate_recomputes_its_variable_table"
+        }
+      ]
+    },
+    {
+      "id": "trit-ir-emit-checker",
+      "component": "trit-ir::emit .tspec → C/Lean 产物往返检查",
+      "source_paths": [
+        "crates/trit-ir/src/emit.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/EmitSpec.lean",
+      "proof": "lean/TritFormal/EmitRefines.lean",
+      "refinement": "emit_refines",
+      "triple": {
+        "positive": "emit_positive",
+        "negative": "emit_negative",
+        "hardened": "emit_refines"
+      },
+      "mutants": [
+        "emit-spec-marker"
+      ],
+      "axiom_policy": "strict",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/emit_demo.rs",
+          "name": "demo_emits_and_verifies_both_targets"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/emit_demo.rs",
+          "name": "tampered_artifacts_are_rejected"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/emit_demo.rs",
+          "name": "false_spec_is_not_emitted"
+        }
+      ]
+    },
+    {
+      "id": "trit-ir-spec-checker",
+      "component": "trit-ir::spec .tspec 解析与 3^n 复核",
+      "source_paths": [
+        "crates/trit-ir/src/spec.rs",
+        "crates/trit-ir/src/spec/lower.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/SpecCheckerSpec.lean",
+      "proof": "lean/TritFormal/SpecCheckerRefines.lean",
+      "refinement": "specChecker_refines",
+      "triple": {
+        "positive": "specChecker_positive",
+        "negative": "specChecker_negative",
+        "hardened": "specChecker_refines"
+      },
+      "mutants": [
+        "spec-checker-max-vars",
+        "spec-checker-assignments-base"
+      ],
+      "axiom_policy": "strict",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/spec_demo.rs",
+          "name": "demo_checks_all_assignments"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/spec_demo.rs",
+          "name": "broken_assertion_reports_counterexample"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/spec_demo.rs",
+          "name": "too_many_variables_is_an_error"
+        }
+      ]
+    },
+    {
+      "id": "trit-core-pack-wire",
+      "component": "trit-core::pack 5-trit/byte 线格式（pack/unpack/unpack_canonical/Packed5/Packed5Vec）",
+      "source_paths": [
+        "crates/trit-core/src/pack.rs",
+        "crates/trit-core/src/pack/pack_alloc.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/CorePackSpec.lean",
+      "proof": "lean/TritFormal/CorePackRefines.lean",
+      "refinement": "corePack_refines",
+      "triple": {
+        "positive": "corePack_positive",
+        "negative": "corePack_negative",
+        "hardened": "corePack_refines"
+      },
+      "mutants": [
+        "corepack-spec-padding-always-ok",
+        "corepack-spec-trits-per-byte-four",
+        "corepack-spec-byte-count-round-up",
+        "corepack-proof-negative-identity"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_pack_anchor.rs",
+          "name": "core_pack_wire_contract_refines_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_pack_anchor.rs",
+          "name": "core_pack_canonical_rejects_noncanonical_tail"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_pack_anchor.rs",
+          "name": "core_pack_packed5vec_matches_wire_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-core-f3-mod3",
+      "component": "trit-core::f3 GF(3) 双位平面 sum_mod3 / dot_mod3",
+      "source_paths": [
+        "crates/trit-core/src/f3.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/F3Mod3Spec.lean",
+      "proof": "lean/TritFormal/F3Mod3Refines.lean",
+      "refinement": "f3Mod3_refines",
+      "triple": {
+        "positive": "f3Mod3_positive",
+        "negative": "f3Mod3_negative",
+        "hardened": "f3Mod3_refines"
+      },
+      "mutants": [
+        "f3mod3-spec-bit-weight-three",
+        "f3mod3-spec-sum-twos-weight-one",
+        "f3mod3-spec-residue-one-unknown",
+        "f3mod3-proof-mod2-congruence"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_f3_mod3_anchor.rs",
+          "name": "core_f3_sum_mod3_refines_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_f3_mod3_anchor.rs",
+          "name": "core_f3_dot_mod3_refines_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_f3_mod3_anchor.rs",
+          "name": "core_f3_mod3_boundary_cases"
+        }
+      ]
+    },
+    {
+      "id": "trit-core-limits",
+      "component": "trit-core::limits（check_expr / checked_pow3 / check_vars / Limits::default）",
+      "source_paths": [
+        "crates/trit-core/src/limits.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/LimitsSpec.lean",
+      "proof": "lean/TritFormal/LimitsRefines.lean",
+      "refinement": "limits_refines",
+      "triple": {
+        "positive": "limits_positive",
+        "negative": "limits_negative",
+        "hardened": "limits_refines"
+      },
+      "mutants": [
+        "limits-spec-allowed-or",
+        "limits-spec-depth-condition-off-by-one",
+        "limits-spec-var-budget-ge",
+        "limits-proof-ok-direction"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_limits_anchor.rs",
+          "name": "core_limits_check_expr_refines_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_limits_anchor.rs",
+          "name": "core_limits_check_vars_and_pow3_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_limits_anchor.rs",
+          "name": "core_limits_defaults_and_boundaries"
+        }
+      ]
+    },
+    {
+      "id": "trit-core-tristate",
+      "component": "trit-core::tristate（resolve / resolve_all / TriStateDriver::output / TriStateBus::resolve / resolve_drivers / 转换）",
+      "source_paths": [
+        "crates/trit-core/src/tristate.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/TriStateSpec.lean",
+      "proof": "lean/TritFormal/TriStateRefines.lean",
+      "refinement": "tristate_refines",
+      "triple": {
+        "positive": "tristate_positive",
+        "negative": "tristate_negative",
+        "hardened": "tristate_refines"
+      },
+      "mutants": [
+        "tristate-spec-resolve-conflict-swapped",
+        "tristate-spec-driver-disabled-leaks",
+        "tristate-spec-single-driver-conflict",
+        "tristate-proof-bus-refines"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_tristate_anchor.rs",
+          "name": "core_tristate_resolve_and_conversion_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_tristate_anchor.rs",
+          "name": "core_tristate_drivers_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_tristate_anchor.rs",
+          "name": "core_tristate_bus_resolve_refines_model"
+        }
+      ]
+    }
+  ],
+  "pending": []
+}

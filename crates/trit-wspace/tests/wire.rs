@@ -152,7 +152,7 @@ fn summary_exposes_arch_count_and_checksums() {
     );
     assert_eq!(
         summary["state"],
-        json!(format!("{:016x}", net.state_hash()))
+        json!(format!("{:016x}", trit_wspace::checksum(&net)))
     );
 }
 

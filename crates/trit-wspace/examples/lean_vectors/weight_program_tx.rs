@@ -126,12 +126,11 @@ fn report_rows() -> String {
             let final_equals_before = actual == before;
             let final_equals_candidate = candidate.as_ref().is_some_and(|net| actual == *net);
             format!(
-                "  {{ name := \"{}\", applyOk := {}, level := {}, hasProbe := {}, \
+                "  {{ applyOk := {}, level := {}, hasProbe := {}, \
                  rule := {}, forwardEqual := {}, lossBefore := {}, lossAfter := {}, \
                  require := {}, outcome := {}, hasReport := {}, accepted := {}, \
                  committed := {}, rolledBack := {}, hasCertificate := {}, \
                  finalEqualsBefore := {}, finalEqualsCandidate := {} }}",
-                fixture.name,
                 apply_ok,
                 lean_level(program.level()),
                 fixture.policy.probe.is_some(),
@@ -160,7 +159,7 @@ pub fn render() -> String {
         "\nsection WeightProgramTxVectors\n\n\
          open TritFormal.WSP\n\
          open TritFormal.WSP.WeightProgram\n\n\
-         structure ReportCase where\n  name : String\n  applyOk : Bool\n  level : CertificateLevel\n  hasProbe : Bool\n  rule : ProbeRule\n  forwardEqual : Bool\n  lossBefore : Option Nat\n  lossAfter : Option Nat\n  require : CertificateLevel\n  outcome : ProgramOutcome\n  hasReport : Bool\n  accepted : Bool\n  committed : Bool\n  rolledBack : Bool\n  hasCertificate : Bool\n  finalEqualsBefore : Bool\n  finalEqualsCandidate : Bool\n  deriving DecidableEq\n\n\
+         structure ReportCase where\n  applyOk : Bool\n  level : CertificateLevel\n  hasProbe : Bool\n  rule : ProbeRule\n  forwardEqual : Bool\n  lossBefore : Option Nat\n  lossAfter : Option Nat\n  require : CertificateLevel\n  outcome : ProgramOutcome\n  hasReport : Bool\n  accepted : Bool\n  committed : Bool\n  rolledBack : Bool\n  hasCertificate : Bool\n  finalEqualsBefore : Bool\n  finalEqualsCandidate : Bool\n  deriving DecidableEq\n\n\
          def ReportCase.agree (c : ReportCase) : Bool :=\n  \
          let outcome := acceptanceModel c.applyOk c.level c.hasProbe c.rule c.forwardEqual\n    c.lossBefore c.lossAfter c.require\n  \
          let report := reportModel outcome\n  \

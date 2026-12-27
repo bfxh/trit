@@ -29,6 +29,9 @@ let code = (bytes[index / 4] >> ((index % 4) * 2)) & 0b11;      // unpack_tritsï
 -/
 
 import TritFormal.WSP
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP
@@ -164,3 +167,7 @@ theorem pack_example : packTrits [.True, .Unknown, .False, .True] = [134] := by 
 
 end WSP
 end TritFormal
+
+-- @proof-triple positive: packTrits_length_spec
+-- @proof-triple negative: unpackAll_packTrits
+-- @proof-triple hardened: tritCode_le

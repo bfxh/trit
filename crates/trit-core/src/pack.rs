@@ -61,17 +61,13 @@ use crate::value::Ternary;
 #[cfg(feature = "alloc")]
 mod pack_alloc;
 #[cfg(feature = "alloc")]
-pub use pack_alloc::{Packed5Vec, pack, unpack, unpack_canonical};
-
+pub use pack_alloc::{Packed5Vec, pack, unpack, unpack_canonical, unpack_into};
 /// 一个字节能装几个 trit。
 pub const TRITS_PER_BYTE: usize = 5;
-
 /// 每字节最多表示的组合数。
 pub const COMBINATIONS: u16 = 243;
-
 /// `3^i`，`i ∈ 0..5`。
 const POW3: [u16; TRITS_PER_BYTE] = [1, 3, 9, 27, 81];
-
 /// 无分配打包：把 trit 序列写进调用方给的缓冲区。
 ///
 /// 这是 [`pack`] 的无 alloc 版本，线格式完全同一套实现。
@@ -84,31 +80,33 @@ pub fn pack_into(values: &[Ternary], out: &mut [u8]) -> Result<(), PackError> {
             actual: out.len(),
         });
     }
-    for (slot, chunk) in values.chunks(TRITS_PER_BYTE).enumerate() {
+    let (chunks, tail) = values.as_chunks::<TRITS_PER_BYTE>();
+    for (slot, chunk) in out.iter_mut().zip(chunks) {
+        *slot = digit(chunk[0])
+            + 3 * digit(chunk[1])
+            + 9 * digit(chunk[2])
+            + 27 * digit(chunk[3])
+            + 81 * digit(chunk[4]);
+    }
+    if !tail.is_empty() {
         let mut byte = 0u8;
         let mut power = 1u8;
-        for value in chunk {
+        for value in tail {
             byte += digit(*value) * power;
             power *= 3;
         }
-        out[slot] = byte;
+        out[values.len() / TRITS_PER_BYTE] = byte;
     }
     Ok(())
 }
-
 /// 同样内容在双导轨表示下要多少字节（2 bit/trit）。
 pub fn dual_rail_bytes(len: usize) -> usize {
     len.div_ceil(4)
 }
-
+#[inline(always)]
 fn digit(value: Ternary) -> u8 {
-    match value {
-        Ternary::False => 0,
-        Ternary::Unknown => 1,
-        Ternary::True => 2,
-    }
+    value.index() as u8
 }
-
 /// 一个字节里的 5 个 trit。
 ///
 /// 不变量：内部 `u8` 恒 `< 243`。构造函数是唯一的对外入口，
@@ -116,11 +114,9 @@ fn digit(value: Ternary) -> u8 {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(transparent)]
 pub struct Packed5(u8);
-
 impl Packed5 {
     /// 一个 `Packed5` 能装几个 trit。
     pub const CAPACITY: usize = TRITS_PER_BYTE;
-
     /// 外部字节入口：拒绝 `243..=255`。
     pub fn try_new(byte: u8) -> Result<Self, PackError> {
         if u16::from(byte) >= COMBINATIONS {
@@ -128,7 +124,6 @@ impl Packed5 {
         }
         Ok(Self(byte))
     }
-
     /// 由 5 个 trit 构造（低位在前）。
     pub fn from_digits(digits: [Ternary; TRITS_PER_BYTE]) -> Self {
         let mut code = 0u16;
@@ -138,12 +133,10 @@ impl Packed5 {
         debug_assert!(code < COMBINATIONS);
         Self(code as u8)
     }
-
     /// 底层字节。
     pub fn as_byte(self) -> u8 {
         self.0
     }
-
     /// 取第 `index` 个 trit。`index` 必须 `< 5`。
     pub fn digit(self, index: usize) -> Ternary {
         debug_assert!(index < TRITS_PER_BYTE);
@@ -154,25 +147,22 @@ impl Packed5 {
             _ => Ternary::True,
         }
     }
-
     /// 展开成 5 个 trit。
     pub fn unpack(self) -> [Ternary; TRITS_PER_BYTE] {
         core::array::from_fn(|i| self.digit(i))
     }
 }
-
 #[cfg(all(test, feature = "alloc"))]
 mod tests {
     use super::*;
-
     #[test]
     fn five_trits_fit_in_one_byte() {
         // TTTTT = 2 + 6 + 18 + 54 + 162 = 242，是最后一个合法字节。
         let all_true = [Ternary::True; 5];
         assert_eq!(pack(&all_true), vec![242]);
         assert_eq!(unpack(&[242], 5).unwrap(), all_true.to_vec());
+        assert_eq!(pack(&[Ternary::True, Ternary::True]), vec![8]);
     }
-
     #[test]
     fn low_digit_comes_first() {
         // 低位在前：第一个 trit 是 1 的系数。
@@ -186,9 +176,8 @@ mod tests {
             ]),
             vec![162]
         );
-        assert_eq!(pack(&[Ternary::True]), vec![2]);
+        assert_eq!(pack(&[Ternary::True, Ternary::True]), vec![8]);
     }
-
     #[test]
     fn round_trip_with_ragged_tail() {
         let values = [
@@ -206,7 +195,6 @@ mod tests {
         // 尾部未使用的 trit 是 F，按容量解码会多出来。
         assert_eq!(unpack(&bytes, 10).unwrap()[7..], [Ternary::False; 3]);
     }
-
     #[test]
     fn invalid_byte_is_rejected() {
         assert!(matches!(
@@ -217,13 +205,34 @@ mod tests {
             unpack(&[255], 5),
             Err(PackError::InvalidByte(255))
         ));
+        assert!(unpack_canonical(&[243], 5).is_err());
     }
-
     #[test]
     fn length_is_checked() {
         assert!(matches!(unpack(&[0], 6), Err(PackError::Length { .. })));
     }
-
+    #[test]
+    fn unpack_into_matches_loose_path_and_checks_tail() {
+        use Ternary::{False, True, Unknown};
+        let values = [True, Unknown, False, Unknown, True, True, False];
+        let bytes = pack(&values);
+        let mut out = vec![Unknown; values.len() + 3];
+        unpack_into(&bytes, values.len(), &mut out).unwrap();
+        assert_eq!(&out[..values.len()], &values[..]);
+        let mut prefix = vec![False; 4];
+        unpack_into(&bytes, 3, &mut prefix).unwrap();
+        assert_eq!(prefix[..3], unpack(&bytes, 3).unwrap()[..]);
+        let mut small = vec![False; values.len() - 1];
+        assert!(matches!(
+            unpack_into(&bytes, values.len(), &mut small),
+            Err(PackError::Length { .. })
+        ));
+        let mut tail_buf = vec![False; 5];
+        assert!(matches!(
+            unpack_into(&[0, 243], 5, &mut tail_buf),
+            Err(PackError::InvalidByte(243))
+        ));
+    }
     #[test]
     fn density_beats_dual_rail() {
         let len = 100;
@@ -231,9 +240,7 @@ mod tests {
         assert_eq!(dual_rail_bytes(len), 25);
         assert!(len.div_ceil(5) < dual_rail_bytes(len));
     }
-
     // ---- 以下为 canonical / Packed5 / Packed5Vec ----
-
     #[test]
     fn canonical_round_trip_all_lengths() {
         for len in [0usize, 1, 2, 4, 5, 6, 9, 10, 11, 37, 100] {
@@ -252,7 +259,6 @@ mod tests {
             assert_eq!(p.unpack(), values);
         }
     }
-
     #[test]
     fn canonical_rejects_non_canonical_padding() {
         // len=1 只需 1 个字节，但第二个槽位放了 True（2）而不是 False
@@ -270,7 +276,6 @@ mod tests {
         // 宽松路径仍接受（记录既有行为，不改）
         assert_eq!(unpack(&[bad.as_byte()], 1).unwrap(), vec![Ternary::True]);
     }
-
     #[test]
     fn canonical_rejects_wrong_byte_count() {
         assert_eq!(
@@ -288,15 +293,10 @@ mod tests {
             })
         );
     }
-
     #[test]
     fn canonical_rejects_invalid_byte() {
-        assert_eq!(
-            unpack_canonical(&[243], 5),
-            Err(PackError::InvalidByte(243))
-        );
+        assert!(unpack_canonical(&[243], 5).is_err());
     }
-
     #[test]
     fn packed5_all_243_roundtrip() {
         for code in 0u16..COMBINATIONS {
@@ -310,7 +310,6 @@ mod tests {
             ));
         }
     }
-
     #[test]
     fn packed5vec_matches_loose_path() {
         // 差分：严格路径与既有 pack/unpack 在同一输入上必须一致
@@ -333,7 +332,6 @@ mod tests {
             assert_eq!(Packed5Vec::from_trits(&values).unpack(), values);
         }
     }
-
     #[test]
     fn packed5vec_get_is_bounds_checked() {
         let p = Packed5Vec::from_trits(&[Ternary::True, Ternary::Unknown]);

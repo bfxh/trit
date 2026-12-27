@@ -28,7 +28,7 @@ fn parse(text: &str, label: &str) -> (usize, BTreeMap<String, usize>) {
         };
         caps.insert(key.clone(), count as usize);
     }
-    (value["limit"].as_u64().unwrap_or(32) as usize, caps)
+    (value["limit"].as_u64().unwrap_or(16) as usize, caps)
 }
 
 #[test]

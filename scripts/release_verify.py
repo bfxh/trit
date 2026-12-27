@@ -23,7 +23,7 @@
 - `assets` 要求 `SHA256SUMS` 恰好覆盖目录里的普通文件：缺文件、多文件、
   摘要不符、非法/重复行都判红。只接受纯文件名，不接受路径分隔符或符号链接。
 - `provenance` 对目录里每个普通文件（含 `SHA256SUMS`）调用 `gh attestation verify`，
-  逐个绑定 repo、signer workflow、tag ref 与 commit digest，且要求 GitHub-hosted
+  文件名不得以 `-` 开头，路径以绝对路径传入，避免被 `gh` 误当选项；逐个绑定 repo、signer workflow、tag ref 与 commit digest，且要求 GitHub-hosted
   runner 签出的 SLSA provenance v1；任一文件验不过整条判红。加 `--bundle-dir` 与
   `--trusted-root` 时切离线验签：只读本地 `sha256-<digest>.jsonl` bundle 与 trusted root，
   不再向 GitHub 拉 attestation；`provenance-bundles` 负责给目录逐文件下载 bundle，
@@ -164,6 +164,8 @@ def verify_assets(directory: pathlib.Path) -> tuple[bool, list[str]]:
     if not directory.is_dir():
         return False, [f"FAIL 资产目录不存在：{directory}"]
     manifest = directory / "SHA256SUMS"
+    if manifest.is_symlink():
+        return False, [f"FAIL 校验和清单不能是符号链接：{manifest}"]
     if not manifest.is_file():
         return False, [f"FAIL 缺校验和清单：{manifest}"]
     try:
@@ -275,6 +277,8 @@ def _collect_provenance_files(directory: pathlib.Path) -> tuple[list[pathlib.Pat
     for path in sorted(directory.iterdir(), key=lambda item: item.name):
         if path.is_symlink() or not path.is_file():
             red.append(f"FAIL provenance 输入不是普通文件：{path.name}")
+        elif path.name.startswith("-"):
+            red.append(f"FAIL provenance 输入文件名不能以 '-' 开头：{path.name}")
         else:
             files.append(path)
     if red:
@@ -312,7 +316,7 @@ def download_provenance_bundles(
             if candidate.exists() or candidate.is_symlink():
                 candidate.unlink()
         cmd = [
-            str(path),
+            str(path.resolve()),
             "--repo", repo,
             "--predicate-type", PROVENANCE_PREDICATE,
         ]
@@ -396,7 +400,7 @@ def verify_provenance(
     red: list[str] = []
     for path in files:
         cmd = [
-            str(path),
+            str(path.resolve()),
             "--repo", repo,
             "--signer-workflow", workflow,
             "--source-ref", source_ref,
@@ -410,7 +414,8 @@ def verify_provenance(
                 lines.append(f"FAIL provenance {path.name}：缺离线 bundle sha256-{_sha256_file(path)}.jsonl")
                 red.append(path.name)
                 continue
-            cmd += ["--bundle", str(bundle), "--custom-trusted-root", str(trusted_root)]
+            cmd += ["--bundle", str(bundle.resolve()),
+                    "--custom-trusted-root", str(trusted_root.resolve())]
         rc, output = run(cmd)
         if rc == 0:
             mode = "offline " if offline else ""
@@ -544,6 +549,8 @@ def self_test() -> int:
     check("provenance 要求 SLSA v1 与托管 runner",
           all("--predicate-type" in cmd and PROVENANCE_PREDICATE in cmd
               and "--deny-self-hosted-runners" in cmd for cmd in calls), True)
+    check("provenance 传给 gh 的资产路径是绝对路径",
+          all(pathlib.Path(cmd[0]).is_absolute() for cmd in calls), True)
     check("provenance 输出汇总", any("provenance" in line and "2 个文件" in line for line in lines),
           True)
     ok, lines, calls = provenance_case(prov_files, fail_name="a.tar.gz")
@@ -551,6 +558,11 @@ def self_test() -> int:
     check("provenance 失败点名文件", any("FAIL provenance a.tar.gz" in line for line in lines),
           True)
     check("provenance 失败仍检查其余文件", len(calls), 2)
+    ok, lines, calls = provenance_case({"SHA256SUMS": b"sums", "-a.tar.gz": b"alpha"})
+    check("provenance 拒绝 '-' 开头文件名", ok, False)
+    check("provenance '-' 开头文件名不调用 gh", len(calls), 0)
+    check("provenance '-' 开头文件名点名",
+          any("不能以 '-' 开头" in line for line in lines), True)
     check("provenance 非法 digest 判红", provenance_case(prov_files, source_digest="abc")[0], False)
     check("provenance 非 tag ref 判红",
           provenance_case(prov_files, source_ref="refs/heads/main")[0], False)
@@ -626,7 +638,8 @@ def self_test() -> int:
         check("provenance-bundles 逐文件下载", ok, True)
         check("provenance-bundles 调对目录与 predicate",
               len(dl_calls) == 2 and all("--predicate-type" in cmd and PROVENANCE_PREDICATE in cmd
-                                         and "--repo" in cmd for cmd, _ in dl_calls)
+                                         and "--repo" in cmd and pathlib.Path(cmd[0]).is_absolute()
+                                         for cmd, _ in dl_calls)
               and all(cwd == str(downloads) for _, cwd in dl_calls), True)
         check("provenance-bundles 产出两个 bundle",
               len(list(downloads.glob("*.jsonl"))) == 2, True)
@@ -694,6 +707,19 @@ def self_test() -> int:
     check("格式坏行判红", assets_case(good, "not a checksum\n")[0], False)
     with tempfile.TemporaryDirectory(prefix="release-verify-empty-") as tmp:
         check("目录缺失清单判红", verify_assets(pathlib.Path(tmp) / "missing")[0], False)
+    with tempfile.TemporaryDirectory(prefix="release-verify-manifest-link-") as tmp:
+        root = pathlib.Path(tmp)
+        (root / "a.tar.gz").write_bytes(b"alpha")
+        manifest = root / "SHA256SUMS"
+        manifest.write_text(f"{hashlib.sha256(b'alpha').hexdigest()}  a.tar.gz\n",
+                            encoding="utf-8")
+        real_is_symlink = pathlib.Path.is_symlink
+        from unittest import mock
+        with mock.patch.object(pathlib.Path, "is_symlink",
+                               lambda p: p == manifest or real_is_symlink(p)):
+            ok_link, lines_link = verify_assets(root)
+        check("SHA256SUMS 符号链接判红", ok_link, False)
+        check("SHA256SUMS 符号链接点名", any("符号链接" in line for line in lines_link), True)
 
     print(f"release_verify self-test: {passed}/{total} passed")
     return 0 if passed == total else 1

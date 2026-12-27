@@ -30,6 +30,7 @@ Rust 的控制流是：
 import TritFormal.TriPlaneHeapAssignBinary
 import TritFormal.TriPlaneHeapAssignK
 import TritFormal.TriPlaneHeapAssignB
+import Init.RCases
 
 namespace TriPlane
 
@@ -175,3 +176,7 @@ theorem orAssign_len (a b : HeapVec) (alg : Algebra) (hlen : a.len = b.len) :
 end HeapVec
 
 end TriPlane
+
+-- @proof-triple positive: bothBinary_eq_true_iff
+-- @proof-triple negative: orAssign_Kleene_of_not_both
+-- @proof-triple hardened: andAssign_binary

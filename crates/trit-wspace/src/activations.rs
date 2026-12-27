@@ -9,7 +9,7 @@ pub const MAGIC: [u8; 8] = *b"WSPACT1\0";
 
 /// 单文件元素上限（挡住误读巨大文件）。
 pub const MAX_ELEMENTS: usize = 1 << 24;
-
+mod bounded;
 mod mask;
 mod matrix;
 pub use mask::read_mask;

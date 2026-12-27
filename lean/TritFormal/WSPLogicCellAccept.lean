@@ -21,7 +21,11 @@ trit-formal / WSPLogicCellAccept.lean
 不是任意 DFA，也不是 Rust refinement。零依赖：只用 Lean 核心库。
 -/
 
+import Init.Data.List.Nat.TakeDrop
 import TritFormal.WSPLogicCellWords
+import Init.RCases
+import Init.Omega
+import TritFormal.WSPNetLayers
 
 open TritFormal.WSP
 open TritFormal.WSP.Logic
@@ -544,3 +548,7 @@ theorem nonSelfFalseDfa_unknown_run3_ne :
 end Logic
 end WSP
 end TritFormal
+
+-- @proof-triple positive: symbolOf_eq_opt
+-- @proof-triple negative: nonSelfFalseDfa_unknown_run_ne
+-- @proof-triple hardened: lastStep_bound

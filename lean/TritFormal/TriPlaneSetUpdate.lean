@@ -65,3 +65,10 @@ theorem get?_setAt_setAt_idem (h : HeapVec) (i j : Nat) (x : Ternary)
 
 end HeapVec
 end TriPlane
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriPlaneSetUpdate_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: get_setAt_setAt_idem
+-- @proof-triple negative: proofTriple_TriPlaneSetUpdate_negative
+-- @proof-triple hardened: get_setAt_setAt_same

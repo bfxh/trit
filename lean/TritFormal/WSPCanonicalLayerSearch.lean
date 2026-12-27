@@ -22,6 +22,8 @@ Rust `search` 的状态转移是：在当前层用 `choices_at_min_layer_key` �
 -/
 
 import TritFormal.WSPCanonicalPrefix
+import Init.RCases
+import Init.NotationExtra
 
 set_option autoImplicit false
 
@@ -215,3 +217,7 @@ end WSP
 end TritFormal
 
 
+
+-- @proof-triple positive: mem_keysAtMin_of
+-- @proof-triple negative: keysAtMin_ne_nil
+-- @proof-triple hardened: keysAtMin_subset

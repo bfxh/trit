@@ -10,12 +10,11 @@
 //! 返回的 [`RebaseReport::clean`]；开了才只落干净的那部分，冲突仍逐条报告。
 
 use crate::edit::{Edit, Patch};
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::net::Net;
-
 mod classify;
+mod guard;
 use classify::classify;
-
 /// 一次重放的分类结果（不改任何工件）。
 #[derive(Clone, Debug)]
 pub struct RebaseReport {
@@ -55,10 +54,9 @@ pub fn rebase(
     patch: &Patch,
     skip_conflicts: bool,
 ) -> Result<RebaseReport> {
-    if base.arch() != target.arch() {
-        return Err(Error::ArchMismatch);
-    }
+    base.check_same_topology(target, "rebase")?;
     patch.validate(base)?;
+    guard::check(base, patch)?;
     let mut clean = Vec::new();
     let mut conflicts = Vec::new();
     let mut already_applied = 0;

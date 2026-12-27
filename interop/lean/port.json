@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "language": "Lean 4",
+  "path": "interop/lean",
+  "kind": "port",
+  "role": "形式语义锚点（无 Mathlib）",
+  "scope": "K3/KGate/Belnap4/pack5 全量 conformance + bulk 数据桥",
+  "ci_job": "lean",
+  "conformance": "cd interop/lean && lake build && lake exe tritLean > /tmp/lean-vectors.jsonl",
+  "surfaces": {
+    "k3": {"status": "complete", "covered": 21},
+    "k3_bitplane": {"status": "complete", "covered": 7},
+    "kgate": {"status": "complete", "covered": 9},
+    "pack5": {"status": "complete", "covered": 657},
+    "belnap4": {"status": "complete", "covered": 36},
+    "belnap4_bitplane": {"status": "complete", "covered": 8},
+    "bulk": {"status": "complete", "covered": 30}
+  }
+}

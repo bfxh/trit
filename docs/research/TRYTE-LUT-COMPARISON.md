@@ -155,10 +155,10 @@ cols=1024、随机输入、8 线程，完整 GEMV 单位 µs。
 ## 复现
 
 ```bash
-cargo build --release -p trit-ops --bin bench_tryte --config 'profile.release.lto="thin"'
+cargo build --release -p trit-ops --features bench-tools --bin bench_tryte --config 'profile.release.lto="thin"'
 ./target/release/bench_tryte --rows 8192 --cols 1024 --threads 8 --rounds 14 --batch-ms 20 --weights random
 ./target/release/bench_tryte --rows 8192 --cols 1024 --threads 8 --rounds 14 --batch-ms 20 --weights repeated
-cargo test -p trit-ops --bin bench_tryte
+cargo test -p trit-ops --features bench-tools --bin bench_tryte
 ```
 
 Windows 可执行文件带 `.exe`；如设置了外置 target，请使用 Cargo 输出指向的二进制。

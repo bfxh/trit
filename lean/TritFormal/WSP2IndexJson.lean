@@ -21,8 +21,11 @@ trit-formal / WSP2IndexJson.lean
   `BlockIndex::to_json` 的 `Value` 逐字段一致；错误类型塌缩为 `Option`。
 -/
 
+import Init.Data.String.Legacy
+import Init.Data.String.Csimp
 import TritFormal.WSP2Geom
 import TritFormal.WSP2Scan
+import Init.RCases
 
 set_option autoImplicit false
 
@@ -173,7 +176,7 @@ def indexFromJson (v : JsonVal) : Option ScanIndex := do
   let blockRows ← usizeField v "block_rows"
   if blockRows = 0 then none else
   let entries ← arrayField v "layers"
-  if entries.isEmpty then none else
+  if entries.isEmpty || 4096 < entries.length then none else
   match parseLayers entries 0 [] with
   | none => none
   | some layers =>
@@ -219,7 +222,7 @@ def toJson (idx : ScanIndex) : JsonVal :=
 theorem rowBlockFromJson_range (v : JsonVal) (b : GeomBlock)
     (h : rowBlockFromJson v = some b) : b.rowStart < b.rowEnd ∧ b.tritsLen ≠ 0 := by
   unfold rowBlockFromJson at h
-  split at h <;> simp_all
+  split at h <;> simp at *
   rcases h with ⟨⟨hlt, hne⟩, hEq⟩
   rw [← hEq]
   exact ⟨hlt, hne⟩

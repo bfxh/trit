@@ -156,7 +156,7 @@ theorem kxor_eq_not_keq : ∀ a b, kxor a b = Ternary.knot (keq a b) := by
 /-- `≡` 在已知值上自反：`a ≡ a = T`（`U ≡ U = U ≠ T`，见下）。 -/
 theorem keq_self_known : ∀ a : Ternary, a ≠ Ternary.Unknown → keq a a = Ternary.True := by
   intro a ha
-  cases a <;> simp_all [keq]
+  cases a <;> simp [keq] at *
 
 /-! ## 负结果（`Unknown` 反例，`decide` 封闭） -/
 
@@ -178,3 +178,7 @@ theorem strongAdd_unknown_fails : ¬ ∀ a, kstrongAdd a a = Ternary.True :=
   fun h => absurd (h Ternary.Unknown) (by decide)
 
 end K3
+
+-- @proof-triple positive: kxor_eq_not_keq
+-- @proof-triple negative: strongAdd_unknown_fails
+-- @proof-triple hardened: kand_comm

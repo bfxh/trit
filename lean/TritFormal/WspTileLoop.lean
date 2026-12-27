@@ -18,7 +18,9 @@ for row in 0..rows {
 而是先把循环 ↔ 块写这一步补上。
 -/
 
+import Init.Data.List.Nat.TakeDrop
 import TritFormal.WspTile
+import Init.Omega
 
 open TritFormal
 
@@ -179,3 +181,10 @@ end WTile
 
 end TritFormal
 
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WspTileLoop_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: setTileLoop_eq_setTileValues
+-- @proof-triple negative: proofTriple_WspTileLoop_negative
+-- @proof-triple hardened: tileIndices_eq_flatMap

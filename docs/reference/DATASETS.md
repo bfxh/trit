@@ -38,7 +38,7 @@
 ## D. 立刻能用的路线（已落地）
 
 1. **ambientCG 子集**：按类别各取若干（fabric/wood/metal/stone/tiles），1K-JPG，约 8 MB/材质；
-   `scripts/fetch_textures.sh` 已带：磁盘预检（<5 GB 停）、只留 Color 图、失败重试。
+   `scripts/fetch_textures.py` 已带：磁盘预检（<5 GB 停）、只留 Color 图、失败重试。
 2. 转成 256² 灰度 PNG（`scripts/prep_textures.py`），喂 `parts-3d tex-prior --data` / `tex-gen --data`。
 3. 规模账：全量 2,037 × 8 MB ≈ **16 GB**（D: 现空 23.7 GB，勉强够但会挤占其他数据）；
    建议先取 **200 张**（≈1.6 GB）作为 N5 训练集，验证收益后再决定是否扩到全量。

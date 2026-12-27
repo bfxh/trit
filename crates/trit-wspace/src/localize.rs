@@ -9,7 +9,6 @@
 //! 实际活跃次数**选点（权重为零或入参恒为零的位置得 0 分），报告里标
 //! `selection=adaptive` / `sampled=true` / `stride=0`，不做静默截断。
 //! 打分最多看 256 条样本，仍是启发式。
-
 use crate::analyze::edit_key;
 use crate::edit::{Edit, Patch};
 use crate::error::{Error, Result};
@@ -17,7 +16,8 @@ use crate::net::Net;
 use crate::oracle::Oracle;
 use crate::probe::{Baseline, ProbeReport, effect, probe_rows_adaptive};
 use crate::trit::Trit;
-
+mod guard;
+mod input;
 /// 单个 trit / 偏置编辑的整验证集影响。
 #[derive(Clone, Debug, PartialEq)]
 pub struct TritImpact {
@@ -89,6 +89,7 @@ pub fn localize(
     max_trits: usize,
     top_trits: usize,
 ) -> Result<LocalizeReport> {
+    guard::check(net, oracle, row_budget, top_rows, max_trits)?;
     let probe = probe_rows_adaptive(net, oracle, row_budget, top_rows)?;
     let mut rows = Vec::with_capacity(probe.top.len());
     for impact in &probe.top {
@@ -122,6 +123,7 @@ pub fn localize_row(
     }
     let cols = target.cols();
     let positions = cols + 1;
+    crate::analyze::work::check_localize_work(net, oracle, positions, max_trits)?;
     let baseline = Baseline::new(net, oracle)?;
     let before_loss = baseline.loss;
     let (selected, stride, sampled, selection) = if max_trits == 0 || positions <= max_trits {
@@ -204,7 +206,8 @@ pub fn localize_row(
 
 /// 每个位置在样本上的活跃次数：权重非零且该列输入非零才计 1；偏置只看自身是否非零。
 ///
-/// 隐藏层的“输入”是上一层激活（`sign(pre_activation)`），不是原始样本。
+/// 隐藏层的“输入”是上一层激活（`sign(pre_activation)`）；上一层的残差跳连
+/// 必须按 `sign(act + x)` 叠加后才成为本层输入，不能直接取跳连前的 `pre` 符号。
 fn position_scores(
     net: &Net,
     oracle: &Oracle,
@@ -232,10 +235,7 @@ fn position_scores(
         let activation: Vec<Trit> = if layer == 0 {
             input.clone()
         } else {
-            net.pre_activations(input)?[layer - 1]
-                .iter()
-                .map(|value| Trit::sign_of(*value))
-                .collect()
+            input::layer_input(net, input, layer)?
         };
         for (col, active) in activation.iter().enumerate().take(cols) {
             if *active != Trit::Zero

@@ -218,7 +218,7 @@ fn golay_frame_dual_block_masquerade_residual_is_bounded() {
                 for &(pos, mag) in &errors {
                     bad[pos - block * n] = add(bad[pos - block * n], from_digit(mag));
                 }
-                if let GolayDecode::Corrected1 { .. } = g.decode(&bad).0 {
+                if let crate::golay::GolayDecode::Corrected1 { .. } = g.decode(&bad).0 {
                     out.push(errors);
                 }
             }

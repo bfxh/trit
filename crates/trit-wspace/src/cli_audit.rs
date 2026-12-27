@@ -203,7 +203,7 @@ pub(crate) fn cmd_audit_shards(args: &[String]) -> Result<(), String> {
         verify_checkpoint(&prefix, checkpoint)?;
     }
     let mut replay = match &checkpoint {
-        Some(checkpoint) => Some(ShardReplay::resume(checkpoint)),
+        Some(checkpoint) => Some(ShardReplay::resume(checkpoint).map_err(err)?),
         None => artifact
             .map(|path| load_net(path).map(|net| ShardReplay::new(&net)))
             .transpose()?,

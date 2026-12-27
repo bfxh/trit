@@ -53,6 +53,7 @@ import argparse
 import concurrent.futures
 import glob
 import hashlib
+import importlib.util
 import itertools
 import json
 import os
@@ -74,105 +75,46 @@ if _TOOLS not in sys.path:
     sys.path.append(os.path.abspath(_TOOLS))
 import proc_tree  # noqa: E402
 
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _load_sibling(name: str, filename: str):
+    path = os.path.join(_SCRIPT_DIR, filename)
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_LEASE = _load_sibling("trit_depth_sweep_lease", "depth_sweep_lease.py")
+for _name in (
+    "LEASE_DIR",
+    "lease_path",
+    "lease_read",
+    "lease_held",
+    "lease_write",
+    "lease_try",
+    "lease_acquire",
+    "lease_release",
+    "lease_heartbeat",
+    "lease_start",
+    "lease_stop",
+):
+    globals()[_name] = getattr(_LEASE, _name)
+
+_REPORT = _load_sibling("trit_depth_sweep_report", "depth_sweep_report.py")
+aggregate = _REPORT.aggregate
+render_template = _REPORT.render_template
+
+
+def print_aggregates(aggs):
+    return _REPORT.print_aggregates(aggs, out)
+
+_SELFTEST = _load_sibling("trit_depth_sweep_selftest", "depth_sweep_selftest.py")
+
+
 PRINT_LOCK = threading.Lock()
 QUEUE_LOCK = threading.Lock()
-
-# ---------------------------------------------------------------- 机器级 GPU 租约
-#
-# 多个扫描器进程共用同一台机器时，按「一台卡一份租约」串行化：拿不到就排队等，
-# 租约带 `expires`（心跳续租），进程崩了最多 `ttl` 秒后别人可抢占。
-
-LEASE_DIR = pathlib.Path(tempfile.gettempdir()) / "trit-gpu-leases"
-
-
-def lease_path(gpu):
-    return LEASE_DIR / f"gpu{gpu}.json"
-
-
-def lease_read(gpu):
-    try:
-        return json.loads(lease_path(gpu).read_text(encoding="utf-8"))
-    except Exception:
-        return None
-
-
-def lease_held(gpu, now=None):
-    """该卡当前是否被**未过期**的租约占着。"""
-    now = time.time() if now is None else now
-    d = lease_read(gpu)
-    return bool(d) and float(d.get("expires", 0)) > now
-
-
-def lease_write(gpu, data):
-    LEASE_DIR.mkdir(parents=True, exist_ok=True)
-    p = lease_path(gpu)
-    tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(data), encoding="utf-8")
-    tmp.replace(p)
-
-
-def lease_try(gpu, owner, ttl=120.0):
-    """尝试拿租约：不存在就原子创建；已过期就抢占（写临时再 replace，回读确认）。"""
-    LEASE_DIR.mkdir(parents=True, exist_ok=True)
-    now = time.time()
-    data = {"gpu": gpu, "owner": owner, "pid": os.getpid(), "expires": now + ttl}
-    try:
-        fd = os.open(lease_path(gpu), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    except FileExistsError:
-        if lease_held(gpu, now):
-            return False
-        lease_write(gpu, data)
-    else:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f)
-        return True
-    back = lease_read(gpu) or {}
-    return back.get("owner") == owner
-
-
-def lease_acquire(pool, owner, wait=0.0, ttl=120.0, poll=0.5):
-    """在 `pool` 里等一张空闲卡；`wait` 秒内拿不到返回 None（排队）。"""
-    deadline = time.time() + max(0.0, wait)
-    while True:
-        for gpu in pool:
-            if lease_try(gpu, owner, ttl):
-                return gpu
-        if time.time() >= deadline:
-            return None
-        time.sleep(poll)
-
-
-def lease_release(gpu, owner):
-    d = lease_read(gpu)
-    if d and d.get("owner") == owner:
-        try:
-            lease_path(gpu).unlink()
-        except FileNotFoundError:
-            pass
-        return True
-    return False
-
-
-def lease_heartbeat(gpu, owner, ttl, stop):
-    """长任务续租：每 `ttl/3` 把 expires 往后推；租约被别人抢走就退出。"""
-    while not stop.wait(max(0.2, ttl / 3.0)):
-        d = lease_read(gpu)
-        if not d or d.get("owner") != owner:
-            return
-        d["expires"] = time.time() + ttl
-        lease_write(gpu, d)
-
-
-def lease_start(gpu, owner, ttl):
-    stop = threading.Event()
-    t = threading.Thread(target=lease_heartbeat, args=(gpu, owner, ttl, stop), daemon=True)
-    t.start()
-    return stop
-
-
-def lease_stop(gpu, owner, stop):
-    stop.set()
-    lease_release(gpu, owner)
 
 
 def out(msg):
@@ -422,70 +364,6 @@ def evaluate_promotion(row, rule):
     return True, "达标"
 
 
-def aggregate(rows, key, metric):
-    """按 `key`（典型是 `seed`）聚合：其余配置相同的多次运行给 mean / min / max / range。
-
-    只收 `verified` 行；缺指标的行不参与。返回按均值降序的列表——**别用单行排序**：
-    种子极差（实测 0.07–0.18）会压过预算/超参的小差。
-    """
-    groups = {}
-    for r in rows:
-        if r.get("status") != "verified":
-            continue
-        cfg = dict(r.get("config") or {})
-        rep = cfg.pop(key, None)
-        gk = json.dumps(cfg, sort_keys=True)
-        g = groups.setdefault(gk, {"config": cfg, "seeds": [], "values": []})
-        if rep is not None:
-            g["seeds"].append(rep)
-        v = (r.get("metrics") or {}).get(metric)
-        if isinstance(v, (int, float)):
-            g["values"].append(float(v))
-    out = []
-    for g in groups.values():
-        vals = g["values"]
-        if not vals:
-            continue
-        out.append(
-            {
-                "config": g["config"],
-                "seeds": sorted(g["seeds"]),
-                "n": len(vals),
-                "metric": metric,
-                "mean": sum(vals) / len(vals),
-                "min": min(vals),
-                "max": max(vals),
-                "range": max(vals) - min(vals),
-            }
-        )
-    out.sort(key=lambda a: -a["mean"])
-    return out
-
-
-def print_aggregates(aggs):
-    if not aggs:
-        return
-    out("多种子聚合（按均值降序；range 是同一配置的种子极差）：")
-    for a in aggs:
-        cfg = json.dumps(a["config"], ensure_ascii=False, sort_keys=True)
-        tag = f"n={a['n']}" + ("" if a["n"] >= 2 else "（**单种子**）")
-        out(
-            f"  {cfg}  {tag}  mean={a['mean']:.4f}  "
-            f"range={a['min']:.4f}–{a['max']:.4f}（Δ{a['range']:.4f}）  seeds={a['seeds']}"
-        )
-
-
-def render_template(tpl, ctx):
-    """把 `{key}` 换成 ctx 里的值。没替换掉的占位符**直接判红**（打错键名不许静默跑）。"""
-    s = tpl
-    for k, v in ctx.items():
-        s = s.replace("{" + k + "}", str(v))
-    if "{" in s:
-        i = s.find("{")
-        raise SystemExit(f"模板占位符未解析：{s[i:i + 40]!r}（可用键：{sorted(ctx)}）")
-    return s
-
-
 def resolve_bin(name, bin_dir):
     """`bin` 可以是完整路径，也可以是 bin-dir 下的名字（Windows 自动补 .exe）。"""
     p = pathlib.Path(name)
@@ -629,199 +507,6 @@ def run_one_generic(cfg, tag, gpu, ctx):
         row["status"] = "verify-failed"
         out(f"[{tag}] FAIL 复核 rc={vrc}（{vattempts} 次；日志 {vlog}）")
     return row
-
-
-def self_test():
-    import tempfile
-
-    good = {"status": "verified", "metrics": {"rel_pct": 7.3, "base_pct": 7.91}}
-    over = {"status": "verified", "metrics": {"rel_pct": 8.5, "base_pct": 7.91}}
-    weak = {"status": "verified", "metrics": {"rel_pct": 7.8, "base_pct": 7.91}}
-    unver = {"status": "verify-failed", "metrics": {"rel_pct": 7.0, "base_pct": 7.91}}
-    rule = {"max": 8.0, "beat_baseline_pp": 0.5}
-
-    # 断点续跑：清单 + 配置一致性 + 复核记录
-    with tempfile.TemporaryDirectory() as td:
-        model = pathlib.Path(td) / "m.dcn"
-        cfg = {"hidden": 32, "lr": 0.002, "epochs": 3}
-        assert not is_complete(model, cfg, True), "无产物应判未完成"
-        (pathlib.Path(str(model) + ".manifest.json")).write_text(
-            json.dumps({"config": {"hidden": 32, "lr": 0.002, "epochs": 2}}), encoding="utf-8"
-        )
-        assert not is_complete(model, cfg, True), "config 不一致应判未完成"
-        (pathlib.Path(str(model) + ".manifest.json")).write_text(
-            json.dumps({"config": cfg}), encoding="utf-8"
-        )
-        assert not is_complete(model, cfg, True), "缺 verify.json 应判未完成"
-        assert is_complete(model, cfg, False), "不要求复核时应判完成"
-        (pathlib.Path(str(model) + ".verify.json")).write_text("{}", encoding="utf-8")
-        assert is_complete(model, cfg, True), "产物齐了应判完成"
-
-    # GPU 租约：互斥 / 过期抢占 / release 只对 owner 生效 / 排队
-    global LEASE_DIR
-    old_dir = LEASE_DIR
-    with tempfile.TemporaryDirectory() as td:
-        LEASE_DIR = pathlib.Path(td)
-        try:
-            assert lease_try(0, "a"), "空卡应能拿到"
-            assert not lease_try(0, "b"), "被占时不能再拿"
-            assert lease_held(0)
-            lease_write(1, {"gpu": 1, "owner": "x", "expires": time.time() - 1})
-            assert not lease_held(1), "过期租约不算占用"
-            assert lease_try(1, "b"), "过期租约应可抢占"
-            assert (lease_read(1) or {}).get("owner") == "b"
-            assert not lease_release(1, "a"), "release 只对 owner 生效"
-            assert lease_release(1, "b")
-            assert not lease_held(1)
-            assert lease_release(0, "a"), "先释放第一张卡再重拿"
-            assert lease_try(0, "a")
-            got = {}
-
-            def waiter():
-                got["g"] = lease_acquire([0], "b", wait=5, ttl=60, poll=0.05)
-
-            th = threading.Thread(target=waiter)
-            th.start()
-            time.sleep(0.3)
-            assert "g" not in got, "被占时不应立刻拿到"
-            lease_release(0, "a")
-            th.join(timeout=5)
-            assert got.get("g") == 0, "释放后排队者应拿到"
-            lease_release(0, "b")
-        finally:
-            LEASE_DIR = old_dir
-
-    cases = [
-        ("达标", evaluate_promotion(good, rule), (True, "达标")),
-        ("超上限", evaluate_promotion(over, rule)[0], False),
-        ("赢基线不够", evaluate_promotion(weak, rule)[0], False),
-        ("未复核", evaluate_promotion(unver, rule)[0], False),
-        ("无规则", evaluate_promotion(good, None)[0], False),
-        ("缺指标", evaluate_promotion({"status": "verified"}, rule)[0], False),
-        ("只给上限", evaluate_promotion(weak, {"max": 8.0})[0], True),
-        ("只给基线", evaluate_promotion(good, {"beat_baseline_pp": 0.5})[0], True),
-        ("槽分配 4x2", slot_gpus(4, [0, 1]), [0, 1, 0, 1]),
-        ("槽分配 3x1", slot_gpus(3, [0]), [0, 0, 0]),
-        ("槽分配 2x[2,5]", slot_gpus(2, [2, 5]), [2, 5]),
-        (
-            "卡池：有独显只取独显",
-            parse_gpu_pool("0: A (DiscreteGpu)\n1: B (IntegratedGpu)\n2: W (Cpu)\n"),
-            [0],
-        ),
-        (
-            "卡池：没独显用非 CPU",
-            parse_gpu_pool("0: A (IntegratedGpu)\n1: W (Cpu)\n"),
-            [0],
-        ),
-        (
-            "自定义指标",
-            evaluate_promotion(
-                {"status": "verified", "metrics": {"mae_log": 0.07}},
-                {"metric": "mae_log", "max": 0.08},
-            )[0],
-            True,
-        ),
-        ("模板替换", render_template("{out}/{tag}.tpm", {"out": "E:/r", "tag": "x"}), "E:/r/x.tpm"),
-        (
-            "下限达标",
-            evaluate_promotion(
-                {"status": "verified", "metrics": {"miou": 0.42}},
-                {"metric": "miou", "min": 0.4},
-            )[0],
-            True,
-        ),
-        (
-            "下限不够",
-            evaluate_promotion(
-                {"status": "verified", "metrics": {"miou": 0.39}},
-                {"metric": "miou", "min": 0.4},
-            )[0],
-            False,
-        ),
-        (
-            "闭合全过",
-            evaluate_promotion(
-                {"status": "verified", "metrics": {"iou_mean": 0.55, "closed": 8, "scenes": 8}},
-                {"metric": "iou_mean", "min": 0.5, "all_closed": True},
-            )[0],
-            True,
-        ),
-        (
-            "闭合不全",
-            evaluate_promotion(
-                {"status": "verified", "metrics": {"iou_mean": 0.55, "closed": 7, "scenes": 8}},
-                {"metric": "iou_mean", "min": 0.5, "all_closed": True},
-            )[0],
-            False,
-        ),
-        (
-            "闭合缺读数",
-            evaluate_promotion(
-                {"status": "verified", "metrics": {"iou_mean": 0.55}},
-                {"metric": "iou_mean", "min": 0.5, "all_closed": True},
-            )[0],
-            False,
-        ),
-        ("重试：失败可重试", should_retry(101, False), True),
-        ("重试：拒绝不重试", should_retry(1, True), False),
-        ("重试：成功不重试", should_retry(0, False), False),
-        ("配置匹配：一致", cfg_matches({"a": 1, "b": 2}, {"a": 1}), True),
-        ("配置匹配：不一致", cfg_matches({"a": 1}, {"a": 2}), False),
-        ("配置匹配：缺键", cfg_matches({}, {"a": 1}), False),
-        ("配置匹配：非字典", cfg_matches(None, {"a": 1}), False),
-        (
-            "规格指纹：键序无关",
-            spec_sha({"a": 1, "b": [2]}) == spec_sha({"b": [2], "a": 1}),
-            True,
-        ),
-        ("规格指纹：内容敏感", spec_sha({"a": 1}) != spec_sha({"a": 2}), True),
-        (
-            "残留进程：只挑 running 且有 pid",
-            stale_pids(
-                {
-                    "a": {"state": "running", "pid": 111},
-                    "b": {"state": "done", "pid": 222},
-                    "c": {"state": "running"},
-                    "d": {"state": "failed", "pid": 333},
-                }
-            ),
-            [111],
-        ),
-    ]
-    # 未知占位符必须判红（打错键名不许静默跑）
-    try:
-        render_template("{nope}", {})
-        unknown_red = False
-    except SystemExit:
-        unknown_red = True
-    cases.append(("模板未知键判红", unknown_red, True))
-
-    # 多种子聚合：同配置不同 seed → mean/range；不同 steps 分开；未复核不收
-    agg_rows = [
-        {"status": "verified", "config": {"steps": 5000, "seed": 2}, "metrics": {"iou_mean": 0.60}},
-        {"status": "verified", "config": {"steps": 5000, "seed": 3}, "metrics": {"iou_mean": 0.70}},
-        {"status": "verified", "config": {"steps": 5000, "seed": 5}, "metrics": {"iou_mean": 0.65}},
-        {"status": "verified", "config": {"steps": 10000, "seed": 2}, "metrics": {"iou_mean": 0.50}},
-        {"status": "verify-failed", "config": {"steps": 5000, "seed": 7}, "metrics": {"iou_mean": 0.99}},
-    ]
-    agg = aggregate(agg_rows, "seed", "iou_mean")
-    cases += [
-        ("聚合组数", len(agg), 2),
-        ("聚合 n=3", agg[0]["n"], 3),
-        ("聚合均值", round(agg[0]["mean"], 4), 0.65),
-        ("聚合极差", round(agg[0]["range"], 4), 0.10),
-        ("聚合种子排序", agg[0]["seeds"], [2, 3, 5]),
-        ("聚合按均值降序", round(agg[1]["mean"], 4), 0.5),
-        ("聚合排除未复核", all(a["n"] <= 3 for a in agg), True),
-    ]
-
-    bad = [n for n, got, want in cases if got != want]
-    for n, got, want in cases:
-        print(f"  {n}: {'ok' if got == want else 'FAIL'}（got={got} want={want}）")
-    if bad:
-        print(f"FAIL {len(bad)} 条：{bad}")
-        sys.exit(1)
-    print(f"self-test {len(cases) + 5}/{len(cases) + 5} 通过（含文件系统 + 租约断言）")
 
 
 def main():
@@ -1104,5 +789,9 @@ def main():
         sys.exit(1)
 
 
+def self_test():
+    rc = _SELFTEST.run_selftest(sys.modules[__name__])
+    assert rc in (None, 0), f"depth_sweep self-test 返回异常码：{rc!r}"
+    return 0
 if __name__ == "__main__":
     main()

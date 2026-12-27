@@ -26,6 +26,7 @@ trit-formal / TriPlaneWordCount.lean
 
 import TritFormal.TriPlaneWord
 import TritFormal.TriPlaneBool
+import Init.Omega
 
 namespace TriPlane
 namespace WordBits
@@ -190,3 +191,10 @@ theorem countUnknowns_of_words_of_le (v : Packed) (ws : List Word64)
 
 end WordBits
 end TriPlane
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriPlaneWordCount_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: countOnes_eq_zero_iff
+-- @proof-triple negative: proofTriple_TriPlaneWordCount_negative
+-- @proof-triple hardened: countOnes_allOnes

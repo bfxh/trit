@@ -1,0 +1,6 @@
+### Added（`trit-ir`：IR 代码级锚点——Kani 有界证明 + 有界语法穷举差分）
+
+- `crates/trit-ir/kani/proofs.rs` 新增 2 条 `#[kani::proof]` 代码级锚点并接入 `scripts/verify.py --engine kani`：`ir_eval_matches_lean_model` 用固定 10 节点 arena 覆盖 `Const` / `Var` / `Not` / 5 种二元算子、绑定变量 `a` 与未绑定 `b`，让代数与 `a` 符号化，断言真实 `Ir::eval` 等于 Lean `evalNode` 语义链；`eval_op_matches_lean_model` 符号化代数、算子与三值操作数，断言 `passes::eval_op` 的 5 个二元分支与代数一致且 `Not` 作为二元算子被拒绝。
+- 新增 `crates/trit-ir/tests/ir_code_anchor.rs`：镜像 Lean `evalExpr` 的独立参考求值器，枚举全部 559 条节点数 ≤ 4 的表达式（6 种叶子 + 一元/二元组合 + 覆盖全部算子的深样本），在 K3 / Ł3 / B3 与 11 组绑定赋值下检查 `Ir::from_expr` 结构契约（根下标、节点数、子下标递增）、`Ir::eval` 语义一致，以及 `ConstantFold` / `Cse` / `Simplify` 输出语义不变、节点数不增、结构良构。
+- 证明矩阵 `scripts/lean_engine_matrix.py` 新增可选 `rust_anchors` 字段（`{kind: test|kani, path, name}`）：校验真实文件与 `#[test]` / `#[kani::proof]` 符号存在，Kani 锚点必须登记在 `scripts/verify.py`；反向棘轮覆盖新增/删除锚点，自测扩到 18 条。5 个 `trit-ir-*` 矩阵条目已绑定 Rust 锚点，`ENGINE-PROOF-MATRIX.md` / `VERIFICATION.md` / `LEAN.md` 同步更新。
+- 边界：Kani 0.68 对 `String::clone` / `Vec` / `HashMap` 的完整堆路径（`from_expr` 递归构造与三个 pass 本体）开销过大，因此 Kani 只钉 `Ir::eval` 与 `eval_op` 的真实代码分派；其余路径由 559 条有界语法穷举差分承担，任意深度语义仍由 Lean `IrEvalRefines` / `IrPassRefines` / `SimplifyRefines` 承担。`proof-touch` 保护清单 `[kani]` 补 `crates/trit-ir/kani/**`，并同步修正 `PROOF-TOUCH-GUARD.md` 中 `trit-ops` 漂移。

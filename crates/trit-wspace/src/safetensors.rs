@@ -1,10 +1,7 @@
 //! safetensors 外部权重读写：把真实模型的 2D 权重张量读成三值 [`Layer`]，或写回 f32。
-//!
-//! `list` 接受任意维度的张量（真实模型里常见的 1D/4D 也能列出来）；`read_tensor` /
-//! `write_tensor` 只处理 2D（`rows × cols`）与 `F32` / `F16` / `BF16` 三种 dtype。这是“权重空间
-//! 模型”接真实权重的第一条入口，整模型分片/压缩仍另做。文件格式是 safetensors 的
-//! 公开布局：8 字节小端 header 长度 + JSON header + 数据区，`data_offsets` 相对数据区
-//! 起点。读取只 seek 到目标张量，不把整个权重文件读进内存。
+//! `list` 接受任意维度张量（1D/4D 也能列出）；`read_tensor` / `write_tensor` 只处理 2D 与
+//! `F32` / `F16` / `BF16`。文件格式是 8 字节小端 header 长度 + JSON header + 数据区，
+//! `data_offsets` 相对数据区起点；读取只 seek 到目标张量，不把整个权重文件读进内存。
 
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -14,6 +11,9 @@ use serde_json::{Value, json};
 
 use crate::error::{Error, Result};
 use crate::net::Layer;
+
+mod layout;
+pub(crate) mod quant;
 
 /// safetensors 支持的元素类型。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -93,28 +93,7 @@ impl Weights {
         let area = self.rows.checked_mul(self.cols).ok_or_else(|| Error::Wire("权重 rows×cols 溢出".into()))?;
         if self.values.len() != area { return Err(Error::Shape { what: "weights", expected: area, got: self.values.len() }); }
         if let Some(values) = bias && values.len() != self.rows { return Err(Error::Shape { what: "bias", expected: self.rows, got: values.len() }); }
-        let mut trits = Vec::with_capacity(area);
-        let mut scales = Vec::with_capacity(self.rows);
-        for row in 0..self.rows {
-            let q = trit_learn::ternarize(&self.values[row * self.cols..(row + 1) * self.cols]);
-            trits.extend_from_slice(&q.q);
-            scales.push(if q.scale == 0.0 { 1.0 } else { q.scale });
-        }
-        let bias_trits: Vec<i8> = match bias {
-            Some(values) => values
-                .iter()
-                .map(|value| {
-                    if *value > 0.0 {
-                        1
-                    } else if *value < 0.0 {
-                        -1
-                    } else {
-                        0
-                    }
-                })
-                .collect(),
-            None => vec![0; self.rows],
-        };
+        let (trits, scales, bias_trits) = quant::layer_parts(&self.values, bias, self.rows, self.cols)?;
         let layer = Layer::with_scales(self.rows, self.cols, &trits, &bias_trits, scales)?;
         match bias {
             Some(values) if values.iter().any(|value| *value != 0.0) => {
@@ -161,6 +140,7 @@ fn parse_header(file: &mut File, total: u64) -> Result<(u64, BTreeMap<String, En
     let data_start = 8 + header_len;
     let data_len = usize::try_from(total - data_start).map_err(|_| fail("数据区长度超出 usize"))?;
     let mut entries = BTreeMap::new();
+    let mut spans: Vec<(usize, usize, &str)> = Vec::new();
     for (name, value) in object {
         if name == "__metadata__" {
             continue;
@@ -175,11 +155,7 @@ fn parse_header(file: &mut File, total: u64) -> Result<(u64, BTreeMap<String, En
             .and_then(Value::as_array)
             .ok_or_else(|| fail(&format!("张量 {name} 缺 shape")))?
             .iter()
-            .map(|dim| {
-                dim.as_u64()
-                    .map(|dim| dim as usize)
-                    .ok_or_else(|| fail(&format!("张量 {name} 的 shape 含非整数")))
-            })
+            .map(|dim| layout::dim(dim, name))
             .collect::<Result<Vec<_>>>()?;
         if shape.contains(&0) {
             return Err(fail(&format!("张量 {name} 的形状 {shape:?} 含 0")));
@@ -191,14 +167,8 @@ fn parse_header(file: &mut File, total: u64) -> Result<(u64, BTreeMap<String, En
         if offsets.len() != 2 {
             return Err(fail(&format!("张量 {name} 的 data_offsets 必须是两个整数")));
         }
-        let start = offsets[0]
-            .as_u64()
-            .map(|value| value as usize)
-            .ok_or_else(|| fail(&format!("张量 {name} 的 data_offsets[0] 非法")))?;
-        let end = offsets[1]
-            .as_u64()
-            .map(|value| value as usize)
-            .ok_or_else(|| fail(&format!("张量 {name} 的 data_offsets[1] 非法")))?;
+        let start = layout::offset(&offsets[0], name, 0)?;
+        let end = layout::offset(&offsets[1], name, 1)?;
         if start > end || end > data_len {
             return Err(fail(&format!(
                 "张量 {name} 的 data_offsets [{start}, {end}) 越界（数据区 {data_len} 字节）"
@@ -220,6 +190,7 @@ fn parse_header(file: &mut File, total: u64) -> Result<(u64, BTreeMap<String, En
                 )));
             }
         }
+        spans.push((start, end, name.as_str()));
         entries.insert(
             name.clone(),
             Entry {
@@ -233,6 +204,7 @@ fn parse_header(file: &mut File, total: u64) -> Result<(u64, BTreeMap<String, En
             },
         );
     }
+    layout::check_spans(&mut spans, data_len)?;
     Ok((data_start, entries))
 }
 
@@ -401,12 +373,7 @@ pub fn write_tensors(path: &str, tensors: &[TensorOut<'_>]) -> Result<()> {
     let mut header = serde_json::Map::new();
     let mut data: Vec<u8> = Vec::new();
     for tensor in tensors {
-        if tensor.rows == 0 || tensor.cols == 0 {
-            return Err(Error::EmptyLayer {
-                rows: tensor.rows,
-                cols: tensor.cols,
-            });
-        }
+        let area = crate::net::shape::checked_area(tensor.rows, tensor.cols)?;
         if tensor.vector && tensor.rows != 1 {
             return Err(Error::Shape {
                 what: "safetensors vector rows",
@@ -414,12 +381,15 @@ pub fn write_tensors(path: &str, tensors: &[TensorOut<'_>]) -> Result<()> {
                 got: tensor.rows,
             });
         }
-        if tensor.values.len() != tensor.rows * tensor.cols {
+        if tensor.values.len() != area {
             return Err(Error::Shape {
                 what: "safetensors values",
-                expected: tensor.rows * tensor.cols,
+                expected: area,
                 got: tensor.values.len(),
             });
+        }
+        if tensor.name == "__metadata__" || header.contains_key(tensor.name) {
+            return Err(fail(&format!("张量名 `{}` 重复或保留", tensor.name)));
         }
         if let Some((index, value)) = tensor
             .values

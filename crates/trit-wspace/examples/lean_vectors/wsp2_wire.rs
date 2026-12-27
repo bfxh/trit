@@ -142,13 +142,13 @@ fn render_bytes(bytes: &[u8]) -> String {
 
 fn render_layer(layer: &Layer) -> String {
     format!(
-        "{{ rows := {}, cols := {}, scales := {}, biasF := {}, trits := [{}], bias := [{}] }}",
+        "{{ rows := {}, cols := {}, scales := {}, biasF := {}, trits := [{}], bias := [{}], resid := {} }}",
         layer.rows(),
         layer.cols(),
         render_bytes(&bits_bytes(layer.scales())),
         render_bytes(&bits_bytes(layer.bias_f32())),
         render_trits(layer.trits()),
-        render_trits(layer.bias()),
+        render_trits(layer.bias()), layer.is_residual(),
     )
 }
 

@@ -1,4 +1,10 @@
 import TritFormal.WSP
+import Init.RCases
+import Init.Omega
+import Init.Data.Nat.Lemmas
+import Init.Data.List.Lemmas
+import Init.Data.List.Attach
+import Init.NotationExtra
 
 /-!
 # 有界搜索的预算模型
@@ -225,3 +231,7 @@ theorem walk_contract {fuel : Nat} {t : SearchTree} {ks : List (List Int)} :
     rwa [hsum] at hext
 
 end TritFormal.WSP.Budget
+
+-- @proof-triple positive: stackWork_append
+-- @proof-triple negative: walk_complete
+-- @proof-triple hardened: walk_keys

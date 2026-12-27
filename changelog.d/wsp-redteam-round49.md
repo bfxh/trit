@@ -1,0 +1,6 @@
+### Fixed（wspace：第四十九轮红队 R197–R199 标量 λ 批处理护栏、模式解析数量与哈希去重、仅含 f32 偏置层缩放缺失 λ 校验）
+
+- 新增 `scale/guard/scan.rs::check_scan_batch`：MCP `wsp_task_scale` 标量 `lambda` / `lambdas` 路径与 CLI `task-scale --lambda / --lambdas` 共用规模护栏，在 `TaskVector::between` 与逐 λ 物化结果前限制 256 个 λ 与 `λ 数 × (网络格数 + 1) ≤ 1,000,000`，超出返回含“任务缩放 λ 扫描数量”或“任务缩放 λ 扫描估计工作量”和“超过上限”的 `Error::Wire`（R197）。
+- 模式选择器解析移入 `scale/selectors/patterns.rs`：`parse_unit_patterns` 在解析与分配前拒绝超过 `MAX_UNIT_PATTERNS = 4096` 个模式，重复检查从逐项 `Vec::any` 线性比较改为规范化键 `HashSet`（保持 `*`、区间顺序与数值归一化下的重复判定语义），消除 32 MiB 请求体可触发的大量模式分配与 O(n²) 扫描（R198）。
+- 单位 / 层缩放的 f32 偏置保留判定移入 `scale/keep/checked.rs`：`units` 与 `layers` 改为返回 `Result<bool>`，对每个 `bias_f32` 条目也要求对应 λ 存在，缺失时返回 `Shape` 而非静默当成正系数；`scale_task_units` / `scale_task_layers` 对仅含 `bias_f32` 且层号超出 `lambdas` 长度的任务向量不再漏检（R199）。
+- 新增 `tests/redteam_round49.rs`（3 条集成回归）并注册进 `tests/groups/redteam.rs`；红队 `--list` 198 → 201，lib 单元测试保持 116 条。`scripts/mutants/trit-wspace.json` 615 → 621 条，新增 6 条变异逐条 caught；既有 3 条模式段解析变异随代码迁移锚点并重新 caught。`scripts/module_budget_baseline.json` 登记 4 个新文件（2895 → 2899 文件全部有上限、debt=0），`keep.rs`（120 → 82）与 `selectors.rs`（128 → 63）同步收紧。本轮无 Lean `.lean` 改动，新增文件不在 `.github/lean-scope.txt` 证明域，Lean 门禁复核既有模型与向量。

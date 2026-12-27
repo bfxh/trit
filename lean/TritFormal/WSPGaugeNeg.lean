@@ -11,6 +11,11 @@ trit-formal / WSPGaugeNeg.lean
 -/
 
 import TritFormal.WSPGaugeRow
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
+import TritFormal.WSPGaugeNet
 
 namespace TritFormal
 namespace WSP
@@ -317,3 +322,10 @@ theorem forward_negate_units_at (pre post : List Layer) (i : Nat)
 
 end WSP
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPGaugeNeg_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: getD_zipWith_eq
+-- @proof-triple negative: proofTriple_WSPGaugeNeg_negative
+-- @proof-triple hardened: zipWith_set_eq

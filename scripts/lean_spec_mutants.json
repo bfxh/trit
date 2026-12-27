@@ -1,0 +1,556 @@
+{
+  "mutants": [
+    {
+      "name": "bulk-spec-bochvar-to-k3",
+      "spec": "lean/TritFormal/Spec/BulkSpec.lean",
+      "proof": "lean/TritFormal/BulkRefines.lean",
+      "old": "| .Bochvar => B3.band x y",
+      "new": "| .Bochvar => K3.kand x y",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-spec-kleene-to-b3",
+      "spec": "lean/TritFormal/Spec/BulkSpec.lean",
+      "proof": "lean/TritFormal/BulkRefines.lean",
+      "old": "| .Kleene => K3.kand x y",
+      "new": "| .Kleene => B3.band x y",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-proof-wrong-alg",
+      "spec": "lean/TritFormal/Spec/BulkSpec.lean",
+      "proof": "lean/TritFormal/BulkRefines.lean",
+      "old": "andAssign_get a b alg hlen ha.1 hb.1 ha.2 hb.2 i hi",
+      "new": "andAssign_get a b .Bochvar hlen ha.1 hb.1 ha.2 hb.2 i hi",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-or-spec-bochvar-to-k3",
+      "spec": "lean/TritFormal/Spec/BulkOrSpec.lean",
+      "proof": "lean/TritFormal/BulkOrRefines.lean",
+      "old": "| .Bochvar => B3.bor x y",
+      "new": "| .Bochvar => K3.kor x y",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-or-proof-wrong-alg",
+      "spec": "lean/TritFormal/Spec/BulkOrSpec.lean",
+      "proof": "lean/TritFormal/BulkOrRefines.lean",
+      "old": "orAssign_get a b alg hlen ha.1 hb.1 ha.2 hb.2 i hi",
+      "new": "orAssign_get a b .Bochvar hlen ha.1 hb.1 ha.2 hb.2 i hi",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-not-spec-knot-to-identity",
+      "spec": "lean/TritFormal/Spec/BulkNotSpec.lean",
+      "proof": "lean/TritFormal/BulkNotRefines.lean",
+      "old": "def notScalar (x : Ternary) : Ternary := Ternary.knot x",
+      "new": "def notScalar (x : Ternary) : Ternary := x",
+      "expect": "reject"
+    },
+    {
+      "name": "eval-spec-equiv-drops-symmetry",
+      "spec": "lean/TritFormal/Spec/EvalSpec.lean",
+      "proof": "lean/TritFormal/EvalRefines.lean",
+      "old": "  bitAnd alg (bitImplies alg a b) (bitImplies alg b a)",
+      "new": "  bitImplies alg a b",
+      "expect": "reject"
+    },
+    {
+      "name": "eval-proof-wrong-or-op",
+      "spec": "lean/TritFormal/Spec/EvalSpec.lean",
+      "proof": "lean/TritFormal/EvalRefines.lean",
+      "old": "rw [get_bitOr, iha, ihb]",
+      "new": "rw [get_bitAnd, iha, ihb]",
+      "expect": "reject"
+    },
+    {
+      "name": "ir-pass-spec-size-strict",
+      "spec": "lean/TritFormal/Spec/IrPassSpec.lean",
+      "proof": "lean/TritFormal/IrPassRefines.lean",
+      "old": "  size_le : exprSize output ≤ exprSize input",
+      "new": "  size_le : exprSize output < exprSize input",
+      "expect": "reject"
+    },
+    {
+      "name": "ir-pass-proof-wrong-alg",
+      "spec": "lean/TritFormal/Spec/IrPassSpec.lean",
+      "proof": "lean/TritFormal/IrPassRefines.lean",
+      "old": "sem_eq := fun assign => (evalExpr_fold alg assign e).symm",
+      "new": "sem_eq := fun assign => (evalExpr_fold .k3 assign e).symm",
+      "expect": "reject"
+    },
+    {
+      "name": "simplify-spec-size-implies-true",
+      "spec": "lean/TritFormal/Spec/SimplifySpec.lean",
+      "proof": "lean/TritFormal/SimplifyRefines.lean",
+      "old": "size_le : opts.expand_implies = false → exprSize output ≤ exprSize input",
+      "new": "size_le : opts.expand_implies = true → exprSize output ≤ exprSize input",
+      "expect": "reject"
+    },
+    {
+      "name": "simplify-proof-wrong-implies-k3",
+      "spec": "lean/TritFormal/Spec/SimplifySpec.lean",
+      "proof": "lean/TritFormal/SimplifyRefines.lean",
+      "old": "evalOp .k3 .implies a b = evalOp .k3 .or (Ternary.knot a) b",
+      "new": "evalOp .k3 .implies a b = evalOp .k3 .or a b",
+      "expect": "reject"
+    },
+    {
+      "name": "ir-eval-spec-size-to-lt",
+      "spec": "lean/TritFormal/Spec/IrEvalSpec.lean",
+      "proof": "lean/TritFormal/IrEvalRefines.lean",
+      "old": "  size_eq : (compile e).1.length = exprSize e",
+      "new": "  size_eq : (compile e).1.length < exprSize e",
+      "expect": "reject"
+    },
+    {
+      "name": "ir-eval-proof-wrong-direction",
+      "spec": "lean/TritFormal/Spec/IrEvalSpec.lean",
+      "proof": "lean/TritFormal/IrEvalRefines.lean",
+      "old": "  eval_eq := compile_correct alg e assign",
+      "new": "  eval_eq := (compile_correct alg e assign).symm",
+      "expect": "reject"
+    },
+    {
+      "name": "packrow-spec-pos-set-wrong-rail",
+      "spec": "lean/TritFormal/Spec/PackRowSpec.lean",
+      "proof": "lean/TritFormal/PackRowRefines.lean",
+      "old": "    (pos (i / 64)).getLsbD (i % 64) = decide (trits.getD i 0 = 1)",
+      "new": "    (pos (i / 64)).getLsbD (i % 64) = decide (trits.getD i 0 = -1)",
+      "expect": "reject"
+    },
+    {
+      "name": "packrow-proof-wrong-rail",
+      "spec": "lean/TritFormal/Spec/PackRowSpec.lean",
+      "proof": "lean/TritFormal/PackRowRefines.lean",
+      "old": "    simpa using railAux_set 1 trits 0 zeroPlane",
+      "new": "    simpa using railAux_set (-1) trits 0 zeroPlane",
+      "expect": "reject"
+    },
+    {
+      "name": "mask-lut-spec-invert-polarity",
+      "spec": "lean/TritFormal/Spec/MaskLutSpec.lean",
+      "proof": "lean/TritFormal/MaskLutRefines.lean",
+      "old": "  if bitAt b k then -1 else 0",
+      "new": "  if bitAt b k then 0 else -1",
+      "expect": "reject"
+    },
+    {
+      "name": "mask-lut-proof-wrong-rows",
+      "spec": "lean/TritFormal/Spec/MaskLutSpec.lean",
+      "proof": "lean/TritFormal/MaskLutRefines.lean",
+      "old": "def maskLutModel : Nat → Nat → Int := fillTable 256",
+      "new": "def maskLutModel : Nat → Nat → Int := fillTable 255",
+      "expect": "reject"
+    },
+    {
+      "name": "rail-spec-no-overlap-true",
+      "spec": "lean/TritFormal/Spec/RailSpec.lean",
+      "proof": "lean/TritFormal/RailRefines.lean",
+      "old": "def noOverlap (pos neg : List Word64) : Prop :=\n  ∀ w, w < pos.length → (wordAt pos w &&& wordAt neg w) = 0#64",
+      "new": "def noOverlap (pos neg : List Word64) : Prop :=\n  True",
+      "expect": "reject"
+    },
+    {
+      "name": "rail-proof-wrong-overlap",
+      "spec": "lean/TritFormal/Spec/RailSpec.lean",
+      "proof": "lean/TritFormal/RailRefines.lean",
+      "old": "  have h0 : (RailSpec.wordAt [1#64] 0 &&& RailSpec.wordAt [1#64] 0) = 0#64 :=\n    h.non_overlap 0 (by simp)",
+      "new": "  have h0 : (RailSpec.wordAt [1#64] 0 &&& RailSpec.wordAt [1#64] 0) = 1#64 :=\n    h.non_overlap 0 (by simp)",
+      "expect": "reject"
+    },
+    {
+      "name": "trytes-spec-states-242",
+      "spec": "lean/TritFormal/Spec/TrytesSpec.lean",
+      "proof": "lean/TritFormal/TrytesRefines.lean",
+      "old": "def tryteStates : Nat := 243",
+      "new": "def tryteStates : Nat := 242",
+      "expect": "reject"
+    },
+    {
+      "name": "trytes-proof-wrong-length",
+      "spec": "lean/TritFormal/Spec/TrytesSpec.lean",
+      "proof": "lean/TritFormal/TrytesRefines.lean",
+      "old": "  rw [List.length_map]\n  exact chunksOf5_length trits",
+      "new": "  rw [List.length_map]\n  exact byteCount trits.length",
+      "expect": "reject"
+    },
+    {
+      "name": "railbits-spec-neg-bit-wrong-polarity",
+      "spec": "lean/TritFormal/Spec/RailBitsSpec.lean",
+      "proof": "lean/TritFormal/RailBitsRefines.lean",
+      "old": "    (wordAt neg (i / 64)).getLsbD (i % 64) = decide (trits.getD i 0 = -1)",
+      "new": "    (wordAt neg (i / 64)).getLsbD (i % 64) = decide (trits.getD i 0 = 1)",
+      "expect": "reject"
+    },
+    {
+      "name": "railbits-proof-wrong-rail-polarity",
+      "spec": "lean/TritFormal/Spec/RailBitsSpec.lean",
+      "proof": "lean/TritFormal/RailBitsRefines.lean",
+      "old": "  rw [fromTrits_pos_bit trits i hi, fromTrits_neg_bit trits i hi]",
+      "new": "  rw [fromTrits_pos_bit trits i hi]",
+      "expect": "reject"
+    },
+    {
+      "name": "raildot-spec-positive-negative-swap",
+      "spec": "lean/TritFormal/Spec/RailDotSpec.lean",
+      "proof": "lean/TritFormal/RailDotRefines.lean",
+      "old": "def positiveWord (ap an bp bn : Word64) : Word64 :=\n  (ap &&& bp) ||| (an &&& bn)",
+      "new": "def positiveWord (ap an bp bn : Word64) : Word64 :=\n  (ap &&& bn) ||| (an &&& bp)",
+      "expect": "reject"
+    },
+    {
+      "name": "raildot-proof-wrong-empty-dirty-guard",
+      "spec": "lean/TritFormal/Spec/RailDotSpec.lean",
+      "proof": "lean/TritFormal/RailDotRefines.lean",
+      "old": "    have hbits := tail_bits_false hA hwA hj hge'",
+      "new": "    have hbits := tail_bits_false hB hwA hj hge'",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-query-spec-to-bools-always-false",
+      "spec": "lean/TritFormal/Spec/BulkQuerySpec.lean",
+      "proof": "lean/TritFormal/BulkQueryRefines.lean",
+      "old": "    bs.getD i false = (input.get i == .True)",
+      "new": "    bs.getD i false = false",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-query-spec-count-unknown-plus-one",
+      "spec": "lean/TritFormal/Spec/BulkQuerySpec.lean",
+      "proof": "lean/TritFormal/BulkQueryRefines.lean",
+      "old": "  count = (List.range input.len).countP input.unknownBit",
+      "new": "  count = (List.range input.len).countP input.unknownBit + 1",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-query-spec-eq-weakens-value",
+      "spec": "lean/TritFormal/Spec/BulkQuerySpec.lean",
+      "proof": "lean/TritFormal/BulkQueryRefines.lean",
+      "old": "  same = true ↔ SameValue a b",
+      "new": "  same = true ↔ a.len = b.len",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-query-proof-drop-tail-zero",
+      "spec": "lean/TritFormal/Spec/BulkQuerySpec.lean",
+      "proof": "lean/TritFormal/BulkQueryRefines.lean",
+      "old": "  rw [← HeapVec.countUnknowns_toPacked input hc.1 hc.2.2]",
+      "new": "  rw [← HeapVec.countUnknowns_toPacked input hc.1]",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-api-spec-tail-true",
+      "spec": "lean/TritFormal/Spec/BulkApiSpec.lean",
+      "proof": "lean/TritFormal/BulkApiRefines.lean",
+      "old": "  tail_zero : ∀ v, res = .ok v → ∀ i, len ≤ i → v.get i = .False\n\n/-- `TriVec::from_bools`",
+      "new": "  tail_zero : ∀ v, res = .ok v → ∀ i, len ≤ i → v.get i = .True\n\n/-- `TriVec::from_bools`",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-api-proof-lane-direction",
+      "spec": "lean/TritFormal/Spec/BulkApiSpec.lean",
+      "proof": "lean/TritFormal/BulkApiRefines.lean",
+      "old": "exact Packed.get_set_self v i h x",
+      "new": "exact Packed.get_set_other v i i h x (by omega)",
+      "expect": "reject"
+    },
+    {
+      "name": "eval-entry-spec-lookup-misses-value",
+      "spec": "lean/TritFormal/Spec/EvalEntrySpec.lean",
+      "proof": "lean/TritFormal/EvalEntryRefines.lean",
+      "old": "  | (n, v) :: rest => if n = name then v else lookup rest name",
+      "new": "  | (n, v) :: rest => if n = name then .Unknown else lookup rest name",
+      "expect": "reject"
+    },
+    {
+      "name": "eval-entry-proof-within-value-unknown",
+      "spec": "lean/TritFormal/Spec/EvalEntrySpec.lean",
+      "proof": "lean/TritFormal/EvalEntryRefines.lean",
+      "old": "          exact ⟨evalNamed alg env e, hres⟩",
+      "new": "          exact ⟨.Unknown, hres⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "pipeline-spec-report-length-off-by-one",
+      "spec": "lean/TritFormal/Spec/PipelineSpec.lean",
+      "proof": "lean/TritFormal/PipelineRefines.lean",
+      "old": "  reports_len : reports.length = passes.length",
+      "new": "  reports_len : reports.length = passes.length + 1",
+      "expect": "reject"
+    },
+    {
+      "name": "pipeline-proof-swap-trans",
+      "spec": "lean/TritFormal/Spec/PipelineSpec.lean",
+      "proof": "lean/TritFormal/PipelineRefines.lean",
+      "old": "            exact (hp input y ha assign).trans (htail.sem assign)",
+      "new": "            exact (htail.sem assign).trans (hp input y ha assign)",
+      "expect": "reject"
+    },
+    {
+      "name": "eval-enum-spec-digit-false-one",
+      "spec": "lean/TritFormal/Spec/EvalEnumSpec.lean",
+      "proof": "lean/TritFormal/EvalEnumRefines.lean",
+      "old": "def digit : Ternary → Nat\n  | .False => 0",
+      "new": "def digit : Ternary → Nat\n  | .False => 1",
+      "expect": "reject"
+    },
+    {
+      "name": "eval-enum-spec-truth-values-empty",
+      "spec": "lean/TritFormal/Spec/EvalEnumSpec.lean",
+      "proof": "lean/TritFormal/EvalEnumRefines.lean",
+      "old": "else .ok { variables := vars, values := truthTableValues alg e vars }",
+      "new": "else .ok { variables := vars, values := [] }",
+      "expect": "reject"
+    },
+    {
+      "name": "eval-enum-proof-encode-acc-off-by-one",
+      "spec": "lean/TritFormal/Spec/EvalEnumSpec.lean",
+      "proof": "lean/TritFormal/EvalEnumRefines.lean",
+      "old": "tryEncodeAux_nodup env vars [] 1 0 hnd (by simp)",
+      "new": "tryEncodeAux_nodup env vars [] 1 1 hnd (by simp)",
+      "expect": "reject"
+    },
+    {
+      "name": "enumerate-spec-max-vars-nine",
+      "spec": "lean/TritFormal/Spec/EnumerateSpec.lean",
+      "proof": "lean/TritFormal/EnumerateRefines.lean",
+      "old": "def maxEnumVars : Nat := 8",
+      "new": "def maxEnumVars : Nat := 9",
+      "expect": "reject"
+    },
+    {
+      "name": "enumerate-spec-truth-values-empty",
+      "spec": "lean/TritFormal/Spec/EnumerateSpec.lean",
+      "proof": "lean/TritFormal/EnumerateRefines.lean",
+      "old": "    .ok (irTruthTableValues alg e vars)",
+      "new": "    .ok []",
+      "expect": "reject"
+    },
+    {
+      "name": "enumerate-proof-get-wrong-type",
+      "spec": "lean/TritFormal/Spec/EnumerateSpec.lean",
+      "proof": "lean/TritFormal/EnumerateRefines.lean",
+      "old": "    exact irTruthTableValues_get? alg e vars i hi",
+      "new": "    exact irTruthTableValues_length alg e vars",
+      "expect": "reject"
+    },
+    {
+      "name": "assignment-meta-spec-map-snd",
+      "spec": "lean/TritFormal/Spec/AssignmentMetaSpec.lean",
+      "proof": "lean/TritFormal/AssignmentMetaRefines.lean",
+      "old": "def variablesModel (env : Env) : List String :=\n  env.map Prod.fst",
+      "new": "def variablesModel (env : Env) : List String :=\n  env.map Prod.snd",
+      "expect": "reject"
+    },
+    {
+      "name": "simplify-derived-spec-max-depth",
+      "spec": "lean/TritFormal/Spec/SimplifyDerivedSpec.lean",
+      "proof": "lean/TritFormal/SimplifyDerivedRefines.lean",
+      "old": "{ maxDepth := 256, maxNodes := 100000, maxVars := 12, maxRows := 1000000 }",
+      "new": "{ maxDepth := 257, maxNodes := 100000, maxVars := 12, maxRows := 1000000 }",
+      "expect": "reject"
+    },
+    {
+      "name": "simplify-derived-spec-fingerprint-byte",
+      "spec": "lean/TritFormal/Spec/SimplifyDerivedSpec.lean",
+      "proof": "lean/TritFormal/SimplifyDerivedRefines.lean",
+      "old": "  | .False => 48",
+      "new": "  | .False => 49",
+      "expect": "reject"
+    },
+    {
+      "name": "ir-roundtrip-spec-to-expr-none",
+      "spec": "lean/TritFormal/Spec/IrRoundtripSpec.lean",
+      "proof": "lean/TritFormal/IrRoundtripRefines.lean",
+      "old": "def toExprModel (nodes : List Node) (root : Nat) : Option Expr :=\n  lowerAux nodes (maxLowerDepth + 1) root",
+      "new": "def toExprModel (nodes : List Node) (root : Nat) : Option Expr :=\n  none",
+      "expect": "reject"
+    },
+    {
+      "name": "ir-roundtrip-spec-const-zero",
+      "spec": "lean/TritFormal/Spec/IrRoundtripSpec.lean",
+      "proof": "lean/TritFormal/IrRoundtripRefines.lean",
+      "old": "      | some (.const v) => some (.const v)",
+      "new": "      | some (.const v) => some (.const 0)",
+      "expect": "reject"
+    },
+    {
+      "name": "checker-anchor-spec-ir-digit",
+      "spec": "lean/TritFormal/Spec/CheckerAnchorSpec.lean",
+      "proof": "lean/TritFormal/CheckerAnchorRefines.lean",
+      "old": "def irDigitCharModel : Ternary → Char\n  | .False => '0'",
+      "new": "def irDigitCharModel : Ternary → Char\n  | .False => '1'",
+      "expect": "reject"
+    },
+    {
+      "name": "checker-anchor-spec-prove-var",
+      "spec": "lean/TritFormal/Spec/CheckerAnchorSpec.lean",
+      "proof": "lean/TritFormal/CheckerAnchorRefines.lean",
+      "old": "def proveVarSlotModel : String → Option Nat\n  | \"x\" => some 0",
+      "new": "def proveVarSlotModel : String → Option Nat\n  | \"x\" => some 1",
+      "expect": "reject"
+    },
+    {
+      "name": "checker-anchor-spec-modn-a",
+      "spec": "lean/TritFormal/Spec/CheckerAnchorSpec.lean",
+      "proof": "lean/TritFormal/CheckerAnchorRefines.lean",
+      "old": "def modnDigitA : Nat := 0",
+      "new": "def modnDigitA : Nat := 1",
+      "expect": "reject"
+    },
+    {
+      "name": "emit-spec-marker",
+      "spec": "lean/TritFormal/Spec/EmitSpec.lean",
+      "proof": "lean/TritFormal/EmitRefines.lean",
+      "old": "def beginMarker : String := \"trit-body-begin\"",
+      "new": "def beginMarker : String := \"trit-body-end\"",
+      "expect": "reject"
+    },
+    {
+      "name": "spec-checker-max-vars",
+      "spec": "lean/TritFormal/Spec/SpecCheckerSpec.lean",
+      "proof": "lean/TritFormal/SpecCheckerRefines.lean",
+      "old": "def maxEnumVars : Nat := 8",
+      "new": "def maxEnumVars : Nat := 9",
+      "expect": "reject"
+    },
+    {
+      "name": "spec-checker-assignments-base",
+      "spec": "lean/TritFormal/Spec/SpecCheckerSpec.lean",
+      "proof": "lean/TritFormal/SpecCheckerRefines.lean",
+      "old": "def assignmentsFor (inputs : Nat) : Nat := 3 ^ inputs",
+      "new": "def assignmentsFor (inputs : Nat) : Nat := 2 ^ inputs",
+      "expect": "reject"
+    },
+    {
+      "name": "corepack-spec-padding-always-ok",
+      "spec": "lean/TritFormal/Spec/CorePackSpec.lean",
+      "proof": "lean/TritFormal/CorePackRefines.lean",
+      "old": "      decide (i < len % tritsPerByte) || decide (digits.getD i (-1) = -1)",
+      "new": "      true",
+      "expect": "reject"
+    },
+    {
+      "name": "corepack-spec-trits-per-byte-four",
+      "spec": "lean/TritFormal/Spec/CorePackSpec.lean",
+      "proof": "lean/TritFormal/CorePackRefines.lean",
+      "old": "def tritsPerByte : Nat := 5",
+      "new": "def tritsPerByte : Nat := 4",
+      "expect": "reject"
+    },
+    {
+      "name": "corepack-spec-byte-count-round-up",
+      "spec": "lean/TritFormal/Spec/CorePackSpec.lean",
+      "proof": "lean/TritFormal/CorePackRefines.lean",
+      "old": "def byteCount (len : Nat) : Nat := (len + tritsPerByte - 1) / tritsPerByte",
+      "new": "def byteCount (len : Nat) : Nat := (len + tritsPerByte) / tritsPerByte",
+      "expect": "reject"
+    },
+    {
+      "name": "corepack-proof-negative-identity",
+      "spec": "lean/TritFormal/Spec/CorePackSpec.lean",
+      "proof": "lean/TritFormal/CorePackRefines.lean",
+      "old": "  exact nomatch h",
+      "new": "  exact h",
+      "expect": "reject"
+    },
+    {
+      "name": "f3mod3-spec-bit-weight-three",
+      "spec": "lean/TritFormal/Spec/F3Mod3Spec.lean",
+      "proof": "lean/TritFormal/F3Mod3Refines.lean",
+      "old": "  (if one then 1 else 0) + 2 * (if two then 1 else 0)",
+      "new": "  (if one then 1 else 0) + 3 * (if two then 1 else 0)",
+      "expect": "reject"
+    },
+    {
+      "name": "f3mod3-spec-sum-twos-weight-one",
+      "spec": "lean/TritFormal/Spec/F3Mod3Spec.lean",
+      "proof": "lean/TritFormal/F3Mod3Refines.lean",
+      "old": "  (sumCountOnes ones % 3 + 2 * (sumCountOnes twos % 3)) % 3",
+      "new": "  (sumCountOnes ones % 3 + 1 * (sumCountOnes twos % 3)) % 3",
+      "expect": "reject"
+    },
+    {
+      "name": "f3mod3-spec-residue-one-unknown",
+      "spec": "lean/TritFormal/Spec/F3Mod3Spec.lean",
+      "proof": "lean/TritFormal/F3Mod3Refines.lean",
+      "old": "  | 1 => .True",
+      "new": "  | 1 => .Unknown",
+      "expect": "reject"
+    },
+    {
+      "name": "f3mod3-proof-mod2-congruence",
+      "spec": "lean/TritFormal/Spec/F3Mod3Spec.lean",
+      "proof": "lean/TritFormal/F3Mod3Refines.lean",
+      "old": "= Nat.add_mod _ _ 3",
+      "new": "= Nat.add_mod _ _ 2",
+      "expect": "reject"
+    },
+    {
+      "name": "limits-spec-allowed-or",
+      "spec": "lean/TritFormal/Spec/LimitsSpec.lean",
+      "proof": "lean/TritFormal/LimitsRefines.lean",
+      "old": "  depth e ≤ limits.maxDepth ∧ nodes e ≤ limits.maxNodes",
+      "new": "  depth e ≤ limits.maxDepth ∨ nodes e ≤ limits.maxNodes",
+      "expect": "reject"
+    },
+    {
+      "name": "limits-spec-depth-condition-off-by-one",
+      "spec": "lean/TritFormal/Spec/LimitsSpec.lean",
+      "proof": "lean/TritFormal/LimitsRefines.lean",
+      "old": "      if d + 1 > limits.maxDepth then",
+      "new": "      if d > limits.maxDepth then",
+      "expect": "reject"
+    },
+    {
+      "name": "limits-spec-var-budget-ge",
+      "spec": "lean/TritFormal/Spec/LimitsSpec.lean",
+      "proof": "lean/TritFormal/LimitsRefines.lean",
+      "old": "  if varCount e > limits.maxVars then",
+      "new": "  if varCount e ≥ limits.maxVars then",
+      "expect": "reject"
+    },
+    {
+      "name": "limits-proof-ok-direction",
+      "spec": "lean/TritFormal/Spec/LimitsSpec.lean",
+      "proof": "lean/TritFormal/LimitsRefines.lean",
+      "old": "      exact hok h",
+      "new": "      exact hallow h.1 h.2",
+      "expect": "reject"
+    },
+    {
+      "name": "tristate-spec-resolve-conflict-swapped",
+      "spec": "lean/TritFormal/Spec/TriStateSpec.lean",
+      "proof": "lean/TritFormal/TriStateRefines.lean",
+      "old": "  | .Low, .High => .error { left := .Low, right := .High }",
+      "new": "  | .Low, .High => .error { left := .High, right := .Low }",
+      "expect": "reject"
+    },
+    {
+      "name": "tristate-spec-driver-disabled-leaks",
+      "spec": "lean/TritFormal/Spec/TriStateSpec.lean",
+      "proof": "lean/TritFormal/TriStateRefines.lean",
+      "old": "  if d.enable then d.drive else .HighZ",
+      "new": "  if d.enable then d.drive else d.drive",
+      "expect": "reject"
+    },
+    {
+      "name": "tristate-spec-single-driver-conflict",
+      "spec": "lean/TritFormal/Spec/TriStateSpec.lean",
+      "proof": "lean/TritFormal/TriStateRefines.lean",
+      "old": "  | (_, v) :: [] => (v, none)",
+      "new": "  | (_, v) :: [] => (.HighZ, some { lane := lane, drivers := active })",
+      "expect": "reject"
+    },
+    {
+      "name": "tristate-proof-bus-refines",
+      "spec": "lean/TritFormal/Spec/TriStateSpec.lean",
+      "proof": "lean/TritFormal/TriStateRefines.lean",
+      "old": "    exact busResolve_refines a b",
+      "new": "    exact resolveDrivers_refines a b",
+      "expect": "reject"
+    }
+  ]
+}

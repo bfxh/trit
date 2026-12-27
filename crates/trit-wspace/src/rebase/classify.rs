@@ -6,6 +6,9 @@ use crate::net::{Layer, Net};
 
 use super::Verdict;
 
+mod rows;
+use rows::{bias_f32_eq, bias_text, row_eq, row_eq_negated, row_fingerprint, row_pair};
+
 pub(super) fn classify(base: &Net, target: &Net, edit: &Edit) -> Result<Verdict> {
     match *edit {
         Edit::SetTrit {
@@ -30,14 +33,16 @@ pub(super) fn classify(base: &Net, target: &Net, edit: &Edit) -> Result<Verdict>
         Edit::SetBias { layer, row, to } => {
             let before = bias_at(base, layer, row)?;
             let now = bias_at(target, layer, row)?;
-            if before == now {
+            let before_layer = layer_at(base, layer)?;
+            let now_layer = layer_at(target, layer)?;
+            if before == now && bias_f32_eq(before_layer, now_layer) {
                 Ok(Verdict::Clean)
-            } else if now == to {
+            } else if now == to && now_layer.bias_f32().is_empty() {
                 Ok(Verdict::AlreadyApplied)
             } else {
                 Ok(Verdict::Conflict {
-                    base: before.to_string(),
-                    target: now.to_string(),
+                    base: bias_text(before_layer, row),
+                    target: bias_text(now_layer, row),
                 })
             }
         }
@@ -209,52 +214,4 @@ fn scale_at(net: &Net, layer: usize, row: usize) -> Result<f32> {
     layer_at(net, layer)?
         .scale(row)
         .ok_or(Error::OutOfBounds { layer, row, col: 0 })
-}
-
-fn row_eq(left: &Layer, left_row: usize, right: &Layer, right_row: usize) -> bool {
-    left.row(left_row) == right.row(right_row)
-        && left.bias_trit(left_row) == right.bias_trit(right_row)
-        && left.scale(left_row).map(f32::to_bits) == right.scale(right_row).map(f32::to_bits)
-}
-
-fn row_eq_negated(left: &Layer, left_row: usize, right: &Layer, right_row: usize) -> bool {
-    let same_weights = match (left.row(left_row), right.row(right_row)) {
-        (Some(a), Some(b)) => a.iter().map(|trit| trit.neg()).eq(b.iter().copied()),
-        _ => false,
-    };
-    same_weights
-        && left.bias_trit(left_row).map(|trit| trit.neg()) == right.bias_trit(right_row)
-        && left.scale(left_row).map(f32::to_bits) == right.scale(right_row).map(f32::to_bits)
-}
-
-fn row_pair(layer: &Layer, a: usize, b: usize) -> String {
-    format!(
-        "{}/{}",
-        row_fingerprint(layer, a),
-        row_fingerprint(layer, b)
-    )
-}
-
-fn row_fingerprint(layer: &Layer, row: usize) -> String {
-    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
-    if let Some(trits) = layer.row(row) {
-        for trit in trits {
-            hash = fnv(hash, &[trit.to_i8() as u8]);
-        }
-    }
-    if let Some(bias) = layer.bias_trit(row) {
-        hash = fnv(hash, &[bias.to_i8() as u8]);
-    }
-    if let Some(scale) = layer.scale(row) {
-        hash = fnv(hash, &scale.to_bits().to_le_bytes());
-    }
-    format!("{hash:016x}")
-}
-
-fn fnv(mut hash: u64, bytes: &[u8]) -> u64 {
-    for &byte in bytes {
-        hash ^= u64::from(byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    hash
 }

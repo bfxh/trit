@@ -7,8 +7,7 @@ use crate::net::{Layer, Net};
 use crate::oracle::Oracle;
 use crate::trit::Trit;
 
-use super::row::row_output;
-use super::types::PlanOptions;
+use super::{guard, row::row_output, types::PlanOptions};
 
 pub(super) struct Activations {
     /// `[layer][sample]`：进入该层的激活向量。
@@ -133,6 +132,7 @@ pub(super) fn hidden_candidates(
     used_rows: &[(usize, usize)],
 ) -> Result<Vec<HiddenCandidate>> {
     let samples = oracle.len();
+    guard::check_candidates(net, samples, mismatches.len())?;
     let mut seen = HashSet::new();
     let mut candidates = Vec::new();
     for layer_index in (0..net.depth() - 1).rev() {

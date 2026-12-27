@@ -232,7 +232,7 @@ CLI：`trit-wspace mcp --concurrency N`，或 `TRIT_MCP_CONCURRENCY=N`。`--conc
 
 ```bash
 cargo test -p trit-wspace
-cargo test -p trit-wspace --test mcp --test mcp_contract
+cargo test -p trit-wspace --test mcp
 cargo run -p trit-wspace --release --example mcp_bench
 ```
 

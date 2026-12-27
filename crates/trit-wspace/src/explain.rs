@@ -6,7 +6,6 @@
 //! 2. 按 `(fixes, flips, 坐标)` 取 top-K，对它们做整验证集复核，给出 `after_loss` / `gain`。
 //!
 //! `top=0` 表示全部候选都做整验证集复核（小网用）。
-
 use std::cmp::Ordering;
 
 use crate::analyze::edit_key;
@@ -60,11 +59,11 @@ pub fn explain_sample(
     index: usize,
     top: usize,
 ) -> Result<SampleExplanation> {
-    oracle.check_arch(net)?;
     let len = oracle.len();
     if index >= len {
         return Err(Error::SampleIndex { index, len });
     }
+    crate::analyze::work::prepare(net, oracle, 1, "单样本解释")?;
     let input = oracle.inputs()[index].clone();
     let want = oracle.outputs()[index].clone();
     let got = net.forward(&input)?;
@@ -94,6 +93,7 @@ pub fn explain_sample(
         top.min(preliminary.len())
     };
     preliminary.truncate(full);
+    crate::analyze::work::check_review_work(net, full, oracle.len(), "单样本解释整验证集复核")?;
 
     let mut candidates = Vec::with_capacity(full);
     for (edit, flips, fixes) in preliminary {

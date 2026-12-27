@@ -5,15 +5,14 @@
 //! - 每层 `y[r] = sign(scale[r] · (Σ_c w[r,c]·x[c] + b[r]))`；
 //! - 激活是**符号**，所以 `scale` 只要为正就**不影响行为**（见 [`crate`] 文档的规范差）；
 //! - `Σ = 0` 输出 `Zero`（弃权），不是随机 tie-break。
-
 use crate::error::{Error, Result};
 use crate::trit::Trit;
-
 mod access;
+mod alloc;
 mod residual;
-mod shape;
+pub(crate) mod shape;
 mod state;
-
+mod topology;
 /// 一层三值全连接权重。
 /// 权重、偏置都是三值；`scales` 是 f32 的**规范自由度**（只影响 f32 读数，
 /// 不影响符号判决）。改 scale 不改行为，这一点由 `scale_gauge_is_behavioral_noop` 钉住。
@@ -29,17 +28,16 @@ pub struct Layer {
     /// 残差跳连：`y = sign(act(x) + x)`，只在 `rows == cols` 时有意义。
     resid: bool,
 }
-
 impl Layer {
     /// 新建一层；scale 全部取 `1.0`。
     /// `trits` 是行主序的 `rows × cols`，`bias` 长度是 `rows`。
     pub fn new(rows: usize, cols: usize, trits: &[i8], bias: &[i8]) -> Result<Self> {
-        Self::with_scales(rows, cols, trits, bias, vec![1.0; rows])
+        Self::with_scales(rows, cols, trits, bias, vec![1.0; bias.len()])
     }
 
     /// 全零层（偏置也零）。
     pub fn zeros(rows: usize, cols: usize) -> Result<Self> {
-        let area = shape::checked_area(rows, cols)?;
+        let area = alloc::checked_alloc_area(rows, cols)?;
         Self::new(rows, cols, &vec![0; area], &vec![0; rows])
     }
 
@@ -100,10 +98,11 @@ impl Layer {
     /// 从 f32 权重构造：复用 `trit-learn` 的 absmean 三值化口径。
     /// 全零行会得到 `scale = 1.0`（而不是 0），保证“scale 必须为正”的层不变量。
     pub fn from_f32(rows: usize, cols: usize, weights: &[f32], bias: &[f32]) -> Result<Self> {
-        if weights.len() != rows * cols {
+        let area = shape::checked_area(rows, cols)?;
+        if weights.len() != area {
             return Err(Error::Shape {
                 what: "trits",
-                expected: rows * cols,
+                expected: area,
                 got: weights.len(),
             });
         }
@@ -114,25 +113,8 @@ impl Layer {
                 got: bias.len(),
             });
         }
-        let mut trits = Vec::with_capacity(rows * cols);
-        let mut scales = Vec::with_capacity(rows);
-        for row in 0..rows {
-            let q = trit_learn::ternarize(&weights[row * cols..(row + 1) * cols]);
-            trits.extend_from_slice(&q.q);
-            scales.push(if q.scale == 0.0 { 1.0 } else { q.scale });
-        }
-        let bias_trits: Vec<i8> = bias
-            .iter()
-            .map(|&value| {
-                if value > 0.0 {
-                    1
-                } else if value < 0.0 {
-                    -1
-                } else {
-                    0
-                }
-            })
-            .collect();
+        let (trits, scales, bias_trits) =
+            crate::safetensors::quant::layer_parts(weights, Some(bias), rows, cols)?;
         let layer = Self::with_scales(rows, cols, &trits, &bias_trits, scales)?;
         if bias.iter().all(|value| *value == 0.0) {
             Ok(layer)
@@ -272,7 +254,6 @@ impl Layer {
         // 三值偏置一旦被编辑，旧的 f32 幅度就不再对应。
         self.bias_f32.clear();
     }
-
     pub(crate) fn set_scale(&mut self, row: usize, to: f32) {
         self.scales[row] = to;
     }
@@ -290,7 +271,6 @@ impl Layer {
         }
         self.scales.swap(a, b);
     }
-
     pub(crate) fn negate_row(&mut self, row: usize) {
         for index in row * self.cols..(row + 1) * self.cols {
             self.trits[index] = self.trits[index].neg();
@@ -302,13 +282,11 @@ impl Layer {
         }
     }
 }
-
 /// 前馈三值网络。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Net {
     layers: Vec<Layer>,
 }
-
 impl Net {
     /// 从层列表新建；相邻层必须首尾相接。
     pub fn new(layers: Vec<Layer>) -> Result<Self> {
@@ -357,8 +335,9 @@ impl Net {
         let mut layers = Vec::with_capacity(sizes.len() - 1);
         for pair in sizes.windows(2) {
             let (rows, cols) = (pair[1], pair[0]);
-            let mut trits = Vec::with_capacity(rows * cols);
-            for _ in 0..rows * cols {
+            let area = alloc::checked_alloc_area(rows, cols)?;
+            let mut trits = Vec::with_capacity(area);
+            for _ in 0..area {
                 trits.push(match next() % 3 {
                     0 => -1,
                     1 => 0,
@@ -463,8 +442,7 @@ impl Net {
         batch.iter().map(|row| self.forward(row)).collect()
     }
 
-    /// 每层每行的 **pre-activation** 整数累加值（不取符号）。
-    ///
+    /// 每层每行的 **pre-activation** 整数累加值（不取符号）；残差层把跳连后的激活传给下一层。
     /// 用于探针选行：行内累加值非零的次数与幅值能廉价地说明“这一行在不在工作”。
     pub fn pre_activations(&self, input: &[Trit]) -> Result<Vec<Vec<i32>>> {
         if input.len() != self.input_dim() {
@@ -489,6 +467,9 @@ impl Net {
                 next.push(Trit::sign_of(acc));
             }
             all.push(pre);
+            if layer.resid {
+                residual::skip(&mut next, &current)?;
+            }
             current = next;
         }
         Ok(all)
@@ -517,8 +498,7 @@ impl Net {
     }
 
     /// 对隐藏层做行置换：`perm[i]` 是“变成第 `i` 行”的旧行号。
-    ///
-    /// 同时置换下一层的列（隐藏单元重命名）。输出层没有这种对称性，会报错。
+    /// 同时置换下一层的列；输出层或涉及残差跳连的相邻层没有这种对称性，会报错。
     pub fn permute_rows(&self, layer: usize, perm: &[usize]) -> Result<Self> {
         if layer >= self.layers.len() {
             return Err(Error::OutOfBounds {
@@ -529,6 +509,9 @@ impl Net {
         }
         if layer + 1 == self.layers.len() {
             return Err(Error::OutputLayerPermutation { layer });
+        }
+        if self.layers[layer].is_residual() || self.layers[layer + 1].is_residual() {
+            return Err(Error::Wire(format!("残差跳连层不支持行置换（层 {layer}）")));
         }
         let rows = self.layers[layer].rows();
         if perm.len() != rows {

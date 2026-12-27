@@ -1,9 +1,8 @@
 //! CLI `task-combine`（从 `cli_task.rs` 拆出，控制单文件行数）。
-
-use serde_json::json;
-
+mod args;
 use crate::edit::Patch;
 use crate::{to_wsp, wire};
+use serde_json::json;
 
 use super::super::{emit, err, load_net, no_double_stdin, one, parse, value, write_out};
 use super::parse_lambdas;
@@ -16,6 +15,7 @@ pub(crate) fn task_combine(args: &[String]) -> Result<(), String> {
     )?;
     let task_paths = parse_paths(value(&parsed, "tasks")?)?;
     let lambdas = parse_lambdas(value(&parsed, "lambdas")?)?;
+    args::check(task_paths.len(), &lambdas)?;
     let mut sources = vec![path];
     sources.extend(task_paths.iter().map(String::as_str));
     no_double_stdin(&sources)?;

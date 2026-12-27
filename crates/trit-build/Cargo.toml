@@ -7,6 +7,9 @@ license.workspace = true
 repository.workspace = true
 description = "三进制构建工具（M0–M3）：.tri/Verilog → 饱和重写 → TRB2/CSV/C/双导轨/WGSL"
 publish = false
+# 顶层 tests/*.rs 不再各自成为独立测试二进制：按域在 tests/groups/ 下显式合并成
+# 6 个 target，避免 33 次重复链接同一份库。
+autotests = false
 
 [[bin]]
 name = "trit-build"
@@ -37,3 +40,27 @@ wgpu = { version = "30", optional = true }
 pollster = { version = "0.4", optional = true }
 bytemuck = { version = "1", optional = true }
 naga = { version = "30", optional = true }
+
+[[test]]
+name = "build_core"
+path = "tests/groups/build_core.rs"
+
+[[test]]
+name = "build_artifacts"
+path = "tests/groups/build_artifacts.rs"
+
+[[test]]
+name = "build_cache"
+path = "tests/groups/build_cache.rs"
+
+[[test]]
+name = "build_backends"
+path = "tests/groups/build_backends.rs"
+
+[[test]]
+name = "build_lower"
+path = "tests/groups/build_lower.rs"
+
+[[test]]
+name = "build_machines"
+path = "tests/groups/build_machines.rs"

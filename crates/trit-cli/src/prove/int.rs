@@ -14,7 +14,7 @@ pub(super) use run::{describe_int, run_int};
 mod cert;
 mod judge;
 mod rat;
-mod render;
+pub(crate) mod render;
 mod run;
 
 /// 整数后端的判定。比 `IntVerdict` 多一个「预算拒」：项数估计超限时根本不该展开，

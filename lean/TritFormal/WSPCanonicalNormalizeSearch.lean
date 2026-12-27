@@ -24,9 +24,14 @@ trit-formal / WSPCanonicalNormalizeSearch.lean
 “原始栈与归一化栈最小键相同”已被负结果否定，不应作为待证目标。
 -/
 
-import TritFormal.WSPGaugeRowSort
-import TritFormal.WSPCanonicalStateSearch
-import TritFormal.WSPCanonicalNetZipper
+import TritFormal.WSPGaugeRowSortNormalize
+import TritFormal.WSPCanonicalStateSearchRules
+import TritFormal.WSPCanonicalNetZipperKeys
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
+import TritFormal.WSPGaugeRowNet
 
 set_option autoImplicit false
 
@@ -508,3 +513,7 @@ end NormalizeSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: applyColNegs_row_length
+-- @proof-triple negative: normalizeNet_zipper_skeletonKey_eq_pathsFromMin
+-- @proof-triple hardened: normalizeNet_zipper_chooseFirstMin_stateLayerPaths_state_eq

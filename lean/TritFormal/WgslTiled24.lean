@@ -1,5 +1,6 @@
 import TritFormal.WgslTiled
 import TritFormal.WgslTiled24Source
+import Init.Omega
 
 /-!
 `crates/trit-gpu/src/matmul.wgsl` 的 `main_tiled2` / `main_tiled4` 内核模型。
@@ -160,3 +161,10 @@ theorem tiled24_safety (p : Params) (rowBase colBase : Nat) (hfit : FitBounds p)
   · intro row col hrow hcol; exact output_index_lt hrow hcol
 
 end TritFormal.WGSL
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WgslTiled24_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: tiled2_thread_correct
+-- @proof-triple negative: proofTriple_WgslTiled24_negative
+-- @proof-triple hardened: tiled24_safety

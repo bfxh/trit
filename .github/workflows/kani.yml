@@ -27,18 +27,42 @@ jobs:
         with:
           fetch-depth: 0
 
+      # 证明面触碰守卫（Kani 域）：不判断证明改得好不好，只证明相对 base 有没有被碰。
+      # 未触碰 ⇒ 出收据并继续；白名单开发者带显式授权（PR 标签 proof-touch-approved，
+      # 兼容旧标签 lean-touch-approved）⇒ 记成授权触碰并继续；其余触碰 ⇒ 判红 +
+      # 哈希链日志 + 告警 + step summary + artifact。
+      - name: 证明面触碰守卫自测（Lean/Verus/Kani 正向 + 反向 + 域隔离）
+        run: python3 scripts/proof_touch_guard.py --self-test
+
+      - name: Verify proof touch guard manifest（无死条目、覆盖守卫自身）
+        run: python3 scripts/proof_touch_guard.py --verify
+
+      - name: 证明面触碰守卫（Kani 域：未触碰证明 / 触碰日志 / 告警 / 开发者例外）
+        env:
+          PROOF_TOUCH_ACTOR: ${{ github.event.pull_request.user.login || github.actor }}
+          PROOF_TOUCH_DEV_REASON: ${{ (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'proof-touch-approved') || contains(github.event.pull_request.labels.*.name, 'lean-touch-approved'))) && 'PR label proof-touch-approved' || '' }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+            python3 scripts/proof_touch_guard.py --domain kani --base FETCH_HEAD
+          else
+            python3 scripts/proof_touch_guard.py --domain kani --base HEAD
+          fi
+
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
         with:
           toolchain: "1.100.0"
 
-      # Kani 官方只发 Linux / macOS；版本钉在 0.68.0（CBMC 6.11.0 + nightly-2026-08-21）。
-      # `cargo kani setup` 会下载 CBMC 与 pinned nightly，约 2 GB，故 job 超时给 30 分钟。
+      # Kani 官方只发 Linux / macOS；版本钉在 0.69.0（beta-2026-12-22，首个 Rust 1.102 beta）。
+      # 0.68.0 的 nightly-2026-08-21 是 1.100.0-nightly，低于 workspace MSRV 1.101，cargo 直接拒编。
+      # `cargo kani setup` 会下载 CBMC 与 pinned 工具链，约 2 GB，故 job 超时给 30 分钟。
       - name: Install Kani (pinned)
         run: |
-          cargo install --locked kani-verifier@0.68.0
+          cargo install --locked kani-verifier@0.69.0
           cargo kani setup
 
-      - name: Verify Ternary algebra
+      - name: Verify Ternary algebra and trit-ops simd guardrails
         run: |
           python3 scripts/verify.py --engine kani --report kani-report.json || true
           python3 scripts/verify_report_gate.py kani-report.json --strict
@@ -49,3 +73,15 @@ jobs:
           name: kani-report
           path: kani-report.json
           if-no-files-found: warn
+
+      - name: Upload proof touch audit log (kani)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: kani-proof-touch-audit-${{ github.run_id }}
+          path: |
+            .git/proof-touch-audit.jsonl
+            .git/proof-touch-audit.jsonl.head
+            .git/proof-touch-audit.jsonl.alert.json
+          if-no-files-found: ignore
+          retention-days: 30

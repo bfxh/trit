@@ -207,16 +207,8 @@ def esc(line: str) -> str:
 
 
 def render_def(name: str, source: str) -> str:
-    lines = source.split("\n")
-    body = []
-    for idx, line in enumerate(lines):
-        suffix = "\\n" if idx + 1 < len(lines) else ""
-        literal = f'"{esc(line)}{suffix}"'
-        if idx + 1 < len(lines):
-            body.append(f"  {literal} ++")
-        else:
-            body.append(f"  {literal}")
-    return f"def {name} : String :=\n" + "\n".join(body)
+    literal = "\\n".join(esc(line) for line in source.split("\n"))
+    return f'def {name} : String :=\n  "{literal}"'
 
 
 def render_source(source: str) -> str:
@@ -404,7 +396,7 @@ def self_test() -> int:
     check("嵌套花括号配对", extracted.count("{") == extracted.count("}")
           and "workgroupBarrier();" in extracted)
     rendered = render_source(extracted)
-    check("渲染把换行转义成 \\n", '"const TILED: u32 = 16u;\\n" ++' in rendered)
+    check("渲染把换行转义成 \\n", '"const TILED: u32 = 16u;\\nfn main_tiled' in rendered)
     check("渲染带 namespace", "namespace TritFormal.WGSL" in rendered)
     check("一致源判同", same_source("abc", "abc"))
     check("漂移源判异", not same_source("abc", "abd"))
@@ -526,8 +518,8 @@ def self_test() -> int:
           "def mainMask2Source : String" in rendered_mask2
           and "def mainMask2K16Source : String" in rendered_mask2)
     check("mask2 全文换行转义",
-          '"fn four() {}\\n" ++' in rendered_mask2
-          and '"fn main_mask2_k16() {}\\n" ++' in rendered_mask2)
+          '"fn four() {}\\n"' in rendered_mask2
+          and '"fn main_mask2_k16() {}\\n"' in rendered_mask2)
     check("mask2 冻结源标注证明归属",
           "TritFormal.WgslMask2" in rendered_mask2)
 
@@ -558,8 +550,7 @@ def self_test() -> int:
     check("misc 冻结源渲染包含两个定义与证明归属",
           "def floatSource : String" in rendered_misc
           and "def textureSource : String" in rendered_misc
-          and "TritFormal.WgslMisc" in rendered_misc
-          and '"fn main() {}\\n" ++' in rendered_misc)
+          and "TritFormal.WgslMisc" in rendered_misc)
 
     bad = [label for label, ok in checks if not ok]
     for label in bad:

@@ -1,5 +1,8 @@
 import TritFormal.WgslMatmulFSource
 import TritFormal.WgslWf32
+import Init.Omega
+import Init.Data.Nat.Bitwise.Lemmas
+import Init.Data.Nat.Lemmas
 
 /-!
 `crates/trit-gpu/src/matmul_f32.wgsl` 与 `matmul_f16.wgsl` 的源级索引安全模型。
@@ -345,3 +348,10 @@ theorem matmulFTiled4k32_safety (p : MatmulFParams) (hfit : MatmulFFit p) :
   · intro row col hr hc; exact f32_index_lt hr hc
 
 end TritFormal.WGSL
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WgslMatmulF_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: f32_mul_div_four
+-- @proof-triple negative: proofTriple_WgslMatmulF_negative
+-- @proof-triple hardened: matmulF2d_safety

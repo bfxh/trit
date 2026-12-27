@@ -1,0 +1,3 @@
+# No HALT: run with a finite fuel budget to observe Fault::StepLimit.
+loop:
+JMP loop

@@ -22,6 +22,7 @@ DFS 建模成 `CostTree → Option (List (List Int))`，并给出成功/失败�
 
 import TritFormal.WSPCanonicalPrunedSearch
 import TritFormal.WSPBudgetPair
+import Init.RCases
 
 set_option autoImplicit false
 
@@ -128,3 +129,7 @@ end CostTreeSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: walk_searchCostTree_some_iff
+-- @proof-triple negative: walk_searchCostTree_none_iff
+-- @proof-triple hardened: keys_searchCostTree

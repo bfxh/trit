@@ -21,10 +21,13 @@ zipper 的每个候选编号补上显式索引路径：
 所有定理无 `Classical.choice`。
 -/
 
-import TritFormal.WSPCanonicalNetZipper
+import TritFormal.WSPCanonicalNetZipperKeys
 import TritFormal.WSPCanonicalNormalizeSearch
 import TritFormal.WSPGaugeRuleSafe
-import TritFormal.WSPGaugeRowSort
+import TritFormal.WSPGaugeRowSortNormalize
+import Init.RCases
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 
@@ -272,3 +275,7 @@ end Writeback
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: run_forward_eq
+-- @proof-triple negative: writeback_net
+-- @proof-triple hardened: run_safe

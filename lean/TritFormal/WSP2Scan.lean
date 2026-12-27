@@ -22,6 +22,8 @@ trit-formal / WSP2Scan.lean
 
 import TritFormal.WSP2Geom
 import TritFormal.WSPWire
+import Init.RCases
+import Init.Omega
 
 namespace TritFormal
 namespace WSP

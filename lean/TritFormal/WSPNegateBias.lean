@@ -4,7 +4,7 @@ trit-formal / WSPNegateBias.lean
 整行取反（`Edit::NegateRow`）与原始 f32 偏置（`Layer::bias_f32`）的**同号约束**。
 
 `Layer` 里两套偏置：三值 `bias` 是行为判据，`bias_f32` 是"只影响读数与导出"的
-原始幅度（`net.rs:27`）。二者必须同号，否则导出的读数与转发判决打架。
+原始幅度（`crates/trit-wspace/src/net.rs:27`）。二者必须同号，否则导出的读数与转发判决打架。
 
 - `set_bias` 的处理是**清空**整层 `bias_f32`（改了三值偏置，旧幅度不再对应）；
 - `swap_rows` 把 `bias_f32` 一起换位；
@@ -19,6 +19,9 @@ trit-formal / WSPNegateBias.lean
 零依赖：只用 Lean 核心库。
 -/
 import TritFormal.WSP
+import Init.RCases
+import Init.Omega
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP
@@ -115,3 +118,7 @@ theorem negateTritOnly_breaks_generic (m : Int) (hm : m ≠ 0) :
 end NegateBias
 end WSP
 end TritFormal
+
+-- @proof-triple positive: signOf_neg_int
+-- @proof-triple negative: negateTritOnly_breaks_generic
+-- @proof-triple hardened: negate_negate

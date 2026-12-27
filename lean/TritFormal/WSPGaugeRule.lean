@@ -34,6 +34,11 @@ trit-formal / WSPGaugeRule.lean
 -/
 
 import TritFormal.WSPGaugeCandidate
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
+import TritFormal.WSPGaugeRowNet
 
 set_option autoImplicit false
 
@@ -572,3 +577,7 @@ end TritFormal
 
 
 
+
+-- @proof-triple positive: map_eq_map_finRange_getD_of_length
+-- @proof-triple negative: exists_applySwaps_eq_signedLayer_false
+-- @proof-triple hardened: applySwaps_eq_map_getD_w

@@ -96,7 +96,7 @@ pub struct Coupling {
     pub outbound: Trit,
 }
 
-/// 收敛度量：距"全 `+1` 固定点"的距离（`docs/GOAL.md`）。
+/// 收敛度量：距"全 `+1` 固定点"的距离（`crates/trit-immune/docs/GOAL.md`）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Convergence {
     pub total: usize,
@@ -573,7 +573,7 @@ impl ImmuneDag {
     }
 
     /// 收敛度量：距"全 `+1` 固定点"的距离。目标 = ratio 单向趋近 1.0、
-    /// 队列清空、回退必须可解释（见 `docs/GOAL.md`）。
+    /// 队列清空、回退必须可解释（见 `crates/trit-immune/docs/GOAL.md`）。
     pub fn convergence(&self) -> Convergence {
         let total = self.nodes.len();
         let hardened = self

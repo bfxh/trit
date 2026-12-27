@@ -1,5 +1,6 @@
 import TritFormal.WgslTiled24
 import TritFormal.WgslO23Source
+import Init.Omega
 
 /-!
 `crates/trit-gpu/src/matmul.wgsl` 的 `main_tiled2o3` / `main_tiled2o2` 内核模型。
@@ -51,8 +52,8 @@ theorem popc_or_cast_of_disjoint (x y : UInt32)
   intro i hi
   rw [bit_or]
   have hd := h i hi
-  cases hx : bit x i <;> cases hy : bit y i
-  all_goals simp_all
+  cases hx : bit x i <;> cases hy : bit y i <;> simp [hx, hy] at hd ⊢
+  all_goals first | exact absurd hd ?_ | contradiction
 
 /-- 任意 x、y 都成立：`popc(x|y) + popc(x&y) = popc x + popc y`。 -/
 theorem popc_or_add_and_cast (x y : UInt32) :
@@ -321,3 +322,7 @@ theorem o23_safety (p : Params) (rowBase colBase : Nat) (hfit : FitBounds p)
   · intro row col hrow hcol; exact output_index_lt hrow hcol
 
 end TritFormal.WGSL
+
+-- @proof-triple positive: tiled2o3_thread_correct
+-- @proof-triple negative: not_both_of_and_eq_zero
+-- @proof-triple hardened: o23_safety

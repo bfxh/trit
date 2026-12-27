@@ -2,10 +2,8 @@
 //!
 //! 三值任务算术：全局 λ、按层、按行、按列块；`0` 丢弃、`<0` 取反、`>0` 原样。
 //!
-//! f32 偏置只在所有 λ 都 `> 0` 时原样保留；任一 `<= 0` 就丢弃该任务的 f32 偏置
-//! （幅度无法与取反/丢弃后的三值语义一一对应，宁可退回三值符号）。
-
-use std::collections::BTreeMap;
+//! f32 偏置只在所有实际命中任务差分的 λ 都 `> 0` 时原样保留；任一命中条目 `<= 0`
+//! 就丢弃该任务的 f32 偏置（幅度无法与取反/丢弃后的三值语义一一对应，宁可退回三值符号）。
 
 use crate::edit::Edit;
 use crate::error::{Error, Result};
@@ -13,7 +11,13 @@ use crate::net::Net;
 use crate::task::TaskVector;
 use crate::task_merge::merge_tasks_weighted;
 use crate::trit::Trit;
-
+use std::collections::BTreeMap;
+mod dims;
+mod expected;
+pub(crate) mod guard;
+use guard::{check_patterns, check_units, validate_patterns};
+mod keep;
+pub(crate) mod selectors;
 /// 三值任务算术：`lambda > 0` 原样、`lambda == 0` 丢弃、`lambda < 0` 取反。
 ///
 /// 三值权重没有幅度，正系数不改变符号；因此只有符号/丢弃两种结果。`lambda < 0` 时
@@ -84,38 +88,8 @@ pub fn scale_task_units(
     if matches!(unit, ScaleUnit::Block(0)) {
         return Err(Error::InvalidBlock { block: 0 });
     }
-    let index_of = |layer: usize, row: usize, col: usize| -> Result<usize> {
-        match unit {
-            ScaleUnit::Layer => Ok(layer),
-            ScaleUnit::Row => {
-                let mut offset = 0usize;
-                for (rows, _) in dims.iter().take(layer) {
-                    offset += rows;
-                }
-                if dims.get(layer).is_none() {
-                    return Err(Error::Shape {
-                        what: "row_lambdas",
-                        expected: layer + 1,
-                        got: dims.len(),
-                    });
-                }
-                Ok(offset + row)
-            }
-            ScaleUnit::Block(block) => {
-                let mut offset = 0usize;
-                for (rows, cols) in dims.iter().take(layer) {
-                    offset += rows * cols.div_ceil(block);
-                }
-                let (_, cols) = dims.get(layer).ok_or(Error::Shape {
-                    what: "block_lambdas",
-                    expected: layer + 1,
-                    got: dims.len(),
-                })?;
-                Ok(offset + row * cols.div_ceil(block) + col / block)
-            }
-        }
-    };
-    let keep_bias = lambdas.iter().all(|lambda| *lambda > 0.0);
+    check_units(vector, dims, unit)?;
+    let keep_bias = keep::units(vector, lambdas, dims, unit)?;
     let mut edits = Vec::new();
     for edit in vector.edits() {
         let (layer, row, col) = match edit {
@@ -125,12 +99,10 @@ pub fn scale_task_units(
             Edit::SetBias { layer, row, .. } => (*layer, *row, 0),
             _ => continue,
         };
-        let index = index_of(layer, row, col)?;
-        let lambda = *lambdas.get(index).ok_or(Error::Shape {
-            what: "unit_lambdas",
-            expected: index + 1,
-            got: lambdas.len(),
-        })?;
+        let index = dims::index_of(unit, dims, layer, row, col)?;
+        let lambda = *lambdas
+            .get(index)
+            .ok_or_else(|| dims::need_lambda(index, lambdas.len()))?;
         if lambda == 0.0 {
             continue;
         }
@@ -161,14 +133,22 @@ pub fn scale_task_units(
     }
     let mut scales = Vec::new();
     for (layer, row, scale) in vector.scales() {
-        let index = index_of(*layer, *row, 0)?;
-        let lambda = *lambdas.get(index).ok_or(Error::Shape {
-            what: "unit_lambdas",
-            expected: index + 1,
-            got: lambdas.len(),
-        })?;
+        let index = dims::index_of(unit, dims, *layer, *row, 0)?;
+        let lambda = *lambdas
+            .get(index)
+            .ok_or_else(|| dims::need_lambda(index, lambdas.len()))?;
         if lambda > 0.0 {
             scales.push((*layer, *row, *scale));
+        }
+    }
+    if let Some(expected) = expected::expected_len(unit, dims) {
+        let expected = expected?;
+        if lambdas.len() != expected {
+            return Err(Error::Shape {
+                what: "unit_lambdas",
+                expected,
+                got: lambdas.len(),
+            });
         }
     }
     Ok(TaskVector::rebuild(vector, edits, scales, keep_bias))
@@ -256,10 +236,11 @@ pub fn scale_task_rows_patterns(
     vector: &TaskVector,
     patterns: &[UnitPattern],
 ) -> Result<TaskVector> {
-    validate_patterns(patterns)?;
+    validate_patterns(patterns, 2)?;
     let mut ordered = patterns.to_vec();
     ordered.sort_by_key(|pattern| std::cmp::Reverse(pattern.specificity()));
-    let keep_bias = patterns.iter().all(|pattern| pattern.lambda > 0.0);
+    check_patterns(vector, &ordered, 2)?;
+    let keep_bias = keep::rows_patterns(vector, &ordered);
     let mut edits = Vec::new();
     for edit in vector.edits() {
         let (layer, row, _) = edit_key(edit);
@@ -277,7 +258,6 @@ pub fn scale_task_rows_patterns(
     }
     Ok(TaskVector::rebuild(vector, edits, scales, keep_bias))
 }
-
 /// 按块模式缩放：键是 `[layer, row, col/block]`，支持 `*` 与 `a-b` 区间。
 pub fn scale_task_blocks_patterns(
     vector: &TaskVector,
@@ -287,10 +267,11 @@ pub fn scale_task_blocks_patterns(
     if block == 0 {
         return Err(Error::InvalidBlock { block });
     }
-    validate_patterns(patterns)?;
+    validate_patterns(patterns, 3)?;
     let mut ordered = patterns.to_vec();
     ordered.sort_by_key(|pattern| std::cmp::Reverse(pattern.specificity()));
-    let keep_bias = patterns.iter().all(|pattern| pattern.lambda > 0.0);
+    check_patterns(vector, &ordered, 3)?;
+    let keep_bias = keep::blocks_patterns(vector, &ordered, block);
     let mut edits = Vec::new();
     for edit in vector.edits() {
         let (layer, row, col) = edit_key(edit);
@@ -308,25 +289,12 @@ pub fn scale_task_blocks_patterns(
     }
     Ok(TaskVector::rebuild(vector, edits, scales, keep_bias))
 }
-
-fn validate_patterns(patterns: &[UnitPattern]) -> Result<()> {
-    for pattern in patterns {
-        if !pattern.lambda.is_finite() {
-            return Err(Error::InvalidLambda {
-                lambda: pattern.lambda,
-            });
-        }
-    }
-    Ok(())
-}
-
 fn pattern_lambda(patterns: &[UnitPattern], key: &[usize]) -> f32 {
     patterns
         .iter()
         .find(|pattern| pattern.matches(key))
         .map_or(1.0, |pattern| pattern.lambda)
 }
-
 /// 按 `(layer, row)` 键值对缩放；未给出的行默认保留（λ=1）。
 ///
 /// 键值对是**稀疏**形式：只写出需要改的行，其余行按 λ=1 处理。`λ=0` 丢弃该行、
@@ -336,7 +304,7 @@ pub fn scale_task_rows_map(
     lambdas: &BTreeMap<(usize, usize), f32>,
 ) -> Result<TaskVector> {
     validate_map(lambdas.values())?;
-    let keep_bias = lambdas.values().all(|lambda| *lambda > 0.0);
+    let keep_bias = keep::rows_map(vector, lambdas);
     let mut edits = Vec::new();
     for edit in vector.edits() {
         let (layer, row, _) = edit_key(edit);
@@ -354,7 +322,6 @@ pub fn scale_task_rows_map(
     }
     Ok(TaskVector::rebuild(vector, edits, scales, keep_bias))
 }
-
 /// 按 `(layer, row, block)` 键值对缩放；未给出的块默认保留（λ=1）。
 ///
 /// 块索引是 `col / block`；`block` 必须大于 0。
@@ -367,7 +334,7 @@ pub fn scale_task_blocks_map(
         return Err(Error::InvalidBlock { block });
     }
     validate_map(lambdas.values())?;
-    let keep_bias = lambdas.values().all(|lambda| *lambda > 0.0);
+    let keep_bias = keep::blocks_map(vector, lambdas, block);
     let mut edits = Vec::new();
     for edit in vector.edits() {
         let (layer, row, col) = edit_key(edit);
@@ -386,7 +353,6 @@ pub fn scale_task_blocks_map(
     }
     Ok(TaskVector::rebuild(vector, edits, scales, keep_bias))
 }
-
 fn validate_map<'a>(values: impl Iterator<Item = &'a f32>) -> Result<()> {
     for value in values {
         if !value.is_finite() {
@@ -395,7 +361,6 @@ fn validate_map<'a>(values: impl Iterator<Item = &'a f32>) -> Result<()> {
     }
     Ok(())
 }
-
 fn edit_key(edit: &Edit) -> (usize, usize, usize) {
     match edit {
         Edit::SetTrit {
@@ -405,7 +370,6 @@ fn edit_key(edit: &Edit) -> (usize, usize, usize) {
         _ => (0, 0, 0),
     }
 }
-
 fn scaled_edit(edit: &Edit, lambda: f32) -> Option<Edit> {
     if lambda == 0.0 {
         return None;
@@ -434,7 +398,6 @@ fn scaled_edit(edit: &Edit, lambda: f32) -> Option<Edit> {
         edit.clone()
     })
 }
-
 /// 三值任务算术组合：对每个任务按 `lambdas[i]` 缩放后加权合并。
 ///
 /// `λ > 0` 保留、`λ == 0` 丢弃、`λ < 0` 取反；合并权重取 `|λ|`（三值没有幅度，
@@ -447,18 +410,17 @@ pub fn combine_tasks(base: &Net, tasks: &[TaskVector], lambdas: &[f32]) -> Resul
             got: lambdas.len(),
         });
     }
+    if let Some(lambda) = lambdas.iter().find(|lambda| !lambda.is_finite()) {
+        return Err(Error::InvalidLambda { lambda: *lambda });
+    }
     let mut scaled = Vec::with_capacity(tasks.len());
     let mut weights = Vec::with_capacity(tasks.len());
     for (task, lambda) in tasks.iter().zip(lambdas) {
-        if !lambda.is_finite() {
-            return Err(Error::InvalidLambda { lambda: *lambda });
-        }
         scaled.push(scale_task(task, *lambda)?);
         weights.push(lambda.abs());
     }
     merge_tasks_weighted(base, &scaled, &weights)
 }
-
 /// 按层缩放：`lambdas[layer]` 逐个作用在该层的差分上（`0` 丢弃、`<0` 取反、`>0` 原样）。
 ///
 /// 与 [`scale_task`] 的全局系数不同，这里每个层可以给不同的 λ。`TaskVector` 只记录
@@ -470,7 +432,7 @@ pub fn scale_task_layers(vector: &TaskVector, lambdas: &[f32]) -> Result<TaskVec
             return Err(Error::InvalidLambda { lambda: *lambda });
         }
     }
-    let keep_bias = lambdas.iter().all(|lambda| *lambda > 0.0);
+    let keep_bias = keep::layers(vector, lambdas)?;
     let mut edits = Vec::new();
     for edit in vector.edits() {
         let layer = match edit {
@@ -523,7 +485,6 @@ pub fn scale_task_layers(vector: &TaskVector, lambdas: &[f32]) -> Result<TaskVec
     }
     Ok(TaskVector::rebuild(vector, edits, scales, keep_bias))
 }
-
 fn negate_trit(trit: Trit) -> Trit {
     match trit {
         Trit::Pos => Trit::Neg,

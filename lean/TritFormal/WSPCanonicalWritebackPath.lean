@@ -27,6 +27,9 @@ trit-formal / WSPCanonicalWritebackPath.lean
 
 import TritFormal.WSPCanonicalWriteback
 import TritFormal.WSPCanonicalBestSearch
+import Init.RCases
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 
@@ -350,3 +353,7 @@ end Writeback
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: ixStep_valid
+-- @proof-triple negative: selected_writeback_rules_safe
+-- @proof-triple hardened: ixPaths_valid

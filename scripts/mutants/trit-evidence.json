@@ -46,5 +46,13 @@
     "new": "        Self(0)",
     "pkg": "trit-evidence",
     "filter": "other_claims_are_ignored"
+  },
+  {
+    "name": "evidence: 无适配器/零命中盲区判成 B4::F",
+    "file": "crates/trit-evidence/src/coverage.rs",
+    "old": "    let verdict = if adapters == 0 || (total_hits == 0 && blind_adapters > 0) {\n        B4::N",
+    "new": "    let verdict = if adapters == 0 || (total_hits == 0 && blind_adapters > 0) {\n        B4::F",
+    "pkg": "trit-evidence",
+    "filter": "no_adapters_is_unknown_not_false"
   }
 ]

@@ -19,6 +19,9 @@ trit-formal / WSPGaugeRuleNet.lean
 
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeDsl
+import Init.RCases
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 
@@ -190,3 +193,7 @@ end TritFormal
 
 
 
+
+-- @proof-triple positive: candidateRules_apply_target
+-- @proof-triple negative: fold_negateRowAt_prefix
+-- @proof-triple hardened: fold_swapAdjacentRowAt_prefix_exact

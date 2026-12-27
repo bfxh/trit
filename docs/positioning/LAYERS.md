@@ -83,7 +83,7 @@
 
 - **第一案已量完**（A357）：CPU 位并行点积有两份——`trit-dot`（u64，popcnt 派发）与
   `trit-gpu` 的 CPU 镜像（u32，WGSL 逐字镜像）。交错 9 轮实测：**u64 7.6–12.5 ps/trit，
-  u32 48.1–50.7 ps/trit，三个规模档慢 3.9–5.7×、无交叉**（`crates/trit-dot/examples/dot_variants.rs`）。
+  u32 48.1–50.7 ps/trit，三个规模档慢 3.9–5.7×、无交叉**（`benchmarks/dot_variants/src/main.rs`）。
   ⇒ 处置不是删代码而是**定性质**：要 CPU 吞吐用 `trit-dot`；`trit-gpu` 那份的位宽被 GPU 侧锁死，
   只作 GPU 内核的逐位对拍基准。口径写进 `crates/trit-gpu/src/lib.rs` 头注释。
 - README/`DESIGN.md`/`sansheng` 的「工具箱」措辞已改成「底座」；仓内其他文档里残留的

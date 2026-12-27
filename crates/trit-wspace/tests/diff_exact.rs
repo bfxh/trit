@@ -124,5 +124,5 @@ fn diff_exact_rejects_residual_mismatch() {
     let from = net_of(base_layer(1.0, None));
     let to = net_of(base_layer(1.0, None).residual());
     let err = Patch::diff_exact(&from, &to).expect_err("应当拒绝");
-    assert!(format!("{err}").contains("resid"), "{err}");
+    assert!(format!("{err}").contains("diff_exact:"), "{err}");
 }

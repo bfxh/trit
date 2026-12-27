@@ -25,6 +25,10 @@ Rust `choices_at_min_layer_key` 并不枚举全部候选的首行键求 `best_ro
 -/
 
 import TritFormal.WSPGaugeFilterScan
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 
@@ -377,3 +381,7 @@ theorem rowAllowed_eq_table_lookup (l : Layer) {i : Nat}
 end GaugeRowTable
 end WSP
 end TritFormal
+
+-- @proof-triple positive: rowAllowed_eq_table_lookup
+-- @proof-triple negative: rowKeys_ne_nil
+-- @proof-triple hardened: rowAllowed_iff_firstRowMin

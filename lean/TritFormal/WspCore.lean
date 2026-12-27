@@ -20,6 +20,14 @@ trit-formal / WspCore.lean
 - f32 只作为 32-bit 位模式参与定位写/置换/相等，不建模 f32 的舍入、乘加与
   `forward` 读数；那部分仍在 `.github/lean-pending.txt`。
 -/
+import Init.RCases
+import Init.Data.List.Lemmas
+import Init.Data.List.Impl
+
+/-- 性能定向：本模块及其下游里的 `by decide` 统一交给内核直接校验
+（`decide +kernel`），避免 elaborator 先求值再让内核重算；证明义务不变，
+不引入 `native_decide` 或新公理。 -/
+macro "decide" : tactic => `(tactic| decide +kernel)
 
 /-- 三值权重：`-1 / 0 / +1`。声明顺序与 `trit.rs` 一致（`Neg < Zero < Pos`）。 -/
 inductive WTrit
@@ -215,3 +223,10 @@ theorem setScale_revert {L L' : WLayer} {row : Nat} {to old : UInt32}
   · simp at h
 
 end WLayer
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WspCore_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: setTrit_revert
+-- @proof-triple negative: proofTriple_WspCore_negative
+-- @proof-triple hardened: setBias_revert

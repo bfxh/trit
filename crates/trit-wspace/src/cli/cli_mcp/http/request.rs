@@ -4,21 +4,19 @@
 //! 重复/非法长度、任何 Transfer-Encoding、畸形头与截断请求体一律拒绝，避免反向代理
 //! 与本服务对请求边界理解不一致（请求走私/截断）。
 
-use std::io::{self, Read};
+use std::io;
 use std::net::TcpStream;
 use std::time::Duration;
 
-use super::{MAX_BODY, MAX_HEAD};
-
+use body::BodyPermit;
 /// 单连接读写超时：阻塞在半个头/半个体上的连接到点释放，避免慢速攻击占满线程。
 pub(super) const REQUEST_WAIT: Duration = Duration::from_secs(15);
-
 /// 一次解析完的请求。
 pub(super) struct Request {
     pub(super) method: String,
-    pub(super) path: String,
     pub(super) headers: Vec<(String, String)>,
     pub(super) body: Vec<u8>,
+    _permit: Option<BodyPermit>,
 }
 
 /// 读请求失败时的状态码：400 报文坏、413 太大、411 缺长度/不支持 TE。
@@ -26,7 +24,6 @@ pub(super) struct Rejected {
     pub(super) status: u16,
     pub(super) message: String,
 }
-
 pub(super) fn configure_stream(stream: &TcpStream, wait: Duration) -> io::Result<()> {
     stream.set_read_timeout(Some(wait))?;
     stream.set_write_timeout(Some(wait))
@@ -39,114 +36,15 @@ fn reject(status: u16, message: impl Into<String>) -> Rejected {
     }
 }
 
-fn is_token_byte(byte: u8) -> bool {
-    byte.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&byte)
-}
-type Head = (String, String, Vec<(String, String)>, usize);
-fn parse_head(head: &str) -> Result<Head, Rejected> {
-    let mut lines = head.split("\r\n");
-    let request_line = lines.next().unwrap_or("");
-    let parts: Vec<&str> = request_line.split(' ').collect();
-    if parts.len() != 3 || parts.iter().any(|part| part.is_empty()) {
-        return Err(reject(400, "请求行必须是 method SP target SP HTTP/1.1"));
-    }
-    let (method, target, version) = (parts[0], parts[1], parts[2]);
-    if !method.bytes().all(is_token_byte)
-        || !target.starts_with('/')
-        || target.bytes().any(|byte| byte <= 0x20 || byte == 0x7f)
-        || version != "HTTP/1.1"
-    {
-        return Err(reject(400, "非法请求行"));
-    }
-    let mut content_length: Option<usize> = None;
-    let mut headers: Vec<(String, String)> = Vec::new();
-    for line in lines {
-        if line.is_empty() {
-            break;
-        }
-        let Some((name, raw_value)) = line.split_once(':') else {
-            return Err(reject(400, "请求头缺少冒号或存在折叠行"));
-        };
-        if name.is_empty() || !name.bytes().all(is_token_byte) {
-            return Err(reject(400, "非法请求头名"));
-        }
-        let value = raw_value.trim_matches([' ', '\t']);
-        if value
-            .bytes()
-            .any(|byte| (byte < 0x20 && byte != b'\t') || byte == 0x7f)
-        {
-            return Err(reject(400, "请求头值含控制字符"));
-        }
-        if name.eq_ignore_ascii_case("content-length") {
-            if content_length.is_some() {
-                return Err(reject(400, "重复的 Content-Length"));
-            }
-            if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_digit()) {
-                return Err(reject(400, "Content-Length 非法"));
-            }
-            let length = value
-                .parse::<usize>()
-                .map_err(|_| reject(400, "Content-Length 非法"))?;
-            content_length = Some(length);
-        } else if name.eq_ignore_ascii_case("transfer-encoding") {
-            return Err(reject(411, "只接受带 Content-Length 的请求"));
-        }
-        headers.push((name.to_string(), value.to_string()));
-    }
-    Ok((
-        method.to_ascii_uppercase(),
-        target.to_string(),
-        headers,
-        content_length.unwrap_or(0),
-    ))
-}
-
-pub(super) fn read_request(stream: &mut TcpStream) -> Result<Request, Rejected> {
-    let mut buffer = Vec::new();
-    let mut chunk = [0u8; 4096];
-    let head_end = loop {
-        if let Some(position) = find(&buffer, b"\r\n\r\n") {
-            break position + 4;
-        }
-        if buffer.len() > MAX_HEAD {
-            return Err(reject(431, "请求头过大"));
-        }
-        let read = stream.read(&mut chunk).map_err(io_rejected)?;
-        if read == 0 {
-            return Err(reject(400, "连接提前关闭"));
-        }
-        buffer.extend_from_slice(&chunk[..read]);
-    };
-    if head_end > MAX_HEAD {
-        return Err(reject(431, "请求头过大"));
-    }
-    let head = std::str::from_utf8(&buffer[..head_end])
-        .map_err(|_| reject(400, "请求头不是合法 UTF-8"))?;
-    let (method, target, headers, content_length) = parse_head(head)?;
-    if content_length > MAX_BODY {
-        return Err(reject(413, "请求体过大"));
-    }
-    let mut body = buffer[head_end..].to_vec();
-    while body.len() < content_length {
-        let read = stream.read(&mut chunk).map_err(io_rejected)?;
-        if read == 0 {
-            return Err(reject(400, "请求体不完整"));
-        }
-        body.extend_from_slice(&chunk[..read]);
-    }
-    body.truncate(content_length);
-    let path = target
-        .split(['?', '#'])
-        .next()
-        .unwrap_or(&target)
-        .to_string();
-    Ok(Request {
-        method,
-        path,
-        headers,
-        body,
-    })
-}
+mod body;
+mod checked;
+mod deadline;
+pub(super) mod head;
+#[cfg(test)]
+mod read;
+mod read_head;
+pub(super) use body::BodyBudget;
+pub(super) use checked::read_request_checked;
 
 /// `Origin` 只放行本机来源（精确主机 + 合法端口）；防 DNS rebinding 与畸形解析绕过。
 pub(super) fn origin_allowed(origin: &str) -> bool {

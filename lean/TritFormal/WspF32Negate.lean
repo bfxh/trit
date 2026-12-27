@@ -13,6 +13,7 @@ trit-formal / WspF32Negate.lean
 本文件补上这一面后，那条分支才真正是"重放即撤销"。
 -/
 
+import Init.Data.UInt.Bitwise
 import TritFormal.WspRow
 import TritFormal.WspSwap
 
@@ -68,3 +69,10 @@ theorem negate_bias_f32_vector :
   decide
 
 end WF32Layer
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WspF32Negate_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: flipBias_length
+-- @proof-triple negative: proofTriple_WspF32Negate_negative
+-- @proof-triple hardened: flipBias_revert

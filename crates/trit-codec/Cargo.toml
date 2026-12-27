@@ -8,6 +8,15 @@ repository.workspace = true
 description = "三值编解码实验层：5 trits/byte 打包、平衡三进制整数、GF(3) 纠错码（不属于稳定 API）"
 publish = false
 
+[features]
+# 三进制专项复核 bin：默认不构建，需要时 `--features verify-tools`。
+verify-tools = []
+
+[[bin]]
+name = "codec_verify"
+path = "src/bin/codec_verify.rs"
+required-features = ["verify-tools"]
+
 [dependencies]
 trit-log.workspace = true
 trit-core.workspace = true

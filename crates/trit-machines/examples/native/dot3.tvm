@@ -1,0 +1,5 @@
+# Dot product of three-value words in memory 0 and 1 into register 2.
+LOAD r0, [0]
+LOAD r1, [1]
+DOT3 r2, r0, r1
+HALT

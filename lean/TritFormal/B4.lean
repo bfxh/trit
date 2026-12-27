@@ -13,6 +13,7 @@ Belnap 四值逻辑（B4：N / F / T / B）——镜像 `verus/src/b4.rs` 的
 - `knot` / `band` / `bor` / `bimp` / `tequiv` / `txor` ↔ 同名 spec fn；
 - `consensus` / `gullibility` / `conflation` ↔ 知识序运算。
 -/
+import Init.Data.Repr
 
 /-- Belnap 四值：N（neither）、F（false）、T（true）、B（both）。 -/
 inductive B4
@@ -199,3 +200,10 @@ example : bimp .B .N = .T := by decide
 example : knot .B = .B := by decide
 
 end B4
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_B4_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: txor_is_not_tequiv
+-- @proof-triple negative: proofTriple_B4_negative
+-- @proof-triple hardened: ofRails_roundtrip

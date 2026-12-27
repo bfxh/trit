@@ -20,6 +20,7 @@ trit-formal / TriPlaneCountTwoKnown.lean
 
 import TritFormal.TriPlaneCountDelta
 import TritFormal.TriPlaneSetFrame
+import Init.Omega
 
 namespace TriPlane
 namespace HeapVec
@@ -69,3 +70,7 @@ theorem countUnknowns_setAt_two_known_of_known_known (h : HeapVec) (i j : Nat)
 
 end HeapVec
 end TriPlane
+
+-- @proof-triple positive: countUnknowns_setAt_two_known_of_unknown_known
+-- @proof-triple negative: countUnknowns_setAt_two_known_of_unknown_unknown
+-- @proof-triple hardened: countUnknowns_setAt_two_known_of_known_known

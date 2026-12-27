@@ -38,5 +38,13 @@
   "new": "        let mask = 1u64 << bit;\n        if value >= 0 {",
   "pkg": "trit-gemm",
   "filter": "bit_parallel_matches_naive"
+ },
+ {
+  "name": "gemm: pack_cols 按行数而非列数分配缓冲",
+  "file": "crates/trit-gemm/src/pack.rs",
+  "old": "    let mut packed = PackedMatrix::allocate(rows, cols, words, cols);",
+  "new": "    let mut packed = PackedMatrix::allocate(rows, cols, words, rows);",
+  "pkg": "trit-gemm",
+  "filter": "pack_cols_handles_wide_matrices"
  }
 ]

@@ -21,7 +21,6 @@
 //!
 //! 证书里还记补丁自身的事实：条数、成本，以及**空操作**（目标值已等于当前值）与
 //! **重复目标**（同一位置被写多次）——它们不改变行为，但会让“编辑了几位”的读数虚高。
-//!
 
 mod facts;
 mod verdicts;
@@ -242,9 +241,7 @@ pub fn certify_nets(
     edit: Option<&Oracle>,
     options: &CertifyOptions,
 ) -> Result<Certificate> {
-    if base.arch() != edited.arch() {
-        return Err(crate::error::Error::ArchMismatch);
-    }
+    base.check_same_topology(edited, "certify")?;
     let keep_report = compare(keep, base, edited, options.rows)?;
     let edit_report = edit
         .map(|set| compare(set, base, edited, options.rows))
@@ -254,8 +251,8 @@ pub fn certify_nets(
         edit: edit_report,
         patch: None,
         allow: options.allow,
-        base_state: base.state_hash(),
-        edited_state: edited.state_hash(),
+        base_state: crate::codec::checksum(base),
+        edited_state: crate::codec::checksum(edited),
     })
 }
 
@@ -278,8 +275,9 @@ pub fn apply_and_certify(
     edit: Option<&Oracle>,
     options: &CertifyOptions,
 ) -> Result<(Certificate, Net)> {
+    patch.validate(base)?;
     let mut edited = base.clone();
-    patch.apply(&mut edited)?;
+    patch.apply_validated(&mut edited);
     let mut certificate = certify_nets(base, &edited, keep, edit, options)?;
     certificate.patch = Some(patch_facts(base, patch));
     Ok((certificate, edited))
@@ -291,8 +289,8 @@ pub fn apply_and_certify(
 /// 这份保持集回答的是“行为一字未变”，不需要外部标签。宽输入也能用
 /// （[`Oracle::sampled_behavior`] 受穷举域上限约束，这里不受）。
 #[rustfmt::skip] pub fn behavior_set(net: &Net, samples: usize, seed: u64) -> Result<Oracle> {
-    if samples == 0 { return Err(crate::error::Error::EmptyOracle); }
-    if samples > crate::oracle::MAX_SAMPLES { return Err(crate::error::Error::Wire(format!("采样数 {samples} 超过上限 {}", crate::oracle::MAX_SAMPLES))); }
+    if samples == 0 { return Err(crate::error::Error::EmptyOracle); } else if samples > crate::oracle::MAX_SAMPLES { return Err(crate::error::Error::Wire(format!("采样数 {samples} 超过上限 {}", crate::oracle::MAX_SAMPLES))); }
+    crate::oracle::sampling_guard::check(net, samples, "行为采样集")?;
     let width = net.input_dim();
     let mut state = seed ^ 0x9E37_79B9_7F4A_7C15;
     if state == 0 {

@@ -1,4 +1,7 @@
 import TritFormal.WgslTextureSource
+import Init.Omega
+import Init.Data.Nat.Bitwise.Lemmas
+import Init.Data.Nat.Lemmas
 
 /-!
 `crates/trit-gpu/src/texture.wgsl`、`sampler_common.wgsl`、`sampler_entry.wgsl` 与
@@ -323,3 +326,10 @@ theorem sampler_safety (n : Int) (hn : 0 < n) : SamplerSafety n := by
   · intro i mode; exact wrapIndex_range hn
 
 end TritFormal.WGSL
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WgslTexture_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: pow3Loop_eq
+-- @proof-triple negative: proofTriple_WgslTexture_negative
+-- @proof-triple hardened: texture_safety

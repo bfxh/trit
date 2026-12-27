@@ -17,6 +17,7 @@ trit-formal / WSPDiffExactRow.lean
 `validate_one` 先挡住，`apply` 只会在合法索引上调用。
 -/
 import TritFormal.WSPDiffExact
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP
@@ -103,3 +104,7 @@ theorem projection_misses_permutation :
 end DiffExactRow
 end WSP
 end TritFormal
+
+-- @proof-triple positive: stepMag_setBias
+-- @proof-triple negative: runMag_ne_nil
+-- @proof-triple hardened: negateRow_reaches_sign_flip

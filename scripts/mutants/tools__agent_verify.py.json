@@ -1,14 +1,14 @@
 [
- {
-  "name": "agent_verify: allow 样板正则漏掉 or",
-  "file": "tools/agent_verify.py",
-  "old": "    r\"^policy: OK\\s+allowed: .* reads or executes$\"",
-  "new": "    r\"^policy: OK\\s+allowed: .* reads and executes$\"",
-  "pkg": "tools/agent_verify.py",
-  "filter": "",
-  "runner": "python",
-  "test_args": [
-   "--self-test"
-  ]
- }
+  {
+    "name": "agent_verify: allow 样板正则漏掉 or",
+    "file": "tools/agent_verify_receipt.py",
+    "old": "    r\"^policy: OK\\s+allowed: .* reads or executes$\"",
+    "new": "    r\"^policy: OK\\s+allowed: .* reads and executes$\"",
+    "pkg": "tools/agent_verify.py",
+    "filter": "",
+    "runner": "python",
+    "test_args": [
+      "--self-test"
+    ]
+  }
 ]

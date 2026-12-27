@@ -15,6 +15,8 @@ parity 网络；后者是展开式多层网络，仍待单独处理。
 -/
 
 import TritFormal.WSPLogic
+import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP
@@ -169,3 +171,7 @@ theorem xor_unit0_load_bearing :
 end LogicXor
 end WSP
 end TritFormal
+
+-- @proof-triple positive: xor_forward_eq_hidden
+-- @proof-triple negative: xor_hidden_not_injective
+-- @proof-triple hardened: xor_net_eq_dfa

@@ -1,0 +1,8 @@
+### Fixed（wspace：第五十五轮红队 R222–R226 补丁 / 检查点 / 行为 / MCP 参数校验前置）
+
+- `certify::apply_and_certify` 先调用 `Patch::validate` 再克隆整网并执行 `Patch::apply_validated`；越界、坏 tile 或 apply 工作量超限的非法补丁不再先深拷贝整份网络（R222）。
+- `ShardReplay::try_resume` 先经 `resume::check` 校验手工 `Checkpoint` 的 shard / entries / head / oracle 表与计数自洽，再构造 `ShardCursor` 与 `ReplayState`；非法检查点不再先克隆网络或大 oracle 表，删除无调用者的 `ValidatedShardCursor::check`（R223）。
+- `wire/compose/behavior.rs` 在 `parse_rows` 前限制 `behavior_from_value` 的 `outputs` 行数不超过 `MAX_SAMPLES = 65_536`，超限返回含行数与上限的 `Error::Wire`（R224）。
+- MCP `tools_call` 将 mutation `before` 快照计算移到 handler 成功之后；新增 `mcp/mcp_edit.rs` 并让 `patch` / `apply_candidate` / `rebase` / `transplant` / `run_script` 先解析 patch / candidate / script / layer / rows 与 require-oracle 再加载工件；`wsp_task_merge` 先校验权重数量 / 有限性 / 互斥再加载 base；`wsp_audit_shards` 先检查 manifest 互斥、`verify_chain` 与 checkpoint guard 再解析或恢复 checkpoint（R225）。
+- `wire/compose/checkpoint/oracles.rs` 拆出 `raw` / `parse`；`checkpoint_from_value` 先完成 shard / entries / counts 解析与 `check_state` 自洽校验，通过后才校验条数上限、逐项 `check_logged_oracle` 并克隆 oracle 表（R226）。
+- 新增 `tests/redteam_round55.rs`（5 条集成回归，红队 `--list` 217 → 222 条，`tests/groups/redteam.rs` 保持 9 行）；`scripts/mutants/trit-wspace.json` 666 → 674 条，新增 8 条变异逐条 caught，既有 10 条相关变异锚点随拆分迁移并复核 caught。`scripts/module_budget_baseline.json` 登记 4 个新文件（2931 → 2935 文件全部有上限、debt=0），`mcp_core.rs`（515 → 378）、`replay.rs`（120 → 101）、`validated.rs`（96 → 82）、`wire/compose.rs`（52 → 33）、`checkpoint.rs`（60 → 44）、`check_state.rs`（23 → 21）与 `edit.rs`（263 → 260）同步收紧。本轮无 Lean `.lean` 改动，改动路径不在 `.github/lean-scope.txt` 证明域，Lean 门禁复核既有模型与向量。

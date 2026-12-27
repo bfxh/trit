@@ -71,8 +71,8 @@ python scripts/verify_report_gate.py verify.json --strict  # 只读报告判红�
 Kani 需单独装（官方只发 Linux / macOS）：
 
 ```bash
-cargo install --locked kani-verifier@0.68.0
-cargo kani setup   # 下载 CBMC 6.11.0 + nightly-2026-08-21，约 2 GB
+cargo install --locked kani-verifier@0.69.0
+cargo kani setup   # 下载 CBMC 6.11.0 + beta-2026-12-22（首个 Rust 1.102 beta），约 2 GB
 ```
 
 依赖：
@@ -90,7 +90,7 @@ Verus（校验 SHA-256），跑 `scripts/verify.py --engine verus --report verus
 写 schema v1 报告，再由 `scripts/verify_report_gate.py --strict` 判红绿；报告作为
 artifact 上传。门禁只读报告，不重跑引擎；`required` 项 skip 也算红（没跑不算绿）。
 
-`.github/workflows/kani.yml`：ubuntu-latest 装 `kani-verifier 0.68.0` + `cargo kani setup`，
+`.github/workflows/kani.yml`：ubuntu-latest 装 `kani-verifier 0.69.0` + `cargo kani setup`，
 跑 `scripts/verify.py --engine kani --report kani-report.json`（逐条 harness），同一道
 `verify_report_gate.py --strict` 判红绿。Windows / macOS 本机没有 Kani 时，`--engine kani`
 会把 `kani.toolchain` 记成 `skip` 并给出理由，报告整体 `ok=false`（没跑不算绿）。
@@ -145,7 +145,7 @@ Verus / Kani / proptest 已覆盖的命题重叠。复评触发条件写在同�
 `wf_none`（全零平面 + `None`）支撑 `set_planes` / `from_ternary_planes` 的
 `wf` ensures；`from_ternary` 的 exec 用逐点调用
 `set_planes` 代替主库的惰性 `get_or_insert_with`（语义一致，验证工作区不追性能）；
-padding 位不在 `view` 语义内，由 `tests/bridge_point.rs` 对拍主库覆盖。
+单点操作不改变 `len` 之外的位（输入 padded ⇒ 输出 padded），`tests/bridge_point.rs` 对拍主库覆盖。
 单点操作同时补了运行时对拍：`get`/`try_get` 逐位与标量一致、越界报错；
 `try_set` 后逐位一致且清空最后一个 `Unknown` 时 `unknowns()` 归一为 `None`。
 
@@ -165,6 +165,95 @@ padding 位不在 `view` 语义内，由 `tests/bridge_point.rs` 对拍主库覆
 **为什么小仓库能直证**：三值语义的模型是符号的（3 元素代数 + 位公式），
 一条 `∀ i < len` 的定理覆盖任意长度；需要 64 位字打包、`Vec` 分配、
 padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担。
+
+## 4.1.1 Rattle 启发加固：规格隔离、端到端 refinement 与 WSP 类型状态
+
+- **规格隔离**：新增纯定义规格目录 `lean/TritFormal/Spec/`，首批登记 `BulkSpec.lean`（`andScalar` / `Canonical` / `AndRefines`），引擎语义安全包新增的规格见 §4.1.2，全部由 `.github/lean-spec-files.txt` 锁定；`scripts/lean_proof_triple.py` 从结构上禁止规格文件出现 `theorem` / `lemma` / `by` / `sorry` / `axiom` / `partial` / `unsafe` 等证明或逃逸构件，并要求每个规格被非伞证明模块 import、至少被一条 `expect=reject` 变异覆盖。
+- **规格反向变异门**：`scripts/lean_spec_mutants.json` 登记 `bulk-spec-bochvar-to-k3`、`bulk-spec-kleene-to-b3`、`bulk-proof-wrong-alg` 三条变异；`python3 scripts/lean_proof_triple.py --spec-mutation` 编译控制组与每个变异体，控制组必须过、变异体必须被拒。
+- **证明卫生棘轮**：`scripts/lean_axioms.py` 新增 `unsafe` 零容忍与 `partial` 逐文件基线（`scripts/lean_partial_baseline.json`，现有 14 处只降不升）；`native_decide` 基线同步收紧。`scripts/lean_choice_free.py` 改为按目标文件配置公理白名单：既有 WSP 证明仍只许 `{propext, Quot.sound}`，`BulkRefines` 因复用既有 `BitVec.getLsbD` 定义允许 `{propext, Quot.sound, Classical.choice}`，任何自定义公理仍判红。
+- **端到端 refinement**：`lean/TritFormal/BulkRefines.lean` 证明 `trit-core::TriVec::and_assign` 的堆布局（`HeapVec` / `toPacked` / `andAssign`）细化到标量语义 `BulkSpec.andScalar`（纯二值 / K3 / Ł3 / B3），主定理 `BulkRefines.andAssign_refines`；同文件保留反例锚点 `andScalar_k3_ne_b3` 与正例锚点 `andScalar_eq_k3_of_binary`，由证明三件套门禁检查。
+- **WSP 类型状态**：`trit-wspace` 新增四组类型状态入口，将重复运行时检查前移到一次性状态迁移：
+  - `Patch::checked` → `CheckedPatch`：按架构做一次整体校验，同架构网络复用；`apply` 只做一次 O(层数) 架构比对，不再逐条 `validate_one`。
+  - `Patch::apply_bound` / `Journal::bind` → `BoundJournal<'a>`：独占借用 `&mut Net` 期间网络不可能被别的补丁修改，`undo` 直接逆序写回，跳过架构与校验和复查；`Journal::try_undo` 仍保留原语义。
+  - `AuditLog::verify` → `VerifiedAuditLog<'a>`：验链一次后可在同一视图上重复 `replay_net` / `replay`，不再每次重算整条哈希链。
+  - `ShardCursor::validate` → `ValidatedShardCursor`，以及 `ShardReplay::try_resume` / `ShardReplay::resume`：恢复检查点或游标时一次性校验 oracle 表与计数，非法检查点立即报错；合法路径后续 `push` 不再每次做 O(oracle 表) 扫描。
+- 回归入口：`cargo test -p trit-wspace --test typestate`（4 条集成测试）覆盖复用校验、借用绑定撤销、已验链重放、合法/非法检查点与游标状态不变性。
+
+### 4.1.2 引擎语义安全包：从单点证明到面上保证
+
+把 Rattle 式“纯规格 + refinement + 反向变异 + 公理审计”从 `TriVec::and_assign`
+推广到引擎热路径：
+
+| 覆盖项 | 规格 / 证明 | refinement 主定理 | 关键点 |
+|---|---|---|---|
+| `TriVec::or_assign` | `Spec/BulkOrSpec.lean` / `BulkOrRefines.lean` | `orAssign_refines` | K3/Ł3 格序或、B3 毒值或、纯二值捷径全覆盖；反例 `orScalar_k3_ne_b3` |
+| `TriVec::not` | `Spec/BulkNotSpec.lean` / `BulkNotRefines.lean` | `not_refines` | 字级取反逐位等于 `Ternary.knot`，输出保持 `HeapVec` / `Packed` 良构；正例对合、反例区分真假 |
+| `TriVec::{to_bools, count_unknowns, PartialEq}` | `Spec/BulkQuerySpec.lean` / `BulkQueryRefines.lean` | `query_refines` | 规范化前提下查询/相等接口的端到端契约：`to_bools` 返回 `some` 当且仅当有效位全为二值且长度/逐位取值正确；`count_unknowns` 等于有效位未知数；`PartialEq` 按三值语义相等，与 `unknowns = none` / 全零 `some` 的表示差异无关；正例 `query_positive_example`、反例 `query_negative_unknown_ne_false` |
+| `TriVec::{try_from_binary, from_bools, from_ternary, try_get, try_set, try_word}` | `Spec/BulkApiSpec.lean` / `BulkApiRefines.lean` | `bulkApi_refines` | 构造/单点/错误语义收束：`try_from_binary` 的字数不足精确返回 `PlaneTooSmall`，成功时长度、逐位值与尾部清零正确；`from_bools` / `from_ternary` 保留逐位值，三值构造仅在无 `Unknown` 时二值并可往返解包；`try_get` / `try_set` / `try_word` 的越界错误分支、写后读/frame 与 lane 读出全部对齐模型；正例 `bulkApi_positive`、反例 `bulkApi_negative` |
+| `trit-eval::eval_bitwise` | `Spec/EvalSpec.lean` / `EvalRefines.lean` | `evalBit_refines` | 逐 lane `TriBit` 与/或/强加/蕴含/等价全部对齐 `IrCert.evalOp`；任意表达式树、任意赋值、三套代数；反例 `evalOp_k3_ne_l3_xor` |
+| `trit-eval::eval / eval_within` + `Assignment` | `Spec/EvalEntrySpec.lean` / `EvalEntryRefines.lean` | `evalEntry_refines` | 命名赋值环境与命名表达式求值镜像 Rust 标量入口：`Assignment::set/get` 满足同键覆盖、异键 frame；`eval_within` 在预算通过时返回 `eval` 值、拒绝时返回错误；`evalNamed_toIndexed` 证明翻译成功时与既有 `EvalSpec.evalScalar` 同值，把标量入口接到 `eval_bitwise` 的 refinement 链上；反例 `evalEntry_negative` |
+| `trit-ir::passes::Pipeline::{run, run_verified}` | `Spec/PipelineSpec.lean` / `PipelineRefines.lean` | `foldSimplifyPipeline_refines` | 编排层契约：泛型 `pipeline_refines` 证明任意局部 sound 的 pass 列表保持语义且报告条数/名字顺序一致，`pipeline_reports_bounded` 在局部不增节点数时给出每条报告界；具体 `foldPass` / `simplifyPass` 实例化并串联；`run_verified` 成功路径与 `run` 共用节点表编排模型，复核器由 Kani/差分测试覆盖；正例 `pipeline_positive`、反例 `pipeline_negative` |
+| `trit-eval::{truth_table, truth_table_within, equivalent, equivalent_within}` + `Assignment` 编号编解码 | `Spec/EvalEnumSpec.lean` / `EvalEnumRefines.lean` | `evalEnum_refines` | 真值表与等价穷举模型：`truth_table_within` 按首次出现变量表生成 `3^n` 行并校验深度/节点/变量/行预算；`equivalent_within` 在两侧变量并集上扫描首个反例，给出 `IsFirstMismatch` 与解码反例环境；`Assignment` 的 `try_assignment_index` / `assignment_index` 在 `3^n ≤ u64` 域内实现三进制编号，`try_decode_assignment` / `decode_assignment` 去重并拒绝越界；正例 `evalEnum_positive`、反例 `evalEnum_negative` |
+| `trit-ir::enumerate::{truth_table, equivalent}` | `Spec/EnumerateSpec.lean` / `EnumerateRefines.lean` | `irEnumerate_refines` | 枚举复核层契约：按枚举器数字约定 `0=False / 1=Unknown / 2=True` 生成 `3^n` 行真值表；变量数超过 `MAX_ENUM_VARS = 8` 返回精确 `TooManyVars { vars, limit }`；`equivalent` 在预算内返回第一条反例（含赋值与两侧结果）当且仅当不全等；正例 `irEnumerate_positive`、反例 `irEnumerate_negative` |
+| `trit-ir` 常量折叠 | `Spec/IrPassSpec.lean` / `IrPassRefines.lean` | `fold_refines` | 折叠保语义且表达式树不增；反例 `evalOp_k3_ne_b3_and` 证明代数分派不能省 |
+| `trit-ir` CSE | 同上 | `cse_refines` | CSE 根读数等于原表达式，节点表长度 ≤ 原树大小 |
+| `trit-eval::simplify` | `Spec/SimplifySpec.lean` / `SimplifyRefines.lean` | `simplifyWith_refines` | 递归结构重写（双否定 / 常量折叠 / 单位元 / 幂等 / 吸收 / 毒值 / 交换规范化 / Kleene 蕴含展开）+ 语义常量检测；语义不变、默认选项下树不增；反例 `bochvar_no_absorption` |
+| `trit-ir::passes::Simplify` | 同上 | `irSimplify_refines` | Rust pass 委托 `trit-eval::simplify_with`（默认选项），继承同一 refinement；节点表重建语义由 `compile_correct` 承接 |
+| `trit-ir::Ir::from_expr` | `Spec/IrEvalSpec.lean` / `IrEvalRefines.lean` | `irCompile_refines` | 编译节点表的根下标落在表内、节点数等于表达式树大小；模型对应 `Ir::from_expr` 的 arena 构建 |
+| `trit-ir::Ir::eval` | 同上 | `irEval_refines` | 把 `IrSemantics` 的 `compile_correct` 收束到隔离契约：先编译再按绝对下标线性求值，根值等于原表达式求值；反例 `irEval_negative` |
+| `trit-ops::pack::pack_row` | `Spec/PackRowSpec.lean` / `PackRowRefines.lean` | `packRow_refines` | 64 位双导轨逐位 refinement：按 trit 下标把 `+1` / `-1` 写入 `pos` / `neg` 对应字位、不产生额外位，且超出 `bpr` 个字的字保持清零；正例 `packRow_neg_only_pos_zero`、反例 `packRow_pos_ne_neg` |
+| `trit-ops::simd::MASK_LUT` | `Spec/MaskLutSpec.lean` / `MaskLutRefines.lean` | `maskLut_refines` | 256×8 字节掩码查表构造 refinement：行 `b < 256`、lane `k < 8` 时等于 `(b >> k) & 1` 命中的 `-1` / `0`，表外为零；正例 `maskLut_low_bit_is_neg`、反例 `maskLut_bit_order_matters` |
+| `trit-ops::pack::Rail::from_planes` | `Spec/RailSpec.lean` / `RailRefines.lean` | `fromPlanes_refines` | 双导轨长度与分配字数一致、逐字 `pos &&& neg = 0`、尾字 `len % 64` 以上清零三段校验的 soundness+completeness：`from_planes` 返回 `some` 当且仅当满足 `RailFromPlanesRefines`；正例 `fromPlanes_accepts_clean`、反例 `fromPlanes_rejects_overlap` |
+| `trit-ops::pack::Trytes` | `Spec/TrytesSpec.lean` / `TrytesRefines.lean` | `trytes_refines` | 每字节 5 trit 基 3 编解码（低位在前 `Σ(t_i+1)·3^i`）：`from_trits` 字节数 `ceil(len/5)`、每字节 `<243`、合法 trits 往返；`from_codes` 接受当且仅当长度正确且每字节 `<243`；正例 `trytes_code_is_base3`、反例 `trytes_rejects_out_of_range_code` |
+| `trit-core::pack` 5-trit/byte 线格式 | `Spec/CorePackSpec.lean` / `CorePackRefines.lean` | `corePack_refines` | `pack` / `pack_into` 线格式与长度、`unpack` / `unpack_into` 容量检查和首非法字节拒绝、`unpack_canonical` 精确字节数与尾部 padding 校验、`Packed5` / `Packed5Vec` 合法字节边界与索引取值；正例 `corePack_positive`、反例 `corePack_negative` |
+| `trit-core::f3` 双位平面 GF(3) `sum_mod3` / `dot_mod3` | `Spec/F3Mod3Spec.lean` / `F3Mod3Refines.lean` | `f3Mod3_refines` | 把 `ones` / `unknowns` 双位平面建模为 `List Word64`：`sum_mod3` 的 `(popcount(ones) + 2 * popcount(unknowns)) % 3` 等于逐字逐 bit 的 GF(3) 数字和；`dot_mod3` 的 `same` / `diff` 乘积平面 popcount 合成等于逐 bit `digit(x) * digit(w)` 标量点积，等长 `ones` 字序列承接 Rust `assert_eq!(len)` 前置；正例 `f3Mod3_positive`、反例 `f3Mod3_negative` |
+| `trit-core::limits` 表达式预算与枚举上限 | `Spec/LimitsSpec.lean` / `LimitsRefines.lean` | `limits_refines` | 把 `check_expr` 的显式栈遍历建模为 0-based 深度偏移 + 节点计数 + 粘性错误状态：成功当且仅当深度与节点数都在 `Limits` 内，深度/节点错误只在实际超限时出现，预算不足必返回错误；`checked_pow3` 证明 `3^n ≤ u64::MAX ↔ n ≤ 40` 并给出溢出分支，`check_vars` 按 `variablesOf` 去重长度判定变量预算，`Limits::default` 钉住 256 / 100000 / 12 / 1000000；正例 `limits_positive`、反例 `limits_negative` |
+| `trit-core::tristate` 三态总线与多驱动解析 | `Spec/TriStateSpec.lean` / `TriStateRefines.lean` | `tristate_refines` | 把 `resolve` / `resolve_all` / 字符与三值转换 / `TriStateDriver::output` / `resolve_drivers` / `TriStateBus::resolve` 建模为纯状态机：`HighZ` 是单位元、相反电平精确报告左右顺序、多驱动按非高阻数量 ≥2 判冲突（同值双驱动也算）并按 lane 升序收集、总线先检宽度再逐 lane 首冲突；正例 `tristate_positive`、反例 `tristate_negative` |
+| `trit-ops::pack::Rail::from_trits / to_trits` | `Spec/RailBitsSpec.lean` / `RailBitsRefines.lean` | `railBits_refines` | 把双导轨编解码建模为 `fromTritsPos` / `fromTritsNeg` 与逐位 `readAt`：`from_trits` 字数等于 `allocWords`、每个 trit 按 `+1` / `-1` 落位、合法 trits 经 `from_trits` 后由 `to_trits` 原样还原；正例 `railBits_roundtrip_example`、反例 `toTrits_pos_ne_neg` |
+| `trit-ops::pack::Rail::dot / dot_scalar` | `Spec/RailDotSpec.lean` / `RailDotRefines.lean` | `railDot_refines` | 字级 `AND + popcount` 点积模型与逐 trit 标量点积模型一致：对任意合法双导轨，`dotWords = dotScalar`；包含空导轨 `len = 0` 尾位干净修复后的统一模型；正例 `railDot_positive_example`、反例 `railDot_pos_ne_neg` |
+
+- **纯规格隔离**：现有 29 个 Spec 文件（`BulkSpec` / `BulkOrSpec` / `BulkNotSpec` / `BulkQuerySpec` / `BulkApiSpec` / `EvalSpec` / `EvalEntrySpec` / `EvalEnumSpec` / `EnumerateSpec` / `IrPassSpec` / `SimplifySpec` / `IrEvalSpec` / `PipelineSpec` / `PackRowSpec` / `MaskLutSpec` / `RailSpec` / `TrytesSpec` / `RailBitsSpec` / `RailDotSpec` / `CorePackSpec` / `F3Mod3Spec` / `LimitsSpec` / `TriStateSpec` / `AssignmentMetaSpec` / `SimplifyDerivedSpec` / `IrRoundtripSpec` / `CheckerAnchorSpec` / `EmitSpec` / `SpecCheckerSpec`），只含 `def` / `structure`；`.github/lean-spec-files.txt` 现有 29 个规格，全部被真实证明模块 import 并有 `expect=reject` 规格变异。
+- **反向变异**：`scripts/lean_spec_mutants.json` 扩到 69 条，覆盖每个规格（如把 `orScalar` 的 Bochvar 改成 K3、把 `notScalar` 改成恒等、把 `bitEquiv` 去掉对称、把 `FoldRefines.size_le` 改成严格小于、把 `IrCompileRefines.size_eq` 改成严格小于、把 `SimplifyRefines.size_le` 的选项条件改反、把 `IrEvalRefines.eval_eq` 的证明方向写反、把 `PackRowRefines.pos_set` 写错导轨、把 `MaskLutSpec.lutEntry` 极性写反、证明少填一行表、把 `RailSpec.noOverlap` 改松成 `True`、把 `TrytesSpec.tryteStates` 改成 242、把 `TrytesRefines` 长度引理填成 `byteCount` 本身、把 `RailBitsSpec.neg_bit` 的负号写反、把 `RailDotSpec.positiveWord` 与 `negativeWord` 对调、把 `BulkQuerySpec.ToBoolsRefines.pointwise` 改成恒 false、把 `CountUnknownsRefines` 计数加一、把 `EqRefines` 弱化成只比长度、证明丢掉 `TailZero` 参数、把 `FromBinaryRefines.tail_zero` 反成 `.True`、把 `tryWord` lane 等式反向、让 `lookup` 命中仍返回 `Unknown`、让 `eval_within` 成功值写成 `Unknown`、把报告条数改成 `passes.length + 1`、把语义传递的 `trans` 顺序调反、把 `EvalEnumSpec.digit` 的 `False` 改成 `1`、把真值表成功值改成空表、把编号累加初值加一、把 `maxEnumVars` 改成 `9`、把枚举真值表成功值改成空表、把枚举取值证明换成类型不匹配的长度引理、把 `AssignmentMetaSpec.variablesModel` 取成 `Prod.snd`、把 `SimplifyDerivedSpec.maxDepth` 改成 257、把指纹字节的 `False` 改成 49、把 `IrRoundtripSpec.toExprModel` 改死为 `none`、把常量节点改写成常量 0、把 IR 证书真值字符 `0` 改成 `1`、把 prove 变量槽 `x` 改成槽 1、把 modn 字母表哨兵 `A` 改成 1、把 emit 正文起止标记改成相同、把 spec 变量上限改成 9、把赋值数基数改成 2、把 `CorePackSpec.paddingOKBool` 恒置 true、把 `tritsPerByte` 改成 4、把 `byteCount` 向上多进一、把 `CorePackRefines` 负例证明写成恒等、把 `F3Mod3Spec.bitWeight` 的权重 2 改成 3、把 `sumMod3Words` 的 twos 权重改成 1、把 `residueToTernary` 的余数 1 映射改成 `Unknown`、把 `sum_mod3_congr` 的同余证明从模 3 改成模 2、把 `LimitsSpec.exprAllowed` 的合取改成析取、把 `stepCheck` 的深度判定减一、把 `checkVarsModel` 的 `>` 改成 `≥`、把 `LimitsRefines` 的成功方向接错、把 `resolveModel` 的冲突左右调反、让未使能驱动器泄漏 `drive`、把单驱动 lane 误记为冲突、把 `busResolve_refines` 的证明接到 `resolveDrivers_refines`）；`scripts/lean_proof_triple.py --spec-mutation` 判定控制组通过、变异体被 Lean 拒绝。
+- **公理审计**：`scripts/lean_choice_free.py` 的 `TARGETS` 扩到 32 个证明模块；既有 WSP 三文件仍严格只许 `{propext, Quot.sound}`，`BulkRefines` / `BulkOrRefines` / `BulkNotRefines` / `BulkQueryRefines` / `BulkApiRefines` / `PackRowRefines` / `MaskLutRefines` / `RailRefines` / `RailBitsRefines` / `RailDotRefines` / `TrytesRefines` / `CorePackRefines` / `F3Mod3Refines` / `LimitsRefines` / `TriStateRefines` 因沿用 `BitVec.getLsbD` 或列表/整数库引理、`EvalRefines` / `EvalEntryRefines` / `EvalEnumRefines` / `EnumerateRefines` / `IrPassRefines` / `SimplifyRefines` / `IrEvalRefines` / `PipelineRefines` / `AssignmentMetaRefines` / `SimplifyDerivedRefines` / `IrRoundtripRefines` / `CheckerAnchorRefines` 因沿用 `IrCert.evalOp` / `IrSemantics` / 语义常量选择，额外只允许继承的 `Classical.choice`；`EmitRefines` / `SpecCheckerRefines` 只依赖 `{propext, Quot.sound}`，任何自定义公理或 `native_decide` 仍判红。
+- **证明覆盖矩阵与棘轮**：`scripts/lean_engine_matrix.json` 绑定每个引擎热路径的 source path、Spec、证明模块、refinement、三件套、变异与公理策略，并用可选的 `rust_anchors` 字段把条目接到真实 Rust 代码级锚点（`kind` 为 `test` 或 `kani`，校验文件、`#[test]`/`#[kani::proof]` 符号存在，Kani harness 还必须登记在统一验证入口 `verify.py` 的 `KANI_HARNESSES`）；`scripts/lean_engine_matrix.py --verify` 校验矩阵完整性、文档同步（`docs/engineering/ENGINE-PROOF-MATRIX.md`）与反向棘轮（`scripts/lean_engine_matrix_baseline.json`：删条目/改弱定理名/删变异/删 source/删 `rust_anchors`/放宽公理策略/新增 pending 缺口一律红）。当前 34 个覆盖项、0 个 pending；全部条目都绑定 `rust_anchors`：`crates/trit-ir/tests/ir_code_anchor.rs` 的有界语法穷举差分（559 条表达式 × 3 种代数 × 11 组赋值）、`crates/trit-ir/kani/proofs.rs` 的两条 Kani 代码级锚点（`ir_eval_matches_lean_model` 覆盖 `Ir::eval` 的节点分派，`eval_op_matches_lean_model` 覆盖 `ConstantFold` 的 `eval_op` 算子分派）、`crates/{trit-core,trit-ops,trit-eval,trit-machines}/tests/lean_model_anchor.rs`、`crates/trit-core/tests/core_pack_anchor.rs`、`crates/trit-core/tests/core_f3_mod3_anchor.rs`、`crates/trit-core/tests/core_limits_anchor.rs`、`crates/trit-core/tests/core_tristate_anchor.rs` 与 `trit-ops/src/simd.rs` 的代码级断言，以及 `cert_demo` / `emit_demo` / `spec_demo` 和 prove 变量表等检查器回归测试。其余条目持续覆盖 `crates/trit-eval/src/eval.rs` 的真值表/等价穷举与 `Assignment` 编号编解码/元数据、`crates/trit-ir/src/enumerate.rs` 的 `MAX_ENUM_VARS = 8` 枚举复核、`trit-ir::Ir::to_expr` 往返、`trit-ops/src/pack.rs`、`trit-core::pack` 的 5-trit/byte 线格式与 canonical padding、`trit-core::f3` 的 GF(3) `sum_mod3` / `dot_mod3`、`trit-core::limits` 的 `check_expr` / `checked_pow3` / `check_vars` / 默认常量、`trit-core::tristate` 的三态转换 / 多驱动冲突收集与总线解析、`trit-core::bulk::TriVec` 构造/单点/查询与相等契约、`trit-eval::eval` / `simplify` 派生 API 与 `Ir` 简化、`trit-ir::passes::Pipeline::{run, run_verified}`、`trit-machines` 的 vm/CA/graded/SNN 模型，以及 `trit-ir` 的 `cert` / `emit` / `spec` 检查器。
+- **边界**：Lean 证的是模型层 refinement（`HeapVec` / `TriBit` / `Expr` 模型 ↔ 规格）；Rust 代码级证据由既有 Verus 锚点、Kani 有界代码级锚点（`trit-core` 3 条 + `trit-ops` 7 条 + `trit-ir` 2 条，均在 `scripts/verify.py --engine kani` 登记并由 CI `kani.yml` 执行）、`trit-sat`/`trit-bdd`/全枚举复核与 bridge 测试承担。`SimplifyRefines` 的交换律规范化用结构键代替字符串 `to_infix` 键（只覆盖交换顺序），语义常量检测抽象为 `semanticConst?`（只证明检测到常量后折叠可靠）；`IrEvalSpec` 用变量下标列表模型代替 Rust 字符串变量名查找与 `check_expr` 限额；`PackRowSpec` 把 64 位位平面建模为 `Nat → Word64`，Rust 侧 `Trit` 合法性、切片长度与 `bpr` 边界由调用方前置条件及单元测试承担；`RailSpec` 把 `Rail::from_planes` 的 `Vec<u64>` 建模为 `List Word64`，不建模分配器与 `Vec` 堆布局；`RailBitsSpec` / `RailDotSpec` 分别把 `from_trits` / `to_trits` 与 `dot` / `dot_scalar` 的 `Vec<u64>` 字序列建模为 `List Word64`，以 `RailFromPlanesRefines` 的合法双导轨为前提，不建模分配器与 SIMD 发射顺序；`TrytesSpec` 以 `validTrits` 前提承接 Rust `Trit` 取值合法性，`encode` 的 `code as u8` 截断由 `encodeChunk_lt_states` 证明不会溢出；`CorePackSpec` 建模 `trit-core::pack` 的线格式、错误枚举、稀疏尾部 padding 与 `Packed5` / `Packed5Vec` 索引语义，不建模 `Vec` 分配与 `EXPAND` 查表构造；`F3Mod3Spec` 把 `trit-core::f3` 的双位平面建模为 `List Word64`，`sum_mod3` 的 `unknowns` 缺失按零平面、`dot_mod3` 以 `x1.length = w1.length` 承接 Rust `assert_eq!(len)`，不建模 `TriVec` 分配与 `Vec` 堆布局；`LimitsSpec` 用 0-based 深度偏移与粘性错误状态建模 `check_expr` 的显式栈，只约束成功/错误分类与实际超限原因、不把栈弹出顺序与先报深度还是节点数当作语义，`checkedPow3Model` 对 `n > u32::MAX` 只证明必然溢出而不建模 `u32::try_from` 截断，`check_vars` 的去重变量数沿用 `EvalEnumSpec.variablesOf`；`TriStateSpec` 建模 `resolve` / `resolve_all` / 转换 / `TriStateDriver::output` / `resolve_drivers` / `TriStateBus::resolve` 的纯状态机，不建模 `Display` / serde 与 `Vec` 分配，`resolve_drivers` 以非高阻数量是否 ≥2 判冲突并与单条 `resolve` 的兼容规则区分；`MaskLutSpec` 把 256×8 `MASK_LUT` 建模成 `Nat → Nat → Int` 函数表，行号由 `& 0xFF` 保证在表内，不涉及 AVX2 浮点累加顺序；`BulkQuerySpec` 以 `Canonical`（字数正确、两平面不重叠、尾部清零）为前提，`to_bools` / `count_unknowns` 的整字检查与有效位口径靠 `TailZero` 对齐，`heapEq` 对越界字按 0 读取仅用于证明辅助，不建模 `Vec` 分配与 `&mut self`；`BulkApiSpec` 以 `Packed` 位平面模型承接 `try_from_binary` / `from_bools` / `from_ternary` / `try_get` / `try_set` / `try_word`，`Vec` 容量/扩容分配与 panic 入口（`unwrap`）不在模型内；`EvalEntrySpec` 用有序列表模拟 `Assignment` 的字符串查找/覆盖，`eval_within` 只建模深度/节点数预算而不约束 `check_expr` 遍历次序；`PipelineSpec` 只建模成功路径上的 pass 编排与报告，`run_verified` 的复核器和 CSE 节点表压缩分别由 Kani/差分测试与 `IrPassRefines.cse_refines` 覆盖；`EvalEnumSpec` 的 `Assignment` 数字约定为 `F/T/U = 0/1/2`，`EncodeRefines` 只覆盖 `vars.length ≤ 40` 的 `u64` 域，`truth_table` / `equivalent` 的模型复用标量 `evalNamed` 契约而不重证 64 路位并行；`EnumerateSpec` 的数字约定为枚举器的 `F/U/T = 0/1/2`（与 `trit-eval::Assignment` 不同），`irEquivalentModel` 只在 `MAX_ENUM_VARS = 8` 预算内要求反例完备，且不重证 `Ir::eval`；Rust 真值表枚举完备性、变量预算与代码级 IR 实现由单元/差分测试负责。 `CheckerAnchorSpec` / `EmitSpec` / `SpecCheckerSpec` 固定 IR cert/prove/modn 检查器的格式哨兵、C/Lean 产物方言与 `.tspec` 枚举预算契约，不重证整份 Rust parser；检查器端到端行为由 `cert_demo` / `emit_demo` / `spec_demo`、prove 变量表回归测试与 `scripts/{ir,prove}_align.py` 对拍锚定。`trit-machines` 的 vm/CA/graded/SNN 模型覆盖直线 VM、CA 规则/步进、graded 投票与 SNN 阈值/整除统计，汇编器与 CLI 胶水仍按 baseline waiver 处理。`DratCert` 建模 `trit-sat` 的 RUP/RAT/删除规则语义并证 `checkOK_sound`（检查器接受 ⇒ 活跃 CNF 不可满足），不建模 DRAT 文本解析、`i32`/变量越界检查与预算；该模型是规则语义证明，Rust 检查器由 `crates/trit-sat/tests/lean_unsat_anchor.rs` 逐例对拍，不是代码级 refinement。
+
+## 4.2 浏览器前端（`playground/` / `trit-wasm`）
+
+前端不走 Lean/Verus 证明，而走「共享纯 Rust API + 真实浏览器差分 + 反向变异门」：
+
+- `crates/trit-wasm/src/api.rs` 与 `api_belnap.rs` 是唯一实现；`exports.rs` 的 JS 导出只做薄封装；
+  宿主目标上的 `examples/frontend_oracle.rs` 复用同一 API，保证原生 oracle 与浏览器 WASM 的错误文案一致；
+- `node playground/verify/cli.mjs --repeat 2 --mutation` 在真实 headless Edge/Chrome 里按自动发现
+  的多浏览器矩阵跑 111 条差分语料、600 条固定种子模糊语料与 29 个场景（显式条件等待、不做固定 sleep），包含
+  3 条固定种子随机交互序列的状态机/LTL 不变量、Tab 焦点/无障碍审计、CDP 无障碍树审计、页签方向键/Home/End
+  与 roving tabindex 及纯键盘端到端工作流、慢加载闸门与就绪前快捷键/早交互竞态、6 个响应式视口布局不变量、
+  WCAG 1.4.12 文本间距放大后 5 个状态的溢出/裁剪/重叠审计、未受信输入 HTML/脚本载荷的纯文本渲染与零 DOM 注入审计、
+  4 个输入框通过 CDP `Input.imeSetComposition` 模拟的输入法组合态与 Ctrl+Enter 竞态审计、
+  打印媒体（794×1123 A4）白底深字主题、文本对比度、长结果换行、截图亮度与 `Page.printToPDF` 有效 PDF 审计、
+  强制颜色高对比度（CDP `forced-colors: active`）系统色对比度、选中页签粗体/边框非颜色线索、加载禁用按钮虚线不透明、
+  焦点轮廓与截图像素差分审计、
+  字段级错误语义（`aria-invalid`/`aria-describedby` 与 CDP AX `invalid`/`description` 按出错字段精确关联、成功与切换清除）审计、
+  页签激活语义（重选当前页签幂等保留草稿与错误态、真实切换清空旧 meta/结果且不推进序号）审计、
+  结果命名活区语义（`role=region`/`aria-live=polite`/`aria-atomic=true`、CDP AX `live`/`atomic` 与 `description` 跟随 meta）审计、
+  WCAG 文本/焦点对比度与截图非空白/状态差分视觉审计、性能预算；核心套件 2767 项检查/轮；
+  再用 59 个单点缺陷变异（含随机交互才捕获的 exprB 默认值缺陷、键盘焦点轮廓缺陷、只被无障碍树捕获的 aria-hidden 缺陷、
+  只被响应式布局捕获的窄屏媒体查询缺陷、只被视觉场景捕获的占位符/错误状态/焦点环低对比度与渲染覆盖层缺陷、
+  只被纯键盘工作流捕获的页签键盘/roving tabindex/报错焦点缺陷、只被慢加载场景捕获的加载态误报/就绪前快捷键无门控/提前 ready 缺陷、只被胶水失败场景捕获的胶水失败误报就绪缺陷、
+  只被文本间距场景捕获的状态栏固定高度裁剪/强制不换行截断缺陷、只被未受信内容场景捕获的状态文案与异常提示 `innerHTML` 注入缺陷、
+  只被输入法场景捕获的组合期间无守卫/只拦 `Process` 键/只拦 `exprA` 缺陷、
+  只被打印媒体场景捕获的打印主题失效/结果不换行/按钮深色背景/选中页签低对比度缺陷、
+  只被强制颜色场景捕获的选中页签退化/只靠颜色区分/焦点轮廓消失/禁用态透明度弱化缺陷、
+  只被字段错误语义场景捕获的缺少 invalid/缺少 describedby/赋值错误标错字段/旧标记残留缺陷、
+  只被页签激活场景捕获的重选重置草稿/重选清除错误/切换残留结果/切换残留 meta 缺陷、
+  只被结果活区场景捕获的缺 aria-live/live=off/缺 aria-atomic/不关联 meta/缺名称/角色非 region 缺陷）和
+  2 个 oracle 篡改控制（预置语料与模糊语料各一）做反向证明，恢复原站后要求重新全绿；
+- 页面覆盖三值求值/真值表/等价、Belnap 求值/真值表/等价（含反例）与网表 ATPG 面板；
+- 前端对加载失败做显式状态（`body[data-wasm="error"]` + 禁用按钮）：JS 胶水 404 显示 `JS 胶水加载失败：…`
+  且不请求 `.wasm`，`.wasm` 404 显示 `WASM 加载失败：…`，分别有故障注入场景验证；
+- 覆盖边界止于交互状态机不变量、键盘页签与纯键盘工作流、本地回环慢加载闸门与就绪前交互门控、WCAG 文本间距放大后的几何/裁剪不变量、未受信输入的纯文本渲染与 DOM 注入检查、CDP 模拟的输入法组合事件与 Ctrl+Enter 竞态、CDP 打印媒体模拟与有效 PDF 输出、CDP 强制颜色模式模拟与非颜色状态线索、字段级错误属性与 AX 错误描述关联、页签重选幂等与切换清空过期输出、结果命名活区与 AX 上下文关联、视觉对比度/状态样式/截图像素存在性与宽松性能预算；跨平台像素基线、
+  真实屏幕阅读器、真实 IME 候选窗与上屏引擎、真实打印驱动与分页细节、真实高对比度主题切换与自定义调色板、真实带宽/丢包与多标签页竞态、高并发压测未纳入，浏览器引擎/WASM 核心 sound 由规范与仓库 Lean/Verus 锚点负责；
+  细节与论文依据见 [`FRONTEND-VERIFICATION.md`](FRONTEND-VERIFICATION.md)。
 
 ## 5. 覆盖范围（已证 / 未证）
 
@@ -188,8 +277,8 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
 
 未验证（明确缺口）：
 
-- IR pass 的等价：`trit-sat` + `trit-bdd` 两条求解器 oracle，加 ≤8 变量的 `3^n` 全枚举复核；
-  三者都是代码级证据，`Ir::eval` / `from_expr` 尚未进入 Verus/Lean 锚点；
+- IR pass 的等价：`trit-sat` 证书路径（varisat 产出 CNF+DRAT，交给不调用 SAT 求解器的独立 RUP/RAT 检查器逐条复算；`trit_ir::oracle::equivalent` 对外返回可再次复核的证书） + `trit-bdd` 第二条求解器 oracle，加 ≤8 变量的 `3^n` 全枚举复核；
+  三者都是代码级证据；`Ir::eval` / `from_expr` 的模型层 refinement 已由 `IrSemantics` + `IrEvalRefines` 纳入引擎证明矩阵，并有 Rust 代码级锚点：`crates/trit-ir/kani/proofs.rs` 的 Kani 有界证明（`Ir::eval` 节点分派与 `eval_op` 常量折叠算子分派）加 `crates/trit-ir/tests/ir_code_anchor.rs` 的 559 条有界语法穷举差分（覆盖 `from_expr`、`eval`、`ConstantFold`、`Cse`、`Simplify`）；`String::clone` / `Vec` / `HashMap` 的完整堆路径未进入 Kani 无界证明；
 - `.tspec` 前端：解析 `algebra` / `circuit` / `assert equiv`，实参按形参替换后复用同一条 IR
   路径与全枚举复核；同一份规格还能生成 C 片段与 Lean 定理，两个目标都在**生成时**把正文
   读回、重建 IR、再枚举一次（不等价就不落文件）。示例 `crates/trit-ir/examples/maj3.tspec`，
@@ -204,9 +293,10 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
   路径也可以写在一份清单里（`--manifest`，每行一份、`#` 注释、相对路径按清单所在目录解析），
   清单只负责展开成同一串路径，判定的还是同一条复核代码；CI 每次 PR 用
   `scripts/cert_manifest_gate.py` 走一遍生成 → 写清单 → 按清单复核 → 篡改一份必须整批退 1；
-  清单里 IR 三份之外，prove 侧四类都上了清单：整数展开、模 n 展开、整数证伪（`--int` 退 2 也照落
-  证书）、赋值反例（`kind=witness`）；三类篡改（展开系数、证伪点名的系数、反例的赋值点）各自
-  整批退 1 并只点名被改的那一份；
+  清单里 IR 三份之外，prove 侧七类都上了清单：整数展开、模 n 展开、整数证伪（`--int` 退 2 也照落
+  证书）、赋值反例（`kind=witness`）、规范形（`kind=rational-normal-form`）、判等等价与判等
+  不等价（`kind=rational-equivalence`）；六类篡改（展开系数、证伪点名的系数、反例赋值点、
+  规范形系数、判等项表、判等反例值）各自整批退 1 并只点名被改的那一份；
   Lean 锚点（`lean/TritFormal/IrCert.lean`）只从证书文本独立解析、独立重算，`scripts/ir_align.py`
   把它的输出与 Rust 检查器逐字比对——两套实现不共享解析代码，同一个解析 bug 不会让两边一起错；
   比对对象既包括仓库里的 11 份固定语料，也包括运行期用 `trit ir cert` 现写的 9 份（三个代数、
@@ -217,19 +307,21 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
   （`lean/TritFormal/ProveCert.lean`）：Lean 侧自带多项式引擎与语句解析器，只从证书文本
   读变量表、两侧语句与两张展开表，重新展开后与证书记录逐项比对；含除法时按有理式
   交叉相乘，`a/b ≡ c/d` 比的是 `a*d` 与 `c*b`，分母恒为零的语句直接拒。`scripts/prove_align.py`
-  用 `trit prove --cert` 现写 14 份证书（双目、括号与优先级、三元、带系数常量、九项展开、
-  `1/x+1/y`、`(x^2-1)/(x-1)`、`(x+1)/(x-1)`、减法、连除），把证书里的表压成规范形后
-  与 Lean 输出逐字比对。反证：改证书里任一系数 ⇒ Lean 判「交叉相乘后不一致」，rc=1；
+  用 `trit prove --cert` 现写 16 份证书（双目、括号与优先级、三元、带系数常量、九项展开、
+  `1/x+1/y`、`(x^2-1)/(x-1)`、`(x+1)/(x-1)`、减法、连除、稀疏变量 `z+1`、`y*z+1`），
+  把证书里的表压成规范形后与 Lean 输出逐字比对。反证：改证书里任一系数 ⇒ Lean 判「交叉相乘后不一致」，rc=1；
 - 整数证书的**变量表与强度**从这一版起也复核：`field.vars` 与 `certificate.vars` 都只是
-  写证书的人的说法，而两张展开表的键只是指数向量——第几个槽对应哪个变量全靠变量表。
+  写证书的人的说法；指数向量的槽位固定对应 `x=0 / y=1 / z=2`，变量表按名字登记实际出现的
+  变量，不再按列表位置重排槽位（否则 `z+1` 这类稀疏变量证书会把 z 错认成 x）。
   复核器按 `int/judge.rs` 同一套办法重算（两侧交叉相乘后出现过的变量、按名字排序），
   要求两处记录都与它逐字一致；`strength` 必须是 `integer`（Z 上没有模数可弱化，写
   `modn`／`none` 不是更保守，是没有意义的说法）。`ProveCert.lean` 的同一处锚点也对账：
   两侧 `vars` 必须相等、`strength` 必须是 `integer`、`field.vars` 里每个变量都得在一侧
-  展开中真的出现（多写的变量等于给指数槽乱贴名字）。反证：把 `certificate.vars` 改成
-  `["x","y","z"]` ⇒ 「certificate.vars 与重算的变量表不一致：证书 ["x","y","z"] /
-  重算 ["x","y"]」、Lean「certificate.vars 与 field.vars 不一致」；改名成 `["x","w"]`
-  ⇒ Rust 同上、Lean「未知变量 y」；`strength` 改 `modn` ⇒ 两侧都报「应为 integer」（门禁：`scripts/prove_align.py`）；
+  展开中真的出现（多写的变量等于给指数槽乱贴名字），且只允许 `x/y/z`、不重复。反证：把
+  `certificate.vars` 改成 `["x","y","z"]` ⇒ 「certificate.vars 与重算的变量表不一致：
+  证书 ["x","y","z"] / 重算 ["x","y"]」、Lean「certificate.vars 与 field.vars 不一致」；
+  改名成 `["x","w"]` ⇒ Rust 同上、Lean「未知变量 y」；`strength` 改 `modn` ⇒ 两侧都报
+  「应为 integer」；稀疏 `z+1` / `y*z+1` 证书现也通过并纳入 `scripts/prove_align.py`；
 - 整数证伪证书（`verdict=refuted`，`trit prove --int` 证伪时退 2 但照样落证书）从这一版起
   也带 `certificate`（两张展开表）与 `counterexample = {kind, term, lhs, rhs}`：`--check`
   先逐项复算两张表、再按指数向量字典序找第一个系数不同的项，要求它就是证书点名的项、
@@ -246,19 +338,19 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
   `--mod-n` 证成时证书只有左侧一张表，自动降级证书的两张表都要对上。现写 8 份
   （含 2 份除法、1 份减法）。反证：把一份证书的系数 `2` 改成 `3` ⇒ 「模 7 交叉相乘后
   左侧不一致」；只改 `certificate.modulus` ⇒ 「与 field.modulus 不一致」；
-- 模 n 证书的**变量表与环名**从这一版起也复核：模展开表的键同样是指数向量，第几个槽
-  对应哪个变量全靠 `field.vars`；`field.ring` 又拿同一份变量表拼出来。复核器按 `judge`
-  同一套重算（两侧交叉相乘后出现过的变量、去重、排序），要求 `field.vars` 与它逐字
-  一致；`field.ring` 要么只写模数，要么把同一份变量表也拼进去——拼了就必须拼对。单模
-  证成、单模证伪、多模证成三条路径共用这一份复核。反证：`field.vars` 改成
-  `["x","y","z"]` ⇒ 「field.vars 与重算的变量表不一致：证书 ["x", "y", "z"] / 重算
-  ["x", "y"]」；`field.ring` 改成 `Z/5Z[x,w]` ⇒ 报 `field.ring` 不一致；多模证书把
-  `field.ring` 改成 `Z/5Z×Z/7Z[x,w]` 同样被拒；`ModNCert.lean` 的锚点也跟上了：`field.ring`
-  必须与「模数 + 变量表」拼出来的写法一致，变量表里每个名字都得在某张表里真的用到（名
-  字多的那一份等于给指数槽乱贴名字）、表里用到的槽位也不能超出变量表。反证：给
-  `field.vars` 添一个 `z` ⇒ 「变量 z 在任何一张表里都没出现」；`field.ring` 改成
-  `Z/5Z[x,w]` ⇒ 「证书里的 field.ring 与变量表不一致：Z/5Z[x,w]／重算 Z/5Z[x,y]」，
-  多模的 `Z/5Z×Z/7Z[x,w]` 同理（门禁：`scripts/prove_align.py`）；
+- 模 n 证书的**变量表与环名**从这一版起也复核：模展开表的指数槽位同样固定
+  `x=0 / y=1 / z=2`，`field.vars` 按名字登记实际出现的变量，不再按列表位置重排槽位；
+  `field.ring` 又拿同一份变量表拼出来。复核器按 `judge` 同一套重算（两侧交叉相乘后
+  出现过的变量、去重、排序），要求 `field.vars` 与它逐字一致；`field.ring` 要么只写模数，
+  要么把同一份变量表也拼进去——拼了就必须拼对。单模证成、单模证伪、多模证成三条路径共用
+  这一份复核。反证：`field.vars` 改成 `["x","y","z"]` ⇒ 「field.vars 与重算的变量表不一致：
+  证书 ["x", "y", "z"] / 重算 ["x", "y"]」；`field.ring` 改成 `Z/5Z[x,w]` ⇒ 报
+  `field.ring` 不一致；多模证书把 `field.ring` 改成 `Z/5Z×Z/7Z[x,w]` 同样被拒；
+  `ModNCert.lean` 的锚点也跟上了：`field.ring` 必须与「模数 + 变量表」拼出来的写法一致，
+  变量表只允许 `x/y/z`、不重复，每个名字都得在其固定槽位的某张表里真的用到、表里用到的
+  槽位也不能超出变量表。反证：给 `field.vars` 添一个 `z` ⇒ 「变量 z 在任何一张表里都没出现」；
+  `field.ring` 改成 `Z/5Z[x,w]` ⇒ 「证书里的 field.ring 与变量表不一致：
+  Z/5Z[x,w]／重算 Z/5Z[x,y]」，多模的 `Z/5Z×Z/7Z[x,w]` 同理（门禁：`scripts/prove_align.py`）；
 - 模 n 的证伪证书（`verdict=refuted`，`--mod-n` 与自动流水线的模预筛共用一份形状）
   从这一版起也带 `certificate`：两张模展开表 + `counterexample = {kind, modulus, term, lhs, rhs}`。
   `--check` 先逐项复算两张表（与证成同一条交叉相乘口径）、再按指数向量字典序找第一个
@@ -310,10 +402,31 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
   （`1/2`、`-1/2`），含 `/` 的语句因此也能出反例。`scripts/prove_align.py` 现写 6 份反例
   （`(x+1)^2` vs `x^2+1`、`(x+y)^2` vs `x^2+y^2`、`(2*x+1)^2` vs `4*x^2+1`、
   `(x+2)^3` vs `x^3+8`、`1/x` vs `1/(x+1)`、`1/(x-2)` vs `1/(x-1)`），
-  比对规模到 14 整数/有理 + 4 整数证伪 + 8 单模 + 4 单模证伪 + 4 多模 + 6 反例 = 40 份。反证：
+  比对规模到 16 整数/有理 + 4 整数证伪 + 9 单模 + 4 单模证伪 + 4 多模 + 6 反例 + 8 规范形 +
+  13 判等 = 64 份。反证：
   改任一份的左侧记录值 ⇒ 「证书与反例记录不一致」；把分数反例的左侧记录值 `1→2` ⇒
   「左侧值不一致：重算 1 / 证书 2」；把点改成两侧相等 ⇒
   「证书声称反例，但代入后两侧都等于 …」；
+- 规范形证书（`kind=rational-normal-form`，`trit prove --normalize` 落盘）同样有 Lean 锚点：
+  `ProveCert.lean` 的 `parseNormalize`/`verifyNormalize` 只从证书文本读 `statement.lhs/rhs`、
+  顶层与 `certificate` 内的变量表（只允许 `x/y/z`、不重复、≤3 个）和两张稀疏项表，核对顶层
+  重复字段与证书内一致、分母非零，并用同一套多项式引擎验证 `lhs*den = num*lhs.den`、
+  `rhs*den = num*rhs.den` 以及两侧交叉相乘恒等。变量槽位固定 `x=0 / y=1 / z=2`，`vars` 只作
+  出现变量白名单，不按列表位置重排。`scripts/prove_align.py` 现写 8 份规范形证书
+  （单变量约分、多变量约分、整数内容、互素保持、高次展开、稀疏 `z+1`、`(z^2-y^2)/(z-y)`），
+  与 Lean 输出逐字比对；反证：把分子项表系数改一位、把右侧规范形原文改成 `x + 999`、把稀疏
+  证书的 z 槽挪到 y 槽，Lean 锚点都必须拒绝（`prove_align.py` 在同一轮自动跑三份反向注入，
+  任一被放过即整条门禁判红）。最小性（GCD 已约尽）不在 Lean 侧重算，由 Rust `--check` 从原
+  表达式重算规范形文本与项表保证——两侧锚点范围写清，不拿等式验证冒充规范最小性证明；
+- 双表达式判等证书（`kind=rational-equivalence`，`trit prove --normalize LHS RHS` 落盘）新增
+  Lean 锚点 `lean/TritFormal/EquivCert.lean` + `lean/scripts/equiv_vectors.lean`：只读证书文本，
+  核对顶层与 `certificate` 内 `left_*`/`right_*` 重复字段、`equal` 与 `verdict` 一致，对两侧
+  分别验证原表达式 = 规范形项表且规范形文本 = 同一有理式；`equivalent` 要求两侧规范形项表逐项
+  一致，`different` 要求两侧项表不同且用非负整数反例点自行代入两侧原表达式重算，核对分母非零、
+  记录值逐字一致且两侧不等。`scripts/prove_align.py` 现写 13 份判等证书（7 等价、6 不等价，
+  含稀疏 `z+1` vs `y+1`、约分、可再约分、`x*(x-1)*(x-2)` 反例在 `x=3`）；反向注入三份篡改
+  （改一侧项表、改反例记录值、把等价改判不等价）Lean 全部拒绝。两侧判等协议与 `--check`
+  在 `crates/trit-cli/src/prove/normalize_equiv.rs` 中单独比对重复字段与反例；
 - SIMD 路径与标量路径等价（见 §7 的分层口径）；
 - 并发、`unsafe`、内存模型；
 - Verus 自身、z3 模型、Rust 编译器的可信基。
@@ -333,7 +446,8 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
    由 `scripts/check_k3_impl.py` 逐字比对，再用 Verus 的 `ensures` 验证该实现；
    `table ≡ spec` 的 bridge 降级为冗余检查。位平面/批量路径与单点操作
    已完成（188 verified，`python3 scripts/verify.py --only verify` 复算）；
-   剩余：padding 掩码、SIMD 口径（见 §7）。
+   padding 掩码已由 `verus/src/bulk/padding.rs` 建模并证明（输入 `padded` ⇒ 输出 `padded`）；
+   剩余：SIMD 口径（见 §7）。
 4. **M3.5（落地）**：Lean 第二个锚点——`interop/lean/Trit/Bulk.lean` 证单点操作
    与平面公式；bulk 数据桥（`vectors/bulk.json` + runner profile）与
    `#print axioms` 公理审计是下一轮。
@@ -350,7 +464,9 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
    `required/status/reason/metrics`，`required` 非 `pass` 与任何 `fail` 判红，`skip`
    必须登记在 `.github/verify-skip-allow.txt`；M4.2 已接 Kani：
    `crates/trit-core/kani/proofs.rs` 三条 harness（`not_involution` / `and_commutes` /
-   `de_morgan`，三套代数，输入由 `u8 % 3` 覆盖），`--engine kani` 逐条跑并写报告；
+   `de_morgan`，三套代数，输入由 `u8 % 3` 覆盖）、`crates/trit-ops/kani/proofs.rs`
+   七条浮点/掩码护栏、`crates/trit-ir/kani/proofs.rs` 两条 IR 求值/常量折叠锚点；
+   `--engine kani` 逐条跑并写报告；
    M4.3 已接 proptest：`crates/trit-core/tests/proptest_algebra.rs` 三个模块各六条定律，
    `--engine proptest` 按模块写三条记录；Kani required 的登记因 12 个旧 PR 没有
    `kani.yml` 被 `branch protect --apply` 拒推，待队列清空后再加。M4.4 已完成 Creusot
@@ -364,12 +480,44 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
 | 层 | 位置 | 可证性 | 手段 |
 |---|---|---|---|
 | 寄存器内位并行（SWAR） | `trit-core/src/bulk.rs`、`bits.rs` 的 `u64` 平面 | **可证**，且已证 | Verus 整向量/逐位等价 + `tests/bridge_bits/bulk.rs` |
-| 查表/掩码整数核 | `crates/trit-ops/src/simd.rs` 的 `MASK_LUT`、`pack` 路径 | **可证**（整数语义），尚未形式化 | 现为差分覆盖：`mask2_matches_single_bitwise` 等；后续可把 LUT 构造搬进 Verus |
-| 浮点 AVX2 内核 | `trit-ops/src/simd.rs` 的 `row_dot_mask`、FMA 路径 | **不可用 Verus/Lean 证**：无 IEEE-754 模型、FMA 舍入不可交换 | Kani（位精确浮点）+ 差分测试；`x=1.0` 子集已做掩码空间穷举 `mask_kernel_exhaustive_bytes`（3^8 组互斥字节，位精确） |
+| 查表/掩码整数核 | `crates/trit-ops/src/simd.rs` 的 `MASK_LUT`、`crates/trit-ops/src/pack.rs` 的 `pack_row` / `Rail::from_planes` / `Rail::from_trits` / `Rail::to_trits` / `Rail::dot` / `Rail::dot_scalar` / `Trytes` 编解码、`crates/trit-core/src/f3.rs` 的 `sum_mod3` / `dot_mod3` | **可证**（整数语义）；上述构造已模型层形式化 | `pack_row` 见 `Spec/PackRowSpec.lean` / `PackRowRefines.lean`（`packRow_refines`）；`MASK_LUT` 见 `Spec/MaskLutSpec.lean` / `MaskLutRefines.lean`（`maskLut_refines`）；`Rail::from_planes` 见 `Spec/RailSpec.lean` / `RailRefines.lean`（`fromPlanes_refines`）；`Rail::from_trits` / `to_trits` 见 `Spec/RailBitsSpec.lean` / `RailBitsRefines.lean`（`railBits_refines`）；`Rail::dot` / `dot_scalar` 见 `Spec/RailDotSpec.lean` / `RailDotRefines.lean`（`railDot_refines`）；`Trytes` 见 `Spec/TrytesSpec.lean` / `TrytesRefines.lean`（`trytes_refines`）；`sum_mod3` / `dot_mod3` 见 `Spec/F3Mod3Spec.lean` / `F3Mod3Refines.lean`（`f3Mod3_refines`）；其余 `mask2_matches_single_bitwise` 等差分为代码级覆盖 |
+| 浮点 AVX2 内核 | `trit-ops/src/simd.rs` 的 `row_dot_mask`、FMA / F16C 路径 | **不可用 Verus/Lean 证**：无 IEEE-754 模型、FMA 舍入不可交换 | **Kani 0.68 部分覆盖**：`crates/trit-ops/kani/proofs.rs` 证明 `MASK_LUT` 全 256×8 表、`hsum` 归约顺序、空/零掩码、短行 `row_dot_f32` 尾路径（n<32）与 NaN/Inf/极值、`quantize_act_q8` 输入校验；非空掩码的 `row_dot_mask` 与 FMA/F16C 整函数因 Kani 0.68 未建模 `simd_fma`/`simd_cast`、且 CBMC 报 `simd_sub` 溢出检查错误而不可证。真机位精确护栏见 `crates/trit-ops/src/simd/tests_precision.rs`（掩码空间带权穷举 3^8、两行版同空间穷举、f32/f16 边界长度与 NaN/Inf/subnormal/MAX、q4 块边界与特殊 scale）与 `crates/trit-ops/src/simd/tests_f16.rs`（f16 全 65,536 bit pattern 穷举转换/向量路径 + 固定种子随机位模式差分） |
 
-结论：能把“SIMD = 标量”证成定理的是第一层；第二层原理上可证但尚未
-形式化；第三层（浮点内核）即使输入取 `±1` 做了全掩码穷举，也只是**差分
-证据**，不是定理，仍应走 Kani 或容差差分。`trit-simd` 的 popcount 派发
+**SIMD Kani 现状（Kani 0.69.0 / CBMC 6.11.0；2026-12-27 升到 0.69.0 后 CI 实测同一组 12 条仍全过，下面逐条读数为 0.68.0 / 2026-12-24 实测）**
+
+- 能闭合（`python3 scripts/verify.py --engine kani` 逐条跑，共 12 条：trit-core 3 条 +
+  trit-ops 7 条 + trit-ir 2 条）：`mask_lut_matches_bits`（符号 `b: u8, k < 8` 覆盖整张 256×8 表）、
+  `hsum_concrete_lane_order`、`row_dot_mask_empty_and_zero`、
+  `row_dot_f32_tail_lengths`（0/1/7/15/16/17/31 与标量逐位一致）、
+  `row_dot_f32_special_tail`（NaN / ±Inf / MAX / MIN_POSITIVE / subnormal / Inf×0）、
+  `quantize_rejects_nonfinite_all_bits`（全部非有限 `u32` 位模式）、
+  `quantize_rejects_unaligned`。
+- 不能闭合：Kani 0.68 对 `_mm256_fmadd_ps`（`simd_fma`）与 `_mm256_cvtph_ps`
+  （`simd_cast`）直接报 unsupported，因此 `row_dot_f32` 进入 32 元素 FMA 块后、
+  以及 `row_dot_f16` / `row_dot_q4` 的整函数都无法验证；`row_dot_mask` 的非空掩码
+  查表会把任意位模式带入 `_mm256_sub_ps`，CBMC 的浮点溢出检查报
+  `attempt to compute simd_sub which would overflow`（`--no-overflow-checks` 只关普通
+  检查，关不掉这个 intrinsic 检查）。这些路径由下面的真机位精确护栏兜底，不能写成
+  定理。
+- 位精确护栏（`tests_precision.rs`，均要求 `f32::to_bits()` 相等或按 NaN/±Inf
+  分类断言）：`mask_exhaustive_byte_weighted_bitwise` 用 `x[k] = 2^k` 穷举全部
+  3^8 互斥字节并在非活跃 56 车道塞 NaN/±Inf/MAX/subnormal；
+  `mask2_exhaustive_byte_bitwise` 对两行同时穷举 3^8；`mask_two_words_high_low_exact`
+  覆盖多字行 `base = b * 64`；`f32_prefix_lengths_bitwise_exact` 扫 n=0..129；
+  `f16_prefix_lengths_bitwise_exact` 扫 n=0..65；`q4_block_boundaries_bitwise_exact`
+  覆盖 0..4 块、非 18 字节倍数尾部与空行；另有 f32/f16/q4 特殊值分类护栏。
+  `tests_f16.rs` 穷举全部 65,536 个 binary16 位模式：F16C 单值转换与标量解码逐位一致
+  （NaN 同判）、每个位模式轮流进 16 车道向量覆盖 `_mm256_cvtph_ps`/FMA/横向求和，
+  并用固定种子 SplitMix64 做 512 组随机位模式行点积差分；`avx2()` 运行时检测补上 F16C。
+- 护栏顺带修出标量回退的符号位分叉：`scalar::row_dot_f32` / `row_dot_f16` 原先用
+  `.sum()`，空行返回 `-0.0`，而 AVX2 `hsum(+0)` 返回 `+0.0`；现在显式从 `+0.0`
+  累加（标量实现拆到 `crates/trit-ops/src/simd/scalar.rs`，同时腾出 `simd.rs` 模块预算）。
+
+结论：能把“SIMD = 标量”证成定理的是第一层；第二层里 `pack_row`、`MASK_LUT`、
+`Rail::from_planes`、`Rail::from_trits` / `to_trits`、`Rail::dot` / `dot_scalar`、`Trytes` 编解码与 `trit-core::f3` 的 `sum_mod3` / `dot_mod3` 已有模型层 refinement，其余查表核与浮点内核仍待形式化或
+走 Kani/差分；第三层（浮点内核）即使输入取 `±1` 做了全掩码穷举，也只是**差分
+证据**，不是定理。当前 Kani 只覆盖非 FMA/F16C 的边界与查表顺序，其余由真机
+位精确护栏承担；`trit-simd` 的 popcount 派发
 （AVX512/POPCNT/NEON/Scalar）属于“同一整数结果、不同速度”，
 可用 `popcount` 的位级定义 + 后端间差分覆盖。
 

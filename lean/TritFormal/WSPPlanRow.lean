@@ -23,7 +23,10 @@ trit-formal / WSPPlanRow.lean
 `decide` 向量负责结果与节点计数对拍。
 -/
 
+import Init.Data.Int.Repr
 import TritFormal.WSPPlanVerify
+import Init.RCases
+import Init.Omega
 
 set_option autoImplicit false
 
@@ -423,3 +426,7 @@ theorem RowSolverContract.empty_nodes {solveRow} (h : RowSolverContract solveRow
 end PlanRow
 end WSP
 end TritFormal
+
+-- @proof-triple positive: signOf_eq_true_iff
+-- @proof-triple negative: signOf_eq_false_iff
+-- @proof-triple hardened: budgetOk_nodes_le

@@ -14,7 +14,7 @@
 //! 4. 写 `build.json`（输入/选项/产物哈希/阶段），并按内容哈希做增量缓存。
 //!
 //! 为什么不是"重写 LLVM"：三进制独有的是语义（K3/Ł3/B3）、X 的传播、基 3 打包与三值校验；
-//! 这一层自己做，机器码/链接/OS 仍交给 LLVM/Rust——见 `docs/TERNARY-TOOLCHAIN.md`。
+//! 这一层自己做，机器码/链接/OS 仍交给 LLVM/Rust——见 `docs/reference/TERNARY-TOOLCHAIN.md`。
 //! 用法：
 //! ```text
 //! trit-build <source.tri|design.v> [--out DIR] [--algebra k3] [--force] [--check]

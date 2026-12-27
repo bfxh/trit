@@ -8,7 +8,7 @@
 //! magic "WSP3" | version u8=1 | raw_len u64 | PackBits 流 | checksum u64
 //! ```
 //!
-//! 它仍是**缓存/传输格式**：解包先还原 WSP2，再回到 WSP1 可读工件。**实测边界**（`docs/WSP3-RESULTS.md`）：真实 MiniLM 103 张量上比 WSP2 大 0.7%（平均游程 1.5、熵 1.584 bit/trit），只对低熵/全同工件有效。
+//! 它仍是**缓存/传输格式**：解包先还原 WSP2，再回到 WSP1 可读工件。**实测边界**（`docs/results/WSP3-RESULTS.md`）：真实 MiniLM 103 张量上比 WSP2 大 0.7%（平均游程 1.5、熵 1.584 bit/trit），只对低熵/全同工件有效。
 
 use crate::error::{Error, Result};
 use crate::net::Net;
@@ -19,7 +19,7 @@ const MAGIC: &[u8; 4] = b"WSP3";
 const VERSION: u8 = 1;
 const HEADER: usize = 4 + 1 + 8;
 /// 解压后原始 WSP2 的绝对上限；256 MiB 足够覆盖当前模型工件，且挡住声明长度炸弹。
-const MAX_RAW_BYTES: usize = 256 * 1024 * 1024;
+pub(crate) const MAX_RAW_BYTES: usize = 256 * 1024 * 1024;
 
 mod format;
 mod rle;

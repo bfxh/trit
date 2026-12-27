@@ -7,8 +7,9 @@
 这里补的是换目录、真二进制、真文件这一层：
 
 - 清单里的相对路径按清单所在目录解析，不看当前工作目录；
-- 一份清单能同时复核 IR 证书与 prove 证书两类产物；prove 侧四类都上清单：
-  整数展开、模 n 展开、整数证伪（`verdict=refuted`）、赋值反例（`kind=witness`）；
+- 一份清单能同时复核 IR 证书与 prove 证书两类产物；prove 侧七类都上清单：
+  整数展开、模 n 展开、整数证伪（`verdict=refuted`）、赋值反例（`kind=witness`）、
+  规范形（`kind=rational-normal-form`）、判等等价与判等不等价（`kind=rational-equivalence`）；
 - 篡改任一份，整批退出 1 —— 批量「全过才算过」不是口号；
 - 重复条目、空清单被拒，清单自身的错误不被当成证书失败。
 """
@@ -116,6 +117,14 @@ def tamper_witness(text: str) -> str:
     return tamper_json(text, ("counterexample", "point", "x"), 2)
 
 
+def tamper_normalize_table(text: str) -> str:
+    """改掉规范形证书里的一项分子系数 ⇒ 复核必须拒。"""
+    data = json.loads(text)
+    key = sorted(data["certificate"]["numerator"])[0]
+    data["certificate"]["numerator"][key] = str(int(data["certificate"]["numerator"][key]) + 1)
+    return json.dumps(data, ensure_ascii=False) + "\n"
+
+
 def ok_count(out: str) -> int:
     return out.count("OK   ")
 
@@ -145,6 +154,13 @@ def self_test() -> int:
     wit = tamper_witness('{"counterexample":{"lhs":"4","point":{"x":1,"y":0,"z":0}}}')
     check("改反例赋值点", json.loads(wit)["counterexample"]["point"]["x"] == 2)
     check("反例记录值不动", json.loads(wit)["counterexample"]["lhs"] == "4")
+    norm_tampered = tamper_normalize_table(
+        '{"certificate":{"numerator":{"0,0,0":"1","1,0,0":"2"}}}'
+    )
+    check(
+        "改规范形系数",
+        json.loads(norm_tampered)["certificate"]["numerator"]["0,0,0"] == "2",
+    )
 
     check("数 OK 行", ok_count("OK   a\nOK   b\nFAIL c\n") == 2)
     check("FAIL 不算 OK", ok_count("FAIL OK   x\n") == 1)
@@ -249,6 +265,53 @@ def main() -> None:
             (0, 2),
             "反例",
         )
+        expect(
+            "生成规范形证书",
+            trit(
+                exe,
+                [
+                    "prove",
+                    "--normalize",
+                    "(x^2-1)/(x-1)",
+                    "--cert",
+                    "certs/prove/normalize.json",
+                ],
+                root,
+            ),
+            0,
+        )
+        expect(
+            "生成判等等价证书",
+            trit(
+                exe,
+                [
+                    "prove",
+                    "--normalize",
+                    "(x^2-y^2)/(x-y)",
+                    "x+y",
+                    "--cert",
+                    "certs/prove/equiv-eq.json",
+                ],
+                root,
+            ),
+            0,
+        )
+        expect(
+            "生成判等不等价证书",
+            trit(
+                exe,
+                [
+                    "prove",
+                    "--normalize",
+                    "x+1",
+                    "x+2",
+                    "--cert",
+                    "certs/prove/equiv-diff.json",
+                ],
+                root,
+            ),
+            2,
+        )
 
         ir_list = root / "ir.list"
         ir_list.write_text(
@@ -261,11 +324,14 @@ def main() -> None:
         )
         prove_list = root / "prove.list"
         prove_list.write_text(
-            "# prove 证书：展开 / 模 n / 整数证伪 / 赋值反例\n"
+            "# prove 证书：展开 / 模 n / 整数证伪 / 赋值反例 / 规范形 / 判等\n"
             "certs/prove/expansion.json\n"
             "certs/prove/mod7.json\n"
             "certs/prove/refuted.json\n"
-            "certs/prove/witness.json\n",
+            "certs/prove/witness.json\n"
+            "certs/prove/normalize.json\n"
+            "certs/prove/equiv-eq.json\n"
+            "certs/prove/equiv-diff.json\n",
             encoding="utf-8",
         )
 
@@ -295,10 +361,10 @@ def main() -> None:
             "prove 清单复核",
             trit(exe, ["prove", "--manifest", str(prove_list)], ROOT),
             0,
-            "4 份：4 通过，0 失败",
+            "7 份：7 通过，0 失败",
         )
-        if ok_count(out) != 4:
-            fail(f"prove 清单复核：期望 4 行 OK\n{out}")
+        if ok_count(out) != 7:
+            fail(f"prove 清单复核：期望 7 行 OK\n{out}")
 
         # 篡改一份 IR 证书的最后一位真值：整批必须失败并点名这一份。
         victim = root / "certs" / "ir" / "kleene.cert"
@@ -314,12 +380,23 @@ def main() -> None:
             fail(f"篡改 IR 证书：期望 2 行 FAIL\n{out}")
         victim.write_text(original, encoding="utf-8")
 
-        # 篡改 prove 四类里的三类：展开系数、证伪点名的系数、反例的赋值点。
-        # 每次只改一份，整批仍要退 1，且只点名这一份。
+        # 篡改 prove 七类里的六类：展开系数、证伪系数、赋值点、规范形系数、
+# 判等项表、判等反例值。每次只改一份，整批仍要退 1，且只点名这一份。
         for label, name, tamper in [
             ("展开系数", "expansion.json", tamper_coefficient),
             ("证伪系数", "refuted.json", tamper_refuted),
             ("赋值点", "witness.json", tamper_witness),
+            ("规范形系数", "normalize.json", tamper_normalize_table),
+            (
+                "判等项表",
+                "equiv-eq.json",
+                lambda text: tamper_json(text, ("certificate", "right_numerator", "1,0,0"), "9"),
+            ),
+            (
+                "判等反例值",
+                "equiv-diff.json",
+                lambda text: tamper_json(text, ("counterexample", "lhs"), "999"),
+            ),
         ]:
             prove_victim = root / "certs" / "prove" / name
             original = prove_victim.read_text(encoding="utf-8")
@@ -328,7 +405,7 @@ def main() -> None:
                 f"篡改{label}",
                 trit(exe, ["prove", "--manifest", str(prove_list)], ROOT),
                 1,
-                "3 通过，1 失败",
+                "6 通过，1 失败",
             )
             if out.count("FAIL ") != 1 or name not in out:
                 fail(f"篡改{label}：期望只点名 {name}\n{out}")
@@ -353,8 +430,8 @@ def main() -> None:
         )
 
     print(
-        "证书清单门：3 份 IR + 4 份 prove（展开/模 n/整数证伪/赋值反例）全过；"
-        "篡改各退 1；重复与空清单被拒"
+        "证书清单门：3 份 IR + 7 份 prove（展开/模 n/整数证伪/赋值反例/规范形/等价/不等价）全过；"
+        "六类篡改各退 1；重复与空清单被拒"
     )
 
 

@@ -51,7 +51,7 @@
 
 ## 3. 读数
 
-`codec_verify` 已跑通：`cargo run -q -p trit-codec --bin codec_verify -- --json`，
+`codec_verify` 已跑通：`cargo run -q -p trit-codec --features verify-tools --bin codec_verify -- --json`，
 **17 项检查 / 58,323 例 / 0 失败**（语料 225 样本 / 22,239 trit，seed `0x9e3779b97f4a7c15`）。
 
 | check | cases | failed |
@@ -119,7 +119,7 @@
 
 ```bash
 cargo run -q -p trit-codec --example ternary_corpus -- target/ternary-corpus
-cargo run -q -p trit-codec --bin codec_verify -- --corpus target/ternary-corpus
+cargo run -q -p trit-codec --features verify-tools --bin codec_verify -- --corpus target/ternary-corpus
 ```
 
 - `external.truth_corpus`：171 行真值表逐行用评估工具内的独立代算复核（3 种代数 × 57 组合）；
@@ -167,9 +167,9 @@ trit-wspace gguf-audit <wsp1-dir> --out target/gguf-audit.json
 ## 5. 复算
 
 ```bash
-cargo run -q -p trit-codec --bin codec_verify -- --json          # 全量（21 项 / 58,517 例）
-cargo run -q -p trit-codec --bin codec_verify -- --quick        # 快速档
-cargo run -q -p trit-codec --bin codec_verify -- --json --corpus target/ternary-corpus
+cargo run -q -p trit-codec --features verify-tools --bin codec_verify -- --json          # 全量（21 项 / 58,517 例）
+cargo run -q -p trit-codec --features verify-tools --bin codec_verify -- --quick        # 快速档
+cargo run -q -p trit-codec --features verify-tools --bin codec_verify -- --json --corpus target/ternary-corpus
 cargo run -q -p trit-export --bin gguf_verify -- --json
 ```
 
