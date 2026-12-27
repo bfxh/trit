@@ -15187,6 +15187,10 @@
       "lines": 457
     },
     {
+      "file": "scripts/sts_external_prereg.py",
+      "lines": 263
+    },
+    {
       "file": "scripts/sync_handoff_snapshot.py",
       "lines": 225
     },
