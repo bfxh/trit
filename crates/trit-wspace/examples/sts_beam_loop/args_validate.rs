@@ -2,8 +2,8 @@
 #[path = "args_validate_gen.rs"]
 mod args_validate_gen;
 use crate::cli::Args;
-
-const MAX_EXPAND: usize = 4096;
+#[path = "threshold_args.rs"]
+mod threshold_args;
 pub(crate) fn validate(args: &Args) {
     args_validate_gen::validate(args);
     assert!(!args.pairs.is_empty() && !args.safetensors.is_empty());
@@ -12,10 +12,7 @@ pub(crate) fn validate(args: &Args) {
     assert!((1..=64).contains(&args.rounds));
     assert!((1..=64).contains(&args.beam_width));
     assert!((1..=32).contains(&args.horizon));
-    assert!(
-        args.expand == 0 || (1..=MAX_EXPAND).contains(&args.expand),
-        "--expand 只支持 0（全候选）或 1..={MAX_EXPAND}"
-    );
+    threshold_args::validate(args);
     assert!((1..=100_000).contains(&args.episodes));
     assert!(matches!(
         args.objective.as_str(),

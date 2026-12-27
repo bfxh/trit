@@ -1,18 +1,17 @@
 //! `sts_beam_loop` 结构编辑（低秩 / 块对角低秩）的单切分运行与报告。
-
-use std::time::Instant;
-
 use crate::cli::Args;
 use crate::data::{self, Loaded};
 use crate::search::{Ctx, initial_state};
 use crate::{external, report, significance};
 use serde_json::{Value, json};
+use std::time::Instant;
 use trit_wspace::certify::Certificate;
-
 #[path = "block.rs"]
 mod block;
 #[path = "lowrank.rs"]
 mod lowrank;
+#[path = "threshold_sweep.rs"]
+mod threshold_sweep;
 
 pub(crate) fn run(
     args: &Args,
@@ -110,5 +109,6 @@ pub(crate) fn run(
     } else {
         out["lowrank"] = summary;
     }
+    threshold_sweep::attach(&mut out, args, data, &state.net, train, test);
     out
 }

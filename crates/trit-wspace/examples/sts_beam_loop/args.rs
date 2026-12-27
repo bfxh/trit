@@ -1,11 +1,11 @@
 #[path = "gen_args.rs"]
 mod gen_args;
-pub(crate) use crate::args_parse::parse_args;
 pub(crate) struct Args {
     pub(crate) pairs: String,
     pub(crate) safetensors: String,
     pub(crate) query: String,
     pub(crate) threshold: f32,
+    pub(crate) eval_thresholds: Vec<f32>,
     pub(crate) rounds: usize,
     pub(crate) beam_width: usize,
     pub(crate) horizon: usize,
