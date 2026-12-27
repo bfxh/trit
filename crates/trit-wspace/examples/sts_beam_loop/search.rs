@@ -1,11 +1,9 @@
 //! `sts_beam_loop` 的搜索状态、代价与编辑应用（束搜索在 `beam.rs`）。
 #[path = "objective.rs"]
 mod objective;
-use crate::guard::GuardSet;
-use crate::guard_soft;
 use crate::math::{predicted_positive, sign};
+use crate::{guard::GuardSet, guard_soft};
 use trit_wspace::{Edit, Net, Patch, Trit};
-
 fn apply_weights(net: &mut Net, edits: Vec<Edit>) {
     Patch::new(edits).apply(net).expect("apply");
 }
@@ -19,6 +17,7 @@ pub(crate) struct Ctx {
     pub(crate) cols: usize,
     pub(crate) action_cols: usize,
     pub(crate) bias_only: bool,
+    pub(crate) row_mode: bool,
     pub(crate) pair_pool: usize,
     pub(crate) width: usize,
     pub(crate) threshold_sq: f64,
@@ -110,6 +109,7 @@ impl Ctx {
             cols,
             action_cols,
             bias_only: edit_bias,
+            row_mode: edit_space == "row",
             pair_pool: if edit_space == "pair" { pair_pool } else { 0 },
             width: rows,
             threshold_sq: t2,
