@@ -188,6 +188,10 @@ gh attestation verify SHA256SUMS --repo bfxh/trit
 
 跨语言互操作规范与 golden vectors 见 [interop/](interop/README.md)。
 
+## 文档翻译
+
+文档以中文为源语言；完整的英文镜像（以及未来其他语言）放在 `i18n/<lang>/`，逐块对照源文、摘要锁定并拒绝半翻译。契约与流程见 [i18n/README.md](i18n/README.md)，门禁为 `python3 scripts/docs_translation_gate.py`。
+
 ## 三态与三值拓扑
 
 `TriState` 表示 0 / 1 / Z（高阻），与逻辑未知 `X` 区分：`Z` 不驱动总线，可被其他驱动覆盖。

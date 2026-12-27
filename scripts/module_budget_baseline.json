@@ -10675,8 +10675,12 @@
       "lines": 29
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/args_default.rs",
+      "lines": 32
+    },
+    {
       "file": "crates/trit-wspace/examples/sts_beam_loop/args_parse.rs",
-      "lines": 70
+      "lines": 48
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/args_parse_gen.rs",
@@ -10684,7 +10688,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/args_validate.rs",
-      "lines": 37
+      "lines": 34
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/args_validate_baseline.rs",
@@ -10825,6 +10829,14 @@
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_report.rs",
       "lines": 114
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/threshold_args.rs",
+      "lines": 36
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/threshold_sweep.rs",
+      "lines": 251
     },
     {
       "file": "crates/trit-wspace/examples/sts_linear_finetune.py",
@@ -14759,6 +14771,10 @@
       "lines": 309
     },
     {
+      "file": "scripts/docs_translation_gate.py",
+      "lines": 704
+    },
+    {
       "file": "scripts/encode_sts_bench.py",
       "lines": 102
     },
@@ -15225,6 +15241,18 @@
     {
       "file": "scripts/sts_external_prereg.py",
       "lines": 263
+    },
+    {
+      "file": "scripts/sts_nested_cv.py",
+      "lines": 328
+    },
+    {
+      "file": "scripts/sts_threshold_fine.py",
+      "lines": 363
+    },
+    {
+      "file": "scripts/sts_threshold_sweep.py",
+      "lines": 239
     },
     {
       "file": "scripts/sync_handoff_snapshot.py",

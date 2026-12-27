@@ -1,0 +1,5 @@
+### Added（STS 阈值细网格、多重比较校正与嵌套 CV 审计）
+
+- 新增 `scripts/sts_threshold_fine.py`：用 0.20–0.80、步长 0.01 的 61 点网格在冻结的 40 个 STS12/STS13 run 上复算阈值敏感性，并报告 Holm–Bonferroni、BH q 值与精确学生化符号翻转 Westfall–Young maxT（组内 61 点及全局 244 端点）校正、细网格 train-selected 阈值与绝对/配对读数。
+- 新增 `scripts/sts_nested_cv.py`：在官方 STS-B train 上运行 5 outer × 3 inner 折、3 seed、block/lowrank 的完整嵌套 CV（每个内/外层折均重训模型，内层选阈值、外层仅评估），输出 OOF wrong、阈值分布与配对折计数。
+- 关键结果：固定 0.5 读数与 §13 逐项一致；细网格把 10/10 区间精确为 STS12 block `0.20–0.50` 加孤立 `0.55`、STS12 lowrank `0.20–0.55`、STS13 block `0.20–0.56`、STS13 lowrank `0.20–0.64`；峰值分别为 +127.3/+318.9/+114.1/+207.8 对（10/10 seed）。Holm 校正下因 10 seed 离散下限（0.001953×61=0.1191）无任何阈值显著；BH q≈0.0022–0.0028；exact sign-flip maxT 在组内与全局 family 下峰值均为 p=0.00195；高阈值负向效应同样稳健。嵌套 CV 中 fixed 0.5 OOF final vs baseline 差从 block +128.3 / lowrank +180.0 收窄至嵌套阈值下 +28.0 / +48.7（3 seed 均正，12/15 与 13/15 折胜），baseline 校准增益 +165（15/15 折），且 train 阈值集中在 0.56–0.58，受 train positive 24.5% 先验主导，不能解决 STS12 positive 48.2% 的先验漂移。同步更新 `docs/research/WSP-REAL-STS-TASK-LOOP.md`（第 11/13.4/14 节）与 `docs/README.md`。
