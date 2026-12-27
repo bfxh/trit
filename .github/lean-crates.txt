@@ -53,6 +53,7 @@ trit-net none
 trit-num none
 trit-ops proven
 trit-orch none
+trit-overtone none
 trit-parts none
 trit-policy none
 trit-procscan none

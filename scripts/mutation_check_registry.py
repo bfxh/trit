@@ -235,19 +235,12 @@ def argv_of(
     features: list[str] | None = None,
     test_args: list[str] | None = None,
 ) -> list[str]:
-    """跑法：脚本走自己的自测入口（或条目声明的 test_args），crate 走 cargo test；
-    声明了 target 就只编它。
-
-    `features` 只对 cargo 有意义：feature 门后的代码（如 `tls`）默认构建不编译，
-    变异必须带上开关，否则改掉的是一段死代码，测试永远绿。
-    """
+    """脚本走自测入口；crate 走 cargo test。features 只对 cargo 有意义，必须带开关。"""
     if runner in ("python", "bash"):
         if targets or features:
             raise ValueError(f"{runner} 目标不支持 target/targets/features（它们不是 cargo 概念）")
         args = ["--self\u002dtest"] if test_args is None else list(test_args)
         if runner == "python":
-            # -X utf8 是硬要求：中文 Windows 默认 cp936，子进程打的 `FAIL <例名>` 会被
-            # 按 utf-8 解成乱码 ⇒ 门还能判红，但点名的那条断言读不出人话。
             return [sys.executable, "-X", "utf8", pkg, *args]
         return ["bash", pkg, *args]
     flags: list[str] = []
@@ -261,7 +254,10 @@ def argv_of(
             flags.extend(["--bin", name or ""])
     if features:
         flags.extend(["--features", ",".join(features)])
-    return ["cargo", "test", "-q", "-p", pkg, *flags, test_filter, "--locked"]
+    manifest = ROOT / "crates" / pkg / "Cargo.toml"
+    standalone = manifest.is_file() and "\n[workspace]" in manifest.read_text(encoding="utf-8")
+    package = ["--manifest-path", f"crates/{pkg}/Cargo.toml"] if standalone else ["-p", pkg]
+    return ["cargo", "test", "-q", *package, *flags, test_filter, "--locked"]
 
 
 def hang_secs_of(mutant: dict) -> float | None:

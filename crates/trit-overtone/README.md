@@ -6,7 +6,7 @@ Overtone 音频修复模型的纯 Rust 推理实现（48 kHz 立体声、2 步 f
 
 - **独立实验 crate**：目录在 `crates/trit-overtone`，但通过根 `Cargo.toml` 的 `exclude` 与自带 `[workspace]` 隔离，不进入三进制核心工作区，也不被其它 crate 依赖。
 - 这不是三值权重模型：保留了原始 f32 权重，不做量化（FP16/BF16 仅作为权重存储精度，当前计算仍为 F32）。它面向音频修复工具链，不是 `trit` 三进制推理底座的替代品。
-- 权重不随仓库分发：模型文件较大，按主库规则放在 `D:\KF\trit-data\overtone\`（`overtone-small.safetensors` 37.4 MB，`overtone-base.safetensors.xz` 54.9 MB）；配置模板在 `configs/`。
+- 权重不随仓库分发：模型文件较大，按主库规则放在仓库同级的 `trit-data/overtone/`（可用 `../../../trit-data/overtone/` 访问；`overtone-small.safetensors` 37.4 MB，`overtone-base.safetensors.xz` 54.9 MB）；配置模板在 `configs/`。
 - 外部依赖：`candle-core/candle-nn 0.9.2`、`gemm 0.19`、`symphonia 0.5.4`（MPL-2.0，仅作为独立 crate 依赖）、`flacenc 0.5.1`、`jni 0.21`、`lzma-rust2 0.25`、`rayon`、`serde/serde_json`。
 
 ## 用法
