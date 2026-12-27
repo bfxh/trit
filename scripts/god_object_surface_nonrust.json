@@ -1026,6 +1026,8 @@
     "scripts/split.py::module::public": 12,
     "scripts/stale_refs.py::module::public": 16,
     "scripts/sts_external_prereg.py::module::public": 8,
+    "scripts/sts_nested_cv.py::module::public": 6,
+    "scripts/sts_threshold_fine.py::module::public": 13,
     "scripts/sts_threshold_sweep.py::module::public": 12,
     "scripts/sync_handoff_snapshot.py::module::public": 9,
     "scripts/task_card_lint.py::module::public": 10,
