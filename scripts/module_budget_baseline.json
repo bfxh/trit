@@ -4592,7 +4592,11 @@
     },
     {
       "file": "crates/trit-gpu/src/resident/direct.rs",
-      "lines": 103
+      "lines": 98
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/direct/tests.rs",
+      "lines": 9
     },
     {
       "file": "crates/trit-gpu/src/resident/epilogue.rs",
@@ -4652,7 +4656,7 @@
     },
     {
       "file": "crates/trit-gpu/src/resident_attn.wgsl",
-      "lines": 204
+      "lines": 203
     },
     {
       "file": "crates/trit-gpu/src/resident_epilogue.wgsl",

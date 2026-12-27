@@ -1,22 +1,16 @@
 //! 推理专用常驻 attention：直读三层投影输出与行 scale，直写 O 投影输入缓冲。
 use crate::block::Block;
-use wgpu::CommandEncoder;
-use wgpu::util::DeviceExt;
+use wgpu::{CommandEncoder, util::DeviceExt};
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+#[rustfmt::skip]
 struct Params {
-    bh: u32,
-    seq: u32,
-    d: u32,
-    causal: u32,
-    pad0: u32,
-    pad1: u32,
-    pad2: u32,
-    pad3: u32,
-    scale: f32,
-    pad4: f32,
-    pad5: f32,
-    pad6: f32,
+    bh: u32, seq: u32, d: u32, causal: u32,
+    pad0: u32, pad1: u32, pad2: u32, pad3: u32,
+    scale: f32, pad4: f32, pad5: f32, pad6: f32,
+}
+pub(super) fn attn_grid(seq: usize, bh: usize) -> (u32, u32) {
+    (seq.div_ceil(16) as u32, bh as u32)
 }
 pub(super) struct DirectAttn {
     pipe: wgpu::ComputePipeline,
@@ -85,19 +79,20 @@ impl DirectAttn {
         Some(Self {
             pipe,
             bind,
-            grid: ((a.seq as u32).div_ceil(8), a.bh as u32),
+            grid: attn_grid(a.seq, a.bh),
         })
     }
-
     pub(super) fn encode(&self, enc: &mut CommandEncoder) -> bool {
         let mut pass = enc.begin_compute_pass(&Default::default());
         self.encode_in(&mut pass);
         true
     }
-
     pub(super) fn encode_in(&self, pass: &mut wgpu::ComputePass<'_>) {
         pass.set_pipeline(&self.pipe);
         pass.set_bind_group(0, &self.bind, &[]);
         pass.dispatch_workgroups(self.grid.0, self.grid.1, 1);
     }
 }
+#[cfg(test)]
+#[path = "direct/tests.rs"]
+mod tests;

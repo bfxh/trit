@@ -108,5 +108,17 @@
    "gpu"
   ],
   "filter": "ln2_tok_supported_checks_dimension_boundaries"
+ },
+ {
+  "name": "gpu: DirectAttn 网格误用 BR=8 分块",
+  "file": "crates/trit-gpu/src/resident/direct.rs",
+  "old": "    (seq.div_ceil(16) as u32, bh as u32)",
+  "new": "    (seq.div_ceil(8) as u32, bh as u32)",
+  "pkg": "trit-gpu",
+  "target": "lib",
+  "features": [
+   "gpu"
+  ],
+  "filter": "attn_grid_tiles_seq_by_16"
  }
 ]
