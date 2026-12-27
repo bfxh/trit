@@ -4348,11 +4348,11 @@
     },
     {
       "file": "crates/trit-gpu/src/ln_proj.rs",
-      "lines": 125
+      "lines": 124
     },
     {
       "file": "crates/trit-gpu/src/ln_proj.wgsl",
-      "lines": 107
+      "lines": 105
     },
     {
       "file": "crates/trit-gpu/src/ln_proj/shared.rs",
@@ -4564,11 +4564,19 @@
     },
     {
       "file": "crates/trit-gpu/src/resident.rs",
-      "lines": 299
+      "lines": 181
     },
     {
       "file": "crates/trit-gpu/src/resident.wgsl",
       "lines": 28
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/graph.rs",
+      "lines": 234
+    },
+    {
+      "file": "crates/trit-gpu/src/resident_qkv.wgsl",
+      "lines": 42
     },
     {
       "file": "crates/trit-gpu/src/row_scale.wgsl",

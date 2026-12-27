@@ -70,13 +70,13 @@ impl<'g> FusedPlan<'g> {
     }
 
     /// LN1 + 打包到 `proj[0]` 激活缓冲（替代 `ln1.encode_loaded` + bridge op0）。
-    pub(super) fn encode_ln1(&self, enc: &mut wgpu::CommandEncoder) {
-        self.lnp1.encode(enc);
+    pub(super) fn encode_ln1(&self, enc: &mut wgpu::CommandEncoder, tape: bool) {
+        self.lnp1.encode_aux(enc, tape);
     }
 
     /// LN2 + 打包到 `proj[4]` 激活缓冲（替代 `ln2.encode_loaded` + bridge op6）。
-    pub(super) fn encode_ln2(&self, enc: &mut wgpu::CommandEncoder) {
-        self.lnp2.encode(enc);
+    pub(super) fn encode_ln2(&self, enc: &mut wgpu::CommandEncoder, tape: bool) {
+        self.lnp2.encode_aux(enc, tape);
     }
 
     /// 融合 attention 前向（2 派发，不写 S）；超出 seq 上限时回退 `AttnCore`。

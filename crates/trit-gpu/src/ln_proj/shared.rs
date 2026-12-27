@@ -1,10 +1,7 @@
-//! `LnProjPack` 的构建拆分：自有缓冲（`new`）与复用 LayerNorm / Wf32Plan 缓冲（`shared`）。
-
-use std::borrow::Cow;
-
+//! `LnProjPack` 构建：自有缓冲（`new`）与复用 LayerNorm / Wf32Plan 缓冲（`shared`）。
 use super::{EPS, LnProjPack, Params};
 use crate::matmul_wf32::Wf32Gpu;
-
+use std::borrow::Cow;
 /// 复用的外部缓冲集合（LayerNorm 的 x/gain/bias/xh/rstd/y + Wf32Plan 的 b_buffer）。
 pub(super) struct Ext<'a> {
     pub(super) x: &'a wgpu::Buffer,
@@ -15,10 +12,8 @@ pub(super) struct Ext<'a> {
     pub(super) y: &'a wgpu::Buffer,
     pub(super) bcol: &'a wgpu::Buffer,
 }
-
 impl<'g> LnProjPack<'g> {
-    /// 复用外部分配的缓冲：前向直接写进 LayerNorm 的 `y/xh/rstd` 与投影计划的激活缓冲，
-    /// 不分配独立的数据缓冲（仍保留自己的 `staging` 以支持 `run()` 调试读回）。
+    /// 复用外部分配的缓冲：前向直接写进 LayerNorm 的 `y/xh/rstd` 与投影计划的激活缓冲。
     #[allow(clippy::too_many_arguments)]
     pub fn shared(
         gpu: &'g Wf32Gpu,
@@ -37,10 +32,8 @@ impl<'g> LnProjPack<'g> {
         let f32s = |buf: &wgpu::Buffer| (buf.size() / 4) as usize;
         assert!(f32s(x) >= rows * d, "shared x 太小");
         assert!(f32s(gain) >= d && f32s(bias) >= d, "shared gain/bias 太小");
-        assert!(
-            f32s(xh) >= rows * d && f32s(rstd) >= rows,
-            "shared xh/rstd 太小"
-        );
+        assert!(f32s(xh) >= rows * d, "shared xh 太小");
+        assert!(f32s(rstd) >= rows, "shared rstd 太小");
         assert!(f32s(y) >= rows * d, "shared y 太小");
         assert!(f32s(bcol) >= rows * kpad, "shared bcol 太小");
         let ext = Ext {
@@ -54,11 +47,9 @@ impl<'g> LnProjPack<'g> {
         };
         Self::assemble(gpu, rows, d, Some(ext))
     }
-
     pub(super) fn assemble(gpu: &'g Wf32Gpu, rows: usize, d: usize, ext: Option<Ext<'_>>) -> Self {
         assert!(rows > 0 && d > 0, "LnProjPack 维度必须 > 0");
-        let device = &gpu.device;
-        let queue = &gpu.queue;
+        let (device, queue) = (&gpu.device, &gpu.queue);
         let kpad = d.div_ceil(32) * 32;
         let us = wgpu::BufferUsages::STORAGE
             | wgpu::BufferUsages::COPY_SRC
@@ -97,26 +88,30 @@ impl<'g> LnProjPack<'g> {
             usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let params = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("lnp-p"),
-            size: 32,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        queue.write_buffer(
-            &params,
-            0,
-            bytemuck::bytes_of(&Params {
-                rows: rows as u32,
-                d: d as u32,
-                kpad: kpad as u32,
-                pad0: 0,
-                eps: EPS,
-                pad1: 0.0,
-                pad2: 0.0,
-                pad3: 0.0,
-            }),
-        );
+        let mk_params = |flags: u32| {
+            let buf = device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("lnp-p"),
+                size: 32,
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+            queue.write_buffer(
+                &buf,
+                0,
+                bytemuck::bytes_of(&Params {
+                    rows: rows as u32,
+                    d: d as u32,
+                    kpad: kpad as u32,
+                    pad0: flags,
+                    eps: EPS,
+                    pad1: 0.0,
+                    pad2: 0.0,
+                    pad3: 0.0,
+                }),
+            );
+            buf
+        };
+        let (params, params_min) = (mk_params(1), mk_params(0));
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("ln-proj"),
             source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(include_str!("../ln_proj.wgsl"))),
@@ -157,44 +152,48 @@ impl<'g> LnProjPack<'g> {
             compilation_options: Default::default(),
             cache: None,
         });
-        let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("ln-proj"),
-            layout: &bgl,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: params.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: x.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: gain.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: bias.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 4,
-                    resource: xh.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 5,
-                    resource: rstd.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 6,
-                    resource: y.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 7,
-                    resource: bcol.as_entire_binding(),
-                },
-            ],
-        });
+        let bind_with = |pb: &wgpu::Buffer| {
+            device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("ln-proj"),
+                layout: &bgl,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: pb.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: x.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: gain.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 3,
+                        resource: bias.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 4,
+                        resource: xh.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 5,
+                        resource: rstd.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 6,
+                        resource: y.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 7,
+                        resource: bcol.as_entire_binding(),
+                    },
+                ],
+            })
+        };
+        let bind = bind_with(&params);
+        let bind_min = bind_with(&params_min);
         Self {
             gpu,
             rows,
@@ -202,6 +201,7 @@ impl<'g> LnProjPack<'g> {
             kpad,
             pipeline,
             bind,
+            bind_min,
             x,
             gain,
             bias,

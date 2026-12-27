@@ -1,4 +1,3 @@
-//! 全量 Naga 校验：覆盖所有独立/生成式 WGSL，并包含损坏文本反例。
 use naga::ir::ShaderStage;
 use naga::valid::Capabilities;
 use trit_gpu::wgsl_sources::{arith::Formula, colmap::Panel, reuse::Micro, stripe::Stripe};
@@ -9,7 +8,6 @@ type ShaderCase = (
     Capabilities,
     &'static [EntryExpect],
 );
-/// 钉住一个完整 compute 模块的入口集合、阶段和 workgroup 尺寸。
 fn assert_compute_entries(
     label: &str,
     source: &str,
@@ -158,6 +156,12 @@ fn all_standalone_wgsl_modules_validate_without_gpu() {
             empty,
             &[("main", [64, 1, 1])],
         ),
+        (
+            "resident_qkv.wgsl",
+            include_str!("../src/resident_qkv.wgsl"),
+            empty,
+            &[("qkv", [128, 1, 1])],
+        ),
     ];
     for (label, source, caps, expected) in cases.iter().chain(TR).chain(EX).chain(TL) {
         assert_compute_entries(label, source, *caps, expected);
@@ -205,7 +209,6 @@ fn mask2_rendered_wgsl_validates_without_gpu() {
             Capabilities::SUBGROUP,
             subgroup_expected,
         );
-        // 显式校验：缺少 SUBGROUP 能力时 Naga 必须拒绝（不是空转）。
         let module = naga::front::wgsl::parse_str(s.wgsl()).expect("子组内核应可解析");
         assert!(
             naga::valid::Validator::new(naga::valid::ValidationFlags::all(), Capabilities::empty())
@@ -224,21 +227,17 @@ fn mask2_rendered_wgsl_validates_without_gpu() {
         }
     }
 }
-
 #[path = "wgsl_naga_all/extra.rs"]
 mod extra;
 #[path = "wgsl_naga_all/tiled.rs"]
 mod tiled;
 #[path = "wgsl_naga_all/training.rs"]
 mod training;
-use extra::EXTRA as EX;
-use tiled::TILED as TL;
 use training::{TRAINING as TR, collect_wgsl};
+use {extra::EXTRA as EX, tiled::TILED as TL};
 
 #[test]
 fn every_wgsl_file_is_validated_or_a_known_fragment() {
-    // 新增任何 .wgsl 文件都必须在这里归类：要么作为完整模块进上面的校验，
-    // 要么作为被显式拼接的片段登记，避免新文件绕过 Naga 前端检查。
     let validated: std::collections::BTreeSet<&str> = [
         "dp4a.wgsl",
         "float.wgsl",
@@ -256,6 +255,7 @@ fn every_wgsl_file_is_validated_or_a_known_fragment() {
         "sampler_common.wgsl",
         "sampler_entry.wgsl",
         "raster_entry.wgsl",
+        "resident_qkv.wgsl",
     ]
     .into_iter()
     .chain(TR.iter().chain(EX).chain(TL).map(|case| case.0))

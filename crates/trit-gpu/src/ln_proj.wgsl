@@ -10,7 +10,7 @@ struct LnPackParams {
     rows: u32,
     d: u32,
     kpad: u32,
-    _p0: u32,
+    flags: u32,
     eps: f32,
     _p1: f32,
     _p2: f32,
@@ -80,28 +80,26 @@ fn ln_pack_fwd(
         st2 = st2 >> 1u;
     }
     let rstd = inverseSqrt(red[0] / n + prm.eps);
-    if (t == 0u) { g_rstd[r] = rstd; }
+    let aux = (prm.flags & 1u) != 0u;
+    if (aux && t == 0u) { g_rstd[r] = rstd; }
 
+    // 归一化输出与投影激活列（列主序、每列补齐到 kpad、尾部补零）同一遍写出；
+    // flags 未置位时只写投影激活列，推理可省掉 xh/y/rstd 三份中间量。
+    let col_base = r * prm.kpad;
     var k: u32 = t;
     loop {
-        if (k >= prm.d) { break; }
-        let xh = (g_x[base + k] - mu) * rstd;
-        g_xh[base + k] = xh;
-        g_y[base + k] = xh * g_gain[k] + g_bias[k];
-        k = k + 64u;
-    }
-
-    // 投影激活列（列主序、每列补齐到 kpad）：0..d 写归一化输出，d..kpad 补零。
-    let col_base = r * prm.kpad;
-    var kc: u32 = t;
-    loop {
-        if (kc >= prm.kpad) { break; }
-        if (kc < prm.d) {
-            let xh = (g_x[base + kc] - mu) * rstd;
-            g_bcol[col_base + kc] = xh * g_gain[kc] + g_bias[kc];
+        if (k >= prm.kpad) { break; }
+        if (k < prm.d) {
+            let xh = (g_x[base + k] - mu) * rstd;
+            let y = xh * g_gain[k] + g_bias[k];
+            g_bcol[col_base + k] = y;
+            if (aux) {
+                g_xh[base + k] = xh;
+                g_y[base + k] = y;
+            }
         } else {
-            g_bcol[col_base + kc] = 0.0;
+            g_bcol[col_base + k] = 0.0;
         }
-        kc = kc + 64u;
+        k = k + 64u;
     }
 }

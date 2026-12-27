@@ -1,14 +1,7 @@
-//! LayerNorm 前向 + 投影激活打包融合（`ln_proj.wgsl::ln_pack_fwd`）。
-//!
-//! 一次派发同时产出 LayerNorm 输出 `y[rows][d]` 与紧随其后的 WF32 投影激活
-//! `b_col[rows][kpad]`（列主序、每列补齐到 `kpad = ceil(d/32)*32`、尾部补零），
-//! 省掉「写 y → 再拷贝并补零进投影激活」的第二次搬运。数学与 [`crate::ln::LayerNorm::forward`]
-//! 一致（同一两遍法 mean/var、同一 eps=1e-5）。
+//! LayerNorm + WF32 投影激活打包融合（`ln_proj.wgsl::ln_pack_fwd`；flags 未置位时只写激活列）。
 
 use crate::matmul_wf32::Wf32Gpu;
-
 mod shared;
-
 const EPS: f32 = 1e-5;
 
 #[repr(C)]
@@ -45,6 +38,7 @@ pub struct LnProjPack<'g> {
     kpad: usize,
     pipeline: wgpu::ComputePipeline,
     bind: wgpu::BindGroup,
+    bind_min: wgpu::BindGroup,
     x: wgpu::Buffer,
     gain: wgpu::Buffer,
     bias: wgpu::Buffer,
@@ -75,12 +69,17 @@ impl<'g> LnProjPack<'g> {
         q.write_buffer(&self.bias, 0, bytemuck::cast_slice(bias));
     }
 
-    /// 把融合派发写进 encoder（一行一个 workgroup）。
-    pub fn encode(&self, encoder: &mut wgpu::CommandEncoder) {
+    /// 把融合派发写进 encoder（一行一个 workgroup）；`aux` 为 false 时只写投影激活列。
+    pub(crate) fn encode_aux(&self, encoder: &mut wgpu::CommandEncoder, aux: bool) {
         let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
         pass.set_pipeline(&self.pipeline);
-        pass.set_bind_group(0, &self.bind, &[]);
+        pass.set_bind_group(0, if aux { &self.bind } else { &self.bind_min }, &[]);
         pass.dispatch_workgroups(self.rows as u32, 1, 1);
+    }
+
+    /// 写全部中间量（`y/xh/rstd` 与投影激活列）。
+    pub fn encode(&self, encoder: &mut wgpu::CommandEncoder) {
+        self.encode_aux(encoder, true);
     }
 
     /// 执行并读回 `(y[rows][d], b_col[rows][kpad])`。
