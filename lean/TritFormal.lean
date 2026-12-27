@@ -6,6 +6,7 @@ import TritFormal.L3
 import TritFormal.B3
 import TritFormal.B4
 import TritFormal.BelnapMerge
+import TritFormal.DratCert
 import TritFormal.TriBit
 import TritFormal.TriVec
 import TritFormal.TriPlane
@@ -759,7 +760,6 @@ Rust 端 `wsp_weights.rs` 断言同一串。它把「模型同构造」升级成
 但仍不是任意 DFA/任意 `max_len` 的 refinement 定理；`Layer.s` 不入锚点，因为它
 不参与三值行为（`Layer.act_scale_indep`）。
 
-`TritFormal.WSPAuditVectors` 是生成物（`lean_vectors.rs --audit`，由
-`scripts/wsp_lean_align.py` 比对）：主库审计日志的 `canonical(entry,false)` 字节
+`TritFormal.WSPAuditVectors` 是生成物（`lean_vectors.rs --audit`，由 `scripts/wsp_lean_align.py` 比对）：主库审计日志的 `canonical(entry,false)` 字节
 与链值，逐字节钉住 `audit.rs::chain_of`。
 -/

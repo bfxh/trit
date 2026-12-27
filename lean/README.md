@@ -4484,3 +4484,39 @@ Rust 锚点：`crates/trit-belnap/tests/lean_merge_anchor.rs` 穷举四值格律
 边界：模型层；`CellDecision` 只建模三类结论，不建模 `merge_cell` 的 `Value`
 排序/去重实现细节与冲突值列表内容，也不建模 `merge_tables` 的 schema/行校验与报告
 计数；不是 Rust 实现级 refinement 证明。
+
+### 6.30 UNSAT 证书检查器（`DratCert`，2026-12-27）
+
+在 `trit-sat` 的独立 DRAT 检查器（`crates/trit-sat/src/cert.rs`）之上补齐规则语义的
+Lean 模型，目标是把「检查器接受 ⇒ 活跃 CNF 不可满足」纳入可信基：
+
+- 基础语义：`Lit`（有符号文字）、`Clause`、`Cnf`，完整赋值下的 `Lit.eval` /
+  `Clause.Satisfied` / `Cnf.Sat` / `Cnf.Unsat`，以及 `Cnf.Entails`（`F` 蕴含子句）。
+- 单位传播：部分赋值 `Partial`、`setVal`、`Clause.FalseUnder`、`Clause.UnitUnder`
+  与归纳关系 `Propagates F A A'`；`unit_step_agree` / `propagates_agree` 证明
+  传播保持与任何满足 `F` 的完整赋值一致，`not_sat_of_conflict` 证明传播冲突 ⇒
+  无满足赋值。
+- RUP：`SeedAgrees C A₀` 要求 `A₀` 恰为子句 `C` 取反的种子，`RupRefutes F C`
+  表示 `C` 是重言式或从 `¬C` 种子单位传播到冲突；`rupRefutes_sound` 证
+  `RupRefutes F C → F.Entails C`。
+- RAT：`Cnf.RatOk F C` 要求 `C = p :: rest` 非空且对每个含 `¬p` 的活跃子句 `D`，
+  消解子句 `rest ++ D.filter (· ≠ ¬p)` 都满足 `RupRefutes`；`sat_cons_of_rat` 证
+  满足 `F` 且证伪 `C` 的赋值可翻转主元变量得到满足 `C :: F` 的新赋值，进而
+  `unsat_of_unsat_cons_of_rat` 证 RAT 保持不可满足性反推。
+- 步骤与控制流：`removeClause` 按 `cert.rs::same_clause` 的顺序无关比较删除最前相同
+  子句，`unsat_of_removeClause_unsat` 证删除不会制造假 UNSAT；`CheckOK F steps` 逐条镜像
+  `verify_drat` 的接受分支（初始/末尾根层冲突、添加空子句立即接受、重言式不改活跃集、
+  RUP/RAT 添加、删除）。主定理 `checkOK_sound`：`CheckOK F steps → Cnf.Unsat F`。
+- 反证锚点：`proofTriple_DratCert_negative` 证 `∃ p, ¬ Cnf.RatOk [[p]] [p.neg]`
+  （去掉 RAT 消解子句的 RUP 检查时 `{p} ⊢ ¬p` 不成立）。
+
+Rust 锚点：`crates/trit-sat/tests/lean_unsat_anchor.rs` 对真实 `verify_drat` 逐例对拍
+RUP 核心链、根层冲突与初始空子句（含带后续步骤的初始提前接受）、初始可满足 CNF 拒绝
+空子句、RAT+删除统计、重言式与空操作删除、顺序无关删除的活跃子句数、RAT 负例与篡改
+CNF 拒绝；`crates/trit-ir/src/oracle.rs` 的证书入口随之进入 `.github/lean-scope.txt`，
+`trit-sat` 在 `.github/lean-crates.txt` 标为 `proven`。
+
+边界：模型层；不建模 DRAT 文本解析、CNF 初始化归一化（重复文字去重与初始重言式丢弃）、
+`i32` / 变量越界检查、步骤与字面量预算、哈希出现表与带队列的 `rup_conflict` 实现优化，
+也不建模 RAT 消解子句是否先去重；这些由 Rust 侧锚点与既有 `cert.rs` 测试覆盖。本文件
+证明规则语义，不声称 Rust 代码 refinement。

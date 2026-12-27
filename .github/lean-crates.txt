@@ -58,7 +58,7 @@ trit-policy none
 trit-procscan none
 trit-re none
 trit-redteam none
-trit-sat none
+trit-sat proven
 trit-schedule none
 trit-simd none
 trit-splat none
