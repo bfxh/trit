@@ -15,3 +15,5 @@
   Lean 工具链已在最新正式版 v4.37.1（`lean/lean-toolchain`、`interop/lean/lean-toolchain`）。
 - 验证：Rust 1.101.0 下 `cargo clippy --workspace --features … --all-targets --locked -- -D warnings` rc=0
   （本地 2m32s，无 lint 报错；仅余 manifest unused-dependency 警告，不挡门）。
+- 2026-12-27 PR CI 实测：`MSRV (1.101)` 绿；Kani 0.69.0 报告 12 项 pass 12；Verus `2354 + 206 verified, 0 errors`、
+  bridge 3 项 pass 3；`agent checks (registry)`、`module budget` 绿。
