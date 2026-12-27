@@ -15,7 +15,7 @@ impl Dispatch {
         pass.dispatch_workgroups(self.groups, 1, 1);
     }
 }
-
+mod stats;
 pub(crate) struct Training {
     target: Buffer,
     loss: Buffer,

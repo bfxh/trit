@@ -1,5 +1,10 @@
 import TritFormal.Wf32Queue
 import TritFormal.Wf32Resident
+import TritFormal.Wf32AdamOrder
+import TritFormal.Wf32BitPlane
+import TritFormal.Wf32Dispatch
+import TritFormal.Wf32Order
+import TritFormal.Wf32Staging
 import TritFormal.Trit
 import TritFormal.K3
 import TritFormal.L3
@@ -690,7 +695,6 @@ one-hot，`*Cell_accept_eq_lang` 接到参考语言；`*Cell_trace_eq_compile4` 
 cell ↔ 展开式 `compile` 的固定桥从 3 步推到 4 步；`runCellVals_eq` /
 `*Cell_run_any` 另证任意合法符号序列的任意长度轨迹。仍只覆盖 `parity`/`mod3`。
 
-`TritFormal.WSPLogicCellWords` 把 `encode3` 拆成 `symbolsOf` + `symBits`，并证
 `runCellTrace` 的任意长度轨迹 = `stepVals` 的 DFA 状态序列；`parityCell_trace_any` /
 `mod3Cell_trace_any` 对 `w` 与 `n` 都任意成立。它补的是实际编码串这一侧，
 仍不是任意 DFA/cell 的通用正确性，也不是 Rust refinement。
@@ -699,7 +703,6 @@ cell ↔ 展开式 `compile` 的固定桥从 3 步推到 4 步；`runCellVals_eq
 `n+1` 步等于最终 one-hot 状态的 `acceptsState`；**任意三值输入**（含 `Unknown`）时，
 `parityCell_accept_any` / `mod3Cell_accept_any` 等于显式 DFA 在 `w.take (n+1)`
 上的 `run`。这一步靠两 DFA 的 `delta` 在 `False` 上自环；对 `False` 目标非自环的
-一般 DFA，`Unknown` 仍不等价（负结果 `nonSelfFalseDfa_unknown_ne` 给单步反例，
 `nonSelfFalseDfa_unknown_run_ne` 给任意 `n > 0` 个 `Unknown` 的整串族）。
 仍只覆盖两个 DFA。
 
@@ -728,7 +731,6 @@ Rust refinement。
 `runCellAccept_zero_normalized` 对任意状态数非空的 `d` 改接
 `{ d with start := 0 }.run`。`runCellAccept_start_irrel` 另证 cell 侧接受完全不读
 `d.start`，与 Rust 忽略 `Dfa.start` 一致。
-这条对齐 Rust `initial_state(k)` 固定状态 0。`runCellTrace` 已固定从状态 0 初始化，与 Rust `initial_state(k)` 一致；
 `n+1` 接受桥仍带 `d.start = 0`，因为显式 `Dfa.run` 从 `d.start` 起步。
 
 状态闭合已从假设抬成 `Dfa.WF`（`start` 界内 + 每个状态两个 `delta` 目标界内），
@@ -750,7 +752,6 @@ Rust refinement。
 `cell_LC_program_exists_hstep`（显式 `hstep`）覆盖含 `Unknown` 的任意输入。
 三值一般 DFA 的 `False` 非自环情形有单步负结果
 `nonSelfFalseDfa_unknown_ne` 与任意 `n > 0` 的整串族
-`nonSelfFalseDfa_unknown_run_ne`（`nonSelfFalseDfa_unknown_run3_ne` 是 `n = 3` 特例）。
 
 `TritFormal.WSPLogicCellRefine` 新加一条**固定夹具的权重逐位锚点**：
 `genericDfa` 是 4 状态、每目标 2 源的手写 DFA，`cellWeights` 按
@@ -759,7 +760,6 @@ Rust refinement。
 Rust 端 `wsp_weights.rs` 断言同一串。它把「模型同构造」升级成「固定夹具逐位相等」，
 但仍不是任意 DFA/任意 `max_len` 的 refinement 定理；`Layer.s` 不入锚点，因为它
 不参与三值行为（`Layer.act_scale_indep`）。
-
 `TritFormal.WSPAuditVectors` 是生成物（`lean_vectors.rs --audit`，由 `scripts/wsp_lean_align.py` 比对）：主库审计日志的 `canonical(entry,false)` 字节
 与链值，逐字节钉住 `audit.rs::chain_of`。
 -/

@@ -6,9 +6,9 @@ use crate::{adam_dev::adam_params, block::training::Training};
 use wgpu::{Buffer, BufferUsages as U, CommandEncoder};
 
 pub(super) struct Small {
-    w: Buffer,
-    m: Buffer,
-    v: Buffer,
+    pub(super) w: Buffer,
+    pub(super) m: Buffer,
+    pub(super) v: Buffer,
     uniform: Buffer,
     bind: wgpu::BindGroup,
 }

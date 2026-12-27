@@ -4,7 +4,7 @@ use std::{
     collections::VecDeque,
     sync::mpsc::{self, Receiver, SyncSender, TryRecvError},
 };
-
+pub mod stats;
 struct Slot {
     stage: wgpu::Buffer,
     tx: SyncSender<Result<(), wgpu::BufferAsyncError>>,

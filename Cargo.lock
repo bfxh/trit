@@ -3320,6 +3320,7 @@ dependencies = [
 name = "trit-gpu"
 version = "0.12.0"
 dependencies = [
+ "ash",
  "bytemuck",
  "half",
  "naga",
