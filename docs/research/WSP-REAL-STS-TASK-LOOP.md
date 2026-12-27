@@ -647,6 +647,35 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
 需要更强的结构参数化（低秩/共享 edit、block/row 编辑、梯度或连续松弛再投影）、
 更多有效监督/数据增强，以及显著性检验，而不是继续调单个 buffer 或 seed。
 
+
+### 10.2 显著性检验、多 seed 复核与结构化行级编辑
+
+第 10.1 节留下的问题是：单次 test -1/-3 是否只是噪声，以及更强结构/更多监督能否突破。本次补了逐对显著性报告与结构化行级编辑基线，并跑多 seed 与额外监督对照。
+
+- **逐对显著性报告**：单切分报告新增 `significance.train/test`，包含 `fixed`、`regressed`、`wrong_delta`、`mcnemar_exact_p`（精确 McNemar 双侧二项检验）与 `bootstrap_ci95`（按 pair 重采样 10000 次，`wrong_delta` 为 wrong 率差）。`single.rs` 只调用 `significance.rs::report`；`significance.rs` 同时登记模块预算与职责面。
+- **官方切分 10 seed 复核**：官方 STS-B train 5749 / test 1379，`--all-test`、`--guard-keep train`、beam4 / horizon2 / expand256 / pair-pool32；`--seed` 与 `--policy-seed` 同时取 7,11,23,37,53,71,89,101,131,151。结果：
+
+| 配置 | test wrong（10 seed） | 平均 delta | 逐 seed McNemar 最小 p | seed 符号检验 |
+|---|---|---|---|---|
+| baseline | 242 | — | — | — |
+| legacy `margin`（8 轮，16 步） | 244/246/242/245/245/242/244/243/243/243 | +1.7 | 0.125 | 8 差/0 好/2 平，p=0.0078 |
+| `margin_sym --margin-buffer 0.05`（64 轮） | 241/243/247/245/243/244/244/244/242/243 | +1.6 | 0.2266 | 8 差/1 好/1 平，p=0.039 |
+| `margin_sym --margin-buffer 0.1`（64 轮） | 239/240/243/243/237/245/244/244/242/244 | +0.1 | 0.2266 | 3 好/6 差/1 平，p=0.508 |
+
+  单次 seed 7 的 239（fixed 4 / regressed 1，McNemar p=0.375，bootstrap 95% CI 含 0）与单次 0.05 的 241 不能复现为稳定收益；10 seed 下 0.1 平均仅持平（+0.1 对，中位数 +1），且单个 seed 的 McNemar p 均 >0.22。legacy 与 0.05 反而呈小幅稳定变差；buffer 调参是在拟合噪声。
+
+- **结构化行级编辑（`--edit-space row`）**：新增 `row_edit.rs`，动作是把一整行 384 个权重清零或整行取反；每轮在全部 2×384 个宏动作中按精确 train 代价贪心选一个（确定性、忽略 policy/seed，暂不支持软惩罚）。官方切分 `margin_sym buffer=0.05`：
+  - `--guard-keep train`：0 步，没有任何宏动作能同时满足 4449 个 guard pair 且降低目标；
+  - `--guard-keep off`：64 步，train 1300→1240，test 242→239（fixed 21 / regressed 18），McNemar p=0.749，bootstrap 95% CI 含 0；三 seed 输出逐位一致。
+  整行级粗粒度结构编辑在硬 guard 下不可行；无 guard 时虽有 train 改善，held-out 仍属噪声。
+
+- **更多监督：官方 train+validation 合并**（5749+1500=7249 对）作 `--extra-train-pairs`，3 seed：
+  - buffer 0.05：test 241/243/243（delta -1/+1/+1，平均 +0.33 对）；
+  - buffer 0.1：test 245/245/245（delta 均 +3 对）。
+  额外 validation 监督没有改善 held-out test，0.1 反而稳定变差。
+
+结论：逐对显著性检验与 10 seed 复核否证了单 seed 的 -1/-3 收益；目前所有单层三值编辑配置相对 baseline 都没有统计显著的 held-out 提升。下一步优先级是更强的结构参数化（低秩/共享 edit、block 编辑、连续松弛再投影或完整多层 MiniLM backbone）与更有判别力的监督（排序/列表式目标、hard-negative mining、数据增强），并用本节的逐对显著性报告与多 seed 分布验收。
+
 ## 11. 未证栏
 
 - 只测了 `all-MiniLM-L6-v2` 的 384 维 `query` 单层；未测完整 6 层学生、未测
@@ -658,7 +687,8 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
 - 共享策略只在合成 4→8→1 两处破坏任务上训练，未在 STS 上微调；第 5/6/7 节的 16 维
   特征映射是单层近似（activation/column 统计用 train/fit 句向量，未测 test 统计泄漏边界）。
 - 保持集硬约束与 CV 测了 `off|train|all|val`、5 折、seed 7/11/23 主配置和 seed 7
-  大窗口/32 步；未测 2/10 折、重复 CV/嵌套超参选择、置信区间或显著性检验。
+  大窗口/32 步；单切分已在第 10.2 节补逐对 McNemar / bootstrap 显著性检验与 10 seed
+  复核，但 CV 仍未接显著性检验，也未测 2/10 折、重复 CV 或嵌套超参选择。
 - 软惩罚测了单切分三 seed 的 `P`/`M`/组合网格与 5 折 CV 的少量组合（`P=0.5/1/2`、
   `M=0.5,P=0.5`、`M=0.05,P=1` 等），未做完整联合网格、自适应/退火惩罚或与
   `horizon`/`beam_width` 的交互；margin 软模式下 test 回归仍存在，不能声称软惩罚已
@@ -666,7 +696,12 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
   测试集，不能当泛化结论。第 10.1 节把 `margin_sym` 的 buffer 扫到 0.06..0.2，但只
   在官方切分单 seed 上观察，未做多 seed 分布、置信区间或显著性检验；fold-robust、
   activation churn、margin-drop、CV 集成、validation 早停等只作为探索性实验，未进入
-  正式 CLI，不能作为已证能力。
+  正式 CLI，不能作为已证能力。第 10.2 节的 `--edit-space row` 只测了整行清零/取反、
+  官方切分 seed 7 与无 guard 的确定性重复，未测 block/低秩/梯度投影等更强结构，也
+  未测其他数据集、阈值或完整多层 backbone；`row` 模式忽略 beam/horizon/ranker 且不支
+  持软惩罚。10 seed 复核只覆盖 legacy 与 `margin_sym` 0.05/0.1 三配置，仍属探索性
+  证据，不能据此声称任何配置已解决 held-out 泛化；额外 train+validation 监督也只跑
+  了 3 seed。
 - 第 10 节原切分为同一 STS split 随机切分，不是跨领域 held-out；第 10.1 节改用官方
   STS-B train/test 切分，仍限于 `all-MiniLM-L6-v2` 单层 `query` 与 `threshold=0.5`，
   未做跨数据集联合训练、模型选择或阈值调参，不能把单次 test -1/-3 当作泛化已解决。

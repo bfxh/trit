@@ -4,10 +4,8 @@ use std::time::Instant;
 
 use crate::cli::Args;
 use crate::data::{self, Loaded};
-use crate::external;
 use crate::policy::{Ranker, Rng};
-use crate::report;
-use crate::run;
+use crate::{external, report, run, significance};
 use serde_json::{Value, json};
 use trit_wspace::certify::Certificate;
 use trit_wspace::learned::rl::RlPolicy;
@@ -94,6 +92,7 @@ pub(crate) fn run(
         "rounds": run.rounds,
         "steps_taken": run.state.steps.len(),
         "steps": steps_json,
+        "significance": significance::report(base_pred, final_pred, data, train, test, args.seed),
         "external": external,
         "certificate": certificate.to_json(),
         "elapsed_ms": started.elapsed().as_secs_f64() * 1000.0,

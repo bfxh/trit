@@ -12,7 +12,7 @@
 //!   sts_pairs_embeddings.json --safetensors model.safetensors --train-ratio 4 --seed 7`
 
 use std::time::Instant;
-#[path = "sts_beam_loop/modules.rs"]
+#[path = "sts_beam_loop/mods.rs"]
 mod modules;
 pub(crate) use modules::*;
 
