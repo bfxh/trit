@@ -6,6 +6,8 @@ pub(crate) mod args_parse;
 pub(crate) mod args_validate;
 #[path = "args_validate_baseline.rs"]
 pub(crate) mod args_validate_baseline;
+#[path = "args_validate_row.rs"]
+pub(crate) mod args_validate_row;
 #[cfg(test)]
 #[path = "args_validate_tests.rs"]
 pub(crate) mod args_validate_tests;
@@ -35,10 +37,14 @@ pub(crate) mod math;
 pub(crate) mod policy;
 #[path = "report.rs"]
 pub(crate) mod report;
+#[path = "row_edit.rs"]
+pub(crate) mod row_edit;
 #[path = "run.rs"]
 pub(crate) mod run;
 #[path = "search.rs"]
 pub(crate) mod search;
+#[path = "significance.rs"]
+pub(crate) mod significance;
 #[path = "single.rs"]
 pub(crate) mod single;
 #[path = "steps.rs"]
