@@ -687,6 +687,10 @@
       "lines": 566
     },
     {
+      "file": "crates/trit-belnap/tests/lean_merge_anchor.rs",
+      "lines": 126
+    },
+    {
       "file": "crates/trit-bench/src/lib.rs",
       "lines": 195
     },
@@ -1757,6 +1761,10 @@
     {
       "file": "crates/trit-clean/tests/crosscheck_bdd.rs",
       "lines": 78
+    },
+    {
+      "file": "crates/trit-clean/tests/lean_merge_anchor.rs",
+      "lines": 139
     },
     {
       "file": "crates/trit-clean/tests/merge_strategy.rs",
@@ -12781,6 +12789,10 @@
     {
       "file": "lean/TritFormal/BalancedString.lean",
       "lines": 201
+    },
+    {
+      "file": "lean/TritFormal/BelnapMerge.lean",
+      "lines": 696
     },
     {
       "file": "lean/TritFormal/BulkApiRefines.lean",

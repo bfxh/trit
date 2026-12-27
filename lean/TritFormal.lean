@@ -5,6 +5,7 @@ import TritFormal.K3
 import TritFormal.L3
 import TritFormal.B3
 import TritFormal.B4
+import TritFormal.BelnapMerge
 import TritFormal.TriBit
 import TritFormal.TriVec
 import TritFormal.TriPlane
@@ -358,7 +359,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 把 Rust `signed_permutation_at` 的高位 / 低位拆分抬成模型，
 `signedCandidate_mem_signedOrbit`、`signedCandidate_inj`、`signedCandidate_surjective`
 合成 `signedCandidate_bijective`：`0 .. n!·2^n-1` 与 `signedOrbit (range n)` 一一对应。
-
 `TritFormal.WSPGaugeCandidate` 把编号继续接到真实 `Layer` 变换：`signedLayer` 按
 `p r` 取源行、按 `signs r` 决定是否整行取反，`candidateLayer` 用
 `signedCandidate` 的两段直接实例化；`candidateLayer_mem_layerCandidates` 证每个界内
