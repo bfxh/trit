@@ -1,9 +1,9 @@
 //! 泛化专项 CLI 解析。
-#[path = "lowrank_args.rs"]
-pub(crate) mod lowrank_args;
+#[path = "structural_args.rs"]
+pub(crate) mod structural_args;
 use crate::cli::Args;
 pub(crate) fn try_parse(args: &mut Args, arg: &str, it: &mut impl Iterator<Item = String>) -> bool {
-    if lowrank_args::try_parse(args, arg, it) {
+    if structural_args::try_parse(args, arg, it) {
         return true;
     }
     match arg {

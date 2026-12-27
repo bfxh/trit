@@ -308,7 +308,7 @@ fn quantize(base_net: &Net, u: &[f32], v: &[f32], d: usize, r: usize) -> (Net, u
 }
 
 pub(crate) fn train(base_net: &Net, args: &Args, ctx: &Ctx) -> (Net, Value) {
-    let (d, r) = (ctx.cols, args.gen_opts.lowrank.rank);
+    let (d, r) = (ctx.cols, args.gen_opts.structural.lowrank.rank);
     assert_eq!(ctx.rows, d);
     let n = ctx.tr_pairs.len();
     assert!(n > 0);
@@ -325,9 +325,9 @@ pub(crate) fn train(base_net: &Net, args: &Args, ctx: &Ctx) -> (Net, Value) {
     let mut v: Vec<f32> = (0..d * r).map(|_| normal(&mut rng) * INIT_V).collect();
     let (mut mu, mut vu) = (vec![0f32; d * r], vec![0f32; d * r]);
     let (mut mv, mut vv) = (vec![0f32; d * r], vec![0f32; d * r]);
-    let steps = args.gen_opts.lowrank.steps;
-    let lr = args.gen_opts.lowrank.lr as f32;
-    let wd = args.gen_opts.lowrank.weight_decay as f32;
+    let steps = args.gen_opts.structural.lowrank.steps;
+    let lr = args.gen_opts.structural.lowrank.lr as f32;
+    let wd = args.gen_opts.structural.lowrank.weight_decay as f32;
     let (threshold, margin_buffer) = (ctx.threshold, f64::from(args.gen_opts.margin_buffer));
     let mut initial_loss = 0f64;
     for step in 0..=steps {
@@ -342,8 +342,8 @@ pub(crate) fn train(base_net: &Net, args: &Args, ctx: &Ctx) -> (Net, Value) {
                 "phase": "lowrank",
                 "rank": r,
                 "training_steps": steps,
-                "lr": args.gen_opts.lowrank.lr,
-                "weight_decay": args.gen_opts.lowrank.weight_decay,
+                "lr": args.gen_opts.structural.lowrank.lr,
+                "weight_decay": args.gen_opts.structural.lowrank.weight_decay,
                 "margin_buffer": args.gen_opts.margin_buffer,
                 "temperature": TEMP,
                 "loss_scale": LOSS_SCALE,
