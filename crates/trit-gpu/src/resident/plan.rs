@@ -35,8 +35,7 @@ impl Graph {
             direct.encode_in(&mut pass);
             plans[3].encode_tiled64x32_in(&mut pass, &self.gemm);
             ln2.encode_in(&mut pass);
-            epi.encode_in(&mut pass, 4);
-            epi.encode_in(&mut pass, 5);
+            self.encode_tail(&mut pass, epi);
             return;
         }
         fused.encode_ln1(enc, tape);

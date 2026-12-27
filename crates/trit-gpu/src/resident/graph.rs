@@ -1,4 +1,6 @@
 //! 常驻前向图桥接：QKV 合并布局变换、残余/head bridge；`steps[i]` 分存写/弃 `saved` 绑定。
+#[path = "graph_api.rs"]
+mod api;
 #[path = "cache.rs"]
 mod cache;
 #[path = "direct.rs"]
@@ -15,18 +17,21 @@ mod ln2;
 mod plan;
 #[path = "qkv.rs"]
 mod qkv;
+#[path = "w3_split.rs"]
+mod w3_split;
 use crate::block::{Block, Cfg};
 use direct::DirectAttn;
 use epilogue::Epilogue;
 use ln2::FusedLn2;
 use qkv::Qkv;
 use std::cell::{OnceCell, RefCell};
-use wgpu::{Buffer, CommandEncoder, util::DeviceExt};
+use wgpu::{Buffer, util::DeviceExt};
 pub(crate) struct Graph {
     pipe: wgpu::ComputePipeline,
     gemm: wgpu::ComputePipeline,
     epi: Option<Epilogue>,
     qkv_epi: Option<fusion::QkvEpi>,
+    w3_split: Option<w3_split::W3Split>,
     qkv: Qkv,
     steps: [(wgpu::BindGroup, wgpu::BindGroup, u32); 4],
     direct: Option<DirectAttn>,
@@ -157,12 +162,16 @@ impl Graph {
         let direct = DirectAttn::new(b);
         let ln2 = FusedLn2::new(b, &scales);
         let epi = Epilogue::new(b, &scales);
+        let w3_split = epi
+            .as_ref()
+            .and_then(|_| w3_split::W3Split::new(b, &scales));
         let qkv_epi = fusion::QkvEpi::new(b, &scales);
         Self {
             pipe,
             gemm: gemm::pipeline(b.gpu),
             epi,
             qkv_epi,
+            w3_split,
             qkv,
             steps,
             direct,
@@ -171,24 +180,5 @@ impl Graph {
             cached: RefCell::new((0..10).map(|_| Vec::new()).collect()),
             full: OnceCell::new(),
         }
-    }
-    pub(super) fn scales(&self) -> &[Buffer] {
-        &self.scales
-    }
-
-    pub(super) fn run(&self, enc: &mut CommandEncoder, i: usize, tape: bool) {
-        let (save, lean, groups) = &self.steps[i];
-        let mut pass = enc.begin_compute_pass(&Default::default());
-        pass.set_pipeline(&self.pipe);
-        pass.set_bind_group(0, if tape { save } else { lean }, &[]);
-        pass.dispatch_workgroups(*groups, 1, 1);
-    }
-
-    pub(super) fn run_direct_attn(&self, enc: &mut CommandEncoder) -> bool {
-        let d = self.direct.as_ref();
-        d.is_some_and(|d| self.qkv_epi.is_some() || d.encode(enc))
-    }
-    pub(super) fn run_ln2(&self, enc: &mut CommandEncoder) -> bool {
-        self.ln2.as_ref().is_some_and(|l| l.encode(enc))
     }
 }
