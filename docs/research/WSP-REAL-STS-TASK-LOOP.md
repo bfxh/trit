@@ -780,6 +780,11 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
   Holm 校正下 10 seed 无任何阈值显著；嵌套 CV 使 final vs baseline OOF 优势从
   +128.3/+180.0 收窄到 +28.0/+48.7，并显示 train 选阈值约 0.56–0.58 受 24.5%
   positive 先验主导，无法解决外部标签先验漂移（仍见第 14 节与第 14.4 节边界）。
+  第 15 节补了未触碰 STS14/STS15（3,750/3,000 对）的探索性预注册评估：固定 0.5
+  仍 10/10 seed 正向（block +118.1/+33.9，lowrank +340.4/+106.6）；balanced
+  阈值提高 balanced accuracy 但常牺牲原始 wrong；Platt 改善 Brier 而 ECE 混合；
+  朴素 Saerens EM 先验校正因分数分布偏移严重低估目标 positive 率（估计 0.075–0.225
+  vs 真实 0.227–0.296），反而恶化 baseline，不能当作阈值校准已解决（§15.3）。
 - 已把真实 `judge`/fallback `label_of` 与 fast 路径统一为精确平方阈值，SICK-R 三 seed
   `baseline_guard_regressions` 均为 0 且 combo+tz 可正常开走；但 SICK-R 自身切分仍以
   train 改善为主、test 混合（硬 margin +3/+5/+8、combo +4/-1/+1），外部审计仍带
@@ -1136,7 +1141,8 @@ sign-flip maxT 下仍显著（但 Holm 不显著），高阈值反转也稳健�
 CV 显示阈值校准对 baseline 与 final 都影响很大，使 final 优势从 +128.3/+180.0
 收窄到 +28.0/+48.7，且无法解决外部标签先验漂移。** 因此“阈值校准已解决”仍
 不成立，外部效度仍限于固定 0.5 的预注册确认，不能外推到多层 backbone、其他
-模型或其他数据集。
+模型或其他数据集。第 15 节在另外两套未触碰 STS14/STS15 上补了阈值规则对照
+（仍为探索性，见 §15.3）。
 
 ## 15. 先验稳健阈值校准：未触碰 STS14/STS15 评估（探索性）
 
@@ -1190,3 +1196,101 @@ STS14/STS15 推理与查看其标签统计之前冻结；结果追加在 §15.2�
 - **实现与原始产物**：`scripts/sts_prior_robust.py`；嵌入位于
   `~/trit-data/miniLM-sts/prior_robust/`，40 个 run 与 `summary.json` 位于
   `~/trit-data/miniLM-sts/exp_prior_robust/`（均不入仓）。
+
+### 15.2 结果
+
+数据规模与正例率（协议冻结后导出）：STS14 test 3,750 对，positive 1,110
+（29.6%）；STS15 test 3,000 对，positive 681（22.7%）；官方 STS-B train
+positive 1,406/5,749（24.5%）。与 §14 的 STS12（48.2%）和 STS13（21.7%）
+相比，两套新集与 train 先验更接近（但仍相差 +5.1pp 与 -1.8pp）。40 个新 run
+全部完成，参考的 61 点网格与 `threshold_sweep.pair_scores` 逐对分数均齐全。
+
+**表 15.1** 各规则下 baseline / final 的 test wrong（均值）、final−baseline 配对
+改善（10 seed 均值、bootstrap 95% CI）、10 seed 胜负，以及规则所选阈值均值与
+balanced accuracy（baseline→final）。所有 seed 的符号检验除特别标注外均为
+p=0.00195（10/10 改善）。
+
+| 数据集/方法 | 规则 | base wrong | final wrong | Δ [95% CI] | 胜/平/负 | 阈值 base→final | bal acc base→final |
+|---|---|---:|---:|---|---:|---|---|
+| STS14 block | fixed_0.5 | 913.0 | 794.9 | +118.1 [110.4,126.1] | 10/0/0 | 0.500→0.500 | 0.7214→0.7232 |
+| STS14 block | train_wrong | 910.0 | 814.8 | +95.2 [86.0,104.1] | 10/0/0 | 0.580→0.531 | 0.6433→0.6910 |
+| STS14 block | train_balanced | 1006.0 | 899.1 | +106.9 [80.6,131.3] | 10/0/0 | 0.460→0.424 | 0.7306→0.7642 |
+| STS14 block | platt_train | 921.0 | 821.1 | +99.9 [94.4,105.6] | 10/0/0 | 0.593→0.541 | 0.6306→0.6807 |
+| STS14 block | platt_em_prior | 948.0 | 831.9 | +116.1 [109.7,122.4] | 10/0/0 | 0.627→0.550 | 0.5986→0.6703 |
+| STS14 lowrank | fixed_0.5 | 913.0 | 572.6 | +340.4 [332.5,347.8] | 10/0/0 | 0.500→0.500 | 0.7214→0.7674 |
+| STS14 lowrank | train_wrong | 910.0 | 515.1 | +394.9 [387.1,402.9] | 10/0/0 | 0.580→0.454 | 0.6433→0.8180 |
+| STS14 lowrank | train_balanced | 1006.0 | 528.6 | +477.4 [470.5,484.4] | 10/0/0 | 0.460→0.425 | 0.7306→0.8350 |
+| STS14 lowrank | platt_train | 921.0 | 515.8 | +405.2 [397.5,413.3] | 10/0/0 | 0.593→0.455 | 0.6306→0.8173 |
+| STS14 lowrank | platt_em_prior | 948.0 | 516.2 | +431.8 [425.4,438.6] | 10/0/0 | 0.627→0.452 | 0.5986→0.8191 |
+| STS15 block | fixed_0.5 | 427.0 | 393.1 | +33.9 [28.8,38.6] | 10/0/0 | 0.500→0.500 | 0.8094→0.7917 |
+| STS15 block | train_wrong | 432.0 | 407.7 | +24.3 [18.7,29.6] | 10/0/0 | 0.580→0.531 | 0.7207→0.7539 |
+| STS15 block | train_balanced | 486.0 | 465.9 | +20.1 [5.9,33.5] | 7/0/3 | 0.460→0.424 | 0.8283→0.8423 |
+| STS15 block | platt_train | 456.0 | 414.3 | +41.7 [34.9,48.5] | 10/0/0 | 0.593→0.541 | 0.7005→0.7409 |
+| STS15 block | platt_em_prior | 643.0 | 499.7 | +143.3 [136.8,149.6] | 10/0/0 | 0.733→0.609 | 0.5326→0.6474 |
+| STS15 lowrank | fixed_0.5 | 427.0 | 320.4 | +106.6 [101.5,111.9] | 10/0/0 | 0.500→0.500 | 0.8094→0.8086 |
+| STS15 lowrank | train_wrong | 432.0 | 309.9 | +122.1 [117.6,127.1] | 10/0/0 | 0.580→0.454 | 0.7207→0.8571 |
+| STS15 lowrank | train_balanced | 486.0 | 336.6 | +149.4 [141.1,157.0] | 10/0/0 | 0.460→0.425 | 0.8283→0.8709 |
+| STS15 lowrank | platt_train | 456.0 | 309.4 | +146.6 [143.3,150.0] | 10/0/0 | 0.593→0.455 | 0.7005→0.8568 |
+| STS15 lowrank | platt_em_prior | 643.0 | 307.9 | +335.1 [331.4,338.8] | 10/0/0 | 0.733→0.457 | 0.5326→0.8556 |
+
+**表 15.2** Platt 概率校准与 EM 先验估计（baseline→final 均值）；真实 test
+positive 率 STS14=0.296、STS15=0.227，train=0.245。
+
+| 数据集/方法 | 规则 | Brier base→final | ECE base→final | 估计先验 π base→final |
+|---|---|---|---:|---|
+| STS14 block | platt_train | 0.1631→0.1496 | 0.0706→0.0643 | — |
+| STS14 block | platt_em_prior | 0.1722→0.1519 | 0.1098→0.0752 | 0.188→0.225 |
+| STS14 lowrank | platt_train | 0.1631→0.1123 | 0.0706→0.0859 | — |
+| STS14 lowrank | platt_em_prior | 0.1722→0.1122 | 0.1098→0.0849 | 0.188→0.267 |
+| STS15 block | platt_train | 0.1056→0.0955 | 0.0493→0.0371 | — |
+| STS15 block | platt_em_prior | 0.1524→0.1151 | 0.1526→0.1003 | 0.075→0.127 |
+| STS15 lowrank | platt_train | 0.1056→0.0823 | 0.0493→0.0611 | — |
+| STS15 lowrank | platt_em_prior | 0.1524→0.0820 | 0.1526→0.0607 | 0.075→0.230 |
+
+- **未触碰 STS14/STS15 上 fixed 0.5 仍为正向**：block 在 STS14/STS15 分别
+  `+118.1/+33.9`，lowrank 分别 `+340.4/+106.6`，四种组合均 10/10 seed 改善
+  （符号检验 p=0.00195）。这把 §12 的外部方向从 STS12/STS13 扩到另外两套英文
+  STS，但仍只限单层 `query`、MiniLM 与固定 0.5。
+- **换阈值规则会显著改变绝对读数，但 final 相对 baseline 的配对方向大多保持**：
+  20 个 dataset×method×rule 组合中 19 个为 10/10 seed 改善，唯一例外是
+  STS15 block 的 `train_balanced`（7/10 胜、p=0.3438，Δ=+20.1）。不过
+  `train_wrong` 的收益并不总高于 fixed 0.5（STS14 block `+95.2` vs `+118.1`，
+  STS15 block `+24.3` vs `+33.9`，但两套 lowrank 上更高），其 baseline 阈值
+  仍集中在 0.58、final 阈值在 0.531（block）/0.454（lowrank），延续 §14 的
+  先验驱动偏移。
+- **`train_balanced` 用原始 wrong 换 balanced accuracy**：四组的 balanced
+  accuracy 相对 fixed 0.5 都提高（STS14 block `0.7642` vs `0.7232`、lowrank
+  `0.8350` vs `0.7674`；STS15 block `0.8423` vs `0.7917`、lowrank `0.8709`
+  vs `0.8086`），但原始 test wrong 在三个组合高于 fixed 0.5（STS14 block
+  `899.1` vs `794.9`、STS15 block `465.9` vs `393.1`、STS15 lowrank
+  `336.6` vs `320.4`），只在 STS14 lowrank 更低（`528.6` vs `572.6`）。这符合
+  balanced error 的定义，不能把它当作“wrong 更优”的校准。
+- **Platt logistic 的 Brier 改善较一致，ECE 混合**：`platt_train` 的 test
+  Brier 在四组 final 都低于 baseline（0.1631→0.1496 / 0.1631→0.1123 /
+  0.1056→0.0955 / 0.1056→0.0823），ECE 只在 STS14 block 与 STS15 block
+  改善，在两套 lowrank 上变差（0.0706→0.0859、0.0493→0.0611）。
+- **朴素 EM 先验校正失败**：`platt_em_prior` 估计的目标 positive 率与真实值
+  相差很大（STS14 估计 0.188/0.225，真实 0.296；STS15 估计 0.075/0.127，
+  真实 0.227），阈值被推到 0.627–0.733，baseline wrong 大幅恶化（STS14
+  948.0，STS15 643.0），Brier/ECE 也劣于 `platt_train` 的 baseline。其在
+  STS15 lowrank 上 final 307.9 略低于 fixed 0.5 的 320.4，但极大改善幅度来自
+  EM 把 baseline 从 427.0 压到 643.0，而不是 final 本身变强；因此不能把
+  `+335.1` 解读为先验校正带来的真实收益。EM 假设给定类别的分数条件分布在
+  目标域保持不变；这里编辑后的分数分布与 train 分布并不只差一个先验，该假设
+  不成立。
+
+### 15.3 边界
+
+本节是未触碰 STS14/STS15 上的探索性预注册评估，不是新的确认性协议：40 个新
+run 沿用与 §12/§14 相同的单层 `query`、MiniLM、结构编辑超参与 10 seed，只增加
+了 5 条阈值规则；没有做其他 backbone/多层、没有新数据集之外的额外确认集，也
+没有对 5 条规则做多重比较 FWER 校正（规则间比较只作探索性对照）。STS14/STS15
+虽然模型和项目流程此前未见过标签，但基础 MiniLM 预训练语料可能接触过其文本。
+EM 结果只说明在本次目标域与模型配置下，朴素 Saerens 先验校正不可靠；不能据此
+否定所有 prior-shift 方法，也没有声称“阈值校准已解决”。可支持的结论是：
+**固定 0.5 在未触碰 STS14/STS15 上仍保持 10/10 seed 的 final>baseline 方向
+（block +118.1/+33.9，lowrank +340.4/+106.6）；balanced 阈值能提高 balanced
+accuracy 但常牺牲原始 wrong；`platt_train` 改善 Brier 而非全部 ECE；朴素 EM
+先验估计在分数分布偏移下严重失真，不能作为可靠的先验稳健方案。** 后续仍需更强
+结构参数化（多层/多模型）、更多有效监督或新的先验漂移处理，而不是把阈值工作点
+当作已解决因素。
