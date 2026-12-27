@@ -1,18 +1,14 @@
 /-
 trit-formal / Wf32Order.lean
-
-**WF32 队列依赖次序**：`attn_core.wgsl` 的前向/反向内核和 `block/training.rs` 的训练
-反向派发链都依赖「生产者先于消费者」。本模块把两个实际派发序列建模为秩函数 + 依赖表：
-
-- `attnSeq = [scores, softmax, out, dp, dv, ds, dq, dk]`（`AttnCore::encode_forward` /
-  `encode_backward` 的派发次序）；
-- `trainSeq`（`Training::encode` 的 dW / LN / attention 反向链）。
-
-证明每条依赖的秩严格小于消费者（`attn_dep_rank` / `train_dep_rank`），于是按秩排出的
-派发序列里依赖一定先出现（`deps_before`）。负向定理：把 `ds` 提到 `dp` 之前（或把
-`dw3` 提到 `mse` 之前）就违反依赖；加固后的通用定理 `ordered_deps_before` 说明
-「秩有序 ⇒ 位置有序」的充分条件。 -/
+**WF32 队列依赖次序**：Attention 前向/反向与训练反向派发链的秩函数 + 依赖表；
+证明依赖先于消费者，并给出乱序反例与 `ordered_deps_before` 加固定理。
+-/
 import Init.Omega
+import Init.RCases
+import Init.BinderPredicates
+import Init.Data.List.Lemmas
+import Init.Data.Nat.Lemmas
+import Init.Data.Repr
 
 namespace Wf32Order
 

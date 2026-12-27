@@ -1,22 +1,10 @@
 /-
 trit-formal / Wf32AdamOrder.lean
-
-**Adam 更新与权重回写的次序**：`block/training.wgsl` 的 `adam_projection`（以及
-`adam.wgsl` / `train_block/small.rs` 的 `AdamDev::encode`）必须在同一次提交里
-「先用新梯度更新 m、v，再用新的 m'、v' 更新 w，最后才把 w 回写」，否则会读回旧的
-权重或旧的动量。本模块把这个次序形式化：
-
-- `step upd s g`：正确次序 —— `m' = m+g`，`v' = v+g²`，`w' = upd w m' v'`；
-- `staleStep upd s g`：错误次序 —— 先用旧 `m`、`v` 更新 `w`，再更新 `m`、`v`；
-- `writeback s`：回写动作（读取状态里的 `w`）。
-
-正向：`writeback (step upd s g)` 读到新权重；`moments_independent_of_upd` 说明动量
-更新的次序与 `upd` 的实现无关；`two_steps` 展开两步折叠。
-负向：`stale_step_differs` 给出具体反例（`upd w m v = w+m+v`，初态全 0，`g=1` 时
-正确得到 `w=2`，错误次序得到 `w=0`）。
-加固后：`early_writeback_misses_update` 证明只要更新真的改变权重，回写在更新之前
-就一定写不到新值。 -/
+**Adam 更新与权重回写的次序**：动量更新必须先于权重更新、更新必须先于回写；
+含正确次序正向、错误次序反例与「更新改变权重 ⇒ 提前回写读不到新值」加固定理。
+-/
 import Init.Omega
+import Init.Data.Int.Repr
 
 namespace Wf32AdamOrder
 

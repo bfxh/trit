@@ -14040,7 +14040,7 @@
     },
     {
       "file": "lean/TritFormal/Wf32AdamOrder.lean",
-      "lines": 83
+      "lines": 71
     },
     {
       "file": "lean/TritFormal/Wf32BitPlane.lean",
@@ -14048,11 +14048,11 @@
     },
     {
       "file": "lean/TritFormal/Wf32Dispatch.lean",
-      "lines": 132
+      "lines": 125
     },
     {
       "file": "lean/TritFormal/Wf32Order.lean",
-      "lines": 142
+      "lines": 138
     },
     {
       "file": "lean/TritFormal/Wf32Queue.lean",

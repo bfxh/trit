@@ -1,18 +1,11 @@
 /-
 trit-formal / Wf32Dispatch.lean
-
-**WF32 派发格覆盖与边界**：`matmul_wf32*.wgsl` 的三种派发网格（Scalar / Reg4 / Tiled）
-都从 `(m, n)` 算出网格大小，内核入口再用 `if tid >= total { return; }` 或
-`if col >= n { return; }` 挡住越界线程。本模块证明：
-
-- `ceilDiv_spec`：向上取整的网格一定覆盖全部输出（`a ≤ ceilDiv a b * b`）；
-- `scalar_covers` / `reg4_covers` / `tiled_covers`：任意合法输出 `(i, j)` 都落在某个
-  线程的 `(i, j)` 上（或落在某个 workgroup 的 `(ty, tx)` tile 里）；
-- `scalar_guard_sound`：`tid ≥ m*n` 的线程不会写任何合法输出；
-- `floor_grid_misses`（负向）：把 `ceilDiv` 换成下取整就会漏掉尾部输出；
-- `scalar_covers_hardened`（加固后）：带显式 `hwg : 0 < wg` 前提的全覆盖定理。
+**WF32 派发格覆盖与边界**：Scalar/Reg4/Tiled 网格的覆盖率、越界守卫与负向漏尾反例；
+`ceilDiv_spec`、`scalar_covers`/`reg4_covers`/`tiled_covers`、`scalar_guard_sound`、
+`floor_grid_misses`（负向）、`scalar_covers_hardened`（加固后）。
 -/
 import Init.Omega
+import Init.Data.Nat.Lemmas
 
 namespace Wf32Dispatch
 

@@ -1,15 +1,15 @@
 /-
 trit-formal / Wf32BitPlane.lean
-
-**WF32 位平面解码语义**：把 `matmul_wf32*.wgsl` 里的两种三值权重编码形式化，并证明
-「编码 → 解码」在合法 trit 上逐位还原、逐项点积相等；非法码（双导轨 `11` / 2-bit 码 `3`）
-会被解码成 0，因而编码不是单射（负向定理），需要 `IsTrit` / `ValidCode` 前提才能得到加固后的 soundness。
-
-- 双导轨（现有 `a_pos`/`a_neg`）：`val = bit(pos,b) - bit(neg,b)`。
-- 2-bit 打包（`Wf32Packed` 内核）：`code = (w >>> 2b) & 3`，`val = (code & 1) - (code >>> 1)`。
-- 字级：`encBits n f` 用按位或拼出 `n` 个位；`encBits_testBit` 证明第 `i<n` 位读出恰好是 `f i`。
+WF32 位平面解码语义：双导轨 / 2-bit 打包三值编码的位级还原与点积等价；
+非法码（`11` / `3`）解为 0，需要 `IsTrit` / `ValidCode` 才能 soundness。
 -/
 import Init.Omega
+import Init.BinderPredicates
+import Init.RCases
+import Init.Data.List.Lemmas
+import Init.Data.Nat.Lemmas
+import Init.Data.Nat.Bitwise.Lemmas
+import Init.Data.Int.Repr
 
 namespace Wf32BitPlane
 
@@ -135,10 +135,10 @@ theorem mem_fst_of_mem_zip {α β : Type} {a : α} {b : β} {l₁ : List α} {l�
       · exact List.mem_cons_of_mem _ (ih htl)
 
 /-- **点积等价**：逐个 trit 解码后的加权和等于原 trit 加权和（双导轨版本）。 -/
-def dotDual (trits xs : List Int) : Int :=
+noncomputable def dotDual (trits xs : List Int) : Int :=
   ((trits.zip xs).map fun p => decodeDual (encDual p.1) * p.2).sum
 
-def dotPlain (trits xs : List Int) : Int :=
+noncomputable def dotPlain (trits xs : List Int) : Int :=
   ((trits.zip xs).map fun p => p.1 * p.2).sum
 
 theorem dotDual_eq_dotPlain (trits xs : List Int)
@@ -151,7 +151,7 @@ theorem dotDual_eq_dotPlain (trits xs : List Int)
   rw [decodeDual_enc p.1 (ht p.1 hmem)]
 
 /-- **点积等价（2-bit 打包）**：逐码解码等价于逐 trit 加权和。 -/
-def dotPacked (trits xs : List Int) : Int :=
+noncomputable def dotPacked (trits xs : List Int) : Int :=
   ((trits.zip xs).map fun p => decodePackedCode (codeOf p.1) * p.2).sum
 
 theorem dotPacked_eq_dotPlain (trits xs : List Int)

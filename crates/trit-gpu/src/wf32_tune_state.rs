@@ -336,7 +336,7 @@ impl TuneCache {
     }
 
     pub fn save_to(&self, path: &Path) -> std::io::Result<()> {
-        std::fs::write(path, self.to_text())
+        trit_fsguard::save::write(path, self.to_text(), "调优缓存").map_err(std::io::Error::other)
     }
 
     pub fn save(&self) -> std::io::Result<()> {
