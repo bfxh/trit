@@ -10443,6 +10443,14 @@
       "lines": 63
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/block.rs",
+      "lines": 432
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/block_args.rs",
+      "lines": 106
+    },
+    {
       "file": "crates/trit-wspace/examples/sts_beam_loop/cli.rs",
       "lines": 3
     },
@@ -10488,11 +10496,11 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank_args.rs",
-      "lines": 96
+      "lines": 94
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank_report.rs",
-      "lines": 102
+      "lines": 4
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/math.rs",
@@ -10501,10 +10509,6 @@
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/mods.rs",
       "lines": 51
-    },
-    {
-      "file": "crates/trit-wspace/examples/sts_beam_loop/modules.rs",
-      "lines": 45
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/objective.rs",
@@ -10516,7 +10520,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/report.rs",
-      "lines": 68
+      "lines": 45
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/row_edit.rs",
@@ -10541,6 +10545,14 @@
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/steps.rs",
       "lines": 43
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_args.rs",
+      "lines": 49
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_report.rs",
+      "lines": 114
     },
     {
       "file": "crates/trit-wspace/examples/sts_linear_finetune.py",

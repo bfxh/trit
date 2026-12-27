@@ -4,7 +4,7 @@ use crate::cli::Args;
 use serde_json::{Value, json};
 
 pub(crate) fn config(args: &Args) -> Value {
-    let lr = &args.gen_opts.lowrank;
+    let lr = &args.gen_opts.structural.lowrank;
     json!({"rank": lr.rank, "steps": lr.steps, "lr": lr.lr, "weight_decay": lr.weight_decay})
 }
 
@@ -35,16 +35,16 @@ pub(crate) fn try_parse(args: &mut Args, arg: &str, it: &mut impl Iterator<Item 
     }
     let raw = it.next().expect("lowrank 参数值");
     match arg {
-        "--lowrank-rank" => args.gen_opts.lowrank.rank = raw.parse().expect(arg),
-        "--lowrank-steps" => args.gen_opts.lowrank.steps = raw.parse().expect(arg),
-        "--lowrank-lr" => args.gen_opts.lowrank.lr = raw.parse().expect(arg),
-        _ => args.gen_opts.lowrank.weight_decay = raw.parse().expect(arg),
+        "--lowrank-rank" => args.gen_opts.structural.lowrank.rank = raw.parse().expect(arg),
+        "--lowrank-steps" => args.gen_opts.structural.lowrank.steps = raw.parse().expect(arg),
+        "--lowrank-lr" => args.gen_opts.structural.lowrank.lr = raw.parse().expect(arg),
+        _ => args.gen_opts.structural.lowrank.weight_decay = raw.parse().expect(arg),
     }
     true
 }
 
 pub(crate) fn validate(args: &Args) {
-    let lr = &args.gen_opts.lowrank;
+    let lr = &args.gen_opts.structural.lowrank;
     assert!(
         (1..=384).contains(&lr.rank),
         "--lowrank-rank 必须在 1..=384 内"
@@ -85,10 +85,8 @@ mod tests {
         let mut it = ["64", "100"].into_iter().map(str::to_string);
         assert!(try_parse(&mut args, "--lowrank-rank", &mut it));
         assert!(try_parse(&mut args, "--lowrank-steps", &mut it));
-        assert_eq!(
-            (args.gen_opts.lowrank.rank, args.gen_opts.lowrank.steps),
-            (64, 100)
-        );
+        let lr = &args.gen_opts.structural.lowrank;
+        assert_eq!((lr.rank, lr.steps), (64, 100));
         args.edit_space = "lowrank".to_string();
         args.guard_keep = "train".to_string();
         assert!(std::panic::catch_unwind(|| validate(&args)).is_err());

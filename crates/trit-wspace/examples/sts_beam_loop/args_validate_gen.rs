@@ -1,7 +1,7 @@
 //! 泛化专项 CLI 校验。
 use crate::cli::Args;
 pub(crate) fn validate(args: &Args) {
-    crate::args_parse::args_parse_gen::lowrank_args::validate(args);
+    crate::args_parse::args_parse_gen::structural_args::validate(args);
     assert!(
         args.gen_opts.margin_buffer.is_finite()
             && (0.0..=1.0).contains(&args.gen_opts.margin_buffer),

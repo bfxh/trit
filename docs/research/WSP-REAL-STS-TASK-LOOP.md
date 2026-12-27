@@ -700,7 +700,33 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
 
   - **汇总**：validation 10/10 改善，平均 delta -30.3 对（seed 均值 bootstrap 95% CI [-36.7, -23.1]，符号检验 p=0.0020）；test 9/10 改善、1 平、0 变差，平均 delta -22.7 对（-1.65 个百分点，seed 均值 bootstrap 95% CI [-28.5, -16.1]，符号检验 p=0.0039）。逐 seed exact McNemar 仅 4/10 个 seed 单独 p<0.05（其余无显著，seed 101 持平），但跨 seed 的均值与符号检验已构成明确、可复现的 held-out 改善。10 seed 测试集累计 fixed/regressed 为 891/664（净 +227 对），validation 为 1036/733（净 +303 对；按累计 discordant 对计为描述性汇总，不当作独立样本检验）。
   - **结构与成本**：每 seed 平均改变 55,170 / 147,456 个 trit（37.4%），远非稀疏局部补丁；低秩连续松弛 + 强 weight decay 的效果来自整层权重协同重排后再投影，而非少量坐标翻转。release 单 seed 约 34 s（2 核 CPU），无 guard/certificate（报告 `certificate.certified=false`，`allow=0`、`edit/patch=null`）。
-  - **与旧方法对比**：同协议下整行清零/取反（10.2 节）test 242→239（p=0.749，噪声），单坐标/束搜索 10 seed 平均 +0.1~+1.7 对；低秩结构编辑把 test 均值降到 219.3（-22.7 对）且 9/10 seed 改善，首次越过“统计显著 held-out 泛化”门槛。但只覆盖单层 `query`、单一 STS-B 切分、`threshold=0.5`，block 结构编辑、多层 backbone、CV 显著性与嵌套超参选择仍未做；不能外推为未证栏之外的能力。
+  - **与旧方法对比**：同协议下整行清零/取反（10.2 节）test 242→239（p=0.749，噪声），单坐标/束搜索 10 seed 平均 +0.1~+1.7 对；低秩结构编辑把 test 均值降到 219.3（-22.7 对）且 9/10 seed 改善，首次越过“统计显著 held-out 泛化”门槛。但只覆盖单层 `query`、单一 STS-B 切分、`threshold=0.5`；§10.4 补了块对角低秩，但块行/带状/选择块等其他 block 形式、多层 backbone、CV 显著性与嵌套超参选择仍未做，不能外推为未证栏之外的能力。
+
+### 10.4 块对角低秩结构编辑：块稀疏参数化 + 行 absmean 三值投影
+
+为验证“更稀疏的结构参数化能否以更少参数与更少 trit 改动取得 held-out 提升”，新增 `--edit-space block` 与 `--block-count`（默认 4）、`--block-rank`（8）、`--block-steps`（100）、`--block-lr`（0.01）、`--block-weight-decay`（1.0）；单切分限定 `--cv-folds 0 --guard-keep off`，报告写入 `config.block` 与顶层 `block` 摘要。
+
+- **方法**：把 `query` 的 384×384 增量矩阵 `ΔW` 按行列切成 `G×G` 个 `B×B` 块（`G=4, B=96`），只允许对角块非零：`ΔW = block_diag(U_1 V_1^T, …, U_G V_G^T)`，其中 `U_g,V_g ∈ R^{96×8}`；句子预激活为 `pre_base + [x_g V_g U_g^T]_g`，沿用低秩版的 `tanh(z/10)` 松弛、对称 margin softplus、AdamW（100 步、`lr=0.01`、`weight_decay=1.0`）、全量 train 与最后整行 absmean 三值投影。参数量 `G·2Br = 6,144`（dense `lowrank` rank 64 的 49,152 的 1/8），块对角矩阵的秩上界 `G·r = 32`；随机数完全由 `--seed` 决定，同机同 seed 可复现（seed 7 重跑除 `elapsed_ms` 外 JSON 完全一致）。
+- **协议与选型**：仅用 validation（seed 7/11）筛块配置：`G=4,r=8` 为 205/216，`G=4,r=16` 为 212/215，`G=2,r=32` 为 203/228，`G=8,r=4` 为 216/222；按验证稳定性与更少参数/改动固定 `G=4, r=8`，筛选阶段未读取 test 指标。需诚实说明：同一官方 test 已在 §10.3 低秩研究中被看过，因此这里的 test 仍不是项目级未触碰的预注册确认，只作多 seed 稳定性证据；baseline wrong 为 train 1300 / validation 238 / test 242。
+- **10 seed 官方切分结果**（seed 7,11,23,37,53,71,89,101,131,151；固定 `block_count=4, rank=8, steps=100, lr=0.01, wd=1.0`；官方 train 5749 / test 1379 + validation 1500）：
+
+| seed | train wrong | validation wrong | test wrong | test fixed/regressed | test McNemar p | changed trits |
+|---|---|---|---|---|---|---|
+| 7 | 986 | 205 | 233 | 61 / 52 | 0.4519 | 15,015 |
+| 11 | 1004 | 216 | 225 | 61 / 44 | 0.1180 | 15,004 |
+| 23 | 974 | 213 | 221 | 59 / 38 | 0.0417 | 14,942 |
+| 37 | 1010 | 215 | 227 | 62 / 47 | 0.1797 | 15,358 |
+| 53 | 978 | 213 | 221 | 62 / 41 | 0.0482 | 14,965 |
+| 71 | 1006 | 210 | 233 | 57 / 48 | 0.4351 | 14,721 |
+| 89 | 992 | 218 | 223 | 60 / 41 | 0.0728 | 14,806 |
+| 101 | 1024 | 217 | 217 | 64 / 39 | 0.0176 | 14,773 |
+| 131 | 1000 | 205 | 235 | 65 / 58 | 0.5887 | 14,829 |
+| 151 | 996 | 208 | 227 | 61 / 46 | 0.1756 | 15,280 |
+| 均值±SD | 997.0±15.2 | 212.0±4.8 | 226.2±6.0 | 61.2 / 45.4 | — | 14,969±210 |
+
+  - **汇总**：validation 10/10 改善，平均 delta -26.0 对（seed 均值 bootstrap 95% CI [-28.9, -23.3]，符号检验 p=0.00195）；test 10/10 改善、0 平、0 变差，平均 delta -15.8 对（-1.15 个百分点，seed 均值 bootstrap 95% CI [-19.2, -12.2]，符号检验 p=0.00195）。逐 seed exact McNemar 仅 3/10 个 seed 单独 p<0.05（seed 23/53/101）。10 seed 测试集累计 fixed/regressed 为 612/454（净 +158 对），validation 为 705/445（净 +260 对；按累计 discordant 对计为描述性汇总，不当作独立样本检验）。
+  - **结构与成本**：每 seed 平均改变 14,969 / 147,456 个 trit（10.15%），四个行块的改动计数均值约为 3892 / 3691 / 3922 / 3463，基本均衡；注意 `ΔW` 只在对角块非零，但最终整行 absmean 重新量化会移动行阈值，因此改变的 trit 不保证严格落在线对角块内。release 单 seed 约 22 s（2 核 CPU），无 guard/certificate（`certificate.certified=false`，`allow=0`、`edit/patch=null`）。
+  - **与 dense lowrank 对比**：dense `lowrank` rank 64 用 49,152 参数、平均改动 55,170 trit（37.4%），test 均值 219.3（-22.7 对，9/10 改善）；块对角用 6,144 参数（1/8）与 14,969 trit 改动（约 27%）取得 test 均值 226.2（-15.8 对，10/10 改善）。块对角更参数/编辑高效且 seed 方向更一致，但平均 held-out 收益仍小于 dense lowrank；两者都只覆盖单层 `query` 与单一 STS-B 切分/阈值，不能外推为一般 block 编辑或跨数据集能力。
 
 ## 11. 未证栏
 
@@ -723,12 +749,15 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
   在官方切分单 seed 上观察，未做多 seed 分布、置信区间或显著性检验；fold-robust、
   activation churn、margin-drop、CV 集成、validation 早停等只作为探索性实验，未进入
   正式 CLI，不能作为已证能力。第 10.2 节的 `--edit-space row` 只测了整行清零/取反、
-  官方切分 seed 7 与无 guard 的确定性重复；第 10.3 节补了单层 `--edit-space lowrank`
-  的连续低秩松弛 + 行 absmean 投影与 10 seed 显著性，但仍未测 block 结构编辑、
-  其他低秩参数化（如共享基/稀疏因子）、其他数据集/阈值、CV 显著性、嵌套超参选择
-  或完整多层 backbone；`row`/`lowrank` 模式均忽略 beam/horizon/ranker、暂不接软惩罚，
-  `lowrank` 仅支持 `--cv-folds 0 --guard-keep off`，且其超参在 Python 原型探索中看过
-  validation/test，Rust 粗筛也记录了 test，test 结果不应当作未触碰的预注册确认。10 seed 复核只覆盖 legacy 与 `margin_sym` 0.05/0.1 三配置，仍属探索性
+  官方切分 seed 7 与无 guard 的确定性重复；第 10.3/10.4 节补了单层 `--edit-space lowrank` 与 `--edit-space block`
+  的连续低秩松弛 + 行 absmean 投影与 10 seed 显著性；`block` 只测了 `G=4,r=8`
+  的块对角低秩形式（validation seed 7/11 选型未读 test，但同一 test 已在此前
+  lowrank 研究中被看过，仍非未触碰预注册确认），仍未测块行/带状/选择块等其他
+  block 形式、其他低秩参数化（如共享基/稀疏因子）、其他数据集/阈值、CV 显著性、
+  嵌套超参选择或完整多层 backbone；`row`/`lowrank`/`block` 模式均忽略
+  beam/horizon/ranker、暂不接软惩罚，`lowrank`/`block` 只在
+  `--cv-folds 0 --guard-keep off` 下运行，且 lowrank 超参在 Python 原型探索中看过
+  validation/test，Rust 粗筛也记录了 test，其 test 结果不应当作未触碰的预注册确认。10 seed 复核只覆盖 legacy 与 `margin_sym` 0.05/0.1 三配置，仍属探索性
   证据，不能据此声称任何配置已解决 held-out 泛化；额外 train+validation 监督也只跑
   了 3 seed。
 - 第 10 节原切分为同一 STS split 随机切分，不是跨领域 held-out；第 10.1 节改用官方

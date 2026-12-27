@@ -18,7 +18,7 @@ pub(crate) fn run(
     test: &[usize],
     started: Instant,
 ) -> Value {
-    if args.edit_space == "lowrank" {
+    if matches!(args.edit_space.as_str(), "lowrank" | "block") {
         return lowrank_report::run(args, data, train, test, started);
     }
     let ranker = if args.ranker == "random" {

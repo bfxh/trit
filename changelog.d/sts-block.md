@@ -1,0 +1,4 @@
+### Added（STS 块对角低秩结构编辑）
+
+- 新增 `--edit-space block` 及 `--block-count`（默认 4）、`--block-rank`（8）、`--block-steps`（100）、`--block-lr`（0.01）、`--block-weight-decay`（1.0）：把 `query` 的 384×384 增量切成 4×4 个 96×96 块，只训练四个对角块的低秩增量（每块 rank 8，共 6,144 参数），沿用 tanh/softplus margin 连续松弛与行 absmean 三值投影；单切分限定 `--cv-folds 0 --guard-keep off`，报告新增 `config.block` 与顶层 `block` 摘要（含分块改动计数），`lowrank` 与 `block` 共享结构编辑报告路径。
+- 官方 STS-B 切分 10 seed（seed 7..151，固定 block_count=4/rank=8/wd=1.0/lr=0.01/steps=100）：validation wrong 均值 212.0（baseline 238，-26.0 对，10/10 改善，seed 均值 bootstrap 95% CI [-28.9,-23.3]，符号检验 p=0.00195）；test wrong 均值 226.2（baseline 242，-15.8 对，10/10 改善，95% CI [-19.2,-12.2]，符号检验 p=0.00195；逐 seed exact McNemar 3/10 p<0.05）。平均改变 14,969/147,456 trit（10.15%），约为 dense lowrank 参数量的 1/8、改动量的 27%，平均 held-out 收益小于 dense lowrank（-15.8 vs -22.7 对）。块配置仅用 validation seed 7/11 筛选；同一 test 已在此前 lowrank 研究中被看过，仍非未触碰预注册确认。同步更新 `docs/research/WSP-REAL-STS-TASK-LOOP.md`（10.4 节与未证栏）和 `docs/README.md`。
