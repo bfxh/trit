@@ -1,0 +1,15 @@
+[package]
+name = "trit-gpu-raw"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "trit-gpu 的原生 Vulkan 常驻命令缓冲快路径（单次录制、复用提交）"
+publish = false
+
+[dependencies]
+wgpu = "30"
+ash = "0.38"
+naga = { version = "30", features = ["wgsl-in", "spv-out"] }
+bytemuck = "1"

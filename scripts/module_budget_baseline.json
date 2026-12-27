@@ -4119,6 +4119,18 @@
       "lines": 185
     },
     {
+      "file": "crates/trit-gpu-raw/src/infer.rs",
+      "lines": 497
+    },
+    {
+      "file": "crates/trit-gpu-raw/src/lib.rs",
+      "lines": 41
+    },
+    {
+      "file": "crates/trit-gpu-raw/src/vk.rs",
+      "lines": 468
+    },
+    {
       "file": "crates/trit-gpu/benches/sample.rs",
       "lines": 188
     },
@@ -4488,11 +4500,15 @@
     },
     {
       "file": "crates/trit-gpu/src/matmul_wf32.rs",
-      "lines": 237
+      "lines": 119
     },
     {
       "file": "crates/trit-gpu/src/matmul_wf32.wgsl",
       "lines": 52
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32/create.rs",
+      "lines": 124
     },
     {
       "file": "crates/trit-gpu/src/matmul_wf32/device.rs",
@@ -4612,11 +4628,15 @@
     },
     {
       "file": "crates/trit-gpu/src/resident/graph.rs",
-      "lines": 89
+      "lines": 53
     },
     {
       "file": "crates/trit-gpu/src/resident/graph_api.rs",
       "lines": 37
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/graph_init.rs",
+      "lines": 54
     },
     {
       "file": "crates/trit-gpu/src/resident/infer.rs",
@@ -4624,7 +4644,11 @@
     },
     {
       "file": "crates/trit-gpu/src/resident/io.rs",
-      "lines": 109
+      "lines": 108
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/io_out.rs",
+      "lines": 12
     },
     {
       "file": "crates/trit-gpu/src/resident/ln2.rs",
@@ -4649,6 +4673,10 @@
     {
       "file": "crates/trit-gpu/src/resident/qkv.rs",
       "lines": 76
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/raw.rs",
+      "lines": 108
     },
     {
       "file": "crates/trit-gpu/src/resident/w3_split.rs",
@@ -4849,6 +4877,10 @@
     {
       "file": "crates/trit-gpu/tests/resident_infer_into.rs",
       "lines": 95
+    },
+    {
+      "file": "crates/trit-gpu/tests/resident_raw.rs",
+      "lines": 70
     },
     {
       "file": "crates/trit-gpu/tests/resident_stats.rs",
@@ -14856,7 +14888,7 @@
     },
     {
       "file": "scripts/hazard_gate.py",
-      "lines": 690
+      "lines": 689
     },
     {
       "file": "scripts/hooks.py",

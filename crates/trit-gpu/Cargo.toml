@@ -10,7 +10,7 @@ publish = false
 
 [features]
 default = []
-gpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:half", "dep:serde_json"]
+gpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:half", "dep:serde_json", "dep:trit-gpu-raw"]
 
 [dependencies]
 trit-log.workspace = true
@@ -20,6 +20,7 @@ wgpu = { version = "30", optional = true }
 pollster = { version = "0.4", optional = true }
 bytemuck = { version = "1", features = ["derive"], optional = true }
 half = { version = "2", optional = true }
+trit-gpu-raw = { path = "../trit-gpu-raw", optional = true }
 
 [[example]]
 name = "ttx_render_gpu"

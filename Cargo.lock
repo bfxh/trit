@@ -3330,11 +3330,22 @@ dependencies = [
  "trit-bench",
  "trit-capacity",
  "trit-fsguard",
+ "trit-gpu-raw",
  "trit-learn",
  "trit-log",
  "trit-simd",
  "trit-texture",
  "trit-wspace",
+ "wgpu",
+]
+
+[[package]]
+name = "trit-gpu-raw"
+version = "0.12.0"
+dependencies = [
+ "ash",
+ "bytemuck",
+ "naga",
  "wgpu",
 ]
 
