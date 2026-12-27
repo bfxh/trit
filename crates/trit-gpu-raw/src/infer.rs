@@ -1,4 +1,5 @@
 use crate::RawCfg;
+use crate::cfg::shape_supported;
 use crate::vk::*;
 use ash::vk;
 
@@ -27,15 +28,7 @@ pub struct RawInfer {
 impl RawInfer {
     /// 尝试建立原生 Vulkan 路径；任何前置条件不满足或驱动拒绝都返回 `None` 安全回退。
     pub fn new(cfg: &RawCfg<'_>) -> Option<Self> {
-        if cfg.tokens == 0
-            || cfg.d == 0
-            || cfg.f == 0
-            || cfg.dh == 0
-            || cfg.bh == 0
-            || cfg.seq == 0
-            || cfg.d % 4 != 0
-            || cfg.f % 32 != 0
-        {
+        if !shape_supported(cfg.tokens, cfg.d, cfg.f, cfg.dh, cfg.bh, cfg.seq) {
             return None;
         }
         let mut pipes = Vec::with_capacity(7);

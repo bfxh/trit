@@ -39,6 +39,7 @@ trit-fuzz none
 trit-gamescan none
 trit-gemm none
 trit-gpu none
+trit-gpu-raw none
 trit-graph none
 trit-immune none
 trit-ir proven
