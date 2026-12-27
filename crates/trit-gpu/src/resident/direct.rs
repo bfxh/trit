@@ -10,7 +10,7 @@ struct Params {
     scale: f32, pad4: f32, pad5: f32, pad6: f32,
 }
 pub(super) fn attn_grid(seq: usize, bh: usize) -> (u32, u32) {
-    (seq.div_ceil(16) as u32, bh as u32)
+    (bh as u32, seq.div_ceil(16) as u32)
 }
 pub(super) struct DirectAttn {
     pipe: wgpu::ComputePipeline,

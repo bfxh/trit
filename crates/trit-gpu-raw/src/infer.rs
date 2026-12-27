@@ -311,7 +311,7 @@ impl RawInfer {
                 dispatch(&dev, cmd, &pipes[1], s, qg);
             }
             barrier(&dev, cmd, cs, aw, cs, arw);
-            dispatch(&dev, cmd, &pipes[2], 0, (seq.div_ceil(16), cfg.bh, 1));
+            dispatch(&dev, cmd, &pipes[2], 0, (cfg.bh, seq.div_ceil(16), 1));
             barrier(&dev, cmd, cs, aw, cs, arw);
             dispatch(&dev, cmd, &pipes[3], 0, (t.div_ceil(32), d.div_ceil(64), 1));
             barrier(&dev, cmd, cs, aw, cs, arw);
