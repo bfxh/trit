@@ -1,7 +1,6 @@
-//! Device-side backward bridges. All bindings are fixed for the window.
+//! Device-side backward bridges.
 use super::Block;
 use wgpu::{Buffer, CommandEncoder, ComputePipeline, util::DeviceExt};
-
 struct Dispatch {
     pipe: ComputePipeline,
     bind: wgpu::BindGroup,
@@ -15,7 +14,7 @@ impl Dispatch {
         pass.dispatch_workgroups(self.groups, 1, 1);
     }
 }
-
+mod stats;
 pub(crate) struct Training {
     target: Buffer,
     loss: Buffer,
@@ -169,7 +168,8 @@ impl Training {
         for ((_, s), dst) in weights.iter().zip(b.graph_scales()) {
             enc.copy_buffer_to_buffer(s, 0, dst, 0, dst.size());
         }
-        b.encode_graph(enc, weights);
+        b.begin_step();
+        b.encode_graph(enc, weights, true, false);
         self.mse.run(enc);
         enc.copy_buffer_to_buffer(&self.loss, 0, stage, 0, 4);
         let project = |i: usize, enc: &mut CommandEncoder| {

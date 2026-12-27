@@ -1,11 +1,6 @@
 // 三值权重 × f32 激活：16×16 共享内存 tile。
-//
-// C[m][n] = Σ_k A[m][k] · B[n][k]
-// A 是双导轨三值位平面；B 是 f32（列主序，每列补齐到 32 的倍数）。
-//
-// 一个 workgroup 算 16 行 × 16 列：A 位只在行方向取 16 次，B 的 16 列 × 32 个 k
-// 先装进 workgroup 共享内存，再被 16 行复用 —— 把 B 的全局读从“每行一遍”降到
-// “每个 16 行 tile 一遍”。
+// C[m][n] = Σ_k A[m][k] · B[n][k]；A 为双导轨三值位平面，B 为列主序 f32。
+// 一个 workgroup 算 16 行 × 16 列，B 的 16 列 × 32 个 k 装进共享内存后被 16 行复用。
 
 struct Params {
     m: u32,
@@ -20,9 +15,7 @@ struct Params {
 @group(0) @binding(3) var<storage, read_write> out: array<f32>;
 @group(0) @binding(4) var<uniform> params: Params;
 
-// 每行的 32 个三值只展开一次，供同一行的 16 个线程复用。
 var<workgroup> atile: array<vec4<f32>, 128>;
-// 16 列 × 8 个 vec4（32 个 f32）
 var<workgroup> btile: array<vec4<f32>, 144>; // 16 列 × 9（填充 1 个 vec4，避开 bank 冲突）
 
 fn bit4(word: u32, base: u32) -> vec4<bool> {
@@ -43,37 +36,35 @@ fn main(
     let tile_n = wid.x;
     let row = lid / 16u;
     let col = lid % 16u;
-    let stride = params.words * 8u; // 每列 words*32 f32 = words*8 个 vec4
+    let stride = params.words * 8u;
 
     var acc = vec4<f32>(0.0);
 
     for (var w = 0u; w < params.words; w = w + 1u) {
-        // A：16 行，每行由一个线程把 32 位展开成 32 个 f32
-        if (lid < 16u) {
-            let global_m = tile_m * 16u + lid;
-            var ap = 0u;
-            var an = 0u;
-            if (global_m < params.m) {
-                ap = a_pos[global_m * params.words + w];
-                an = a_neg[global_m * params.words + w];
-            }
-            for (var u = 0u; u < 8u; u = u + 1u) {
-                let pp = bit4(ap, u * 4u);
-                let nn = bit4(an, u * 4u);
-                atile[lid * 8u + u] = select(vec4<f32>(0.0), vec4<f32>(1.0), pp)
-                    - select(vec4<f32>(0.0), vec4<f32>(1.0), nn);
-            }
-        }
-        // B：16 列 × 8 个 vec4（32 个 k）
         if (lid < 128u) {
+            // B：128 线程各搬 1 个 vec4（16 列 × 8 个 vec4）。
             let c = lid / 8u;
             let j = lid % 8u;
-            let global_n = tile_n * 16u + c;
-            if (global_n < params.n) {
-                btile[c * 9u + j] = b[global_n * stride + w * 8u + j];
+            let gn = tile_n * 16u + c;
+            if (gn < params.n) {
+                btile[c * 9u + j] = b[gn * stride + w * 8u + j];
             } else {
                 btile[c * 9u + j] = vec4<f32>(0.0);
             }
+        } else {
+            // A：另 128 线程各展开 1 个 vec4（4 个三值），较 16 线程串行高 8× 并行。
+            let a = lid - 128u;
+            let r = a / 8u;
+            let u = a % 8u;
+            let gm = tile_m * 16u + r;
+            var ap = 0u;
+            var an = 0u;
+            if (gm < params.m) {
+                ap = a_pos[gm * params.words + w];
+                an = a_neg[gm * params.words + w];
+            }
+            atile[r * 8u + u] = select(vec4<f32>(0.0), vec4<f32>(1.0), bit4(ap, u * 4u))
+                - select(vec4<f32>(0.0), vec4<f32>(1.0), bit4(an, u * 4u));
         }
         workgroupBarrier();
 

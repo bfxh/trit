@@ -1,5 +1,10 @@
 import TritFormal.Wf32Queue
 import TritFormal.Wf32Resident
+import TritFormal.Wf32AdamOrder
+import TritFormal.Wf32BitPlane
+import TritFormal.Wf32Dispatch
+import TritFormal.Wf32Order
+import TritFormal.Wf32Staging
 import TritFormal.Trit
 import TritFormal.K3
 import TritFormal.L3
@@ -734,19 +739,14 @@ Rust refinement。
 状态闭合已从假设抬成 `Dfa.WF`（`start` 界内 + 每个状态两个 `delta` 目标界内），
 `Dfa.step3_lt_of_wf` 直接把任意三符号的 `step3` 拉回界内，`parityDfa_wf` /
 `mod3Dfa_wf` 证明两个既有夹具确实良构。良构版接受桥
-`runCellAccept_any_binary_wf`（二值输入，无需 `hstep`）、
-`runCellAccept_any_selfFalse_wf`（`delta[q][0] = q`，覆盖 `Unknown`）与
-`runCellAccept_any_wf`（需显式 `hstep`）已消掉 `hstart`/`hcl`，但均需 `d.start = 0`；三个桥都仍是
-`n+1` 步（至少 1 步）；0 步由 `runCellAccept_zero` / `runCellAccept_zero_eq_run`
+`runCellAccept_any_binary_wf`（二值输入，无需 `hstep`）、`runCellAccept_any_selfFalse_wf`（`delta[q][0] = q`，覆盖 `Unknown`）与
+`runCellAccept_any_wf`（需显式 `hstep`）已消掉 `hstart`/`hcl`，但均需 `d.start = 0`；三个桥都仍是`n+1` 步（至少 1 步）；0 步由 `runCellAccept_zero` / `runCellAccept_zero_eq_run`
 （`d.start = 0`）桥到 `d.run []`，不是 Rust `compile_cell` 的 refinement。
-起点归一化版 `runCellAccept_any_binary_wf_normalized` /
-`runCellAccept_any_wf_normalized` / `runCellAccept_any_selfFalse_wf_normalized`
+起点归一化版 `runCellAccept_any_binary_wf_normalized` /`runCellAccept_any_wf_normalized` / `runCellAccept_any_selfFalse_wf_normalized`
 把目标改成 `{ d with start := 0 }.run (w.take (n+1))`，任意良构 `d` 不再需要原
 `d.start = 0`；`Dfa.wf_setStart0` 保证改起点后仍良构。
-`cell_LC_program_exists` 把 0 步与 `n+1` 步归一化桥合并成 L-C 存在形式：对任意
-良构 `d`，同一个 `P = { d with start := 0 }` 对全部 `max_len`（含 `0`）和全部二值
-`w` 满足 `runCellAccept d w m = P.run (w.take m)`。三值版由
-`cell_LC_program_exists_selfFalse`（`delta[q][0] = q`）与
+`cell_LC_program_exists` 把 0 步与 `n+1` 步归一化桥合并成 L-C 存在形式：对任意良构 `d`，同一个 `P = { d with start := 0 }` 对全部 `max_len`（含 `0`）和全部二值
+`w` 满足 `runCellAccept d w m = P.run (w.take m)`。三值版由`cell_LC_program_exists_selfFalse`（`delta[q][0] = q`）与
 `cell_LC_program_exists_hstep`（显式 `hstep`）覆盖含 `Unknown` 的任意输入。
 三值一般 DFA 的 `False` 非自环情形有单步负结果
 `nonSelfFalseDfa_unknown_ne` 与任意 `n > 0` 的整串族

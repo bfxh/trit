@@ -31,12 +31,9 @@
 //!
 //! TT3 块纹理解码内核（`texture.rs`）与 trit-texture 的 CPU 解码逐字节对拍——
 //! WGSL 里的基 3 取位与块网格行主序映射均已真机验证。
-
 #![forbid(unsafe_code)]
-
 /// 一个 32 位块装多少 trit。
 pub const TRITS_PER_WORD: usize = 32;
-
 /// 双导轨打包：`pos` 是 `+1` 的位，`neg` 是 `-1` 的位。
 pub fn pack_dual_rail(values: &[i32]) -> (Vec<u32>, Vec<u32>) {
     let words = values.len().div_ceil(TRITS_PER_WORD);
@@ -52,7 +49,6 @@ pub fn pack_dual_rail(values: &[i32]) -> (Vec<u32>, Vec<u32>) {
     }
     (pos, neg)
 }
-
 /// CPU 位并行三值点积（与 GPU 内核逐位一致）。
 pub fn dot_words(a_pos: &[u32], a_neg: &[u32], b_pos: &[u32], b_neg: &[u32]) -> i64 {
     let mut total = 0i64;
@@ -65,7 +61,6 @@ pub fn dot_words(a_pos: &[u32], a_neg: &[u32], b_pos: &[u32], b_neg: &[u32]) -> 
     }
     total
 }
-
 /// 标量参考实现。
 pub fn dot_scalar(a: &[i32], b: &[i32]) -> i64 {
     a.iter()
@@ -73,7 +68,6 @@ pub fn dot_scalar(a: &[i32], b: &[i32]) -> i64 {
         .map(|(x, y)| i64::from(*x) * i64::from(*y))
         .sum()
 }
-
 /// 把 `k × n` 的三值矩阵按**列**双导轨打包（得到 B 的转置行主序）。
 ///
 /// GPU/CPU 矩阵乘内核都吃这个布局：`b_pos[n][w]` 是 B 第 n 列的第 w 个 32-trit 字。
@@ -95,7 +89,6 @@ pub fn pack_columns(b: &[i32], k: usize, n: usize) -> (Vec<u32>, Vec<u32>) {
     }
     (pos, neg)
 }
-
 /// 把 `m × k` 的三值矩阵按**行**双导轨打包（每行各自整字，行间不跨界）。
 pub fn pack_rows(a: &[i32], k: usize) -> (Vec<u32>, Vec<u32>) {
     let mut pos = Vec::new();
@@ -107,7 +100,6 @@ pub fn pack_rows(a: &[i32], k: usize) -> (Vec<u32>, Vec<u32>) {
     }
     (pos, neg)
 }
-
 /// CPU 位并行三值矩阵乘（GPU 内核的逐位镜像）。
 ///
 /// `a_*` 是 A 的行主序双导轨（m 行 × words 字），`b_*` 是 B 的**转置**行主序
@@ -137,7 +129,6 @@ pub fn matmul_words(
     }
     out
 }
-
 /// 一次运行的结果。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Report {
@@ -177,6 +168,8 @@ pub mod adam_dev;
 #[cfg(feature = "gpu")]
 pub mod attn_core;
 #[cfg(feature = "gpu")]
+pub mod attn_fused;
+#[cfg(feature = "gpu")]
 mod bench;
 #[cfg(feature = "gpu")]
 pub mod block;
@@ -189,9 +182,13 @@ pub mod forward;
 #[cfg(feature = "gpu")]
 pub mod gpu;
 #[cfg(feature = "gpu")]
+pub mod gpu_arena;
+#[cfg(feature = "gpu")]
 pub mod host_adam;
 #[cfg(feature = "gpu")]
 pub mod ln;
+#[cfg(feature = "gpu")]
+pub mod ln_proj;
 #[cfg(feature = "gpu")]
 pub mod matmul;
 #[cfg(feature = "gpu")]
@@ -210,11 +207,14 @@ pub mod qat_quant;
 pub mod render;
 #[cfg(feature = "gpu")]
 pub mod sampler;
+#[cfg(test)]
+mod tests;
 #[cfg(feature = "gpu")]
 pub mod texture;
 #[cfg(feature = "gpu")]
 pub mod train_block;
+#[cfg(feature = "gpu")]
+pub mod wf32_packed;
+#[cfg(feature = "gpu")]
+pub mod wf32_tune_state;
 pub mod wgsl_sources;
-
-#[cfg(test)]
-mod tests;

@@ -18,7 +18,10 @@ use crate::matmul_wf32::Wf32Gpu;
 #[cfg(not(target_arch = "wasm32"))]
 mod window;
 #[cfg(not(target_arch = "wasm32"))]
-pub use window::TrainingWindow;
+pub use window::{
+    TrainingWindow,
+    stats::{PendingCheckpoint, StatsSnapshot, StatsWindow},
+};
 
 pub struct TrainCfg {
     pub lr_w: f32,
@@ -30,7 +33,6 @@ pub struct TrainCfg {
     /// 余弦衰减到 0 的总步数；0 表示不衰减。
     pub total_steps: u32,
 }
-
 impl Default for TrainCfg {
     fn default() -> Self {
         Self {
@@ -43,7 +45,6 @@ impl Default for TrainCfg {
         }
     }
 }
-
 /// 第 `t` 步（从 1 起）的学习率倍率：短 warmup 线性升到 1，之后余弦降到 0。
 ///
 /// 加这个是因为恒定学习率有个明确的坏症状：收敛到最优解附近开始振荡，
@@ -62,7 +63,6 @@ pub fn lr_scale(t: u32, warmup: u32, total: u32) -> f32 {
     let p = (t - warmup) as f32 / (total - warmup) as f32;
     0.5 * (1.0 + (std::f32::consts::PI * p).cos())
 }
-
 struct ProjState {
     queue: wgpu::Queue,
     s: Vec<f32>,
@@ -287,6 +287,7 @@ impl<'g> Trainer<'g> {
     /// 后者按 `GEMM → 乘 s → Adam` 编进一个 encoder，一次提交走完六个投影。
     fn apply_collected(&mut self, g: &Grad, jobs: Vec<DwJob>) {
         use std::time::Instant;
+        self.block.begin_step(); // 更新前先标记位平面过期
         if jobs.is_empty() {
             self.apply_all(g);
             return;
@@ -438,7 +439,6 @@ impl<'g> Trainer<'g> {
         let ms = |a: Instant, b: Instant| a.duration_since(b).as_secs_f64() * 1e3;
         (loss, [ms(t1, t0), ms(t2, t1), ms(t3, t2), ms(t4, t3)])
     }
-
     /// 前向分段计时（诊断用）。
     pub fn forward_stages(&self, x: &[f32]) -> (Fwd, Vec<(&'static str, f64)>) {
         let p = self.params();
