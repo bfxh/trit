@@ -59,6 +59,13 @@ crates/trit-ir/src/spec/**
 crates/trit-ir/examples/ir_vectors.rs
 crates/trit-ir/examples/ir-vectors/**
 scripts/ir_align.py
+# trit-ir 等价 oracle：SAT 判定必须经可独立复算的 UNSAT 证书
+# DratCert.lean 证检查规则（RUP/RAT/删除）的语义可靠性，Rust 锚点 tests/lean_unsat_anchor.rs 对拍
+crates/trit-ir/src/oracle.rs
+
+# trit-sat UNSAT 证书检查器：DratCert.lean 建模 verify_drat 的规则语义（接受 ⇒ 活跃 CNF 不可满足）；
+# Rust 锚点 crates/trit-sat/tests/lean_unsat_anchor.rs 对拍 RUP/RAT/删除与拒绝边界
+crates/trit-sat/src/cert.rs
 
 # trit prove 整数展开证书：Lean 侧独立解析 + 重算展开表（scripts/prove_align.py）
 crates/trit-cli/src/prove/zcheck.rs

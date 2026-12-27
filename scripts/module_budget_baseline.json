@@ -8775,6 +8775,10 @@
       "lines": 86
     },
     {
+      "file": "crates/trit-sat/tests/lean_unsat_anchor.rs",
+      "lines": 137
+    },
+    {
       "file": "crates/trit-sat/tests/symbolic.rs",
       "lines": 266
     },
@@ -12821,6 +12825,10 @@
     {
       "file": "lean/TritFormal/CorePackRefines.lean",
       "lines": 344
+    },
+    {
+      "file": "lean/TritFormal/DratCert.lean",
+      "lines": 548
     },
     {
       "file": "lean/TritFormal/EmitRefines.lean",
