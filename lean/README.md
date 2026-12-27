@@ -4418,3 +4418,33 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   起步；benchmark 的 `from_accepts` 与既有夹具都是 `start = 0`，任意 `start` 对原
   `d.run` 的等式未证。若要覆盖任意 `start`，用 §10.5 的起点归一化桥把比较对象换成
   `{ d with start := 0 }.run`。
+
+### 6.28 决策图的 apply / eval 语义（`TritBDD` / `TritMDDApply`，2026-12-27）
+
+在 `TritMDD` 的「规范形唯一性」之上补齐决策图 oracle 的**运算语义**：
+
+- `TritBDD`：剩余 `n` 个布尔变量的有序二叉决策树（`leaf` / `node` / `skip`），
+  `norm` 按余因子自底向上建规范形（两个孩子同形 ⇒ `skip`），对应 `trit-bdd`
+  `function.rs` 从真值表建规范 OBDD 与 `mk` 约简；`applyAux n op t s` 按层取余因子后
+  `mk` 合并，对应 BDD 的逐点 `apply`。
+- `TritMDDApply`：在 `TritMDD.Tree` 上定义 `cof`（三路余因子）、`mk`（三孩子全同 ⇒
+  `skip`）与 `applyAux n op t s`，对应 `trit-mdd/src/mdd.rs::apply_rec` 的逐层分解；
+  `diffTernary` 对应 `BinOp::Diff` 的「不等给 True、相等给 False」全函数。
+
+| 定理 | 内容 |
+|---|---|
+| `eval_cof` | 余因子求值 = 补上当前变量后求值（BDD / MDD 各一份） |
+| `eval_apply` | **apply 正确性**：`(apply op t s).eval x = op (t.eval x) (s.eval x)` |
+| `apply_eq_norm` | `apply op t s = norm (fun x => op (t.eval x) (s.eval x))`：算法 apply = 逐点运算的规范形 |
+| `isCanonical_apply` | `apply` 的输出是规范树（不依赖哈希 cons / 记忆化） |
+| `apply_diff_eq_constFalse_iff` | **差集判等**：`apply diff t s = constFalse n ↔ ∀ x, t.eval x = s.eval x` |
+| `canonical_unique`（`TritBDD`） | 固定变量序下同一布尔函数只有一棵规范二叉决策树 |
+| `apply_diff_self_eq_constFalse` | 同一棵树与自己求 Diff 必得全 False |
+
+Rust 锚点：`crates/trit-bdd/tests/lean_model_anchor.rs` 核对 `boolean_bdd_nodes_from_table`
+的常假 / 单变量 / AND / XOR 节点数；`crates/trit-mdd/tests/lean_apply_anchor.rs` 核对
+`BinOp::Diff` 逐点求值、`TERM_FALSE` 判等与反例路径。
+
+边界：模型层；不建模 `biodivine_lib_bdd` 的节点编号 / 哈希表 / 引用计数 / 变量序
+优化，不建模 `mdd.rs` 的节点编号 / 哈希 cons / 节点预算 / 记忆化 / radix-9 打包，
+也不把 `trit-bdd` 的双导轨编码搬进 Lean（不是 Rust 精化证明）。

@@ -243,6 +243,8 @@ import TritFormal.SyncMerge
 import TritFormal.KeyRotation
 import TritFormal.HybridTranscript
 import TritFormal.TritMDD
+import TritFormal.TritMDDApply
+import TritFormal.TritBDD
 import TritFormal.TritMod3Core
 import TritFormal.TritMod3
 import TritFormal.TritParity
@@ -295,7 +297,6 @@ import TritFormal.Spec.LimitsSpec
 import TritFormal.LimitsRefines
 import TritFormal.Spec.TriStateSpec
 import TritFormal.TriStateRefines
-
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
 与 `verus/`（trit-verified）同位：用 Lean 4 这套**独立证明系统**交叉核对
@@ -348,7 +349,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `permAt_lex_strict` 证编号越大字典序越靠后；`permAt_surjective` 与
 `permAt_enumerates_lex` 证 `0 .. n!-1` 的编号覆盖 `range n` 的全部排列。
 两者合起来就是“第 `r` 个恰好等于字典序第 `r` 个”，不再只是单射。
-
 掩码侧也接了同一条编号链：`maskBits_succ` 给头分解，
 `range_two_mul_flatMap` 把 `[2q, 2q+1]` 的平坦映射对齐到 `range (2n)`，
 `allMasks_eq_map_maskBits` 证 `allMasks n = (range (2^n)).map (maskBits n)`
