@@ -98,7 +98,7 @@ impl DeviceState {
         self.device.hash(&mut h);
         self.memory_bucket().hash(&mut h);
         self.queue_bucket().hash(&mut h);
-        (self.upload_mbps >= 400).hash(&mut h);
+        ((self.upload_mbps >= 400), self.sparsity_pct / 20).hash(&mut h);
         self.training.hash(&mut h);
         h.finish()
     }

@@ -3588,6 +3588,13 @@
     "crates/trit-gpu/src/wf32_tune_state.rs::type::DeviceState": 10,
     "crates/trit-gpu/src/wf32_tune_state.rs::type::ReadbackPolicy": 0,
     "crates/trit-gpu/src/wf32_tune_state.rs::type::TuneCache": 0,
-    "crates/trit-gpu/src/wf32_tune_state.rs::type::TuneRecord": 8
+    "crates/trit-gpu/src/wf32_tune_state.rs::type::TuneRecord": 8,
+    "crates/trit-gpu/src/attn_fused/shared.rs::impl::FusedAttn": 1,
+    "crates/trit-gpu/src/attn_fused/shared.rs::type::Ext": 0,
+    "crates/trit-gpu/src/block/fused.rs::impl::FusedPlan": 0,
+    "crates/trit-gpu/src/block/fused.rs::type::FusedPlan": 0,
+    "crates/trit-gpu/src/ln_proj/shared.rs::impl::LnProjPack": 1,
+    "crates/trit-gpu/src/ln_proj/shared.rs::type::Ext": 0,
+    "crates/trit-gpu/src/matmul_wf32_plan/state.rs::impl::Wf32Plan": 1
   }
 }

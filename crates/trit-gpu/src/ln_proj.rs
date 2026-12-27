@@ -5,9 +5,9 @@
 //! 省掉「写 y → 再拷贝并补零进投影激活」的第二次搬运。数学与 [`crate::ln::LayerNorm::forward`]
 //! 一致（同一两遍法 mean/var、同一 eps=1e-5）。
 
-use std::borrow::Cow;
-
 use crate::matmul_wf32::Wf32Gpu;
+
+mod shared;
 
 const EPS: f32 = 1e-5;
 
@@ -57,148 +57,7 @@ pub struct LnProjPack<'g> {
 
 impl<'g> LnProjPack<'g> {
     pub fn new(gpu: &'g Wf32Gpu, rows: usize, d: usize) -> Self {
-        assert!(rows > 0 && d > 0, "LnProjPack 维度必须 > 0");
-        let device = &gpu.device;
-        let queue = &gpu.queue;
-        let kpad = d.div_ceil(32) * 32;
-        let us = wgpu::BufferUsages::STORAGE
-            | wgpu::BufferUsages::COPY_SRC
-            | wgpu::BufferUsages::COPY_DST;
-        let mk = |label: &str, len: usize| {
-            device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some(label),
-                size: ((len * 4).max(4)) as u64,
-                usage: us,
-                mapped_at_creation: false,
-            })
-        };
-        let x = mk("lnp-x", rows * d);
-        let gain = mk("lnp-gain", d);
-        let bias = mk("lnp-bias", d);
-        let xh = mk("lnp-xh", rows * d);
-        let rstd = mk("lnp-rstd", rows);
-        let y = mk("lnp-y", rows * d);
-        let bcol = mk("lnp-bcol", rows * kpad);
-        let staging = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("lnp-stage"),
-            size: ((rows * (d + kpad) * 4).max(4)) as u64,
-            usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        let params = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("lnp-p"),
-            size: 32,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        queue.write_buffer(
-            &params,
-            0,
-            bytemuck::bytes_of(&Params {
-                rows: rows as u32,
-                d: d as u32,
-                kpad: kpad as u32,
-                pad0: 0,
-                eps: EPS,
-                pad1: 0.0,
-                pad2: 0.0,
-                pad3: 0.0,
-            }),
-        );
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("ln-proj"),
-            source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(include_str!("ln_proj.wgsl"))),
-        });
-        let entries = [
-            wgpu::BindGroupLayoutEntry {
-                binding: 0,
-                visibility: wgpu::ShaderStages::COMPUTE,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Uniform,
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
-                count: None,
-            },
-            storage(1, true),
-            storage(2, true),
-            storage(3, true),
-            storage(4, false),
-            storage(5, false),
-            storage(6, false),
-            storage(7, false),
-        ];
-        let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("ln-proj"),
-            entries: &entries,
-        });
-        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("ln-proj"),
-            bind_group_layouts: &[Some(&bgl)],
-            immediate_size: 0,
-        });
-        let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some("ln_pack_fwd"),
-            layout: Some(&layout),
-            module: &module,
-            entry_point: Some("ln_pack_fwd"),
-            compilation_options: Default::default(),
-            cache: None,
-        });
-        let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("ln-proj"),
-            layout: &bgl,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: params.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: x.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: gain.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: bias.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 4,
-                    resource: xh.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 5,
-                    resource: rstd.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 6,
-                    resource: y.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 7,
-                    resource: bcol.as_entire_binding(),
-                },
-            ],
-        });
-        Self {
-            gpu,
-            rows,
-            d,
-            kpad,
-            pipeline,
-            bind,
-            x,
-            gain,
-            bias,
-            _xh: xh,
-            _rstd: rstd,
-            y,
-            bcol,
-            staging,
-        }
+        Self::assemble(gpu, rows, d, None)
     }
 
     pub fn kpad(&self) -> usize {

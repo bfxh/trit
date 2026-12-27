@@ -271,12 +271,13 @@ impl Block<'_> {
         let plans: [_; 6] = std::array::from_fn(|i| &self.proj[i].fwd);
         let project = |i: usize, enc: &mut CommandEncoder| {
             let w = weights[i];
-
             self.proj[i].qb.encode(enc, w.0, w.1);
             plans[i].encode_run(enc);
         };
-        self.ln1.encode_loaded(enc);
-        graph.run(enc, 0);
+        let fused = self
+            .fused
+            .get_or_init(|| super::fused::FusedPlan::new(self));
+        fused.encode_ln1(enc);
         for dest in &plans[1..3] {
             let src = plans[0].b_buffer();
             enc.copy_buffer_to_buffer(src, 0, dest.b_buffer(), 0, src.size());
@@ -285,12 +286,11 @@ impl Block<'_> {
             project(i, enc);
             graph.run(enc, i + 1);
         }
-        self.attn.encode_forward(enc);
+        fused.encode_attn(enc, &self.attn);
         graph.run(enc, 4);
         project(3, enc);
         graph.run(enc, 5);
-        self.ln2.encode_loaded(enc);
-        graph.run(enc, 6);
+        fused.encode_ln2(enc);
         project(4, enc);
         graph.run(enc, 7);
         project(5, enc);

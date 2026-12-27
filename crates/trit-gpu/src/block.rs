@@ -9,11 +9,8 @@
 //! - `AttnCore` 要 `[head][token][dh]`（token 主序）；
 //! - 矩阵乘的 B 要 `[token][输入通道]`。
 //!
-//! 这一版在主机上做转置。它们都是 memcpy 级别，而 `run_auto` 本来就每次自建缓冲、
-//! 结果回主机，所以转置不增加往返。等换上常驻 plan、全程留显存时，才需要真正的
-//! 转置内核——那时转置本身才是瓶颈。
-//!
-//! **这是正确性骨架，不是速度版本。**
+//! 这一版在主机上做转置，都是 memcpy 级别；等换上常驻 plan、全程留显存时，
+//! 转置本身才会是瓶颈。**这是正确性骨架，不是速度版本。**
 //!
 //! ## 两条残差的反向顺序
 //!
@@ -29,6 +26,7 @@ use crate::matmul_wf32_plan::Wf32Plan;
 use crate::pack_rows;
 use crate::qat_quant::{QuantBind, QuantDual};
 use std::cell::Cell;
+mod fused;
 #[path = "resident.rs"]
 mod resident;
 
@@ -215,6 +213,7 @@ pub struct DwJob {
 
 pub struct Block<'g> {
     graph: std::cell::OnceCell<resident::Graph>,
+    fused: std::cell::OnceCell<fused::FusedPlan<'g>>,
     gpu: &'g Wf32Gpu,
     ln1: LayerNorm<'g>,
     ln2: LayerNorm<'g>,
@@ -461,6 +460,7 @@ impl<'g> Block<'g> {
 
         Some(Self {
             graph: std::cell::OnceCell::new(),
+            fused: std::cell::OnceCell::new(),
             gpu,
             ln1,
             ln2,

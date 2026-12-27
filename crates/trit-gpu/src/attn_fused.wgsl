@@ -1,9 +1,7 @@
-// Attention 融合内核（单头、无 mask、f32；布局与 attn_core.wgsl 相同）：
+// Attention 融合内核（单头 f32；布局与 attn_core.wgsl 相同）。
+//
 //   q/k/v/o : [bh][seq][d]，p/s : [bh][seq][seq]
 //
-//   score_softmax : 一个 workgroup(64 线程) 负责一行 (bh, i)：Q·K^T → causal mask →
-//                   workgroup 归约 max → exp + 归约 sum → 直接写归一化后的 P。
-//                   替代 scores + softmax 两个派发，且不写中间 S。
 //   out_from_p    : 融合版的 O = P·V（每 workgroup 一行，线程分摊 d 列）。
 //   softmax_out   : 读原始 S（[bh][seq][seq]），在 workgroup 内重算 softmax 并乘 V 得 O；
 //                   替代 softmax + out 两个派发（S 由外部 scores 产出或 set_scores 灌入）。
@@ -83,6 +81,7 @@ fn score_softmax(
         stride = stride >> 1u;
     }
     let mx = red[0];
+    workgroupBarrier();
     var local_sum: f32 = 0.0;
     for (var j = lid; j < seq; j = j + 64u) {
         let e = exp(row[j] - mx);
@@ -152,6 +151,7 @@ fn softmax_out(
         stride = stride >> 1u;
     }
     let mx = red[0];
+    workgroupBarrier();
     var local_sum: f32 = 0.0;
     for (var j = lid; j < seq; j = j + 64u) {
         let e = exp(f_s[fidx2(bh, i, j)] - mx);
