@@ -277,7 +277,7 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
 
 未验证（明确缺口）：
 
-- IR pass 的等价：`trit-sat` + `trit-bdd` 两条求解器 oracle，加 ≤8 变量的 `3^n` 全枚举复核；
+- IR pass 的等价：`trit-sat` 证书路径（varisat 产出 CNF+DRAT，交给不调用 SAT 求解器的独立 RUP/RAT 检查器逐条复算；`trit_ir::oracle::equivalent` 对外返回可再次复核的证书） + `trit-bdd` 第二条求解器 oracle，加 ≤8 变量的 `3^n` 全枚举复核；
   三者都是代码级证据；`Ir::eval` / `from_expr` 的模型层 refinement 已由 `IrSemantics` + `IrEvalRefines` 纳入引擎证明矩阵，并有 Rust 代码级锚点：`crates/trit-ir/kani/proofs.rs` 的 Kani 有界证明（`Ir::eval` 节点分派与 `eval_op` 常量折叠算子分派）加 `crates/trit-ir/tests/ir_code_anchor.rs` 的 559 条有界语法穷举差分（覆盖 `from_expr`、`eval`、`ConstantFold`、`Cse`、`Simplify`）；`String::clone` / `Vec` / `HashMap` 的完整堆路径未进入 Kani 无界证明；
 - `.tspec` 前端：解析 `algebra` / `circuit` / `assert equiv`，实参按形参替换后复用同一条 IR
   路径与全枚举复核；同一份规格还能生成 C 片段与 Lean 定理，两个目标都在**生成时**把正文

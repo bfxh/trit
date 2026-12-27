@@ -7,6 +7,7 @@
 # trit-ir / trit-ops 进入 proven 后暴露出的同入口未建模模块：
 # 这些模块没有 Lean 模型，证明域只认领上面已建模的 pack/simd/MASK_LUT 与 IR 入口。
 crates/trit-ir/src/skeleton.rs
+crates/trit-ir/src/oracle.rs
 crates/trit-ops/src/bench.rs
 crates/trit-ops/src/ecc_packed.rs
 crates/trit-ops/src/frame.rs
