@@ -4576,7 +4576,7 @@
     },
     {
       "file": "crates/trit-gpu/src/resident.rs",
-      "lines": 147
+      "lines": 66
     },
     {
       "file": "crates/trit-gpu/src/resident.wgsl",
@@ -4605,6 +4605,10 @@
     {
       "file": "crates/trit-gpu/src/resident/graph.rs",
       "lines": 194
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/io.rs",
+      "lines": 113
     },
     {
       "file": "crates/trit-gpu/src/resident/ln2.rs",
@@ -4797,6 +4801,10 @@
     {
       "file": "crates/trit-gpu/tests/resident_infer.rs",
       "lines": 37
+    },
+    {
+      "file": "crates/trit-gpu/tests/resident_infer_into.rs",
+      "lines": 95
     },
     {
       "file": "crates/trit-gpu/tests/resident_stats.rs",
