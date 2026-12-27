@@ -775,3 +775,43 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
   train 改善为主、test 混合（硬 margin +3/+5/+8、combo +4/-1/+1），外部审计仍带
   22–31 个 SICK-R 回归；结论仍限单层 `query`、`threshold=0.5`、单一数据集切分。
 - 没有把该闭环接入 CLI/MCP；目前只作为 release example 复算。
+## 12. 外部未触碰 STS 预注册确认协议（先冻结）
+
+第 10.3/10.4 节的官方 STS-B test 已在前期探索中多次观察，不能充当项目级未触碰确认。
+为回答这一外部效度缺口，在运行任何外部数据集推理之前，先把下列协议冻结在仓库中；
+`scripts/sts_external_prereg.py` 只是该协议的复算入口，外部结果出来前不得据其结果修改
+数据集、模型、超参、种子或成功标准。
+
+- **外部数据集（全部英文 MTEB STS，未参与本项目的模型选择或超参调参）**：
+  - 主确认集：`mteb/sts12-sts` 的 `test` split（3,108 对）；
+  - 重复集：`mteb/sts13-sts` 的 `test` split（1,500 对）。
+  两者均用 `export_sts_embeddings.py` 以 `sentence-transformers/all-MiniLM-L6-v2`
+  mean pooling + L2 normalize 导出，`score >= 4.0` 为 positive，学生相似度阈值固定
+  `0.5`。诚实边界：这表示“本项目编辑流程未看过外部标签”，不等于基础编码模型预训练
+  语料完全没接触过这些文本或 STS 数据。
+- **训练与评估隔离**：训练 pairs 固定为官方 STS-B `train`（5,749 对），从既有
+  `sts_train_embeddings.json` 读取；评估用 `--pairs` 指向外部数据集、`--all-test`
+  把外部全部样本作为 test，外部标签不参与训练、早停或超参选择。`--guard-keep off`。
+- **冻结方法与种子**：比较 baseline、块对角低秩 `--edit-space block`（`blocks=4,
+  rank=8, steps=100, lr=0.01, weight_decay=1.0`，6,144 参数）与 dense 低秩
+  `--edit-space lowrank`（`rank=64, steps=100, lr=0.01, weight_decay=1.0`，49,152
+  参数），其余默认 `margin_buffer=0.05`。种子固定为 10 个：
+  `7, 11, 23, 37, 53, 71, 89, 101, 131, 151`，与第 10 节的种子列表一致，但不依据
+  外部结果挑选。
+- **终点与统计**：
+  - 主终点（确认性）：STS12 上 block 的 10-seed 平均改善 `baseline_wrong -
+    final_wrong`；同时报告 seed 均值 bootstrap 95% CI、双侧符号检验 p 值、改善/持平/
+    变差 seed 数、逐 seed exact McNemar p 值、fixed/regressed 总数与 changed trits。
+  - 次要终点：STS12 上 lowrank 的同一组读数；STS13 上 block 作为同协议重复；STS13
+    上 lowrank 作为探索性对照。所有方向的结果（包括负结果）都完整报告，不做事后
+    切换主终点或选择性删 seed。
+  - 预注册成功判据（描述性）：主终点平均改善 > 0，且 seed 级 bootstrap 95% CI 下界
+    > 0、双侧符号检验 p < 0.05。其余终点按同一口径展示，不因多重比较而宣称确认性显著。
+- **复算命令**：
+  `python3 scripts/sts_external_prereg.py export --data-dir <miniLM-sts>`
+  导出外部嵌入；
+  `python3 scripts/sts_external_prereg.py run --data-dir <miniLM-sts> --out-dir <dir>`
+  逐 seed 运行并写原始 JSON；
+  `python3 scripts/sts_external_prereg.py summarize --out-dir <dir>` 汇总上述统计。
+- **冻结后纪律**：若运行中发现协议缺陷，只能记录为事后偏离并在结果节单列；本节的
+  数据集、方法、种子与主终点不再改动。
