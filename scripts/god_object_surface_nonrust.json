@@ -45,6 +45,7 @@
     "crates/trit-gpu/src/raster_entry.wgsl::module::functions": 2,
     "crates/trit-gpu/src/resident.wgsl::module::functions": 1,
     "crates/trit-gpu/src/resident_attn.wgsl::module::functions": 2,
+    "crates/trit-gpu/src/resident_epilogue.wgsl::module::functions": 3,
     "crates/trit-gpu/src/resident_ln2.wgsl::module::functions": 1,
     "crates/trit-gpu/src/resident_qkv.wgsl::module::functions": 1,
     "crates/trit-gpu/src/row_scale.wgsl::module::functions": 1,

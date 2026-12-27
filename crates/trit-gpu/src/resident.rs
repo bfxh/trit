@@ -148,7 +148,7 @@ impl Block<'_> {
             if fresh & (1 << i) == 0 {
                 self.proj[i].qb.encode(enc, w.0, w.1);
             }
-            graph.encode_project(enc, plans[i]);
+            graph.encode_project(enc, i, plans[i], tape);
         };
         let fused = self
             .fused
@@ -172,9 +172,9 @@ impl Block<'_> {
             fused.encode_ln2(enc, tape);
         }
         project(4, enc);
-        graph.run(enc, 2, tape);
+        graph.run_tail(enc, 2, tape);
         project(5, enc);
-        graph.run(enc, 3, tape);
+        graph.run_tail(enc, 3, tape);
         self.fresh.set(0b111111);
     }
 }

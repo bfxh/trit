@@ -228,7 +228,7 @@ fn mask2_rendered_wgsl_validates_without_gpu() {
 }
 #[path = "wgsl_naga_all/extra.rs"]
 mod extra;
-#[path = "wgsl_naga_all/resident.rs"]
+#[path = "wgsl_naga_all/resident_cases.rs"]
 mod resident;
 #[path = "wgsl_naga_all/tiled.rs"]
 mod tiled;

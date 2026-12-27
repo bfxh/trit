@@ -1,12 +1,11 @@
-//! 常驻前向图的设备桥接内核：QKV 合并布局变换与余下四步 residual/head bridge。
-//!
-//! `steps[i]` 同时持有写 `saved` 与丢弃 `saved` 两份绑定；推理（不读 tape）走后者，
-//! 避免为不用的中间量付出显存带宽。
+//! 常驻前向图桥接：QKV 合并布局变换、残余/head bridge；`steps[i]` 分存写/弃 `saved` 绑定。
 
 #[path = "cache.rs"]
 mod cache;
 #[path = "direct.rs"]
 mod direct;
+#[path = "epilogue.rs"]
+mod epilogue;
 #[path = "gemm.rs"]
 mod gemm;
 #[path = "ln2.rs"]
@@ -14,8 +13,8 @@ mod ln2;
 #[path = "qkv.rs"]
 mod qkv;
 use crate::block::{Block, Cfg};
-use crate::matmul_wf32_plan::Wf32Plan;
 use direct::DirectAttn;
+use epilogue::Epilogue;
 use ln2::FusedLn2;
 use qkv::Qkv;
 use std::cell::{OnceCell, RefCell};
@@ -24,6 +23,7 @@ use wgpu::{Buffer, CommandEncoder, util::DeviceExt};
 pub(crate) struct Graph {
     pipe: wgpu::ComputePipeline,
     gemm: wgpu::ComputePipeline,
+    epi: Option<Epilogue>,
     qkv: Qkv,
     steps: [(wgpu::BindGroup, wgpu::BindGroup, u32); 4],
     direct: Option<DirectAttn>,
@@ -154,9 +154,11 @@ impl Graph {
         ];
         let direct = DirectAttn::new(b);
         let ln2 = FusedLn2::new(b, &scales);
+        let epi = Epilogue::new(b, &scales);
         Self {
             pipe,
             gemm: gemm::pipeline(b.gpu),
+            epi,
             qkv,
             steps,
             direct,
@@ -168,9 +170,6 @@ impl Graph {
     }
     pub(super) fn scales(&self) -> &[Buffer] {
         &self.scales
-    }
-    pub(super) fn encode_project(&self, enc: &mut CommandEncoder, plan: &Wf32Plan<'_>) {
-        plan.encode_tiled64x32(enc, &self.gemm);
     }
 
     pub(super) fn full(&self) -> &OnceCell<Buffer> {
