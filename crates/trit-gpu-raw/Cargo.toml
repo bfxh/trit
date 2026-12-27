@@ -10,6 +10,8 @@ publish = false
 
 [dependencies]
 wgpu = "30"
+
+[target.'cfg(any(target_os = "windows", target_os = "linux", target_os = "android"))'.dependencies]
 ash = "0.38"
 naga = { version = "30", features = ["wgsl-in", "spv-out"] }
 bytemuck = "1"

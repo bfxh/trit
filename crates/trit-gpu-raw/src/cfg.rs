@@ -1,5 +1,4 @@
 //! 原生 Vulkan 快路径的 wgpu 资源引用与形状前置条件。
-
 /// 一个投影计划的三个缓冲：双导轨权重位平面 + 激活缓冲。
 pub struct ProjBuf<'a> {
     pub ap: &'a wgpu::Buffer,
@@ -33,6 +32,7 @@ pub struct RawCfg<'a> {
     pub scales: [&'a wgpu::Buffer; 6],
 }
 /// 原生快路径只接受这些维度约束；其余形状原路回退 wgpu。
+#[allow(dead_code)]
 pub fn shape_supported(tokens: u32, d: u32, f: u32, dh: u32, bh: u32, seq: u32) -> bool {
     tokens > 0 && d > 0 && f > 0 && dh > 0 && bh > 0 && seq > 0 && d % 4 == 0 && f % 32 == 0
 }

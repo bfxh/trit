@@ -1,6 +1,6 @@
+use super::vk::*;
 use crate::RawCfg;
 use crate::cfg::shape_supported;
-use crate::vk::*;
 use ash::vk;
 
 /// 持有一份原生命令缓冲与其自建 Vulkan 资源。

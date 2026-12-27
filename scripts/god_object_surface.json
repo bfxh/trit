@@ -3648,6 +3648,8 @@
     "crates/trit-gpu/src/resident/graph_init.rs::impl::Graph": 0,
     "crates/trit-gpu/src/resident/raw.rs::impl::Graph": 0,
     "crates/trit-gpu/src/resident/raw.rs::impl::Raw": 0,
-    "crates/trit-gpu/src/resident/raw.rs::type::Raw": 0
+    "crates/trit-gpu/src/resident/raw.rs::type::Raw": 0,
+    "crates/trit-gpu-raw/src/stub.rs::impl::RawInfer": 2,
+    "crates/trit-gpu-raw/src/stub.rs::type::RawInfer": 0
   }
 }

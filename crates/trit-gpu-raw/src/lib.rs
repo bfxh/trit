@@ -5,8 +5,7 @@
 //! 描述符与管道）在 `RawInfer` 释放时销毁，不会触碰 wgpu 自己的设备或缓冲。
 
 mod cfg;
-mod infer;
-mod vk;
+mod platform;
 
 pub use cfg::{AttnShape, ProjBuf, RawCfg};
-pub use infer::RawInfer;
+pub use platform::RawInfer;
