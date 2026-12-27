@@ -1,22 +1,15 @@
-//! 常驻前向 host 数据通路：输出缓冲复用与 `infer_into`。
+//! 常驻前向 host 数据通路：带 tape 的读回与推导。
 
-use super::{Block, Cfg, Graph, Params};
+use super::Graph;
+use crate::block::{Block, Cfg, Params};
 
 impl Block<'_> {
-    /// 复用调用方输出缓冲的推理快路径：稳态不再为 256KB 输出分配/缺页。
-    pub fn infer_into(&self, x: &[f32], p: &Params, out: &mut Vec<f32>) {
-        if self.resident_into(x, p, false, Some(out)).is_some() {
-            return;
-        }
-        *out = self.forward_impl(x, p, None).y;
-    }
-
     pub(super) fn resident_into(
         &self,
         x: &[f32],
         p: &Params,
         tape: bool,
-        mut into: Option<&mut Vec<f32>>,
+        into: Option<&mut Vec<f32>>,
     ) -> Option<Vec<Vec<f32>>> {
         let weights = [&p.wq, &p.wk, &p.wv, &p.wo, &p.w1, &p.w3];
         let Cfg {
@@ -85,12 +78,15 @@ impl Block<'_> {
             enc.copy_buffer_to_buffer(buf, 0, stage, end, buf.size());
             end += buf.size();
         }
-        enc.map_buffer_on_submit(stage, wgpu::MapMode::Read, ..end, |_| {});
-        self.gpu.queue().submit([enc.finish()]);
-        dev.poll(wgpu::PollType::wait_indefinitely())
-            .expect("forward poll");
+        let ready = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let flag = std::sync::Arc::clone(&ready);
+        enc.map_buffer_on_submit(stage, wgpu::MapMode::Read, ..end, move |_| {
+            flag.store(true, std::sync::atomic::Ordering::Release);
+        });
+        let sub = self.gpu.queue().submit([enc.finish()]);
+        super::poll::wait_ready(dev, sub, &ready).expect("forward poll");
         let view = stage.slice(..end).get_mapped_range().expect("forward map");
-        if let Some(dst) = into.take() {
+        if let Some(dst) = into {
             dst.clear();
             dst.extend_from_slice(bytemuck::cast_slice(&view));
             drop(view);
