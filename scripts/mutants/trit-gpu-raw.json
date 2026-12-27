@@ -1,0 +1,11 @@
+[
+ {
+  "name": "gpu-raw: 快路径形状校验放宽 f 对齐到 16",
+  "file": "crates/trit-gpu-raw/src/cfg.rs",
+  "old": "f % 32 == 0",
+  "new": "f % 16 == 0",
+  "pkg": "trit-gpu-raw",
+  "target": "lib",
+  "filter": "raw_shape_validation_rejects_unsupported_dimensions"
+ }
+]

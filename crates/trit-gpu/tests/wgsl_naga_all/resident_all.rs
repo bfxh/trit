@@ -1,7 +1,6 @@
 use super::ShaderCase;
-use naga::valid::Capabilities;
 
-const E: Capabilities = Capabilities::empty();
+const E: naga::valid::Capabilities = naga::valid::Capabilities::empty();
 
 macro_rules! case {
     ($file:literal, $entries:expr) => {
@@ -19,6 +18,7 @@ pub(super) const D: &[ShaderCase] = &[
         "resident_attn.wgsl",
         &[("direct_attn_forward", [256, 1, 1])]
     ),
+    case!("resident_ln2_tok.wgsl", &[("ln2_tok", [64, 1, 1])]),
     case!("resident_ln2.wgsl", &[("ln2_fused", [64, 1, 1])]),
     case!("matmul_wf32_tiled64x32.wgsl", &[("main", [256, 1, 1])]),
     case!("resident_epilogue.wgsl", &[("main_epi", [256, 1, 1])]),

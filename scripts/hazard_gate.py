@@ -29,11 +29,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-
 # ---------------------------------------------------------------------------
 # 放行清单：文件 → 设计理由。新增高危用法必须在这里登记理由，否则红。
 # ---------------------------------------------------------------------------
-
 ALLOW_RAW_MEMORY: dict[str, str] = {
     "crates/trit-ops/src/gemv.rs": (
         "SIMD GEMV 内核（15.8× f32 的上限来源）：from_raw_parts 的长度不变量"
@@ -56,6 +54,7 @@ ALLOW_RAW_MEMORY: dict[str, str] = {
         "长度与映射一致；结构体 Drop 恰好释放一次；映射建立后文件被外部改写属未定义行为"
         "（crate 文档写死这一安全边界）"
     ),
+    "crates/trit-gpu-raw/src/infer.rs": "原生 Vulkan 零拷贝回读：staging_out 是 host-visible coherent 映射，长度 out_len 与缓冲大小绑定不变；GPU 完成标记经 Acquire fence 确认可见后读取，无并发写/别名；入口 fence 确认下一轮前不覆写",
     "crates/trit-orch/src/shadow/store.rs": (
         "影子索引：锚点更新失败时把已追加的行截断回 previous_len 并 sync_all，"
         "属文件回滚不变量（不涉内存映射），下一次写会重读尾部长度"

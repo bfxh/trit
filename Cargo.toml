@@ -47,6 +47,7 @@ members = [
     "crates/trit-dot",
     "crates/trit-gemm",
     "crates/trit-gpu",
+    "crates/trit-gpu-raw",
     "crates/trit-texture",
     "crates/trit-unsafe",
     "crates/trit-procscan",
