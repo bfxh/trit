@@ -1,0 +1,4 @@
+### Added（STS 低秩结构编辑：连续松弛 + 行 absmean 三值投影）
+
+- 新增 `--edit-space lowrank` 及 `--lowrank-rank`（默认 64）、`--lowrank-steps`（100）、`--lowrank-lr`（0.01）、`--lowrank-weight-decay`（1.0）：在 `query` 单层三值权重上训练 `ΔW=U V^T` 连续松弛（tanh/softplus margin、全量 AdamW），再按行 absmean 三值投影并通过 `Patch::apply` 回写；单切分限定 `--cv-folds 0 --guard-keep off`，报告新增 `config.lowrank` 与顶层 `lowrank` 摘要。
+- 官方 STS-B 切分 10 seed（seed 7..151，固定 rank=64/wd=1.0/lr=0.01/steps=100）：validation wrong 均值 207.7（baseline 238，-30.3 对，10/10 改善，seed 均值 bootstrap 95% CI [-36.7,-23.1]，符号检验 p=0.0020）；test wrong 均值 219.3（baseline 242，-22.7 对，9/10 改善/1 平/0 变差，95% CI [-28.5,-16.1]，符号检验 p=0.0039；逐 seed exact McNemar 4/10 p<0.05）。平均改变 55,170/147,456 trit（37.4%），属整层协同重排而非稀疏补丁；超参曾在 Python 原型探索中看过 validation/test，Rust 粗筛也记录了 test，不能当作完全未触碰的预注册确认。同步更新 `docs/research/WSP-REAL-STS-TASK-LOOP.md`（10.3 节与未证栏）和 `docs/README.md`。

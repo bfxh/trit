@@ -1,14 +1,13 @@
 //! `sts_beam_loop` 单切分（非 CV）的运行与报告。
-
-use std::time::Instant;
-
 use crate::cli::Args;
 use crate::data::{self, Loaded};
 use crate::policy::{Ranker, Rng};
 use crate::{external, report, run, significance};
 use serde_json::{Value, json};
+use std::time::Instant;
 use trit_wspace::certify::Certificate;
 use trit_wspace::learned::rl::RlPolicy;
+mod lowrank_report;
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn run(
     args: &Args,
@@ -19,13 +18,15 @@ pub(crate) fn run(
     test: &[usize],
     started: Instant,
 ) -> Value {
+    if args.edit_space == "lowrank" {
+        return lowrank_report::run(args, data, train, test, started);
+    }
     let ranker = if args.ranker == "random" {
         Ranker::Random
     } else {
         Ranker::Policy
     };
     let guard_pairs = data::guard_pairs(data, &args.guard_keep, train, &[]);
-    let guard_len = guard_pairs.len();
     let mut rng = Rng::new(args.seed ^ 0x5eed_5eed);
     let run = run::run_search(
         data,
@@ -34,7 +35,7 @@ pub(crate) fn run(
         ranker,
         &mut rng,
         train,
-        guard_pairs,
+        guard_pairs.clone(),
         &[("train", train), ("test", test)],
     );
     let all: Vec<usize> = (0..data.base_count).collect();
@@ -42,14 +43,13 @@ pub(crate) fn run(
     let base_pred = &data.base_pred;
     let final_pred = &run.final_pred;
     let (keep, edit_report) = data::reports(&data.want, base_pred, final_pred);
-    let edited_state = run.state.net.state_hash();
     let certificate = Certificate {
         keep,
         edit: None,
         patch: None,
         allow: 0,
         base_state: data.base_net.state_hash(),
-        edited_state,
+        edited_state: run.state.net.state_hash(),
     };
     let steps_json = data::steps_json(&run.state.steps);
     json!({
@@ -82,7 +82,7 @@ pub(crate) fn run(
             "final_fast_cost": run.state.cost,
             "baseline_fast_wrong": run.base_wrong,
             "final_fast_wrong": run.state.wrong,
-            "guard_pairs": guard_len,
+            "guard_pairs": guard_pairs.len(),
             "baseline_guard_regressions": run.base_guard_regressions,
             "final_guard_regressions": run.state.guard_regressions,
             "final_guard_margin_risk": run.state.guard_risk,

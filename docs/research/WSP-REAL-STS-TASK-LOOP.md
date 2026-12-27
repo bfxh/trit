@@ -676,6 +676,32 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
 
 结论：逐对显著性检验与 10 seed 复核否证了单 seed 的 -1/-3 收益；目前所有单层三值编辑配置相对 baseline 都没有统计显著的 held-out 提升。下一步优先级是更强的结构参数化（低秩/共享 edit、block 编辑、连续松弛再投影或完整多层 MiniLM backbone）与更有判别力的监督（排序/列表式目标、hard-negative mining、数据增强），并用本节的逐对显著性报告与多 seed 分布验收。
 
+### 10.3 低秩结构编辑：连续松弛 + 行 absmean 三值投影
+
+为验证“更强结构参数化能否突破 held-out 瓶颈”，新增 `--edit-space lowrank`（`lowrank_args.rs` / `lowrank.rs` / `lowrank_report.rs`）与参数 `--lowrank-rank`（默认 64）、`--lowrank-steps`（100）、`--lowrank-lr`（0.01）、`--lowrank-weight-decay`（1.0）；单切分限定 `--cv-folds 0 --guard-keep off`，报告写入 `config.lowrank` 与顶层 `lowrank` 摘要。
+
+- **方法**：在 `query` 单层的三值权重 `W_int` 上引入连续低秩增量 `W_eff = W_int + U V^T`（`U,V ∈ R^{384×r}`），句子预激活为 `pre_base + X V U^T`，以 `tanh(z/10)` 得到松弛隐藏向量后计算 pair cosine 与对称 margin 的 softplus 损失（margin buffer 0.05、loss scale 20、初始 `U~N(0,0.05)`、`V~N(0,0.5)`）；全量 train、AdamW decoupled weight decay 训练 100 步，再对 `W_eff` 每行按 absmean 重新三值化（`trunc` 语义）并通过 `Patch::apply` 写回，最后走精确 forward、外部 `--eval-pairs` 审计与逐对 McNemar/bootstrap 显著性报告。随机数完全由 `--seed` 决定，同机同 seed 可复现；无梯度裁剪与学习率调度。
+- **协议与选型**：训练只用官方 STS-B train（5749 对），validation（1500 对）作选型/审计，test（1379 对）仅作确认；baseline wrong 为 train 1300 / validation 238 / test 242。Rust 粗筛（seed 7,11；探索阶段同时记录 val/test）中，`rank=64, wd=1.0, lr=0.01` 的 validation 为 208/196（均值 202.0，test 211/206），`rank=128, wd=1.0, lr=0.01` 的 validation 为 208/195（均值 201.5，test 231/218），`rank=96, wd=1.0, lr=0.01` 为 214/199（test 217/217），`rank=64, wd=2.0, lr=0.01` 为 209/199（test 208/221），`rank=48, wd=1.0, lr=0.01` seed 7 为 215（test 226）。rank 64 与 128 的 validation 基本持平，按更低秩/更少容量口径固定 `rank=64, wd=1.0, lr=0.01, steps=100`；需诚实说明：超参在早期 Python 原型探索时已同时看过 validation/test，Rust 粗筛也记录了 test，因此下面的 test 结果不是完全未触碰的预注册确认，只作 10 seed 稳定性证据。
+- **10 seed 官方切分结果**（seed 7,11,23,37,53,71,89,101,131,151；固定 `rank=64, steps=100, lr=0.01, wd=1.0`；`margin_buffer=0.05`，官方 train 5749 / test 1379 + validation 1500）：
+
+| seed | train wrong | validation wrong | test wrong | test fixed/regressed | test McNemar p | changed trits |
+|---|---|---|---|---|---|---|
+| 7 | 354 | 208 | 211 | 80 / 49 | 0.0080 | 54,984 |
+| 11 | 360 | 196 | 206 | 96 / 60 | 0.0049 | 55,176 |
+| 23 | 356 | 200 | 221 | 89 / 68 | 0.1102 | 55,262 |
+| 37 | 337 | 211 | 220 | 92 / 70 | 0.0987 | 55,226 |
+| 53 | 336 | 209 | 211 | 93 / 62 | 0.0157 | 55,684 |
+| 71 | 346 | 195 | 225 | 83 / 66 | 0.1898 | 54,967 |
+| 89 | 378 | 211 | 219 | 100 / 77 | 0.0979 | 55,117 |
+| 101 | 346 | 234 | 242 | 80 / 80 | 1.0000 | 55,020 |
+| 131 | 323 | 215 | 211 | 91 / 60 | 0.0144 | 55,545 |
+| 151 | 340 | 198 | 227 | 87 / 72 | 0.2668 | 54,719 |
+| 均值±SD | 347.6±15.3 | 207.7±11.6 | 219.3±10.5 | 89.1 / 66.4 | — | 55,170±283 |
+
+  - **汇总**：validation 10/10 改善，平均 delta -30.3 对（seed 均值 bootstrap 95% CI [-36.7, -23.1]，符号检验 p=0.0020）；test 9/10 改善、1 平、0 变差，平均 delta -22.7 对（-1.65 个百分点，seed 均值 bootstrap 95% CI [-28.5, -16.1]，符号检验 p=0.0039）。逐 seed exact McNemar 仅 4/10 个 seed 单独 p<0.05（其余无显著，seed 101 持平），但跨 seed 的均值与符号检验已构成明确、可复现的 held-out 改善。10 seed 测试集累计 fixed/regressed 为 891/664（净 +227 对），validation 为 1036/733（净 +303 对；按累计 discordant 对计为描述性汇总，不当作独立样本检验）。
+  - **结构与成本**：每 seed 平均改变 55,170 / 147,456 个 trit（37.4%），远非稀疏局部补丁；低秩连续松弛 + 强 weight decay 的效果来自整层权重协同重排后再投影，而非少量坐标翻转。release 单 seed 约 34 s（2 核 CPU），无 guard/certificate（报告 `certificate.certified=false`，`allow=0`、`edit/patch=null`）。
+  - **与旧方法对比**：同协议下整行清零/取反（10.2 节）test 242→239（p=0.749，噪声），单坐标/束搜索 10 seed 平均 +0.1~+1.7 对；低秩结构编辑把 test 均值降到 219.3（-22.7 对）且 9/10 seed 改善，首次越过“统计显著 held-out 泛化”门槛。但只覆盖单层 `query`、单一 STS-B 切分、`threshold=0.5`，block 结构编辑、多层 backbone、CV 显著性与嵌套超参选择仍未做；不能外推为未证栏之外的能力。
+
 ## 11. 未证栏
 
 - 只测了 `all-MiniLM-L6-v2` 的 384 维 `query` 单层；未测完整 6 层学生、未测
@@ -697,9 +723,12 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
   在官方切分单 seed 上观察，未做多 seed 分布、置信区间或显著性检验；fold-robust、
   activation churn、margin-drop、CV 集成、validation 早停等只作为探索性实验，未进入
   正式 CLI，不能作为已证能力。第 10.2 节的 `--edit-space row` 只测了整行清零/取反、
-  官方切分 seed 7 与无 guard 的确定性重复，未测 block/低秩/梯度投影等更强结构，也
-  未测其他数据集、阈值或完整多层 backbone；`row` 模式忽略 beam/horizon/ranker 且不支
-  持软惩罚。10 seed 复核只覆盖 legacy 与 `margin_sym` 0.05/0.1 三配置，仍属探索性
+  官方切分 seed 7 与无 guard 的确定性重复；第 10.3 节补了单层 `--edit-space lowrank`
+  的连续低秩松弛 + 行 absmean 投影与 10 seed 显著性，但仍未测 block 结构编辑、
+  其他低秩参数化（如共享基/稀疏因子）、其他数据集/阈值、CV 显著性、嵌套超参选择
+  或完整多层 backbone；`row`/`lowrank` 模式均忽略 beam/horizon/ranker、暂不接软惩罚，
+  `lowrank` 仅支持 `--cv-folds 0 --guard-keep off`，且其超参在 Python 原型探索中看过
+  validation/test，Rust 粗筛也记录了 test，test 结果不应当作未触碰的预注册确认。10 seed 复核只覆盖 legacy 与 `margin_sym` 0.05/0.1 三配置，仍属探索性
   证据，不能据此声称任何配置已解决 held-out 泛化；额外 train+validation 监督也只跑
   了 3 seed。
 - 第 10 节原切分为同一 STS split 随机切分，不是跨领域 held-out；第 10.1 节改用官方
