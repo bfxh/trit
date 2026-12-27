@@ -4448,3 +4448,39 @@ Rust 锚点：`crates/trit-bdd/tests/lean_model_anchor.rs` 核对 `boolean_bdd_n
 边界：模型层；不建模 `biodivine_lib_bdd` 的节点编号 / 哈希表 / 引用计数 / 变量序
 优化，不建模 `mdd.rs` 的节点编号 / 哈希 cons / 节点预算 / 记忆化 / radix-9 打包，
 也不把 `trit-bdd` 的双导轨编码搬进 Lean（不是 Rust 精化证明）。
+
+### 6.29 Belnap 多源合并（`BelnapMerge`，2026-12-27）
+
+在 `B4` 的双轨模型之上补齐 Belnap 四值格律与多源合并模型，对应
+`crates/trit-belnap/src/lib.rs` 的 `merge_truth` / `merge_knowledge` 与
+`crates/trit-clean/src/merge.rs` 的 `merge_cell`：
+
+- `B4` 格律补全：`band_idem` / `bor_idem`，`consensus_*` 与 `gullibility_*`
+  的结合、交换、幂等、吸收、分配律，以及阈值真值表（`consensus_threshold` /
+  `gullibility_threshold`）。
+- `mergeTruth` 从首元素起 `foldl B4.bor`，空输入为 `N`；`mergeKnowledge` 从首元素起
+  `foldl B4.consensus`，空输入为 `N`。`mergeTruth_perm` / `mergeKnowledge_perm`
+  证结果与来源顺序无关；`mergeTruth_double` / `mergeKnowledge_double` 与幂等律
+  对齐二元/重复来源。
+- 声明判定：在声明只取 `N/F/T` 的前提下，`mergeTruth_eq_T_iff` 证真序结果为 `T`
+  当且仅当序列中出现 `T`；`mergeKnowledge_eq_T_iff` 证知识序结果为 `T` 当且仅当
+  非空且全部为 `T`。`candidateState_truth_eq_T_iff` /
+  `candidateState_knowledge_eq_T_iff` 把候选状态接到观测序列：真序候选 `T` ⇔ 确有
+  来源观测到该值；知识序候选 `T` ⇔ 观测非空且全为该值。
+- 单元格决策：`mergeCellTruth` 按非空观测集合给出 `agreed / conflicted /
+  undetermined`，`mergeCellTruth_agreed_iff` / `mergeCellTruth_conflicted_iff` /
+  `mergeCellTruth_undetermined_iff` 分别刻画“恰有一个一致非空值”“出现两个不同
+  非空值”“全为 `NULL`”；`mergeCellKnowledge` 仅在来源全为非空且一致时 `agreed`，
+  `mergeCellKnowledge_agreed_iff` / `mergeCellKnowledge_not_conflicted` 证其永不
+  产生 `Conflicted`。`mergeCellDecision` 按 `MergeStrategy` 分派。
+- 反证锚点：`proofTriple_BelnapMerge_negative` 证 `mergeTruth [T,F] ≠
+  mergeKnowledge [T,F]`。
+
+Rust 锚点：`crates/trit-belnap/tests/lean_merge_anchor.rs` 穷举四值格律、3 元排列
+不变性及 `T` 判定边界；`crates/trit-clean/tests/lean_merge_anchor.rs` 穷举
+0–3 个观测（`NULL/1/2`）核对 `merge_cell` 的 `Truth` / `Knowledge` 决策分类与
+知识序永不冲突。
+
+边界：模型层；`CellDecision` 只建模三类结论，不建模 `merge_cell` 的 `Value`
+排序/去重实现细节与冲突值列表内容，也不建模 `merge_tables` 的 schema/行校验与报告
+计数；不是 Rust 实现级 refinement 证明。
