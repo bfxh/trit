@@ -14735,6 +14735,10 @@
       "lines": 309
     },
     {
+      "file": "scripts/docs_translation_gate.py",
+      "lines": 704
+    },
+    {
       "file": "scripts/encode_sts_bench.py",
       "lines": 102
     },

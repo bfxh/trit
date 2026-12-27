@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "patterns": [
+    {
+      "glob": "changelog.d/*",
+      "reason": "per-PR changelog fragments: release history, folded at release time"
+    },
+    {
+      "glob": "CHANGELOG.md",
+      "reason": "historical changelog entries, paths and measurements belong to their release date"
+    },
+    {
+      "glob": "docs/review/*",
+      "reason": "dated review snapshots; kept as historical records"
+    },
+    {
+      "glob": "third_party/*",
+      "reason": "vendored third-party documentation"
+    }
+  ]
+}
