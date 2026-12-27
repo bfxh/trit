@@ -92,18 +92,14 @@ impl QkvEpi {
         })
     }
 
-    pub(super) fn encode(&self, enc: &mut CommandEncoder, i: usize) -> bool {
-        let Some(bind) = self.binds.get(i) else {
-            return false;
-        };
-        let mut pass = enc.begin_compute_pass(&Default::default());
+    pub(super) fn encode_in(&self, pass: &mut wgpu::ComputePass<'_>) {
         pass.set_pipeline(&self.pipe);
-        pass.set_bind_group(0, bind, &[]);
-        pass.dispatch_workgroups(self.grid.0, self.grid.1, self.grid.2);
-        true
+        for bind in &self.binds {
+            pass.set_bind_group(0, bind, &[]);
+            pass.dispatch_workgroups(self.grid.0, self.grid.1, self.grid.2);
+        }
     }
 }
-
 impl super::Graph {
     pub(in crate::block::resident) fn encode_project(
         &self,
@@ -114,7 +110,7 @@ impl super::Graph {
     ) {
         let fused = !tape
             && if i < 3 {
-                self.qkv_epi.as_ref().is_some_and(|e| e.encode(enc, i))
+                self.qkv_epi.is_some()
             } else {
                 self.epi.as_ref().is_some_and(|e| e.encode(enc, i))
             };
@@ -136,13 +132,17 @@ impl super::Graph {
             }
         }
     }
-
     pub(in crate::block::resident) fn run_qkv(&self, enc: &mut CommandEncoder, tape: bool) {
         if tape || self.qkv_epi.is_none() {
             self.qkv.run(enc);
+        } else if let Some(e) = &self.qkv_epi {
+            let mut pass = enc.begin_compute_pass(&Default::default());
+            e.encode_in(&mut pass);
+            if let Some(d) = &self.direct {
+                d.encode_in(&mut pass);
+            }
         }
     }
-
     pub(in crate::block::resident) fn run_tail(
         &self,
         enc: &mut CommandEncoder,

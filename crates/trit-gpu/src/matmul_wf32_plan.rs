@@ -2,11 +2,11 @@
 //! [`crate::matmul_wf32`] 的 `run*` 每次都重建 A/B/out/staging，适合一次性调用；
 //! 生成器逐层推理反复用同一形状：权重常量、激活每帧换。这里把缓冲留住，
 //! 每轮只剩「写激活 → 派发 → 回读」三段，多层可合进一个 submit（[`run_batch`]）。
-
 use wgpu::util::DeviceExt;
 mod adaptive;
 mod chain;
 mod resident;
+mod resident_pass;
 mod state;
 mod stream;
 mod tune;

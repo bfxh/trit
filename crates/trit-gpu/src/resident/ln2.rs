@@ -1,9 +1,7 @@
 //! 推理专用融合 LN2：O 投影输出 + 残差 + 行 scale 直接归一化到 w1 激活缓冲。
-
 use crate::block::Block;
 use wgpu::util::DeviceExt;
 use wgpu::{Buffer, CommandEncoder};
-
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct Params {
@@ -16,13 +14,11 @@ struct Params {
     p2: f32,
     p3: f32,
 }
-
 pub(super) struct FusedLn2 {
     pipe: wgpu::ComputePipeline,
     bind: wgpu::BindGroup,
     rows: u32,
 }
-
 impl FusedLn2 {
     pub(super) fn new(b: &Block<'_>, scales: &[Buffer]) -> Option<Self> {
         let (rows, d) = (b.cfg.tokens, b.cfg.d_model);
@@ -91,6 +87,10 @@ impl FusedLn2 {
 
     pub(super) fn encode(&self, enc: &mut CommandEncoder) -> bool {
         let mut pass = enc.begin_compute_pass(&Default::default());
+        self.encode_in(&mut pass)
+    }
+
+    pub(super) fn encode_in(&self, pass: &mut wgpu::ComputePass<'_>) -> bool {
         pass.set_pipeline(&self.pipe);
         pass.set_bind_group(0, &self.bind, &[]);
         pass.dispatch_workgroups(self.rows, 1, 1);

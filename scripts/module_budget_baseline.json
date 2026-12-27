@@ -4519,6 +4519,10 @@
       "lines": 22
     },
     {
+      "file": "crates/trit-gpu/src/matmul_wf32_plan/resident_pass.rs",
+      "lines": 19
+    },
+    {
       "file": "crates/trit-gpu/src/matmul_wf32_plan/state.rs",
       "lines": 81
     },
@@ -4572,7 +4576,7 @@
     },
     {
       "file": "crates/trit-gpu/src/resident.rs",
-      "lines": 177
+      "lines": 147
     },
     {
       "file": "crates/trit-gpu/src/resident.wgsl",
@@ -4600,11 +4604,15 @@
     },
     {
       "file": "crates/trit-gpu/src/resident/graph.rs",
-      "lines": 195
+      "lines": 194
     },
     {
       "file": "crates/trit-gpu/src/resident/ln2.rs",
       "lines": 99
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/plan.rs",
+      "lines": 66
     },
     {
       "file": "crates/trit-gpu/src/resident/qkv.rs",
@@ -4835,24 +4843,12 @@
       "lines": 291
     },
     {
-      "file": "crates/trit-gpu/tests/wgsl_naga_all/direct.rs",
-      "lines": 17
-    },
-    {
       "file": "crates/trit-gpu/tests/wgsl_naga_all/extra.rs",
       "lines": 36
     },
     {
-      "file": "crates/trit-gpu/tests/wgsl_naga_all/resident.rs",
-      "lines": 23
-    },
-    {
       "file": "crates/trit-gpu/tests/wgsl_naga_all/resident_all.rs",
       "lines": 35
-    },
-    {
-      "file": "crates/trit-gpu/tests/wgsl_naga_all/resident_cases.rs",
-      "lines": 29
     },
     {
       "file": "crates/trit-gpu/tests/wgsl_naga_all/tiled.rs",
@@ -10717,10 +10713,6 @@
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/mods.rs",
       "lines": 51
-    },
-    {
-      "file": "crates/trit-wspace/examples/sts_beam_loop/modules.rs",
-      "lines": 45
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/objective.rs",

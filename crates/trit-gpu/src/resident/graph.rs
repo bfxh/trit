@@ -1,5 +1,4 @@
 //! 常驻前向图桥接：QKV 合并布局变换、残余/head bridge；`steps[i]` 分存写/弃 `saved` 绑定。
-
 #[path = "cache.rs"]
 mod cache;
 #[path = "direct.rs"]
@@ -12,6 +11,8 @@ mod fusion;
 mod gemm;
 #[path = "ln2.rs"]
 mod ln2;
+#[path = "plan.rs"]
+mod plan;
 #[path = "qkv.rs"]
 mod qkv;
 use crate::block::{Block, Cfg};
@@ -21,7 +22,6 @@ use ln2::FusedLn2;
 use qkv::Qkv;
 use std::cell::{OnceCell, RefCell};
 use wgpu::{Buffer, CommandEncoder, util::DeviceExt};
-
 pub(crate) struct Graph {
     pipe: wgpu::ComputePipeline,
     gemm: wgpu::ComputePipeline,
@@ -35,7 +35,6 @@ pub(crate) struct Graph {
     cached: RefCell<Vec<Vec<f32>>>,
     pub(super) full: OnceCell<Buffer>,
 }
-
 impl Graph {
     pub(super) fn new(b: &Block<'_>) -> Self {
         let dev = b.gpu.device();
@@ -186,9 +185,9 @@ impl Graph {
     }
 
     pub(super) fn run_direct_attn(&self, enc: &mut CommandEncoder) -> bool {
-        self.direct.as_ref().is_some_and(|d| d.encode(enc))
+        let d = self.direct.as_ref();
+        d.is_some_and(|d| self.qkv_epi.is_some() || d.encode(enc))
     }
-
     pub(super) fn run_ln2(&self, enc: &mut CommandEncoder) -> bool {
         self.ln2.as_ref().is_some_and(|l| l.encode(enc))
     }

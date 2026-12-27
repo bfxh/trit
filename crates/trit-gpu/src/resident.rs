@@ -141,37 +141,7 @@ impl Block<'_> {
         if !keep {
             graph.invalidate();
         }
-        let plans: [_; 6] = std::array::from_fn(|i| &self.proj[i].fwd);
-        let fresh = self.fresh.get();
-        let project = |i: usize, enc: &mut CommandEncoder| {
-            let w = weights[i];
-            if fresh & (1 << i) == 0 {
-                self.proj[i].qb.encode(enc, w.0, w.1);
-            }
-            graph.encode_project(enc, i, plans[i], tape);
-        };
-        let fused = self
-            .fused
-            .get_or_init(|| super::fused::FusedPlan::new(self));
-        fused.encode_ln1(enc, tape);
-        graph.copy_qkv_acts(enc, &plans, tape);
-        for i in 0..3 {
-            project(i, enc);
-        }
-        graph.run_qkv(enc, tape);
-        if tape || !graph.run_direct_attn(enc) {
-            fused.encode_attn(enc, &self.attn);
-            graph.run(enc, 0, tape);
-        }
-        project(3, enc);
-        if tape || !graph.run_ln2(enc) {
-            graph.run(enc, 1, tape);
-            fused.encode_ln2(enc, tape);
-        }
-        project(4, enc);
-        graph.run_tail(enc, 2, tape);
-        project(5, enc);
-        graph.run_tail(enc, 3, tape);
+        graph.encode_graph(enc, self, weights, tape);
         self.fresh.set(0b111111);
     }
 }

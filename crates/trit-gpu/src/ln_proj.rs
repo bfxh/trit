@@ -1,9 +1,7 @@
 //! LayerNorm + WF32 投影激活打包融合（`ln_proj.wgsl::ln_pack_fwd`；flags 未置位时只写激活列）。
-
 use crate::matmul_wf32::Wf32Gpu;
 mod shared;
 const EPS: f32 = 1e-5;
-
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct Params {
@@ -16,7 +14,6 @@ struct Params {
     pad2: f32,
     pad3: f32,
 }
-
 fn storage(binding: u32, read_only: bool) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {
         binding,
@@ -29,7 +26,6 @@ fn storage(binding: u32, read_only: bool) -> wgpu::BindGroupLayoutEntry {
         count: None,
     }
 }
-
 /// 融合的 LayerNorm + 投影输入打包计划。
 pub struct LnProjPack<'g> {
     gpu: &'g Wf32Gpu,
@@ -72,6 +68,10 @@ impl<'g> LnProjPack<'g> {
     /// 把融合派发写进 encoder（一行一个 workgroup）；`aux` 为 false 时只写投影激活列。
     pub(crate) fn encode_aux(&self, encoder: &mut wgpu::CommandEncoder, aux: bool) {
         let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
+        self.encode_aux_in(&mut pass, aux);
+    }
+
+    pub(crate) fn encode_aux_in(&self, pass: &mut wgpu::ComputePass<'_>, aux: bool) {
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, if aux { &self.bind } else { &self.bind_min }, &[]);
         pass.dispatch_workgroups(self.rows as u32, 1, 1);

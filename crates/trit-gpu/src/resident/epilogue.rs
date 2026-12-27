@@ -1,17 +1,14 @@
 //! 推理融合 epilogue：W1 写回直接 ReLU+scale 成 W3 激活，W3 写回直接 scale+残差成输出。
-
 use crate::bench::{storage, storage_with, uniform};
 use crate::block::{Block, Cfg};
 use crate::matmul_wf32_plan::Wf32Plan;
 use wgpu::util::DeviceExt;
 use wgpu::{BindGroup, Buffer, CommandEncoder};
-
 pub(super) struct Epilogue {
     pipe: wgpu::ComputePipeline,
     binds: [BindGroup; 2],
     groups: [(u32, u32, u32); 2],
 }
-
 impl Epilogue {
     pub(super) fn new(b: &Block<'_>, scales: &[Buffer]) -> Option<Self> {
         let Cfg {
@@ -105,12 +102,15 @@ impl Epilogue {
             groups: [gx, gy],
         })
     }
-
     pub(super) fn encode(&self, enc: &mut CommandEncoder, i: usize) -> bool {
+        let mut pass = enc.begin_compute_pass(&Default::default());
+        self.encode_in(&mut pass, i)
+    }
+
+    pub(super) fn encode_in(&self, pass: &mut wgpu::ComputePass<'_>, i: usize) -> bool {
         let Some(k) = i.checked_sub(4).filter(|&k| k < 2) else {
             return false;
         };
-        let mut pass = enc.begin_compute_pass(&Default::default());
         pass.set_pipeline(&self.pipe);
         pass.set_bind_group(0, &self.binds[k], &[]);
         let g = self.groups[k];

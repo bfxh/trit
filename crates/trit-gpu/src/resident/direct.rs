@@ -1,9 +1,7 @@
 //! 推理专用常驻 attention：直读三层投影输出与行 scale，直写 O 投影输入缓冲。
-
 use crate::block::Block;
 use wgpu::CommandEncoder;
 use wgpu::util::DeviceExt;
-
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct Params {
@@ -20,13 +18,11 @@ struct Params {
     pad5: f32,
     pad6: f32,
 }
-
 pub(super) struct DirectAttn {
     pipe: wgpu::ComputePipeline,
     bind: wgpu::BindGroup,
     grid: (u32, u32),
 }
-
 impl DirectAttn {
     pub(super) fn new(b: &Block<'_>) -> Option<Self> {
         let a = &b.attn;
@@ -95,9 +91,13 @@ impl DirectAttn {
 
     pub(super) fn encode(&self, enc: &mut CommandEncoder) -> bool {
         let mut pass = enc.begin_compute_pass(&Default::default());
+        self.encode_in(&mut pass);
+        true
+    }
+
+    pub(super) fn encode_in(&self, pass: &mut wgpu::ComputePass<'_>) {
         pass.set_pipeline(&self.pipe);
         pass.set_bind_group(0, &self.bind, &[]);
         pass.dispatch_workgroups(self.grid.0, self.grid.1, 1);
-        true
     }
 }
