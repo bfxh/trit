@@ -28,7 +28,7 @@ pub struct RawInfer {
 impl RawInfer {
     /// 尝试建立原生 Vulkan 路径；任何前置条件不满足或驱动拒绝都返回 `None` 安全回退。
     pub fn new(cfg: &RawCfg<'_>) -> Option<Self> {
-        if !shape_supported(cfg.tokens, cfg.d, cfg.f, cfg.dh, cfg.bh, cfg.seq) {
+        if !shape_supported(cfg.tokens, cfg.d, cfg.f, cfg.dh, cfg.bh, cfg.attn.seq) {
             return None;
         }
         let mut pipes = Vec::with_capacity(7);
@@ -55,6 +55,7 @@ impl RawInfer {
         let t = cfg.tokens;
         let d = cfg.d;
         let f = cfg.f;
+        let seq = cfg.attn.seq;
         let bytes = u64::from(t) * u64::from(d) * 4;
         let staging_in = Buf::new(
             &dev,
@@ -78,14 +79,14 @@ impl RawInfer {
         let qkv_p = plan(&[d, t, d, d.div_ceil(32), cfg.dh, 0, 0, 0])?;
         let att_p = plan(&[
             cfg.bh,
-            cfg.seq,
-            cfg.attn_d,
-            cfg.causal as u32,
+            cfg.attn.seq,
+            cfg.attn.attn_d,
+            cfg.attn.causal as u32,
             0,
             0,
             0,
             0,
-            cfg.attn_scale.to_bits(),
+            cfg.attn.attn_scale.to_bits(),
             0,
             0,
             0,
@@ -310,7 +311,7 @@ impl RawInfer {
                 dispatch(&dev, cmd, &pipes[1], s, qg);
             }
             barrier(&dev, cmd, cs, aw, cs, arw);
-            dispatch(&dev, cmd, &pipes[2], 0, (cfg.seq.div_ceil(16), cfg.bh, 1));
+            dispatch(&dev, cmd, &pipes[2], 0, (seq.div_ceil(16), cfg.bh, 1));
             barrier(&dev, cmd, cs, aw, cs, arw);
             dispatch(&dev, cmd, &pipes[3], 0, (t.div_ceil(32), d.div_ceil(64), 1));
             barrier(&dev, cmd, cs, aw, cs, arw);
@@ -405,7 +406,6 @@ impl RawInfer {
             });
         }
     }
-
     /// 稳态单次推理：写映射输入 → 提交已录制命令缓冲 → 轮询完成标记 → 拷贝输出。
     /// 返回前不等待 fence，下一次提交前再确认上一轮 fence 已信号，从而把 fence 尾部延迟
     /// 与输出拷贝及下一轮准备重叠；若标记在自旋上限内未出现则安全回退到阻塞 fence 等待。

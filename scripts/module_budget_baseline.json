@@ -4120,7 +4120,7 @@
     },
     {
       "file": "crates/trit-gpu-raw/src/cfg.rs",
-      "lines": 52
+      "lines": 51
     },
     {
       "file": "crates/trit-gpu-raw/src/infer.rs",

@@ -6,21 +6,23 @@ pub struct ProjBuf<'a> {
     pub an: &'a wgpu::Buffer,
     pub b: &'a wgpu::Buffer,
 }
-
+/// 注意力维度的形状与缩放参数。
+pub struct AttnShape {
+    pub seq: u32,
+    pub attn_d: u32,
+    pub causal: bool,
+    pub attn_scale: f32,
+}
 /// 构造原生常驻命令缓冲所需的 wgpu 资源与形状。
 pub struct RawCfg<'a> {
     pub instance: &'a wgpu::Instance,
     pub device: &'a wgpu::Device,
-    pub queue: &'a wgpu::Queue,
     pub tokens: u32,
     pub d: u32,
     pub f: u32,
     pub dh: u32,
     pub bh: u32,
-    pub seq: u32,
-    pub attn_d: u32,
-    pub causal: bool,
-    pub attn_scale: f32,
+    pub attn: AttnShape,
     /// `[x, gain, bias, xh, rstd, y]`
     pub ln1: [&'a wgpu::Buffer; 6],
     pub ln2_x: &'a wgpu::Buffer,
@@ -30,16 +32,13 @@ pub struct RawCfg<'a> {
     pub proj: [ProjBuf<'a>; 6],
     pub scales: [&'a wgpu::Buffer; 6],
 }
-
 /// 原生快路径只接受这些维度约束；其余形状原路回退 wgpu。
 pub fn shape_supported(tokens: u32, d: u32, f: u32, dh: u32, bh: u32, seq: u32) -> bool {
     tokens > 0 && d > 0 && f > 0 && dh > 0 && bh > 0 && seq > 0 && d % 4 == 0 && f % 32 == 0
 }
-
 #[cfg(test)]
 mod tests {
     use super::shape_supported;
-
     #[test]
     fn raw_shape_validation_rejects_unsupported_dimensions() {
         assert!(shape_supported(32, 64, 128, 16, 4, 32));

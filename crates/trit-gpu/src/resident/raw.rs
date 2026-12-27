@@ -38,16 +38,17 @@ impl Raw {
         let cfg = trit_gpu_raw::RawCfg {
             instance: &b.gpu.instance,
             device: &b.gpu.device,
-            queue: &b.gpu.queue,
             tokens: b.cfg.tokens as u32,
             d: b.cfg.d_model as u32,
             f: b.cfg.d_ff as u32,
             dh: b.cfg.dh() as u32,
             bh: b.attn.bh as u32,
-            seq: b.attn.seq as u32,
-            attn_d: b.attn.d as u32,
-            causal: b.attn.causal,
-            attn_scale: b.attn.scale,
+            attn: trit_gpu_raw::AttnShape {
+                seq: b.attn.seq as u32,
+                attn_d: b.attn.d as u32,
+                causal: b.attn.causal,
+                attn_scale: b.attn.scale,
+            },
             ln1,
             ln2_x: &b.ln2.x,
             ln2_gain: &b.ln2.gain,
@@ -58,7 +59,6 @@ impl Raw {
         };
         trit_gpu_raw::RawInfer::new(&cfg).map(|inner| Self { inner })
     }
-
     pub(crate) fn infer(
         &mut self,
         b: &Block<'_>,

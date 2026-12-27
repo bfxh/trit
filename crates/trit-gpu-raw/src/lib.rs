@@ -8,5 +8,5 @@ mod cfg;
 mod infer;
 mod vk;
 
-pub use cfg::{ProjBuf, RawCfg};
+pub use cfg::{AttnShape, ProjBuf, RawCfg};
 pub use infer::RawInfer;
