@@ -4124,11 +4124,15 @@
     },
     {
       "file": "crates/trit-gpu-raw/src/infer.rs",
-      "lines": 490
+      "lines": 472
     },
     {
       "file": "crates/trit-gpu-raw/src/lib.rs",
       "lines": 11
+    },
+    {
+      "file": "crates/trit-gpu-raw/src/params.rs",
+      "lines": 38
     },
     {
       "file": "crates/trit-gpu-raw/src/platform.rs",
