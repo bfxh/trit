@@ -1,0 +1,83 @@
+[
+  {
+    "name": "docs_translation_gate: 漏块（块数量不同）也照收",
+    "file": "scripts/docs_translation_gate.py",
+    "old": "        if len(sb) != len(tb):",
+    "new": "        if False:",
+    "pkg": "scripts/docs_translation_gate.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "docs_translation_gate: 表格行列数不同也照收",
+    "file": "scripts/docs_translation_gate.py",
+    "old": "                elif a[0] == \"table\":",
+    "new": "                elif False:",
+    "pkg": "scripts/docs_translation_gate.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "docs_translation_gate: 本地链接改错也照收",
+    "file": "scripts/docs_translation_gate.py",
+    "old": "    if s_norm != t_norm:",
+    "new": "    if False:",
+    "pkg": "scripts/docs_translation_gate.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "docs_translation_gate: 行内代码漏掉也照收",
+    "file": "scripts/docs_translation_gate.py",
+    "old": "    if _inline_tokens(source) != _inline_tokens(target):",
+    "new": "    if False:",
+    "pkg": "scripts/docs_translation_gate.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "docs_translation_gate: 译文残留中文也照收",
+    "file": "scripts/docs_translation_gate.py",
+    "old": "    if forbid_han:",
+    "new": "    if False:",
+    "pkg": "scripts/docs_translation_gate.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "docs_translation_gate: 源文变更后旧译文也照收",
+    "file": "scripts/docs_translation_gate.py",
+    "old": "            if _sha(src_bytes) != meta[\"source_sha256\"]:",
+    "new": "            if False:",
+    "pkg": "scripts/docs_translation_gate.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "docs_translation_gate: 译文改了未封存也照收",
+    "file": "scripts/docs_translation_gate.py",
+    "old": "            if _sha(tgt_bytes) != meta[\"target_sha256\"]:",
+    "new": "            if False:",
+    "pkg": "scripts/docs_translation_gate.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "docs_translation_gate: 新增未翻译文档也照收",
+    "file": "scripts/docs_translation_gate.py",
+    "old": "        for p in sorted(corpus_set - lang_translated - baseline_set):",
+    "new": "        for p in []:",
+    "pkg": "scripts/docs_translation_gate.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "docs_translation_gate: 封存后不收紧扣欠账基线",
+    "file": "scripts/docs_translation_gate.py",
+    "old": "        kept = sorted(p for p in old if p in corpus_set and p not in new_tr)",
+    "new": "        kept = sorted(old)",
+    "pkg": "scripts/docs_translation_gate.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

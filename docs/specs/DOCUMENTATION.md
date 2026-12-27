@@ -44,6 +44,8 @@
     落地：`门` `python scripts/stale_refs.py`。
 10. **数字同机同命令**：给命令、给规模、给对照；不同机的数字分开列，不混合平均。
     落地：`人` 评审。
+11. **文档翻译必须完整**：已翻译文档逐块镜像源文并锁定源/译文摘要；新增文档须有完整译文，存量未译文档按 `i18n/baseline.json` 棘轮只减不增。
+    落地：`门` `python3 scripts/docs_translation_gate.py`（契约 `i18n/README.md`）。
 
 ## 3. 会被门拦住的写法（反例）
 

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "language": "en",
+  "name": "English",
+  "forbid_han": true,
+  "translations": {
+    "CONTRIBUTING.md": {
+      "source_sha256": "302eff11c550324afaa43d37ddba4563ff1a59a682c56e60fd190c303e89d13d",
+      "target_sha256": "befda2f8f43fcce8737b63de165645367387950308157c0451ce27794069b263"
+    },
+    "GOVERNANCE.md": {
+      "source_sha256": "5a837ab3e8485f8fb78662fc3542a6aa66a4386234f46e0c5a446fd72446b4b8",
+      "target_sha256": "14b37b7de6c2fc946ce4c9de7fe77901b03a8be96bc2269db4428f3caf893a3e"
+    },
+    "docs/positioning/TERNARY-BOUNDARIES.md": {
+      "source_sha256": "89e764b147e5c07e7ceb5375e288b666599695f72bc0fb2adf2aa9102530e0fe",
+      "target_sha256": "9b9982cecc3f2e80cfd32e38428e763f1c7b5302ef47b1ff539a561acfb89a2f"
+    },
+    "docs/specs/DOC-INDEX.md": {
+      "source_sha256": "c509316d2ec0fb0289162a63a01bed22960af555eca529cb964370c1d52d7ea4",
+      "target_sha256": "fde23edcf7a0361e62fdd33a6783190a081436b7f1b06e58dce3b937fee36e37"
+    },
+    "docs/specs/DOCUMENTATION.md": {
+      "source_sha256": "80e44125ac6a39434359626ef2c228248a0578a665ebc843e7de4485012294cd",
+      "target_sha256": "1bae295b3075eaea5cf8a568aa0885dcd360dc4a8d07d9451a1d2c9b53306605"
+    },
+    "docs/specs/TERMINOLOGY.md": {
+      "source_sha256": "aa5be60bc02cd5a39d9696958e1124380aa12ae2f2b6e31aa978156c670ad1ff",
+      "target_sha256": "e8b1bddd10bc705bad9a9e1a931c15bb70079c38e0b00c2324bedc88a4810bc6"
+    }
+  }
+}
