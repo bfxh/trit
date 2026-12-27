@@ -233,8 +233,8 @@ def summarize(out_dir: Path, datasets: list[str], methods: list[str]) -> None:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["export", "run", "summarize"])
-    parser.add_argument("--data-dir", type=Path, default=Path("/home/user/trit-data/miniLM-sts"))
-    parser.add_argument("--out-dir", type=Path, default=Path("/home/user/trit-data/miniLM-sts/exp_external_prereg"))
+    parser.add_argument("--data-dir", type=Path, default=Path.home() / "trit-data/miniLM-sts")
+    parser.add_argument("--out-dir", type=Path, default=Path.home() / "trit-data/miniLM-sts/exp_external_prereg")
     parser.add_argument("--binary", type=Path, default=ROOT / "target/release/examples/sts_beam_loop")
     parser.add_argument("--datasets", default=",".join(DATASETS))
     parser.add_argument("--methods", default=",".join(METHODS))

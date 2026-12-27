@@ -1002,6 +1002,7 @@
     "scripts/snapshot.py::module::public": 19,
     "scripts/split.py::module::public": 12,
     "scripts/stale_refs.py::module::public": 16,
+    "scripts/sts_external_prereg.py::module::public": 8,
     "scripts/sync_handoff_snapshot.py::module::public": 9,
     "scripts/task_card_lint.py::module::public": 10,
     "scripts/task_evidence.py::module::public": 0,
