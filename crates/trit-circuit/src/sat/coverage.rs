@@ -57,7 +57,7 @@ fn search_cover(
     if lower >= best_len {
         return;
     }
-    let bit = uncovered & uncovered.wrapping_neg();
+    let bit = uncovered.isolate_lowest_one();
     let mut candidates: Vec<(u64, u64)> = sets
         .iter()
         .filter(|(_, faults)| faults & bit != 0)

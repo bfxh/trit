@@ -71,8 +71,8 @@ python scripts/verify_report_gate.py verify.json --strict  # 只读报告判红�
 Kani 需单独装（官方只发 Linux / macOS）：
 
 ```bash
-cargo install --locked kani-verifier@0.68.0
-cargo kani setup   # 下载 CBMC 6.11.0 + nightly-2026-08-21，约 2 GB
+cargo install --locked kani-verifier@0.69.0
+cargo kani setup   # 下载 CBMC 6.11.0 + beta-2026-12-22（首个 Rust 1.102 beta），约 2 GB
 ```
 
 依赖：
@@ -90,7 +90,7 @@ Verus（校验 SHA-256），跑 `scripts/verify.py --engine verus --report verus
 写 schema v1 报告，再由 `scripts/verify_report_gate.py --strict` 判红绿；报告作为
 artifact 上传。门禁只读报告，不重跑引擎；`required` 项 skip 也算红（没跑不算绿）。
 
-`.github/workflows/kani.yml`：ubuntu-latest 装 `kani-verifier 0.68.0` + `cargo kani setup`，
+`.github/workflows/kani.yml`：ubuntu-latest 装 `kani-verifier 0.69.0` + `cargo kani setup`，
 跑 `scripts/verify.py --engine kani --report kani-report.json`（逐条 harness），同一道
 `verify_report_gate.py --strict` 判红绿。Windows / macOS 本机没有 Kani 时，`--engine kani`
 会把 `kani.toolchain` 记成 `skip` 并给出理由，报告整体 `ok=false`（没跑不算绿）。

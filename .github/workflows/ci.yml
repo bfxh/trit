@@ -575,6 +575,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      # 2026-12-27 起 workspace MSRV 是 1.101，而 ubuntu-latest 镜像预装的 Rust 还是 1.100.1；
+      # registry 里的 Rust 测试（C052 / C053 / C081…）要真编译，先装当前 stable。
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
       # 机制自测：scope 失配判红、台账断链判红、规则字面串不当正则。
       - name: Registry self-test
         run: bash tools/checks.sh selftest

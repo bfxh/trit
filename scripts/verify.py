@@ -380,6 +380,9 @@ def test_passed(output: str) -> int | None:
 def run_proptest(report: dict[str, object], env: dict[str, str], args: argparse.Namespace) -> None:
     """按三个代数模块跑 `tests/proptest_algebra.rs`，每个模块一条报告。"""
     cargo = find_tool("cargo")
+    # 本引擎沿用 Verus 的固定工具链（1.100.0，低于 workspace MSRV 1.101）跑；它只验代数律，
+    # 不是 MSRV 门（MSRV 由 CI 的 `MSRV (1.101)` job 用 1.101.0 守）。显式让 cargo 忽略
+    # rust-version 下限，否则 cargo 以「trit-core requires rustc 1.101」直接拒绝编译。
     # Verus 的 Windows release 要 MSVC；本机开发默认是 GNU 工具链（无 VS 时 MSVC 不能链接）。
     # proptest 不碰 Verus，Windows 上改用已装的 GNU 工具链，别把 MSVC 的缺链接器带进来。
     if host_os() == "windows":
@@ -388,7 +391,16 @@ def run_proptest(report: dict[str, object], env: dict[str, str], args: argparse.
     for target in PROPTEST_TARGETS:
         started = time.monotonic()
         result = run(
-            [cargo, "test", "-p", "trit-core", "--test", "proptest_algebra", target],
+            [
+                cargo,
+                "test",
+                "--ignore-rust-version",
+                "-p",
+                "trit-core",
+                "--test",
+                "proptest_algebra",
+                target,
+            ],
             env,
             ROOT,
         )
@@ -528,7 +540,9 @@ def main() -> int:
     if "bridge" in steps:
         started = time.monotonic()
         cargo = find_tool("cargo")
-        result = run([cargo, "test"], env, VERUS_DIR)
+        # bridge 是 Rust 表对齐测试（不是证明），跟着 Verus 固定工具链 1.100.0 跑；
+        # workspace MSRV 已抬到 1.101，用 --ignore-rust-version 越过 cargo 的版本闸。
+        result = run([cargo, "test", "--ignore-rust-version"], env, VERUS_DIR)
         output = result.stdout + result.stderr
         if not args.json:
             sys.stdout.write(output)

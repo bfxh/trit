@@ -40,8 +40,15 @@
 - cargo 1.101 的 manifest lint 新报 unused-dependency 警告（workspace 级若干 + `trit-ops` 的 `trit-log`，
   后者只在 `bench-tools` 的 bench 二进制里用到）；只是警告，rc 不受影响。
 - 例外（上游钉死，不是本仓可选）：`verus.yml` 的 `toolchain: "1.100.0"` 与 `scripts/verify.py`
-  的 `host_toolchain()` 由 Verus `0.2026.11.22.1ce6a59`（其 `rust-toolchain.toml` 为 1.100.0）绑定；
-  `kani.yml` / `proptest.yml` 的 `toolchain: "1.100.0"` 跟着 `verify.py` 走。Verus 出新版再随它抬。
+  的 `host_toolchain()` 由 Verus `0.2026.11.22.1ce6a59`（其 `rust-toolchain.toml` 为 1.100.0）绑定。
+  Verus 出新版再随它抬；在那之前，跟它跑同一条工具链的 `verify.py` 的 **bridge** 与 **proptest**
+  两条 `cargo test` 带 `--ignore-rust-version`（它们不是 MSRV 门，MSRV 由 `MSRV (1.101)` job 守）。
+- Kani：`0.68.0` 的 compiler 是 1.100.0-nightly，低于 1.101，cargo 拒编 trit-core；已升到 `0.69.0`
+  （beta-2026-12-22，首个 Rust 1.102 beta，满足 >= 1.101 且仍是上游钉死的版本）。
+- 顺带：`agent-checks` job 与 `trit-thread-sweep.yml` 显式装当前 stable —— ubuntu-latest 镜像预装的
+  Rust 仍是 1.100.1（镜像更新滞后于 stable），registry 里真编译的 Rust 测试会被 MSRV 挡下。
+- clippy 1.101 新 lint：`manual_isolate_lowest_one`（`trit-circuit/src/sat/coverage.rs` 改用
+  `u64::isolate_lowest_one()`，1.101 起稳定）。
 
 ### 2026-11-30 状态（历史）
 
