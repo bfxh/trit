@@ -3,9 +3,12 @@
 
 use crate::cli::Args;
 use crate::data::Loaded;
-use crate::math::predicted_positive;
 use serde_json::{Value, json};
-use trit_wspace::{Net, Trit};
+use trit_wspace::Net;
+
+#[path = "threshold_pair_scores.rs"]
+mod pair_scores;
+use pair_scores::{compact_scores, pair_scores as score_pairs, predict};
 
 #[derive(Clone, Copy)]
 struct Row {
@@ -16,38 +19,6 @@ struct Row {
     final_test: usize,
     fixed: usize,
     regressed: usize,
-}
-
-fn pair_scores(
-    net: &Net,
-    pairs: &[(usize, usize, bool)],
-    sentences: &[Vec<Trit>],
-) -> Vec<(i64, i64, i64)> {
-    let outputs: Vec<Vec<Trit>> = sentences
-        .iter()
-        .map(|sentence| net.forward(sentence).expect("forward"))
-        .collect();
-    pairs
-        .iter()
-        .map(|&(a, b, _)| {
-            let (mut dot, mut na2, mut nb2) = (0i64, 0i64, 0i64);
-            for (left, right) in outputs[a].iter().zip(&outputs[b]) {
-                let (x, y) = (i64::from(left.to_i8()), i64::from(right.to_i8()));
-                dot += x * y;
-                na2 += x * x;
-                nb2 += y * y;
-            }
-            (dot, na2, nb2)
-        })
-        .collect()
-}
-
-fn predict(scores: &[(i64, i64, i64)], threshold: f32) -> Vec<bool> {
-    let threshold_sq = f64::from(threshold) * f64::from(threshold);
-    scores
-        .iter()
-        .map(|&(dot, na2, nb2)| predicted_positive(dot, na2, nb2, threshold_sq))
-        .collect()
 }
 
 fn wrong_count(pred: &[bool], want: &[bool], indices: &[usize]) -> usize {
@@ -149,8 +120,8 @@ pub(crate) fn report(
     if args.eval_thresholds.is_empty() {
         return None;
     }
-    let base_scores = pair_scores(&data.base_net, &data.pairs, &data.sentences);
-    let final_scores = pair_scores(final_net, &data.pairs, &data.sentences);
+    let base_scores = score_pairs(&data.base_net, &data.pairs, &data.sentences);
+    let final_scores = score_pairs(final_net, &data.pairs, &data.sentences);
     let rows = build_rows(
         &base_scores,
         &final_scores,
@@ -185,6 +156,13 @@ pub(crate) fn report(
             "baseline": selected_json(base_best, true),
             "final": selected_json(final_best, false),
         },
+        "pair_scores": {
+            "format": "dot,na2,nb2",
+            "base_count": data.base_count,
+            "labels": data.want.clone(),
+            "baseline": compact_scores(&base_scores),
+            "final": compact_scores(&final_scores),
+        },
     }))
 }
 
@@ -202,7 +180,7 @@ pub(crate) fn attach(
 }
 #[cfg(test)]
 mod tests {
-    use super::{Row, fixed_regressed, pick_train_best, predict, wrong_count};
+    use super::{Row, fixed_regressed, pick_train_best, wrong_count};
 
     fn row(
         threshold: f32,
@@ -220,14 +198,6 @@ mod tests {
             fixed: 0,
             regressed: 0,
         }
-    }
-
-    #[test]
-    fn exact_square_threshold_handles_boundary() {
-        let scores = [(2i64, 4i64, 4i64)];
-        assert_eq!(predict(&scores, 0.5), vec![true]);
-        assert_eq!(predict(&scores, 0.55), vec![false]);
-        assert_eq!(predict(&[(-2, 4, 4)], 0.5), vec![false]);
     }
 
     #[test]

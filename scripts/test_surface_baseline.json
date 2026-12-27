@@ -195,6 +195,7 @@
   "script/stale_refs.py": 1,
   "script/sts_external_prereg.py": 0,
   "script/sts_nested_cv.py": 0,
+  "script/sts_prior_robust.py": 0,
   "script/sts_threshold_fine.py": 0,
   "script/sts_threshold_sweep.py": 0,
   "script/sync_handoff_snapshot.py": 1,

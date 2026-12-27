@@ -1137,3 +1137,56 @@ CV 显示阈值校准对 baseline 与 final 都影响很大，使 final 优势�
 收窄到 +28.0/+48.7，且无法解决外部标签先验漂移。** 因此“阈值校准已解决”仍
 不成立，外部效度仍限于固定 0.5 的预注册确认，不能外推到多层 backbone、其他
 模型或其他数据集。
+
+## 15. 先验稳健阈值校准：未触碰 STS14/STS15 评估（探索性）
+
+第 14 节显示，仅最小化 train wrong 的阈值选择受 train positive 先验（24.5%）
+主导，会把工作点推到 0.56–0.58，无法处理外部标签先验漂移。本节直接检验更
+先验稳健的阈值规则能否在未触碰外部数据集上成立。以下协议在运行任何
+STS14/STS15 推理与查看其标签统计之前冻结；结果追加在 §15.2，不能反过来修改
+协议。
+
+### 15.1 预注册协议（先冻结）
+
+- **未触碰数据集**：主集 `mteb/sts14-sts` 的 `test` split（3,750 对），重复集
+  `mteb/sts15-sts` 的 `test` split（3,000 对）。两者此前未参与本项目的训练、
+  切分、模型选择或阈值探索。沿用 `export_sts_embeddings.py` 与
+  `sentence-transformers/all-MiniLM-L6-v2` 的 mean pooling + L2 normalize 导出；
+  `score >= 4.0` 为 positive。诚实边界同 §12：基础编码模型预训练语料是否接触过
+  这些文本未审计，不能外推为完全未见文本。
+- **冻结编辑与训练设置**：与第 12/14 节完全一致，不重调超参——单层
+  `encoder.layer.0.attention.self.query.weight`；`block`（4 blocks, rank 8,
+  100 steps, lr 0.01, weight decay 1.0）与 `lowrank`（rank 64, 100 steps,
+  lr 0.01, weight decay 1.0）；seeds `7,11,23,37,53,71,89,101,131,151`；
+  官方 STS-B train（5,749 对）作为 `--extra-train-pairs`；外部数据集全部作为
+  test（`--all-test`）；`--guard-keep off`；`--eval-thresholds` 固定
+  0.20–0.80 步长 0.01 共 61 点。共 2 datasets × 2 methods × 10 seeds = 40 个新 run。
+- **逐对记录**：每个 run 的 `threshold_sweep.pair_scores` 记录 baseline 与
+  final 对全部 train/test 对的精确 int 分数 `(dot, na2, nb2)`（字符串
+  `"dot,na2,nb2"`）及标签；网格判定使用与 Rust 相同的精确平方阈值
+  `dot > 0 && dot^2 >= t^2 * na2 * nb2`，余弦分数使用
+  `dot / sqrt(na2 * nb2)`。
+- **五条预注册阈值规则**（baseline 与 final 分别独立应用）：
+  1. `fixed_0.5`：固定阈值 0.50；
+  2. `train_wrong`：在 61 点网格上最小化官方 STS-B train wrong，平手取离 0.5
+     最近者，再取较小阈值（与 §13/§14 相同）；
+  3. `train_balanced`：在 61 点网格上最小化官方 train 的 balanced error
+     `0.5 * (FP/neg + FN/pos)`（等价于最小化 `FP*pos + FN*neg`），平手规则同上；
+  4. `platt_train`：在官方 train 余弦分数上拟合无正则一维 Platt logistic
+     `p(s)=sigmoid(a*s+b)`（Newton MLE，最多 100 步，`|da|+|db|<1e-10` 停止），
+     测试判定 `p(s) >= 0.5`，报告阈值 `-b/a`；
+  5. `platt_em_prior`：使用与 `platt_train` 相同的 train Platt 概率 `p0(s)`，
+     只用目标域未标注 test 余弦分数做 Saerens–Latinne–Decaestecker EM 先验
+     估计：`r_i ∝ (π/π0) p0(s_i) / [(π/π0)p0(s_i)+(1-π)/(1-π0)(1-p0(s_i))]`，
+     `π <- mean(r_i)`，`|Δπ|<1e-10` 或 1000 步停止；判定 `r_i >= 0.5`，报告
+     对应阈值（`a != 0` 时）`(log((1-π)π0/(π(1-π0))) - b)/a`。该规则不读取
+     目标标签。
+- **评估指标**：test wrong、accuracy、balanced accuracy、predicted positive
+  rate、所选阈值；`platt_train` 与 `platt_em_prior` 另报告 test Brier 与
+  10 等宽 bin ECE；`platt_em_prior` 另记录估计先验 `π`（仅审计，不反馈到规则）。
+  final 相对 baseline 的 improvement 报告 10-seed 均值、bootstrap 95% CI
+  （沿用 `sts_external_prereg.py` 固定种子）、双侧精确符号检验 p、改善/持平/
+  退化 seed 数；规则间比较均为预注册探索性对照，不做多重比较确认性声称。
+- **实现与原始产物**：`scripts/sts_prior_robust.py`；嵌入位于
+  `~/trit-data/miniLM-sts/prior_robust/`，40 个 run 与 `summary.json` 位于
+  `~/trit-data/miniLM-sts/exp_prior_robust/`（均不入仓）。
