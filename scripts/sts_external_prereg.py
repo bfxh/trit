@@ -171,10 +171,14 @@ def summarize_one(out_dir: Path, dataset: str, method: str) -> dict:
         int((r.get("block") or r.get("lowrank") or {}).get("changed_trits", 0))
         for r in reports
     ]
-    params = [
-        int((r.get("block") or r.get("lowrank") or {}).get("params", 0))
-        for r in reports
-    ]
+    # lowrank.rs 的摘要没有 params 字段；按冻结配置补算：2 * 384 * 64 = 49,152。
+    if method == "lowrank":
+        params = [2 * 384 * 64] * len(reports)
+    else:
+        params = [
+            int((r.get("block") or {}).get("params", 0))
+            for r in reports
+        ]
     elapsed = [float(r.get("elapsed_ms", 0.0)) for r in reports]
     seeds_json = []
     for seed, b, f, imp, fx, rg, p, ch in zip(
