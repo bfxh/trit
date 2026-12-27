@@ -4628,7 +4628,11 @@
     },
     {
       "file": "crates/trit-gpu/src/resident/o_ln2.rs",
-      "lines": 207
+      "lines": 204
+    },
+    {
+      "file": "crates/trit-gpu/src/resident/o_ln2_tests.rs",
+      "lines": 9
     },
     {
       "file": "crates/trit-gpu/src/resident/plan.rs",

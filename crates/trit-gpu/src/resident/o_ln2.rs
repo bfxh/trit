@@ -7,12 +7,10 @@ use crate::block::Block;
 use crate::matmul_wf32_plan::Wf32Plan;
 use wgpu::util::DeviceExt;
 use wgpu::{BindGroup, Buffer, ComputePass, ComputePipeline};
-
 pub(super) struct OLn2 {
     proj: OProj,
     ln2: Ln2Tok,
 }
-
 struct OProj {
     pipe: ComputePipeline,
     bind: BindGroup,
@@ -24,20 +22,17 @@ pub(super) struct Ln2Tok {
     bind: BindGroup,
     rows: u32,
 }
-
 impl OLn2 {
     pub(super) fn new(b: &Block<'_>, scales: &[Buffer]) -> Option<Self> {
         let proj = OProj::new(b, scales)?;
         let ln2 = Ln2Tok::new(b)?;
         Some(Self { proj, ln2 })
     }
-
     fn encode_in(&self, pass: &mut ComputePass<'_>) {
         self.proj.encode_in(pass);
         self.ln2.encode_in(pass);
     }
 }
-
 impl OProj {
     fn new(b: &Block<'_>, scales: &[Buffer]) -> Option<Self> {
         let plan = &b.proj[3].fwd;
@@ -116,18 +111,19 @@ impl OProj {
             grid: ((n as u32).div_ceil(32), (m as u32).div_ceil(64), 1),
         })
     }
-
     fn encode_in(&self, pass: &mut ComputePass<'_>) {
         pass.set_pipeline(&self.pipe);
         pass.set_bind_group(0, &self.bind, &[]);
         pass.dispatch_workgroups(self.grid.0, self.grid.1, self.grid.2);
     }
 }
-
+pub(super) fn ln2_tok_supported(d: usize) -> bool {
+    d <= 1024 && d.is_multiple_of(4)
+}
 impl Ln2Tok {
     fn new(b: &Block<'_>) -> Option<Self> {
         let (rows, d) = (b.cfg.tokens, b.cfg.d_model);
-        if d > 1024 || !d.is_multiple_of(4) {
+        if !ln2_tok_supported(d) {
             return None;
         }
         let dev = b.gpu.device();
@@ -182,14 +178,12 @@ impl Ln2Tok {
             rows: rows as u32,
         })
     }
-
     fn encode_in(&self, pass: &mut ComputePass<'_>) {
         pass.set_pipeline(&self.pipe);
         pass.set_bind_group(0, &self.bind, &[]);
         pass.dispatch_workgroups(self.rows, 1, 1);
     }
 }
-
 impl super::Graph {
     pub(super) fn encode_o_ln2(
         &self,
@@ -205,3 +199,6 @@ impl super::Graph {
         }
     }
 }
+#[cfg(test)]
+#[path = "o_ln2_tests.rs"]
+mod tests;

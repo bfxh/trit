@@ -96,5 +96,17 @@
    "gpu"
   ],
   "filter": "matmul"
+ },
+ {
+  "name": "gpu: token-major LN2 误接受超宽维度",
+  "file": "crates/trit-gpu/src/resident/o_ln2.rs",
+  "old": "    d <= 1024 && d.is_multiple_of(4)",
+  "new": "    d < 1024 && d.is_multiple_of(4)",
+  "pkg": "trit-gpu",
+  "target": "lib",
+  "features": [
+   "gpu"
+  ],
+  "filter": "ln2_tok_supported_checks_dimension_boundaries"
  }
 ]
