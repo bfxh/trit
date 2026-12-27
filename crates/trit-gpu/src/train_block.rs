@@ -287,6 +287,7 @@ impl<'g> Trainer<'g> {
     /// 后者按 `GEMM → 乘 s → Adam` 编进一个 encoder，一次提交走完六个投影。
     fn apply_collected(&mut self, g: &Grad, jobs: Vec<DwJob>) {
         use std::time::Instant;
+        self.block.begin_step(); // 更新前先标记位平面过期
         if jobs.is_empty() {
             self.apply_all(g);
             return;
@@ -438,7 +439,6 @@ impl<'g> Trainer<'g> {
         let ms = |a: Instant, b: Instant| a.duration_since(b).as_secs_f64() * 1e3;
         (loss, [ms(t1, t0), ms(t2, t1), ms(t3, t2), ms(t4, t3)])
     }
-
     /// 前向分段计时（诊断用）。
     pub fn forward_stages(&self, x: &[f32]) -> (Fwd, Vec<(&'static str, f64)>) {
         let p = self.params();

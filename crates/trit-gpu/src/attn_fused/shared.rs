@@ -1,5 +1,4 @@
 //! `FusedAttn` 的构建拆分：自有缓冲（`new`）与复用 `AttnCore` 缓冲（`shared`）。
-
 use std::borrow::Cow;
 
 use super::{
@@ -17,8 +16,7 @@ pub(super) struct Ext<'a> {
 }
 
 impl<'g> FusedAttn<'g> {
-    /// 复用外部 q/k/v/p/o 缓冲：直接读写 `AttnCore` 的同一组显存，前向不再写中间 `S`，
-    /// 反向仍按 `AttnCore::encode_backward` 读 `p`。`s`/staging 为内部缓冲。
+    /// 复用外部 q/k/v/p/o 缓冲；`s`/staging 为内部缓冲，反向仍读 `p`。
     pub fn shared(
         gpu: &'g Wf32Gpu,
         cfg: FusedAttnConfig,
@@ -192,12 +190,14 @@ impl<'g> FusedAttn<'g> {
             ],
             &[(0, &params), (3, &v), (5, &o), (6, &s)],
         );
+        let tiled = super::tiled::TiledKernels::new(gpu, cfg, &params, [&q, &k, &v, &p, &o]);
         Self {
             gpu,
             cfg,
             k_score_softmax,
             k_out_from_p,
             k_softmax_out,
+            tiled,
             q,
             k,
             v,

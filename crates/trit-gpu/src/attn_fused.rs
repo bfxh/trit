@@ -1,18 +1,12 @@
 //! Attention 融合内核（`score_softmax` / `out_from_p` / `softmax_out`）的 Host 侧封装。
-//!
-//! 布局与 [`crate::attn_core::AttnCore`] 完全一致（`q/k/v/o: [bh][seq][d]`，
-//! `p/s: [bh][seq][seq]`，可带 stride），可直接与 `AttnCore::forward` 对拍。
-//! 限制 `seq ≤ 1024`（workgroup 共享内存定长），超限 panic。
-//!
-//! 两种融合组合：
-//! - [`FusedForward::ScoreSoftmaxOut`]：`score_softmax` → `out_from_p`，2 个派发替代原 3 个，
-//!   且完全不写中间 `S`；
-//! - [`FusedForward::ScoresSoftmaxOut`]：给定原始 `S`（`set_scores`），单派发 `softmax_out`
-//!   直接得 `O`，替代 `softmax + out`。
+//! 布局与 [`crate::attn_core::AttnCore`] 一致（`q/k/v/o: [bh][seq][d]`，`p/s: [bh][seq][seq]`），
+//! `seq ≤ 1024`；`seq ≤ 128 && d ≤ 64` 的 `ScoreSoftmaxOut` 走分块快路径（`tiled.rs`）。
+//! 两种融合组合：`ScoreSoftmaxOut`（2 派发，不写中间 `S`）与 `ScoresSoftmaxOut`（给定原始 `S`）。
 
 use crate::matmul_wf32::Wf32Gpu;
 
 mod shared;
+mod tiled;
 
 /// 共享内存行缓冲上限。
 pub const FUSED_MAX_SEQ: usize = 1024;
@@ -118,6 +112,7 @@ pub struct FusedAttn<'g> {
     k_score_softmax: Kernel,
     k_out_from_p: Kernel,
     k_softmax_out: Kernel,
+    tiled: Option<tiled::TiledKernels>,
     q: wgpu::Buffer,
     k: wgpu::Buffer,
     v: wgpu::Buffer,
@@ -172,12 +167,16 @@ impl<'g> FusedAttn<'g> {
         let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
         match mode {
             FusedForward::ScoreSoftmaxOut => {
-                pass.set_pipeline(&self.k_score_softmax.pipeline);
-                pass.set_bind_group(0, &self.k_score_softmax.bind, &[]);
-                pass.dispatch_workgroups(rows, 1, 1);
-                pass.set_pipeline(&self.k_out_from_p.pipeline);
-                pass.set_bind_group(0, &self.k_out_from_p.bind, &[]);
-                pass.dispatch_workgroups(rows, 1, 1);
+                if let Some(t) = &self.tiled {
+                    t.encode(&mut pass);
+                } else {
+                    pass.set_pipeline(&self.k_score_softmax.pipeline);
+                    pass.set_bind_group(0, &self.k_score_softmax.bind, &[]);
+                    pass.dispatch_workgroups(rows, 1, 1);
+                    pass.set_pipeline(&self.k_out_from_p.pipeline);
+                    pass.set_bind_group(0, &self.k_out_from_p.bind, &[]);
+                    pass.dispatch_workgroups(rows, 1, 1);
+                }
             }
             FusedForward::ScoresSoftmaxOut => {
                 pass.set_pipeline(&self.k_softmax_out.pipeline);

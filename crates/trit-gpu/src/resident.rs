@@ -1,8 +1,6 @@
-//! 单次提交的设备权重前向。训练保留 Fwd 快照，评估只取 y。
 use super::{Block, Cfg, Fwd, Params};
 use std::cell::OnceCell;
 use wgpu::{Buffer, CommandEncoder, util::DeviceExt};
-
 pub(super) struct Graph {
     pipe: wgpu::ComputePipeline,
     steps: [(wgpu::BindGroup, u32); 9],
@@ -129,7 +127,6 @@ impl Graph {
         pass.dispatch_workgroups(self.steps[i].1, 1, 1);
     }
 }
-
 impl Block<'_> {
     /// 只取最终输出；与 forward 一样会替换上一次前向的设备状态。
     pub fn infer(&self, x: &[f32], p: &Params) -> Vec<f32> {
@@ -243,7 +240,6 @@ impl Block<'_> {
         }
         enc.map_buffer_on_submit(stage, wgpu::MapMode::Read, ..end, |_| {});
         let index = queue.submit([enc.finish()]);
-        self.fresh.set(0b111111);
         dev.poll(wgpu::PollType::Wait {
             submission_index: Some(index),
             timeout: None,
@@ -269,9 +265,12 @@ impl Block<'_> {
     pub(super) fn encode_graph(&self, enc: &mut CommandEncoder, weights: [(&Buffer, &Buffer); 6]) {
         let graph = self.graph.get_or_init(|| Graph::new(self));
         let plans: [_; 6] = std::array::from_fn(|i| &self.proj[i].fwd);
+        let fresh = self.fresh.get();
         let project = |i: usize, enc: &mut CommandEncoder| {
             let w = weights[i];
-            self.proj[i].qb.encode(enc, w.0, w.1);
+            if fresh & (1 << i) == 0 {
+                self.proj[i].qb.encode(enc, w.0, w.1);
+            }
             plans[i].encode_run(enc);
         };
         let fused = self
@@ -295,5 +294,6 @@ impl Block<'_> {
         graph.run(enc, 7);
         project(5, enc);
         graph.run(enc, 8);
+        self.fresh.set(0b111111);
     }
 }

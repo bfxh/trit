@@ -1,9 +1,7 @@
 //! 全量 Naga 校验：覆盖所有独立/生成式 WGSL，并包含损坏文本反例。
-
 use naga::ir::ShaderStage;
 use naga::valid::Capabilities;
 use trit_gpu::wgsl_sources::{arith::Formula, colmap::Panel, reuse::Micro, stripe::Stripe};
-
 type EntryExpect = (&'static str, [u32; 3]);
 type ShaderCase = (
     &'static str,
@@ -11,7 +9,6 @@ type ShaderCase = (
     Capabilities,
     &'static [EntryExpect],
 );
-
 /// 钉住一个完整 compute 模块的入口集合、阶段和 workgroup 尺寸。
 fn assert_compute_entries(
     label: &str,
@@ -56,7 +53,6 @@ fn assert_compute_entries(
         );
     }
 }
-
 #[test]
 fn all_standalone_wgsl_modules_validate_without_gpu() {
     let empty = Capabilities::empty();
@@ -163,7 +159,7 @@ fn all_standalone_wgsl_modules_validate_without_gpu() {
             &[("main", [64, 1, 1])],
         ),
     ];
-    for (label, source, caps, expected) in cases.iter().chain(TRAINING).chain(extra::EXTRA) {
+    for (label, source, caps, expected) in cases.iter().chain(TR).chain(EX).chain(TL) {
         assert_compute_entries(label, source, *caps, expected);
     }
 }
@@ -231,9 +227,13 @@ fn mask2_rendered_wgsl_validates_without_gpu() {
 
 #[path = "wgsl_naga_all/extra.rs"]
 mod extra;
+#[path = "wgsl_naga_all/tiled.rs"]
+mod tiled;
 #[path = "wgsl_naga_all/training.rs"]
 mod training;
-use training::{TRAINING, collect_wgsl};
+use extra::EXTRA as EX;
+use tiled::TILED as TL;
+use training::{TRAINING as TR, collect_wgsl};
 
 #[test]
 fn every_wgsl_file_is_validated_or_a_known_fragment() {
@@ -258,7 +258,7 @@ fn every_wgsl_file_is_validated_or_a_known_fragment() {
         "raster_entry.wgsl",
     ]
     .into_iter()
-    .chain(TRAINING.iter().chain(extra::EXTRA).map(|case| case.0))
+    .chain(TR.iter().chain(EX).chain(TL).map(|case| case.0))
     .collect();
     let fragments: std::collections::BTreeSet<&str> = [
         "matmul/mask2/arith_core.wgsl",

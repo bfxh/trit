@@ -3595,6 +3595,8 @@
     "crates/trit-gpu/src/block/fused.rs::type::FusedPlan": 0,
     "crates/trit-gpu/src/ln_proj/shared.rs::impl::LnProjPack": 1,
     "crates/trit-gpu/src/ln_proj/shared.rs::type::Ext": 0,
-    "crates/trit-gpu/src/matmul_wf32_plan/state.rs::impl::Wf32Plan": 1
+    "crates/trit-gpu/src/matmul_wf32_plan/state.rs::impl::Wf32Plan": 1,
+    "crates/trit-gpu/src/attn_fused/tiled.rs::impl::TiledKernels": 0,
+    "crates/trit-gpu/src/attn_fused/tiled.rs::type::TiledKernels": 0
   }
 }
