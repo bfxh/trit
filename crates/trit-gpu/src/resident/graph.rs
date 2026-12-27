@@ -3,13 +3,18 @@
 //! `steps[i]` 同时持有写 `saved` 与丢弃 `saved` 两份绑定；推理（不读 tape）走后者，
 //! 避免为不用的中间量付出显存带宽。
 
+#[path = "cache.rs"]
+mod cache;
 #[path = "direct.rs"]
 mod direct;
+#[path = "gemm.rs"]
+mod gemm;
 #[path = "ln2.rs"]
 mod ln2;
 #[path = "qkv.rs"]
 mod qkv;
-use crate::block::{Block, Cfg, Params, ProjW};
+use crate::block::{Block, Cfg};
+use crate::matmul_wf32_plan::Wf32Plan;
 use direct::DirectAttn;
 use ln2::FusedLn2;
 use qkv::Qkv;
@@ -18,6 +23,7 @@ use wgpu::{Buffer, CommandEncoder, util::DeviceExt};
 
 pub(crate) struct Graph {
     pipe: wgpu::ComputePipeline,
+    gemm: wgpu::ComputePipeline,
     qkv: Qkv,
     steps: [(wgpu::BindGroup, wgpu::BindGroup, u32); 4],
     direct: Option<DirectAttn>,
@@ -150,6 +156,7 @@ impl Graph {
         let ln2 = FusedLn2::new(b, &scales);
         Self {
             pipe,
+            gemm: gemm::pipeline(b.gpu),
             qkv,
             steps,
             direct,
@@ -159,46 +166,11 @@ impl Graph {
             full: OnceCell::new(),
         }
     }
-
     pub(super) fn scales(&self) -> &[Buffer] {
         &self.scales
     }
-
-    pub(super) fn sync(
-        &self,
-        queue: &wgpu::Queue,
-        b: &Block<'_>,
-        weights: [&ProjW; 6],
-        p: &Params,
-        x: &[f32],
-    ) {
-        queue.write_buffer(&b.ln1.x, 0, bytemuck::cast_slice(x));
-        let mut cache = self.cached.borrow_mut();
-        for (i, w) in weights.iter().enumerate() {
-            if cache[i].as_slice() != w.s.as_slice() {
-                queue.write_buffer(&self.scales[i], 0, bytemuck::cast_slice(&w.s));
-                cache[i].clone_from(&w.s);
-            }
-        }
-        let lns: [(&wgpu::Buffer, &[f32]); 4] = [
-            (&b.ln1.gain, &p.gain1),
-            (&b.ln1.bias, &p.bias1),
-            (&b.ln2.gain, &p.gain2),
-            (&b.ln2.bias, &p.bias2),
-        ];
-        for (i, (buf, vals)) in lns.into_iter().enumerate() {
-            let slot = &mut cache[6 + i];
-            if slot.as_slice() != vals {
-                queue.write_buffer(buf, 0, bytemuck::cast_slice(vals));
-                *slot = vals.to_vec();
-            }
-        }
-    }
-
-    pub(super) fn invalidate(&self) {
-        for slot in self.cached.borrow_mut().iter_mut() {
-            slot.clear();
-        }
+    pub(super) fn encode_project(&self, enc: &mut CommandEncoder, plan: &Wf32Plan<'_>) {
+        plan.encode_tiled64x32(enc, &self.gemm);
     }
 
     pub(super) fn full(&self) -> &OnceCell<Buffer> {

@@ -4515,6 +4515,10 @@
       "lines": 126
     },
     {
+      "file": "crates/trit-gpu/src/matmul_wf32_plan/resident.rs",
+      "lines": 22
+    },
+    {
       "file": "crates/trit-gpu/src/matmul_wf32_plan/state.rs",
       "lines": 81
     },
@@ -4537,6 +4541,10 @@
     {
       "file": "crates/trit-gpu/src/matmul_wf32_tiled.wgsl",
       "lines": 82
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul_wf32_tiled64x32.wgsl",
+      "lines": 124
     },
     {
       "file": "crates/trit-gpu/src/matmul_wf32_transpose.wgsl",
@@ -4571,12 +4579,20 @@
       "lines": 28
     },
     {
+      "file": "crates/trit-gpu/src/resident/cache.rs",
+      "lines": 44
+    },
+    {
       "file": "crates/trit-gpu/src/resident/direct.rs",
       "lines": 103
     },
     {
+      "file": "crates/trit-gpu/src/resident/gemm.rs",
+      "lines": 27
+    },
+    {
       "file": "crates/trit-gpu/src/resident/graph.rs",
-      "lines": 227
+      "lines": 199
     },
     {
       "file": "crates/trit-gpu/src/resident/ln2.rs",
@@ -4809,6 +4825,10 @@
     {
       "file": "crates/trit-gpu/tests/wgsl_naga_all/extra.rs",
       "lines": 36
+    },
+    {
+      "file": "crates/trit-gpu/tests/wgsl_naga_all/resident.rs",
+      "lines": 23
     },
     {
       "file": "crates/trit-gpu/tests/wgsl_naga_all/tiled.rs",

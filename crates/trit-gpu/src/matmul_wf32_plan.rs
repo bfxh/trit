@@ -4,9 +4,9 @@
 //! 每轮只剩「写激活 → 派发 → 回读」三段，多层可合进一个 submit（[`run_batch`]）。
 
 use wgpu::util::DeviceExt;
-
 mod adaptive;
 mod chain;
+mod resident;
 mod state;
 mod stream;
 mod tune;

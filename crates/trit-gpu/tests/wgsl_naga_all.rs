@@ -226,16 +226,16 @@ fn mask2_rendered_wgsl_validates_without_gpu() {
         }
     }
 }
-#[path = "wgsl_naga_all/direct.rs"]
-mod direct;
 #[path = "wgsl_naga_all/extra.rs"]
 mod extra;
+#[path = "wgsl_naga_all/resident.rs"]
+mod resident;
 #[path = "wgsl_naga_all/tiled.rs"]
 mod tiled;
 #[path = "wgsl_naga_all/training.rs"]
 mod training;
 use training::{TRAINING as TR, collect_wgsl};
-use {direct::DIRECT as DI, extra::EXTRA as EX, tiled::TILED as TL};
+use {extra::EXTRA as EX, resident::D as DI, tiled::TILED as TL};
 #[test]
 fn every_wgsl_file_is_validated_or_a_known_fragment() {
     let validated: std::collections::BTreeSet<&str> = [

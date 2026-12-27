@@ -39,6 +39,7 @@
     "crates/trit-gpu/src/matmul_wf32_reg4.wgsl::module::functions": 2,
     "crates/trit-gpu/src/matmul_wf32_sparse.wgsl::module::functions": 1,
     "crates/trit-gpu/src/matmul_wf32_tiled.wgsl::module::functions": 2,
+    "crates/trit-gpu/src/matmul_wf32_tiled64x32.wgsl::module::functions": 2,
     "crates/trit-gpu/src/matmul_wf32_transpose.wgsl::module::functions": 1,
     "crates/trit-gpu/src/quant.wgsl::module::functions": 4,
     "crates/trit-gpu/src/raster_entry.wgsl::module::functions": 2,

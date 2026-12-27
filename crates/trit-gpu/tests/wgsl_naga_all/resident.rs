@@ -1,7 +1,7 @@
 use super::ShaderCase;
 use naga::valid::Capabilities;
 
-pub(super) const DIRECT: &[ShaderCase] = &[
+pub(super) const D: &[ShaderCase] = &[
     (
         "resident_attn.wgsl",
         include_str!("../../src/resident_attn.wgsl"),
@@ -13,5 +13,11 @@ pub(super) const DIRECT: &[ShaderCase] = &[
         include_str!("../../src/resident_ln2.wgsl"),
         Capabilities::empty(),
         &[("ln2_fused", [64, 1, 1])],
+    ),
+    (
+        "matmul_wf32_tiled64x32.wgsl",
+        include_str!("../../src/matmul_wf32_tiled64x32.wgsl"),
+        Capabilities::empty(),
+        &[("main", [256, 1, 1])],
     ),
 ];
