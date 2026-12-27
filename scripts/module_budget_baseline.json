@@ -671,6 +671,10 @@
       "lines": 78
     },
     {
+      "file": "crates/trit-bdd/tests/lean_model_anchor.rs",
+      "lines": 42
+    },
+    {
       "file": "crates/trit-bdd/tests/ordering.rs",
       "lines": 123
     },
@@ -5813,6 +5817,10 @@
     {
       "file": "crates/trit-mdd/tests/int_expr.rs",
       "lines": 102
+    },
+    {
+      "file": "crates/trit-mdd/tests/lean_apply_anchor.rs",
+      "lines": 85
     },
     {
       "file": "crates/trit-mdd/tests/proof.rs",
@@ -13251,12 +13259,20 @@
       "lines": 77
     },
     {
+      "file": "lean/TritFormal/TritBDD.lean",
+      "lines": 348
+    },
+    {
       "file": "lean/TritFormal/TritLinear.lean",
       "lines": 156
     },
     {
       "file": "lean/TritFormal/TritMDD.lean",
       "lines": 338
+    },
+    {
+      "file": "lean/TritFormal/TritMDDApply.lean",
+      "lines": 205
     },
     {
       "file": "lean/TritFormal/TritMod3.lean",
