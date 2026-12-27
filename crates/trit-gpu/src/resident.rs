@@ -93,7 +93,7 @@ impl Block<'_> {
         ];
         let tensors = if tape { &all[..] } else { &all[12..] };
         let stage = if tape {
-            graph.full().get_or_init(|| {
+            graph.full.get_or_init(|| {
                 dev.create_buffer(&wgpu::BufferDescriptor {
                     label: Some("forward-tape"),
                     size: bytes,
@@ -154,14 +154,11 @@ impl Block<'_> {
             .fused
             .get_or_init(|| super::fused::FusedPlan::new(self));
         fused.encode_ln1(enc, tape);
-        for dest in &plans[1..3] {
-            let src = plans[0].b_buffer();
-            enc.copy_buffer_to_buffer(src, 0, dest.b_buffer(), 0, src.size());
-        }
+        graph.copy_qkv_acts(enc, &plans, tape);
         for i in 0..3 {
             project(i, enc);
         }
-        graph.run_qkv(enc);
+        graph.run_qkv(enc, tape);
         if tape || !graph.run_direct_attn(enc) {
             fused.encode_attn(enc, &self.attn);
             graph.run(enc, 0, tape);

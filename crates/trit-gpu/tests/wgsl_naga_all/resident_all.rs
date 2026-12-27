@@ -26,4 +26,10 @@ pub(super) const D: &[ShaderCase] = &[
         Capabilities::empty(),
         &[("main_epi", [256, 1, 1])],
     ),
+    (
+        "resident_qkv_epilogue.wgsl",
+        include_str!("../../src/resident_qkv_epilogue.wgsl"),
+        Capabilities::empty(),
+        &[("main_qkv", [256, 1, 1])],
+    ),
 ];

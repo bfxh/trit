@@ -118,28 +118,3 @@ impl Epilogue {
         true
     }
 }
-
-impl super::Graph {
-    pub(in crate::block::resident) fn encode_project(
-        &self,
-        enc: &mut CommandEncoder,
-        i: usize,
-        plan: &Wf32Plan<'_>,
-        tape: bool,
-    ) {
-        if tape || !self.epi.as_ref().is_some_and(|e| e.encode(enc, i)) {
-            plan.encode_tiled64x32(enc, &self.gemm);
-        }
-    }
-
-    pub(in crate::block::resident) fn run_tail(
-        &self,
-        enc: &mut CommandEncoder,
-        i: usize,
-        tape: bool,
-    ) {
-        if tape || self.epi.is_none() {
-            self.run(enc, i, tape);
-        }
-    }
-}

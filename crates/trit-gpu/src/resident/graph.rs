@@ -6,6 +6,8 @@ mod cache;
 mod direct;
 #[path = "epilogue.rs"]
 mod epilogue;
+#[path = "fusion.rs"]
+mod fusion;
 #[path = "gemm.rs"]
 mod gemm;
 #[path = "ln2.rs"]
@@ -24,13 +26,14 @@ pub(crate) struct Graph {
     pipe: wgpu::ComputePipeline,
     gemm: wgpu::ComputePipeline,
     epi: Option<Epilogue>,
+    qkv_epi: Option<fusion::QkvEpi>,
     qkv: Qkv,
     steps: [(wgpu::BindGroup, wgpu::BindGroup, u32); 4],
     direct: Option<DirectAttn>,
     ln2: Option<FusedLn2>,
     scales: Vec<Buffer>,
     cached: RefCell<Vec<Vec<f32>>>,
-    full: OnceCell<Buffer>,
+    pub(super) full: OnceCell<Buffer>,
 }
 
 impl Graph {
@@ -155,10 +158,12 @@ impl Graph {
         let direct = DirectAttn::new(b);
         let ln2 = FusedLn2::new(b, &scales);
         let epi = Epilogue::new(b, &scales);
+        let qkv_epi = fusion::QkvEpi::new(b, &scales);
         Self {
             pipe,
             gemm: gemm::pipeline(b.gpu),
             epi,
+            qkv_epi,
             qkv,
             steps,
             direct,
@@ -172,20 +177,12 @@ impl Graph {
         &self.scales
     }
 
-    pub(super) fn full(&self) -> &OnceCell<Buffer> {
-        &self.full
-    }
-
     pub(super) fn run(&self, enc: &mut CommandEncoder, i: usize, tape: bool) {
         let (save, lean, groups) = &self.steps[i];
         let mut pass = enc.begin_compute_pass(&Default::default());
         pass.set_pipeline(&self.pipe);
         pass.set_bind_group(0, if tape { save } else { lean }, &[]);
         pass.dispatch_workgroups(*groups, 1, 1);
-    }
-
-    pub(super) fn run_qkv(&self, enc: &mut CommandEncoder) {
-        self.qkv.run(enc);
     }
 
     pub(super) fn run_direct_attn(&self, enc: &mut CommandEncoder) -> bool {
