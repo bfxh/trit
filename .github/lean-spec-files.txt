@@ -35,3 +35,6 @@ lean/TritFormal/Spec/PoolSpec.lean
 lean/TritFormal/Spec/TritSpec.lean
 lean/TritFormal/Spec/QuantScaleSpec.lean
 lean/TritFormal/Spec/SimdScalarSpec.lean
+lean/TritFormal/Spec/BenchSpec.lean
+lean/TritFormal/Spec/IntervalSpec.lean
+lean/TritFormal/Spec/GemvSpec.lean

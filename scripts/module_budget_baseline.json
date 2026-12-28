@@ -6643,6 +6643,18 @@
       "lines": 16
     },
     {
+      "file": "crates/trit-ops/tests/lean_bench_anchor.rs",
+      "lines": 75
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_gemv_anchor.rs",
+      "lines": 142
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_interval_anchor.rs",
+      "lines": 86
+    },
+    {
       "file": "crates/trit-ops/tests/lean_model_anchor.rs",
       "lines": 151
     },
@@ -13227,6 +13239,10 @@
       "lines": 696
     },
     {
+      "file": "lean/TritFormal/BenchRefines.lean",
+      "lines": 140
+    },
+    {
       "file": "lean/TritFormal/BulkApiRefines.lean",
       "lines": 256
     },
@@ -13287,12 +13303,20 @@
       "lines": 296
     },
     {
+      "file": "lean/TritFormal/GemvRefines.lean",
+      "lines": 131
+    },
+    {
       "file": "lean/TritFormal/GeneratedTables.lean",
       "lines": 161
     },
     {
       "file": "lean/TritFormal/HybridTranscript.lean",
       "lines": 298
+    },
+    {
+      "file": "lean/TritFormal/IntervalRefines.lean",
+      "lines": 109
     },
     {
       "file": "lean/TritFormal/IrCert.lean",
@@ -13427,6 +13451,10 @@
       "lines": 38
     },
     {
+      "file": "lean/TritFormal/Spec/BenchSpec.lean",
+      "lines": 162
+    },
+    {
       "file": "lean/TritFormal/Spec/BulkApiSpec.lean",
       "lines": 88
     },
@@ -13477,6 +13505,14 @@
     {
       "file": "lean/TritFormal/Spec/F3Mod3Spec.lean",
       "lines": 121
+    },
+    {
+      "file": "lean/TritFormal/Spec/GemvSpec.lean",
+      "lines": 209
+    },
+    {
+      "file": "lean/TritFormal/Spec/IntervalSpec.lean",
+      "lines": 226
     },
     {
       "file": "lean/TritFormal/Spec/IrEvalSpec.lean",

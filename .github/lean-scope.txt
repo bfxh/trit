@@ -220,3 +220,7 @@ crates/trit-ops/src/pool.rs
 crates/trit-ops/src/trit.rs
 crates/trit-ops/src/quant/**
 crates/trit-ops/src/simd/**
+# trit-ops：基准夹具与位转换（BenchRefines）、区间算术（IntervalRefines）、GEMM 内核与拆表（GemvRefines）
+crates/trit-ops/src/bench.rs
+crates/trit-ops/src/interval.rs
+crates/trit-ops/src/gemv.rs
