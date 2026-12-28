@@ -4135,12 +4135,16 @@
       "lines": 51
     },
     {
+      "file": "crates/trit-gpu-raw/src/host.rs",
+      "lines": 65
+    },
+    {
       "file": "crates/trit-gpu-raw/src/identity.rs",
       "lines": 84
     },
     {
       "file": "crates/trit-gpu-raw/src/infer.rs",
-      "lines": 485
+      "lines": 457
     },
     {
       "file": "crates/trit-gpu-raw/src/lib.rs",

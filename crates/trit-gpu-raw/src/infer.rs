@@ -3,6 +3,8 @@ use crate::RawCfg;
 use crate::cfg::shape_supported;
 use ash::vk;
 
+mod host;
+
 /// 持有一份原生命令缓冲与其自建 Vulkan 资源。
 pub struct RawInfer {
     _pipes: Vec<Pipe>,
@@ -366,41 +368,6 @@ impl RawInfer {
         })
     }
 
-    fn sync_params(
-        &mut self,
-        queue: &wgpu::Queue,
-        device: &wgpu::Device,
-        scales: [&[f32]; 6],
-        lns: [&[f32]; 4],
-    ) {
-        let mut changed = false;
-        for i in 0..6 {
-            if self.cache[i].as_slice() != scales[i] {
-                queue.write_buffer(&self.scale_bufs[i], 0, bytemuck::cast_slice(scales[i]));
-                self.cache[i].clear();
-                self.cache[i].extend_from_slice(scales[i]);
-                changed = true;
-            }
-        }
-        for j in 0..4 {
-            let slot = 6 + j;
-            if self.cache[slot].as_slice() != lns[j] {
-                queue.write_buffer(&self.ln_bufs[j], 0, bytemuck::cast_slice(lns[j]));
-                self.cache[slot].clear();
-                self.cache[slot].extend_from_slice(lns[j]);
-                changed = true;
-            }
-        }
-        if changed {
-            let enc =
-                device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
-            let sub = queue.submit([enc.finish()]);
-            let _ = device.poll(wgpu::PollType::Wait {
-                submission_index: Some(sub),
-                timeout: None,
-            });
-        }
-    }
     /// 稳态单次推理：写映射输入 → 提交已录制命令缓冲 → 轮询完成标记 → 拷贝输出。
     /// 返回前不等待 fence，下一次提交前再确认上一轮 fence 已信号，从而把 fence 尾部延迟
     /// 与输出拷贝及下一轮准备重叠；若标记在自旋上限内未出现则安全回退到阻塞 fence 等待。
@@ -441,6 +408,11 @@ impl RawInfer {
                 .queue_submit(self.queue, &submit, self.fence)
                 .ok()?;
         }
+        let fresh = if into.is_none() {
+            Some(self.warm_fresh())
+        } else {
+            None
+        };
         let mut seen = false;
         let mut spins = 0u32;
         while spins < 2_000_000 {
@@ -470,7 +442,7 @@ impl RawInfer {
                 dst.extend_from_slice(out);
                 Vec::new()
             }
-            None => vec![out.to_vec()],
+            None => vec![self.finish_fresh(fresh?, out)],
         })
     }
 }
