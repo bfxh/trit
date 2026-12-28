@@ -4,7 +4,7 @@
 //! 才能区分；跨进程选卡和租约都依赖它。拿不到时返回 `None`，由上层回退到 PCI 总线号
 //! 或 `vendor:device` 指纹。
 
-#[cfg(any(target_os = "windows", target_os = "linux", target_os = "android"))]
+#[cfg(any(windows, target_os = "linux", target_os = "android"))]
 use ash::vk;
 
 /// 原生 Vulkan 暴露的硬件身份字段（全零字段在格式化时省略）。
@@ -21,7 +21,7 @@ pub struct RawDeviceIdentity {
     /// `deviceNodeMask`。
     pub device_node_mask: u32,
 }
-
+#[cfg(any(windows, target_os = "linux", target_os = "android"))]
 fn hex(bytes: &[u8]) -> Option<String> {
     if bytes.iter().all(|&b| b == 0) {
         return None;
@@ -37,7 +37,7 @@ fn hex(bytes: &[u8]) -> Option<String> {
 ///
 /// 调用方必须保证 `instance`/`adapter` 来自同一个 wgpu 实例且仍存活。
 /// 非 Vulkan adapter 或驱动不支持 `VkPhysicalDeviceProperties2` 时返回 `None`。
-#[cfg(any(target_os = "windows", target_os = "linux", target_os = "android"))]
+#[cfg(any(windows, target_os = "linux", target_os = "android"))]
 pub fn query_device_identity(
     instance: &wgpu::Instance,
     adapter: &wgpu::Adapter,
@@ -64,7 +64,7 @@ pub fn query_device_identity(
 }
 
 /// 非 Vulkan 平台没有原生设备 UUID。
-#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "android")))]
+#[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
 pub fn query_device_identity(
     _instance: &wgpu::Instance,
     _adapter: &wgpu::Adapter,
@@ -72,7 +72,7 @@ pub fn query_device_identity(
     None
 }
 
-#[cfg(test)]
+#[cfg(all(test, any(windows, target_os = "linux", target_os = "android")))]
 mod tests {
     use super::hex;
 
