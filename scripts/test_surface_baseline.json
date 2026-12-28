@@ -196,6 +196,7 @@
  "script/split.py": 1,
  "script/stale_refs.py": 1,
  "script/sts_cross_backbone.py": 0,
+ "script/sts_cross_family.py": 0,
  "script/sts_external_prereg.py": 0,
  "script/sts_nested_cv.py": 0,
  "script/sts_prior_robust.py": 0,

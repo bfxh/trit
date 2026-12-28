@@ -6635,6 +6635,10 @@
       "lines": 16
     },
     {
+      "file": "crates/trit-ops/src/pool/lean_pool_internals_anchor_tests.rs",
+      "lines": 192
+    },
+    {
       "file": "crates/trit-ops/src/pool/lifecycle_tests.rs",
       "lines": 49
     },
@@ -10631,6 +10635,10 @@
       "lines": 106
     },
     {
+      "file": "crates/trit-wspace/examples/export_sts_cls_embeddings.py",
+      "lines": 110
+    },
+    {
       "file": "crates/trit-wspace/examples/export_sts_embeddings.py",
       "lines": 109
     },
@@ -13543,6 +13551,10 @@
       "lines": 194
     },
     {
+      "file": "lean/TritFormal/PoolInternalsRefines.lean",
+      "lines": 405
+    },
+    {
       "file": "lean/TritFormal/PoolRefines.lean",
       "lines": 146
     },
@@ -13697,6 +13709,10 @@
     {
       "file": "lean/TritFormal/Spec/PipelineSpec.lean",
       "lines": 78
+    },
+    {
+      "file": "lean/TritFormal/Spec/PoolInternalsSpec.lean",
+      "lines": 410
     },
     {
       "file": "lean/TritFormal/Spec/PoolSpec.lean",
@@ -15601,6 +15617,10 @@
     {
       "file": "scripts/sts_cross_backbone.py",
       "lines": 196
+    },
+    {
+      "file": "scripts/sts_cross_family.py",
+      "lines": 200
     },
     {
       "file": "scripts/sts_external_prereg.py",

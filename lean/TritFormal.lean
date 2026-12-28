@@ -301,6 +301,7 @@ import TritFormal.SkeletonRefines
 import TritFormal.ShapeRefines
 import TritFormal.QuantRefines
 import TritFormal.PoolRefines
+import TritFormal.PoolInternalsRefines
 import TritFormal.TritRefines
 import TritFormal.QuantScaleRefines
 import TritFormal.SimdScalarRefines
@@ -451,7 +452,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 前缀相等且尾部更小；`fullLayerKey_eq_iff` 给出相等分解。也就是说，f32 尾部只在
 前缀完全相等的平局里参与；实际 `f32::to_bits`、`bias_f32` 与 `resid` 的取值仍由
 Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
-
 `TritFormal.WSPGaugeFullKeyScan` 把完整键接回 `choicesAtMinLayerKey`：若同层
 全部候选共享同一个 f32 尾部（`normalize` 之后的普通网），
 `FullKeyMinWithTail` 与三值前缀的 `FullKeyMin` 等价，
