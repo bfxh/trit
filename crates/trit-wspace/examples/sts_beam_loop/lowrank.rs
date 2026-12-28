@@ -1,5 +1,6 @@
 //! 单层低秩结构编辑：连续松弛训练 ΔW = U V^T，按行 absmean 三值化后回写 query 层。
 
+use super::block::pair_grads::pair_grads;
 use crate::cli::Args;
 use crate::policy::Rng;
 use crate::search::Ctx;
@@ -130,59 +131,6 @@ fn forward(
         norms.extend_from_slice(&cn);
     }
     (q, h, norms)
-}
-
-#[allow(clippy::too_many_arguments)]
-fn pair_grads(
-    h: &[f32],
-    norms: &[f32],
-    signs: &[f32],
-    threshold: f64,
-    margin_buffer: f64,
-    d: usize,
-) -> (Vec<f32>, f64) {
-    let n = signs.len();
-    let parts = par_map(n, |k0, k1| {
-        let mut gz = vec![0f32; (k1 - k0) * 2 * d];
-        let mut loss = 0f64;
-        for (k, &sign) in signs.iter().enumerate().take(k1).skip(k0) {
-            let (r0, r1) = (2 * k, 2 * k + 1);
-            let (na, nb) = (f64::from(norms[r0]), f64::from(norms[r1]));
-            let (ha, hb) = (&h[r0 * d..(r0 + 1) * d], &h[r1 * d..(r1 + 1) * d]);
-            let dot: f64 = (0..d).map(|j| f64::from(ha[j]) * f64::from(hb[j])).sum();
-            let cos = dot / (na * nb);
-            let margin = f64::from(sign) * (cos - threshold);
-            let u = (margin_buffer - margin) * LOSS_SCALE;
-            let sp = if u > 20.0 { u } else { u.exp().ln_1p() };
-            loss += sp;
-            let sig = if u >= 0.0 {
-                1.0 / (1.0 + (-u).exp())
-            } else {
-                let e = u.exp();
-                e / (1.0 + e)
-            };
-            let gcos = -(LOSS_SCALE / n as f64) * sig * f64::from(sign);
-            let row = 2 * (k - k0) * d;
-            let (ga, rest) = gz[row..].split_at_mut(d);
-            let gb = &mut rest[..d];
-            for j in 0..d {
-                let a = f64::from(ha[j]);
-                let b = f64::from(hb[j]);
-                let dha = gcos * (b / (na * nb) - cos * a / (na * na));
-                let dhb = gcos * (a / (na * nb) - cos * b / (nb * nb));
-                ga[j] = (dha * (1.0 - a * a) / f64::from(TEMP)) as f32;
-                gb[j] = (dhb * (1.0 - b * b) / f64::from(TEMP)) as f32;
-            }
-        }
-        (gz, loss)
-    });
-    let mut gz = Vec::with_capacity(n * 2 * d);
-    let mut loss = 0f64;
-    for (part, chunk_loss) in parts {
-        gz.extend_from_slice(&part);
-        loss += chunk_loss;
-    }
-    (gz, loss / n as f64)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -332,7 +280,8 @@ pub(crate) fn train(base_net: &Net, args: &Args, ctx: &Ctx) -> (Net, Value) {
     let mut initial_loss = 0f64;
     for step in 0..=steps {
         let (q, h, norms) = forward(&u, &v, &pre, &ctx.xi, &sents, d, r);
-        let (gz, loss) = pair_grads(&h, &norms, &signs, threshold, margin_buffer, d);
+        let p = args.gen_opts.structural.positive_weight;
+        let (gz, loss) = pair_grads(&h, &norms, &signs, threshold, margin_buffer, d, p);
         if step == 0 {
             initial_loss = loss;
         }
@@ -352,6 +301,7 @@ pub(crate) fn train(base_net: &Net, args: &Args, ctx: &Ctx) -> (Net, Value) {
                 "initial_loss": initial_loss,
                 "final_loss": loss,
                 "train_pairs": n,
+                "positive_weight": args.gen_opts.structural.positive_weight,
                 "changed_trits": changed,
             });
             return (net, summary);

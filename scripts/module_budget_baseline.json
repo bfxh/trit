@@ -10848,7 +10848,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/block.rs",
-      "lines": 432
+      "lines": 384
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/block_args.rs",
@@ -10896,7 +10896,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank.rs",
-      "lines": 382
+      "lines": 332
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank_args.rs",
@@ -10917,6 +10917,10 @@
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/objective.rs",
       "lines": 36
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/pair_grads.rs",
+      "lines": 100
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/policy.rs",
@@ -10952,7 +10956,11 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_args.rs",
-      "lines": 49
+      "lines": 30
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_config.rs",
+      "lines": 47
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_report.rs",
@@ -15491,6 +15499,10 @@
       "lines": 457
     },
     {
+      "file": "scripts/sts_class_balanced.py",
+      "lines": 239
+    },
+    {
       "file": "scripts/sts_cross_backbone.py",
       "lines": 196
     },
@@ -15501,6 +15513,10 @@
     {
       "file": "scripts/sts_external_prereg.py",
       "lines": 263
+    },
+    {
+      "file": "scripts/sts_layer_scan.py",
+      "lines": 190
     },
     {
       "file": "scripts/sts_nested_cv.py",
