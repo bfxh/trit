@@ -711,6 +711,38 @@
       "old": "⟨constantsSpec_proof, dispatchSpec_proof, packingSpec_proof, splitSpec_proof⟩",
       "new": "⟨constantsSpec_proof, packingSpec_proof, dispatchSpec_proof, splitSpec_proof⟩",
       "expect": "reject"
+    },
+    {
+      "name": "encoder-spec-new-clauses-off-by-one",
+      "spec": "lean/TritFormal/Spec/EncoderSpec.lean",
+      "proof": "lean/TritFormal/EncoderRefines.lean",
+      "old": "def encNew : EncState := { next := 1, clauses := 1, vars := [] }",
+      "new": "def encNew : EncState := { next := 1, clauses := 2, vars := [] }",
+      "expect": "reject"
+    },
+    {
+      "name": "encoder-proof-refines-fields-swapped",
+      "spec": "lean/TritFormal/Spec/EncoderSpec.lean",
+      "proof": "lean/TritFormal/EncoderRefines.lean",
+      "old": "⟨gateSpec_proof, countSpec_proof⟩",
+      "new": "⟨countSpec_proof, gateSpec_proof⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "symbolic-spec-satisfiable-x-positive",
+      "spec": "lean/TritFormal/Spec/SymbolicSpec.lean",
+      "proof": "lean/TritFormal/SymbolicRefines.lean",
+      "old": "def satisfiableClauses (n : Node) : List (List Lit) :=\n  [[lit n.t true], [lit n.x false]]",
+      "new": "def satisfiableClauses (n : Node) : List (List Lit) :=\n  [[lit n.t true], [lit n.x true]]",
+      "expect": "reject"
+    },
+    {
+      "name": "symbolic-proof-refines-fields-swapped",
+      "spec": "lean/TritFormal/Spec/SymbolicSpec.lean",
+      "proof": "lean/TritFormal/SymbolicRefines.lean",
+      "old": "⟨decodeSpec_proof, clauseSpec_proof, assumptionSpec_proof,\n    minimizeSpec_proof, fun _ _ _ _ => rfl⟩",
+      "new": "⟨clauseSpec_proof, decodeSpec_proof, assumptionSpec_proof,\n    minimizeSpec_proof, fun _ _ _ _ => rfl⟩",
+      "expect": "reject"
     }
   ]
 }

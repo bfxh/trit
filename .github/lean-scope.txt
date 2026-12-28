@@ -66,6 +66,12 @@ crates/trit-ir/src/oracle.rs
 # trit-sat UNSAT 证书检查器：DratCert.lean 建模 verify_drat 的规则语义（接受 ⇒ 活跃 CNF 不可满足）；
 # Rust 锚点 crates/trit-sat/tests/lean_unsat_anchor.rs 对拍 RUP/RAT/删除与拒绝边界
 crates/trit-sat/src/cert.rs
+# trit-sat 符号化编码器：EncoderRefines.lean 建模 dual-rail 编码、真值表、二值快速路径与规模模型；
+# Rust 锚点 crates/trit-sat/tests/lean_encoder_anchor.rs 对拍 encoding_size 与语义
+crates/trit-sat/src/encoder.rs
+# trit-sat 符号化判定 / 最小反例：SymbolicRefines.lean 建模模型解码、追加约束、假设文字与对偶最小化循环；
+# Rust 锚点 crates/trit-sat/tests/lean_symbolic_anchor.rs 对拍 equivalent/minimal/satisfiable/premise
+crates/trit-sat/src/symbolic.rs
 
 # trit prove 整数展开证书：Lean 侧独立解析 + 重算展开表（scripts/prove_align.py）
 crates/trit-cli/src/prove/zcheck.rs
