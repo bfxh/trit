@@ -2879,6 +2879,10 @@
       "lines": 223
     },
     {
+      "file": "crates/trit-count/examples/gpu_multivalue_exhaustive.rs",
+      "lines": 159
+    },
+    {
       "file": "crates/trit-count/examples/matching_alloc_probe.rs",
       "lines": 115
     },
@@ -2977,6 +2981,10 @@
     {
       "file": "crates/trit-count/tests/gpu_backend.rs",
       "lines": 84
+    },
+    {
+      "file": "crates/trit-count/tests/gpu_multivalue.rs",
+      "lines": 92
     },
     {
       "file": "crates/trit-count/tests/policy.rs",
@@ -4616,7 +4624,7 @@
     },
     {
       "file": "crates/trit-gpu/src/multivalue.rs",
-      "lines": 683
+      "lines": 678
     },
     {
       "file": "crates/trit-gpu/src/mv_chain.wgsl",

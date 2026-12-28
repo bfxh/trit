@@ -222,7 +222,6 @@ impl RawMultiValue {
         }
         self.chain.as_mut()
     }
-
     /// `(b4_ops 容量字数, b4_counts 容量字数, chain 容量元素数)`；0 表示尚未建立该规划。
     pub fn capacities(&self) -> (u32, u32, u32) {
         (
@@ -233,6 +232,7 @@ impl RawMultiValue {
     }
 
     /// 提交一次常驻 `b4_ops`；输入是已打包的双轨字（长度必须等于 `words`）。
+    #[allow(clippy::too_many_arguments)]
     pub fn b4_apply(
         &mut self,
         words: u32,

@@ -69,8 +69,8 @@
 | `pack_b4` / `pack_trits` / `unpack_b4` / `count_b4` / `reference_b4` / `reference_chain` | 打包、解包与 CPU 参考 | `crates/trit-gpu/src/multivalue.rs` |
 
 - **无 GPU 校验**：`crates/trit-gpu/tests/wgsl_multivalue_naga.rs` 新增 `multivalue_wgsl_parses_and_validates_with_naga_without_gpu`，Naga 30 解析并校验 `b4.wgsl` 与 `mv_chain.wgsl`。
-- **真机对拍**：`crates/trit-gpu/tests/multivalue_gpu.rs` 的 5 项测试覆盖全部九种 B4 运算 × 三种模式 × 多种尾长、K3/二值闭包、四值计数尾字、`levels=1/2/3/7/15` 链与全部 t-norm 族/residuum、越界与长度错误拒绝；`crates/trit-gpu/tests/multivalue_raw.rs` 的 2 项测试验证常驻容量复用/按 2 的幂增长不回落、以及 raw 与 wgpu 兜底逐元素一致；`crates/trit-gpu/tests/multivalue_reference.rs` 的 3 项测试验证打包往返、Belnap/Kleene/Classical 参考表与链参考；实跑命令 `cargo test --offline -p trit-gpu --features gpu --test multivalue_gpu --test multivalue_raw --test multivalue_reference --test wgsl_multivalue_naga --test gpu_device_id`（本机 13 项全过）。
-- **边界**：常驻路径已覆盖 `b4.wgsl::b4_ops`、`b4.wgsl::b4_counts` 与 `mv_chain.wgsl::chain_ops`，但多值内核尚未接入 `resident.rs` 常驻推理图或 `trit-count` 穷举器；`MultiValueGpu::new()` 在 Vulkan 上优先走 `RawMultiValue`，非 Vulkan 或常驻初始化失败回退 `from_device` 的 wgpu 管线；`b4_apply` 的 wgpu 回退仍每次重建缓冲；尚无 Naga→SPIR-V 预编译缓存；`chain_apply` 未做大规模吞吐对比。
+- **真机对拍**：`crates/trit-gpu/tests/multivalue_gpu.rs` 的 5 项测试覆盖全部九种 B4 运算 × 三种模式 × 多种尾长、K3/二值闭包、四值计数尾字、`levels=1/2/3/7/15` 链与全部 t-norm 族/residuum、越界与长度错误拒绝；`crates/trit-gpu/tests/multivalue_raw.rs` 的 2 项测试验证常驻容量复用/按 2 的幂增长不回落、以及 raw 与 wgpu 兜底逐元素一致；`crates/trit-gpu/tests/multivalue_reference.rs` 的 3 项测试验证打包往返、Belnap/Kleene/Classical 参考表与链参考；实跑命令 `cargo test --offline -p trit-gpu --features gpu --test multivalue_gpu --test multivalue_raw --test multivalue_reference --test wgsl_multivalue_naga --test gpu_device_id`（本机 13 项全过）；新增 `crates/trit-count/tests/gpu_multivalue.rs` 的 1 项测试与 `crates/trit-count/examples/gpu_multivalue_exhaustive.rs`（`cargo run --offline -p trit-count --features gpu --example gpu_multivalue_exhaustive`）对 3 种模式 × 9 种运算共 `221` 个赋值逐项对拍，实跑 `mismatches=0`、`escaping_modes_ops=4`、`raw_resident=true`。
+- **边界**：常驻路径已覆盖 `b4.wgsl::b4_ops`、`b4.wgsl::b4_counts` 与 `mv_chain.wgsl::chain_ops`，已接入 `trit-count` 的四值穷举示例/测试，但仍未接入 `resident.rs` 常驻推理图；`trit-count` 穷举目前是 9 种单运算直接真值表，未扩成任意嵌套表达式 bytecode；`MultiValueGpu::new()` 在 Vulkan 上优先走 `RawMultiValue`，非 Vulkan 或常驻初始化失败回退 `from_device` 的 wgpu 管线；`b4_apply` 的 wgpu 回退仍每次重建缓冲；尚无 Naga→SPIR-V 预编译缓存；`chain_apply` 未做大规模吞吐对比。
 
 ## 3. 以前的好东西与可行路线复盘
 
@@ -86,7 +86,7 @@
 
 - [x] 把 `b4.wgsl` / `mv_chain.wgsl` 接入 `trit-gpu-raw` 常驻命令缓冲：`RawMultiValue` 常驻 staging/device 缓冲、描述符池与一次录制的命令缓冲，`MultiValueGpu::new()` 优先走常驻路径（`multivalue_raw.rs` 2 项实跑通过）
 - [x] 给 `trit-gpu-id` 增加按 `id` 选卡（`--id <fingerprint>`）与 shell 可读的 `--quiet`，并让 GPU 租约脚本改用稳定指纹（`pci:0000:81:00.0` 实测选卡，`depth_sweep.py --self-test` 43/43 通过）
-- [ ] 让 `trit-count` 的 GPU 穷举器复用 `multivalue.rs` 的打包/真值表对拍，覆盖四值 Kleene/Belnap 闭包
+- [x] 让 `trit-count` 的 GPU 穷举器复用 `multivalue.rs` 的打包/真值表对拍，覆盖四值 Kleene/Belnap 闭包（`gpu_multivalue_exhaustive.rs` 221 个赋值 `mismatches=0`，`gpu_multivalue.rs` 1 项通过）
 - [ ] 在 `wf32_tune_state` / `TuneCache` 中挂多值内核候选，按 `trit-gpu-id` 的设备档案缓存
 - [ ] 评估 `Equiv`/`Xor`/`Consensus` 的融合内核（如一次计算多轨统计与合并），并补交替 A/B 读数
 - [ ] 继续保留三进制与二进制路线：所有新内核接口以 `ValueMode`/`Chain::levels` 参数化，不改旧三值内核，给后续 n 值编码留扩展位
@@ -97,4 +97,5 @@
 - `device_id` 的跨后端合并规则只按 `vendor:device:规范化名称` 与后端不重叠判定；多张同型号卡同时缺少 PCI 与 UUID 时可能多出条目，这是有意不猜测。
 - 常驻多值路径只在 Vulkan（本机 RTX 4060 Ti + Intel iGPU）验收；非 Vulkan 按 `RawMultiValue::new` 返回 `None` 的路径回退 wgpu；`gpu_id_pool.py` 在卡名一致时按名字+类型映射，D3D12/Vulkan 枚举名不一致时退回物理索引。
 - 多值内核的内存/吞吐未做完整基准；`multivalue_gpu.rs` 验证的是逐元素正确性与边界，不代表生产推理吞吐已达标。
+- 四值穷举目前覆盖 9 种单运算在 Belnap4（4/16 例）、Kleene3（3/9 例）、Classical2（2/4 例）域上的直接真值表与 `b4_counts` 计数对拍；Kleene3/Classical2 的非闭包运算（Gullibility/Conflation/Consensus 视模式而定）以逃逸计数和 witness 如实列出，不当作错误；尚未做任意嵌套 B4 表达式 bytecode 穷举。
 - `docs/plans/MULTI-CHIP.md`、`docs/DEVICE-ADAPT.md` 与 `npu_sim.rs` 的路线仍是设计/仿真，不在本轮实机验证范围。

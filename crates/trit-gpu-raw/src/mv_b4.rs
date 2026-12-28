@@ -182,7 +182,7 @@ impl B4Plan {
             marker,
         })
     }
-
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn run(
         &mut self,
         words: u32,

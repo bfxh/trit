@@ -26,6 +26,8 @@ bytemuck = { version = "1", optional = true }
 trit-bench.workspace = true
 trit-sat.workspace = true
 trit-learn.workspace = true
+trit-belnap.workspace = true
+trit-gpu = { path = "../trit-gpu", features = ["gpu"] }
 
 [[bin]]
 name = "trit-count"
@@ -36,7 +38,17 @@ name = "gpu_exhaustive"
 path = "examples/gpu_exhaustive.rs"
 required-features = ["gpu"]
 
+[[example]]
+name = "gpu_multivalue_exhaustive"
+path = "examples/gpu_multivalue_exhaustive.rs"
+required-features = ["gpu"]
+
 [[test]]
 name = "gpu_backend"
 path = "tests/gpu_backend.rs"
+required-features = ["gpu"]
+
+[[test]]
+name = "gpu_multivalue"
+path = "tests/gpu_multivalue.rs"
 required-features = ["gpu"]

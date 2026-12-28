@@ -446,14 +446,12 @@ impl MultiValueGpu {
         } else {
             pack_b4(b)
         };
-        if let Ok(mut guard) = self.raw.lock() {
-            if let Some(raw) = guard.as_mut() {
-                if let Some((ot, of)) =
-                    raw.b4_apply(words as u32, op.code(), mode.code(), &a_t, &a_f, &b_t, &b_f)
-                {
-                    return Ok(unpack_b4(&ot, &of, a.len()));
-                }
-            }
+        if let Ok(mut guard) = self.raw.lock()
+            && let Some(raw) = guard.as_mut()
+            && let Some((ot, of)) =
+                raw.b4_apply(words as u32, op.code(), mode.code(), &a_t, &a_f, &b_t, &b_f)
+        {
+            return Ok(unpack_b4(&ot, &of, a.len()));
         }
         let out_t = self.output(words);
         let out_f = self.output(words);
@@ -526,12 +524,11 @@ impl MultiValueGpu {
         } else {
             (1u32 << rem) - 1
         };
-        if let Ok(mut guard) = self.raw.lock() {
-            if let Some(raw) = guard.as_mut() {
-                if let Some([n, f, t, b]) = raw.b4_counts(words as u32, last_mask, &t, &f) {
-                    return B4Counts { n, f, t, b };
-                }
-            }
+        if let Ok(mut guard) = self.raw.lock()
+            && let Some(raw) = guard.as_mut()
+            && let Some([n, f, t, b]) = raw.b4_counts(words as u32, last_mask, &t, &f)
+        {
+            return B4Counts { n, f, t, b };
         }
         let t_buf = self.upload(&t);
         let f_buf = self.upload(&f);
@@ -630,14 +627,12 @@ impl MultiValueGpu {
         } else {
             b
         };
-        if let Ok(mut guard) = self.raw.lock() {
-            if let Some(raw) = guard.as_mut() {
-                if let Some(out) =
-                    raw.chain_apply(levels, op.code(), tnorm_code(kind), count as u32, a, b_data)
-                {
-                    return Ok(out);
-                }
-            }
+        if let Ok(mut guard) = self.raw.lock()
+            && let Some(raw) = guard.as_mut()
+            && let Some(out) =
+                raw.chain_apply(levels, op.code(), tnorm_code(kind), count as u32, a, b_data)
+        {
+            return Ok(out);
         }
         let a_buf = self.upload(a);
         let b_buf = self.upload(b_data);

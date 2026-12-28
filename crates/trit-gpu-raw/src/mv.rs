@@ -31,6 +31,7 @@ impl RawMultiValue {
         (0, 0, 0)
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn b4_apply(
         &mut self,
         _words: u32,
@@ -43,7 +44,6 @@ impl RawMultiValue {
     ) -> Option<(Vec<u32>, Vec<u32>)> {
         None
     }
-
     pub fn b4_counts(
         &mut self,
         _words: u32,
