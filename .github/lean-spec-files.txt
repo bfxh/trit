@@ -28,3 +28,7 @@ lean/TritFormal/Spec/CorePackSpec.lean
 lean/TritFormal/Spec/F3Mod3Spec.lean
 lean/TritFormal/Spec/LimitsSpec.lean
 lean/TritFormal/Spec/TriStateSpec.lean
+lean/TritFormal/Spec/SkeletonSpec.lean
+lean/TritFormal/Spec/ShapeSpec.lean
+lean/TritFormal/Spec/QuantSpec.lean
+lean/TritFormal/Spec/PoolSpec.lean

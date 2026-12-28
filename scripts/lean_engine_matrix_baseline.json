@@ -962,6 +962,141 @@
           "name": "core_tristate_bus_resolve_refines_model"
         }
       ]
+    },
+    "trit-ir-skeleton": {
+      "spec": "lean/TritFormal/Spec/SkeletonSpec.lean",
+      "proof": "lean/TritFormal/SkeletonRefines.lean",
+      "refinement": "skeleton_refines",
+      "triple": {
+        "positive": "skeleton_positive",
+        "negative": "skeleton_negative",
+        "hardened": "skeleton_refines"
+      },
+      "mutants": [
+        "skeleton-spec-var-token-vas",
+        "skeleton-proof-output-direction"
+      ],
+      "source_paths": [
+        "crates/trit-ir/src/skeleton.rs"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/skeleton_anchor.rs",
+          "name": "skeleton_rows_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/skeleton_anchor.rs",
+          "name": "skeleton_boundaries_match_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/skeleton_anchor.rs",
+          "name": "skeleton_lexical_boundaries_match_rust_parser"
+        }
+      ]
+    },
+    "trit-ops-shape": {
+      "spec": "lean/TritFormal/Spec/ShapeSpec.lean",
+      "proof": "lean/TritFormal/ShapeRefines.lean",
+      "refinement": "shape_refines",
+      "triple": {
+        "positive": "shape_positive",
+        "negative": "shape_negative",
+        "hardened": "shape_refines"
+      },
+      "mutants": [
+        "shape-spec-q4-bpr-wrong",
+        "shape-proof-drops-contradiction"
+      ],
+      "source_paths": [
+        "crates/trit-ops/src/shape.rs"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_shape_anchor.rs",
+          "name": "shape_guards_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_shape_anchor.rs",
+          "name": "bench_args_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_shape_anchor.rs",
+          "name": "shape_lexical_boundaries_match_rust_parser"
+        }
+      ]
+    },
+    "trit-ops-quant-report": {
+      "spec": "lean/TritFormal/Spec/QuantSpec.lean",
+      "proof": "lean/TritFormal/QuantRefines.lean",
+      "refinement": "quant_refines",
+      "triple": {
+        "positive": "quant_positive",
+        "negative": "quant_negative",
+        "hardened": "quant_refines"
+      },
+      "mutants": [
+        "quant-spec-ratio-fallback-one-zero",
+        "quant-proof-drops-zero-bound"
+      ],
+      "source_paths": [
+        "crates/trit-ops/src/quant.rs"
+      ],
+      "axiom_policy": "strict",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_quant_anchor.rs",
+          "name": "quant_report_refines_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_quant_anchor.rs",
+          "name": "quant_report_fallbacks_match_model"
+        }
+      ]
+    },
+    "trit-ops-pool-run": {
+      "spec": "lean/TritFormal/Spec/PoolSpec.lean",
+      "proof": "lean/TritFormal/PoolRefines.lean",
+      "refinement": "pool_run_refines",
+      "triple": {
+        "positive": "pool_positive",
+        "negative": "pool_negative",
+        "hardened": "pool_run_refines"
+      },
+      "mutants": [
+        "pool-spec-threads-not-clamped",
+        "pool-proof-workers-add-one-rfl"
+      ],
+      "source_paths": [
+        "crates/trit-ops/src/pool.rs"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_pool_anchor.rs",
+          "name": "pool_threads_and_dispatch_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_pool_anchor.rs",
+          "name": "pool_run_state_machine_refines_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_pool_anchor.rs",
+          "name": "pool_panic_priority_matches_model"
+        }
+      ]
     }
   },
   "pending": []

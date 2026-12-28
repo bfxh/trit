@@ -7,7 +7,6 @@
 # trit-ir / trit-ops / trit-sat 进入 proven 后暴露出的同入口未建模模块：
 # 这些模块没有 Lean 模型，证明域只认领已建模的 pack/simd/MASK_LUT、IR 入口、
 # oracle 证书接线与 trit-sat 的 cert 检查器。
-crates/trit-ir/src/skeleton.rs
 crates/trit-sat/src/encoder.rs
 crates/trit-sat/src/symbolic.rs
 crates/trit-ops/src/bench.rs
@@ -18,10 +17,7 @@ crates/trit-ops/src/gemv.rs
 crates/trit-ops/src/gf3.rs
 crates/trit-ops/src/golay.rs
 crates/trit-ops/src/interval.rs
-crates/trit-ops/src/pool.rs
 crates/trit-ops/src/pool/**
-crates/trit-ops/src/quant.rs
 crates/trit-ops/src/quant/**
-crates/trit-ops/src/shape.rs
 crates/trit-ops/src/trit.rs
 crates/trit-ops/src/simd/**

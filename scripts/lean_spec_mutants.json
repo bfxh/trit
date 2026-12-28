@@ -551,6 +551,70 @@
       "old": "    exact busResolve_refines a b",
       "new": "    exact resolveDrivers_refines a b",
       "expect": "reject"
+    },
+    {
+      "name": "skeleton-spec-var-token-vas",
+      "spec": "lean/TritFormal/Spec/SkeletonSpec.lean",
+      "proof": "lean/TritFormal/SkeletonRefines.lean",
+      "old": "def sVar : Word := [118, 97, 114]",
+      "new": "def sVar : Word := [118, 97, 115]",
+      "expect": "reject"
+    },
+    {
+      "name": "skeleton-proof-output-direction",
+      "spec": "lean/TritFormal/Spec/SkeletonSpec.lean",
+      "proof": "lean/TritFormal/SkeletonRefines.lean",
+      "old": "exact congrArg some hout.symm",
+      "new": "exact congrArg some hout",
+      "expect": "reject"
+    },
+    {
+      "name": "shape-spec-q4-bpr-wrong",
+      "spec": "lean/TritFormal/Spec/ShapeSpec.lean",
+      "proof": "lean/TritFormal/ShapeRefines.lean",
+      "old": "def q4Bpr (cols : Nat) : Nat := cols / 32 * 18",
+      "new": "def q4Bpr (cols : Nat) : Nat := cols / 32 * 17",
+      "expect": "reject"
+    },
+    {
+      "name": "shape-proof-drops-contradiction",
+      "spec": "lean/TritFormal/Spec/ShapeSpec.lean",
+      "proof": "lean/TritFormal/ShapeRefines.lean",
+      "old": "exact absurd ⟨hA, hB, hC⟩ hpre",
+      "new": "exact ⟨hA, hB, hC⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "quant-spec-ratio-fallback-one-zero",
+      "spec": "lean/TritFormal/Spec/QuantSpec.lean",
+      "proof": "lean/TritFormal/QuantRefines.lean",
+      "old": "if den = 0 then ⟨0, 1⟩ else ⟨num, den⟩",
+      "new": "if den = 0 then ⟨1, 0⟩ else ⟨num, den⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "quant-proof-drops-zero-bound",
+      "spec": "lean/TritFormal/Spec/QuantSpec.lean",
+      "proof": "lean/TritFormal/QuantRefines.lean",
+      "old": "exact Nat.le_succ_of_le ih",
+      "new": "exact ih",
+      "expect": "reject"
+    },
+    {
+      "name": "pool-spec-threads-not-clamped",
+      "spec": "lean/TritFormal/Spec/PoolSpec.lean",
+      "proof": "lean/TritFormal/PoolRefines.lean",
+      "old": "def threadsOf (n : Nat) : Nat := max n 1",
+      "new": "def threadsOf (n : Nat) : Nat := n + 1",
+      "expect": "reject"
+    },
+    {
+      "name": "pool-proof-workers-add-one-rfl",
+      "spec": "lean/TritFormal/Spec/PoolSpec.lean",
+      "proof": "lean/TritFormal/PoolRefines.lean",
+      "old": "  refine ⟨rfl, rfl, ?_⟩",
+      "new": "  refine ⟨rfl, rfl, rfl⟩",
+      "expect": "reject"
     }
   ]
 }

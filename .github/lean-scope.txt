@@ -210,3 +210,9 @@ crates/trit-ir/src/passes.rs
 # trit-ops：pack_row / Rail / Trytes（PackRowRefines、Rail*Refines、TrytesRefines）与 MASK_LUT（MaskLutRefines）
 crates/trit-ops/src/pack.rs
 crates/trit-ops/src/simd.rs
+# trit-ir：节点表视图 skeleton（SkeletonRefines）
+crates/trit-ir/src/skeleton.rs
+# trit-ops：gemv 形状守卫与 bench 参数（ShapeRefines）、量化误差报告（QuantRefines）、池控制流（PoolRefines）
+crates/trit-ops/src/shape.rs
+crates/trit-ops/src/quant.rs
+crates/trit-ops/src/pool.rs
