@@ -1294,3 +1294,44 @@ accuracy 但常牺牲原始 wrong；`platt_train` 改善 Brier 而非全部 ECE�
 先验估计在分数分布偏移下严重失真，不能作为可靠的先验稳健方案。** 后续仍需更强
 结构参数化（多层/多模型）、更多有效监督或新的先验漂移处理，而不是把阈值工作点
 当作已解决因素。
+
+## 16. 跨 backbone 复验：all-MiniLM-L12-v2（探索性预注册）
+
+前 15 节的全部结论都只来自 `all-MiniLM-L6-v2` 的 384 维单层 `query`。本节检验
+结构编辑方向能否在另一个句向量编码器上复现：换用同系列 12 层模型
+`sentence-transformers/all-MiniLM-L12-v2`（同为 384 维，但权重与深度不同），
+其余数据、编辑超参和统计口径保持不变。STS14/STS15 的标签已在第 15 节暴露，
+因此本节不是新的未触碰数据确认，而是同一批外部 test 上的跨模型复验。以下协议
+在导出 L12 嵌入或运行任何 L12 推理之前冻结。
+
+### 16.1 预注册协议（先冻结）
+
+- **第二 backbone**：`sentence-transformers/all-MiniLM-L12-v2`（BERT 12 层，
+  hidden size 384，`model_type=bert`），与第 12/15 节相同的 mean pooling + L2
+  normalize 导出流程和默认 tokenizer 参数（`max_length=128`、`batch_size=64`）；
+  单层 `query` 张量取该模型 safetensors 中的
+  `encoder.layer.0.attention.self.query.weight`（384×384）。不加载 L12 其余
+  层参与编辑，不微调 backbone，也不使用 L12 的微调任务头。
+- **数据与切分**：主集 `mteb/sts14-sts` test（3,750 对），重复集
+  `mteb/sts15-sts` test（3,000 对）；训练监督仍只用官方 STS-B train
+  （`mteb/stsbenchmark-sts` train，5,749 对），但 train embedding 必须同样由
+  L12 导出，不使用第 12/15 节的 L6 train 向量。外部数据集全部作为 test
+  （`--all-test`）；`score >= 4.0` 为 positive。
+- **冻结编辑设置**：与第 12/14/15 节完全一致，不重调超参——单层
+  `encoder.layer.0.attention.self.query.weight`；`block`（4 blocks, rank 8,
+  100 steps, lr 0.01, weight decay 1.0）与 `lowrank`（rank 64, 100 steps,
+  lr 0.01, weight decay 1.0）；seeds `7,11,23,37,53,71,89,101,131,151`；
+  `--guard-keep off`；`--eval-thresholds` 0.20–0.80 步长 0.01 共 61 点。
+  共 2 datasets × 2 methods × 10 seeds = 40 个新 run。
+- **阈值规则与主终点**：沿用第 15 节的五条规则
+  （`fixed_0.5`、`train_wrong`、`train_balanced`、`platt_train`、
+  `platt_em_prior`），其中 `fixed_0.5` 为主终点；其余四条为次要探索性对照，
+  仍不做规则间多重比较 FWER 声称。主比较为每个 dataset×method 下 final 相对
+  baseline 的 test wrong 配对改善（10-seed 均值、沿用固定种子的 bootstrap 95%
+  CI、双侧精确符号检验 p、改善/持平/退化 seed 数），次要报告 balanced
+  accuracy、阈值、Brier/ECE 与 EM 估计先验。
+- **实现与原始产物**：`scripts/sts_cross_backbone.py` 复用
+  `sts_prior_robust.py` 的冻结阈值评估与汇总逻辑；嵌入写入
+  `~/trit-data/miniLM-sts/cross_backbone/`，40 个 run 与 `summary.json` 写入
+  `~/trit-data/miniLM-sts/exp_cross_backbone/`（均不入仓）。结果追加在 §16.2，
+  不得回改本节协议。
