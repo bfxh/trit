@@ -4787,12 +4787,20 @@
       "lines": 146
     },
     {
+      "file": "crates/trit-gpu/src/resident_ln1_vec.wgsl",
+      "lines": 71
+    },
+    {
       "file": "crates/trit-gpu/src/resident_ln2.wgsl",
       "lines": 96
     },
     {
       "file": "crates/trit-gpu/src/resident_ln2_tok.wgsl",
       "lines": 91
+    },
+    {
+      "file": "crates/trit-gpu/src/resident_ln2_vec.wgsl",
+      "lines": 70
     },
     {
       "file": "crates/trit-gpu/src/resident_qkv.wgsl",
@@ -5056,7 +5064,7 @@
     },
     {
       "file": "crates/trit-gpu/tests/wgsl_naga_all/extra.rs",
-      "lines": 36
+      "lines": 17
     },
     {
       "file": "crates/trit-gpu/tests/wgsl_naga_all/resident_all.rs",

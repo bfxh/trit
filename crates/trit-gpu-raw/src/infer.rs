@@ -230,8 +230,8 @@ impl RawInfer {
         pipes.push(Pipe::new(
             &dev,
             pool.pool,
-            include_str!("../../trit-gpu/src/ln_proj.wgsl"),
-            "ln_pack_fwd",
+            include_str!("../../trit-gpu/src/resident_ln1_vec.wgsl"),
+            "ln_pack_vec",
             LN1_L,
             &[ln1_set],
         )?);
@@ -262,8 +262,8 @@ impl RawInfer {
         pipes.push(Pipe::new(
             &dev,
             pool.pool,
-            include_str!("../../trit-gpu/src/resident_ln2_tok.wgsl"),
-            "ln2_tok",
+            include_str!("../../trit-gpu/src/resident_ln2_vec.wgsl"),
+            "ln2_vec",
             SMALL_L,
             &[ln2_set],
         )?);
