@@ -57,13 +57,8 @@ impl RawInfer {
         let f = cfg.f;
         let seq = cfg.attn.seq;
         let bytes = u64::from(t) * u64::from(d) * 4;
-        let staging_in = Buf::new(
-            &dev,
-            &props,
-            bytes,
-            vk::BufferUsageFlags::TRANSFER_SRC,
-            true,
-        )?;
+        let staging_in =
+            Buf::new_host_dev(&dev, &props, bytes, vk::BufferUsageFlags::TRANSFER_SRC)?;
         let staging_out = Buf::new(
             &dev,
             &props,
@@ -94,7 +89,7 @@ impl RawInfer {
         let epi_o_p = plan(&[d, t, d, d.div_ceil(32), 2, d, 0, 0])?;
         let epi_w1_p = plan(&[f, t, d, d.div_ceil(32), 1, f, 0, 0])?;
         let words5 = f.div_ceil(32);
-        let splits = words5.min(4);
+        let splits = words5.min(3);
         let w3_p = plan(&[d, t, f, words5, words5.div_ceil(splits), splits, 0, 0])?;
         let part_bytes = u64::from(splits) * u64::from(t) * u64::from(d) * 4;
         let part = Buf::new(

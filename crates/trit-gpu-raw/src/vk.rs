@@ -2,6 +2,9 @@ use ash::vk;
 use std::ffi::CString;
 use std::ptr;
 
+mod spv;
+use spv::compile_spv;
+
 pub(crate) const UNIFORM_STRIDE: u64 = 256;
 
 pub(crate) struct Buf {
@@ -20,6 +23,34 @@ impl Buf {
         usage: vk::BufferUsageFlags,
         host: bool,
     ) -> Option<Self> {
+        let prefer = if host {
+            vk::MemoryPropertyFlags::HOST_CACHED
+        } else {
+            vk::MemoryPropertyFlags::DEVICE_LOCAL
+        };
+        Self::new_pref(dev, props, size, usage, host, prefer, false)
+    }
+
+    pub(crate) fn new_host_dev(
+        dev: &ash::Device,
+        props: &vk::PhysicalDeviceMemoryProperties,
+        size: u64,
+        usage: vk::BufferUsageFlags,
+    ) -> Option<Self> {
+        let dev_local = vk::MemoryPropertyFlags::DEVICE_LOCAL;
+        Self::new_pref(dev, props, size, usage, true, dev_local, true)
+            .or_else(|| Self::new(dev, props, size, usage, true))
+    }
+
+    fn new_pref(
+        dev: &ash::Device,
+        props: &vk::PhysicalDeviceMemoryProperties,
+        size: u64,
+        usage: vk::BufferUsageFlags,
+        host: bool,
+        prefer: vk::MemoryPropertyFlags,
+        strict: bool,
+    ) -> Option<Self> {
         let info = vk::BufferCreateInfo::default()
             .size(size)
             .usage(usage)
@@ -32,12 +63,7 @@ impl Buf {
         } else {
             vk::MemoryPropertyFlags::DEVICE_LOCAL
         };
-        let prefer = if host {
-            vk::MemoryPropertyFlags::HOST_CACHED
-        } else {
-            vk::MemoryPropertyFlags::DEVICE_LOCAL
-        };
-        let Some(idx) = find_mem(props, req.memory_type_bits, need, prefer) else {
+        let Some(idx) = find_mem(props, req.memory_type_bits, need, prefer, strict) else {
             unsafe { dev.destroy_buffer(buf, None) };
             return None;
         };
@@ -172,6 +198,7 @@ fn find_mem(
     bits: u32,
     need: vk::MemoryPropertyFlags,
     prefer: vk::MemoryPropertyFlags,
+    strict: bool,
 ) -> Option<u32> {
     let mut fallback = None;
     for i in 0..props.memory_type_count {
@@ -183,38 +210,11 @@ fn find_mem(
         if flags.contains(need | prefer) {
             return Some(i);
         }
-        if flags.contains(need) {
+        if !strict && flags.contains(need) {
             fallback.get_or_insert(i);
         }
     }
     fallback
-}
-
-fn compile_spv(src: &str, entry: &str) -> Option<Vec<u32>> {
-    let module = naga::front::wgsl::parse_str(src).ok()?;
-    let info = naga::valid::Validator::new(
-        naga::valid::ValidationFlags::all(),
-        naga::valid::Capabilities::all(),
-    )
-    .validate(&module)
-    .ok()?;
-    let options = naga::back::spv::Options {
-        bounds_check_policies: naga::proc::BoundsCheckPolicies {
-            index: naga::proc::BoundsCheckPolicy::Restrict,
-            buffer: naga::proc::BoundsCheckPolicy::Unchecked,
-            image_load: naga::proc::BoundsCheckPolicy::Unchecked,
-            binding_array: naga::proc::BoundsCheckPolicy::Unchecked,
-        },
-        emit_int_div_checks: false,
-        zero_initialize_workgroup_memory:
-            naga::back::spv::ZeroInitializeWorkgroupMemoryMode::Native,
-        ..Default::default()
-    };
-    let po = naga::back::spv::PipelineOptions {
-        shader_stage: naga::ShaderStage::Compute,
-        entry_point: entry.to_string(),
-    };
-    naga::back::spv::write_vec(&module, &info, &options, Some(&po)).ok()
 }
 
 impl Pipe {
