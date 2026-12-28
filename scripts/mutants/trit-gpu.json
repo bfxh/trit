@@ -120,5 +120,17 @@
    "gpu"
   ],
   "filter": "attn_grid_tiles_seq_by_16"
+ },
+ {
+  "name": "trit-gpu: Classical2 把 N 折成 T（未知当默认真）",
+  "file": "crates/trit-gpu/src/multivalue.rs",
+  "old": "            Self::Classical2 => {\n                if value == B4::T {\n                    B4::T",
+  "new": "            Self::Classical2 => {\n                if value == B4::T || value == B4::N {\n                    B4::T",
+  "pkg": "trit-gpu",
+  "target": "multivalue_reference",
+  "features": [
+   "gpu"
+  ],
+  "filter": "reference_tables_pin_belnap_kleene_and_classical_boundaries"
  }
 ]

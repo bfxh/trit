@@ -137,6 +137,10 @@
     "sansheng": {
       "domain": "mixed",
       "basis": "伞包只 pub use 转发 K3/Ł3/B3、SAT、BDD、网表等公开面，无自有逻辑"
+    },
+    "trit-gpu": {
+      "domain": "logic",
+      "basis": "GPU 多值逻辑内核：B4 双轨位切片、Belnap/Kleene/Classical 模式与有限 MV 链，四值/三值/二值共用同一套内核"
     }
   },
   "collapse_mutants": [
@@ -267,6 +271,10 @@
     {
       "name": "unsafe: 文档齐但无护栏的未知判成 Safe",
       "category": "unknown-as-false"
+    },
+    {
+      "name": "trit-gpu: Classical2 把 N 折成 T（未知当默认真）",
+      "category": "unknown-as-true"
     }
   ],
   "api_evidence": {
@@ -479,6 +487,78 @@
       "file": "crates/trit-immune/tests/trit_tables.rs",
       "symbol": "folds_and_identities",
       "note": "空集单位元、Hardened 支配与 Unknown 传染的折叠 witness"
+    },
+    "crates/trit-gpu/src/multivalue.rs::fn:b4_apply": {
+      "kind": "oracle",
+      "file": "crates/trit-gpu/tests/multivalue_gpu.rs",
+      "symbol": "b4_gpu_matches_cpu_for_all_ops_modes_and_tail_lengths",
+      "note": "九种 B4 运算×三种模式×多尾长与 CPU 参考及四值表逐项对拍"
+    },
+    "crates/trit-gpu/src/multivalue.rs::fn:b4_counts": {
+      "kind": "truth_table",
+      "file": "crates/trit-gpu/tests/multivalue_gpu.rs",
+      "symbol": "b4_counts_kernel_matches_cpu_on_tail_words",
+      "note": "尾字掩码下 N/F/T/B 计数与 CPU count_b4 逐项一致"
+    },
+    "crates/trit-gpu/src/multivalue.rs::fn:count_b4": {
+      "kind": "witness",
+      "file": "crates/trit-gpu/tests/multivalue_reference.rs",
+      "symbol": "packing_roundtrip_and_ternary_matches_dual_rail",
+      "note": "打包往返与三值双导轨计数 witness，覆盖 N/F/T/B 四值"
+    },
+    "crates/trit-gpu/src/multivalue.rs::fn:normalize": {
+      "kind": "witness",
+      "file": "crates/trit-gpu/tests/multivalue_gpu.rs",
+      "symbol": "ternary_and_binary_subsets_stay_closed_through_shared_gpu_rails",
+      "note": "Kleene3/Classical2 输入归一化后闭包保持，经典模式不泄漏四值冲突"
+    },
+    "crates/trit-gpu/src/multivalue.rs::fn:pack_b4": {
+      "kind": "witness",
+      "file": "crates/trit-gpu/tests/multivalue_reference.rs",
+      "symbol": "packing_roundtrip_and_ternary_matches_dual_rail",
+      "note": "B4 双轨位切片打包/解包往返，尾字不丢也不多"
+    },
+    "crates/trit-gpu/src/multivalue.rs::fn:reference_b4": {
+      "kind": "truth_table",
+      "file": "crates/trit-gpu/tests/multivalue_reference.rs",
+      "symbol": "reference_tables_pin_belnap_kleene_and_classical_boundaries",
+      "note": "Belnap4/Kleene3/Classical2 参考真值表与边界逃逸逐项锚定"
+    },
+    "crates/trit-gpu/src/multivalue.rs::fn:unpack_b4": {
+      "kind": "witness",
+      "file": "crates/trit-gpu/tests/multivalue_reference.rs",
+      "symbol": "packing_roundtrip_and_ternary_matches_dual_rail",
+      "note": "B4 双轨位切片解包对拍，覆盖尾字长度"
+    },
+    "crates/trit-gpu/src/multivalue/fused.rs::field:equiv": {
+      "kind": "truth_table",
+      "file": "crates/trit-gpu/tests/multivalue_fused.rs",
+      "symbol": "fused_b4_matches_reference_and_sequential_ops",
+      "note": "融合输出 equiv 与 CPU 参考及独立 Equiv 路径逐元素对拍"
+    },
+    "crates/trit-gpu/src/multivalue/fused.rs::field:xor": {
+      "kind": "truth_table",
+      "file": "crates/trit-gpu/tests/multivalue_fused.rs",
+      "symbol": "fused_b4_matches_reference_and_sequential_ops",
+      "note": "融合输出 xor 由 Equiv 双轨交换解包，与独立 XOR 路径对拍"
+    },
+    "crates/trit-gpu/src/multivalue/fused.rs::field:consensus": {
+      "kind": "truth_table",
+      "file": "crates/trit-gpu/tests/multivalue_fused.rs",
+      "symbol": "fused_b4_matches_reference_and_sequential_ops",
+      "note": "融合输出 consensus 与 CPU 参考及独立 Consensus 路径逐元素对拍"
+    },
+    "crates/trit-gpu/src/multivalue/fused.rs::fn:apply": {
+      "kind": "oracle",
+      "file": "crates/trit-gpu/tests/multivalue_fused.rs",
+      "symbol": "fused_b4_matches_reference_and_sequential_ops",
+      "note": "一次 dispatch 的三路输出与 CPU 参考、独立 GPU 运算及长度错误拒绝对拍"
+    },
+    "crates/trit-gpu/src/multivalue/fused.rs::fn:reference_fused": {
+      "kind": "truth_table",
+      "file": "crates/trit-gpu/tests/multivalue_fused.rs",
+      "symbol": "fused_b4_matches_reference_and_sequential_ops",
+      "note": "CPU reference_fused 与逐运算 reference_b4 在三种模式下逐项对拍"
     }
   },
   "leak_allowlist": {
@@ -633,6 +713,14 @@
     "crates/trit-wspace/src/plan/gauge.rs::fn:apply_trits": {
       "category": "fallible",
       "reason": "Result 报告 gauge 形状错误，输出仍是 Trit"
+    },
+    "crates/trit-gpu/src/multivalue/fused.rs::fn:apply": {
+      "category": "fallible",
+      "reason": "Result 只报告 a/b 长度不一致，三路输出仍为 B4 向量，不把第三态折叠成布尔"
+    },
+    "crates/trit-gpu/src/multivalue/fused.rs::fn:reference_fused": {
+      "category": "fallible",
+      "reason": "Result 只报告 a/b 长度不一致，参考输出仍为 B4 向量，不把第三态折叠成布尔"
     }
   }
 }
