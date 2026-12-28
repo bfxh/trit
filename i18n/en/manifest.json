@@ -17,7 +17,7 @@
       "target_sha256": "9b9982cecc3f2e80cfd32e38428e763f1c7b5302ef47b1ff539a561acfb89a2f"
     },
     "docs/reference/GPU-MODEL-TOOLCHAIN-MAP.md": {
-      "source_sha256": "5bacb37778719cde3ada9e501d0104385a3a354d2ddef983e64d8e527ff6b120",
+      "source_sha256": "7bcbf3a35391232b752efcbc18b5834b9080895b0b6d550ec13516c5233f5a3a",
       "target_sha256": "2e7114aa37a878d07366a1bfaf1a5572d1d066ede4b99089884933c338dbbcf6"
     },
     "docs/specs/DOC-INDEX.md": {

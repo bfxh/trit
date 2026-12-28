@@ -2,7 +2,7 @@
 
 > **定位**：给智能体和开发者用的「先查再做」总入口。每次想新建 kernel、训练器、数据加载器、格式转换器、profiler 或 Python 等价工具前，先按本文的关键词和代表名搜一遍，确认本仓有没有、有多深、权威产物在哪。
 
-> **用法（智能体第 0 步）**：先搜本文的 Python 代表名或中文能力名 → 命中「厚/中」就直接读「权威产物」并复用；命中「浅/缺」再读 §2–§4 的优先级和突破想法，不要从零另起炉灶。
+> **用法（智能体第 0 步）**：先搜本文的 Python 代表名或中文能力名 → 命中「厚/中」就直接读「权威产物」并复用；命中「浅/缺」再读 §2–§4 的优先级和突破想法，避免从零另起炉灶。
 
 > **快照**：2026-12-28，基于 `origin/main`（含 PR #1831）。状态来自源码、测试与门禁的实际存在，不替代逐项跑机；新改动若改变下表路径或能力面，请同步更新本文件。
 
@@ -81,13 +81,13 @@
 
 ## 2. 成熟度收敛：哪些能直接用，哪些是关键不成熟
 
-- **可直接复用（不要再造）**：三值/位并行 CPU 内核（`crates/trit-ops`、`crates/trit-dot`、`crates/trit-simd`）；三值 WGSL 内核与常驻单 block 推理（`crates/trit-gpu`、`crates/trit-gpu-raw`）；WF32 计划调优缓存（`crates/trit-gpu/src/matmul_wf32_plan`）；QAT/GPTQ/残差侧车（`crates/trit-learn`、`crates/trit-wspace`）；`trit-parts` 端到端训练与断点（`crates/trit-parts/src/bin/parts_train`）；权重格式与指纹（`crates/trit-wspace`、`crates/trit-export`、`crates/trit-learn/src/manifest.rs`）；证据门禁（`scripts/*`）。
+- **可直接复用（避免重造）**：三值/位并行 CPU 内核（`crates/trit-ops`、`crates/trit-dot`、`crates/trit-simd`）；三值 WGSL 内核与常驻单 block 推理（`crates/trit-gpu`、`crates/trit-gpu-raw`）；WF32 计划调优缓存（`crates/trit-gpu/src/matmul_wf32_plan`）；QAT/GPTQ/残差侧车（`crates/trit-learn`、`crates/trit-wspace`）；`trit-parts` 端到端训练与断点（`crates/trit-parts/src/bin/parts_train`）；权重格式与指纹（`crates/trit-wspace`、`crates/trit-export`、`crates/trit-learn/src/manifest.rs`）；证据门禁（`scripts/*`）。
 - **关键不成熟 #1（P0）GPU 内核可观测性与实验台**：当前只有墙钟计时（`crates/trit-gpu/src/bench.rs`）和临时 probe（本轮网格/裁剪实验反复重建 binary），没有一次跑出 QKV/W3/W1/DirectAttn 各段耗时的常驻命令缓冲 trace；这让每轮优化定位成本高、A/B 噪声大。
 - **关键不成熟 #2（P0）通用反向传播**：`crates/trit-learn/src/dense.rs`、`crates/trit-train/src/layer.rs`、`crates/trit-gpu/src/attn_core.rs`、`crates/trit-parts/src/backward.rs` 各自手写 backward；加一个新层/新损失就要重写梯度并由人保证对拍，这是模型迭代速度的第一瓶颈。
 - **关键不成熟 #3（P0 文本 / P1 视觉）数据与 tokenizer**：`crates/trit-data` 是语料质检而非训练 DataLoader；文本特征与基线仍靠 Python 脚本离线导出（`scripts/train_query_layer.py`、`crates/trit-wspace/examples/export_sts_embeddings.py`）；没有 torch 式 Dataset/sampler/prefetch 与 tokenizer。
 - **关键不成熟 #4（P1）通用训练循环与 checkpoint**：`trit-parts` 的循环很强但是单模型定制；没有共享 Trainer、参数组/LR 调度、混合精度、通用 checkpoint（优化器状态/RNG/全局步数）格式。
 - **关键不成熟 #5（P1）Kernel DSL/代码生成与编译缓存**：`crates/trit-gpu/src/wf32_tune_state.rs` 只有固定候选的运行时调优；新增 kernel 变体靠手写 WGSL 与重编译，没有 Triton 式参数化代码生成、配置空间与 pipeline 二进制缓存。
-- **关键不成熟 #6（P2）产品级 serving**：常驻前向只覆盖单 block，缺 tokenizer、KV cache、分页显存、连续批处理与生成采样；在进入真实 LLM/生成产品前必须先补，否则只能当内核库和实验底座。
+- **关键不成熟 #6（P2）产品级 serving**：常驻前向只覆盖单 block，缺 tokenizer、KV cache、分页显存、连续批处理与生成采样；在进入真实 LLM/生成产品前需要补齐，否则只能当内核库和实验底座。
 
 ## 3. 值得从 Python 借的设计，以及不要抄的屎山
 
@@ -117,7 +117,7 @@
 
 ## 4. 突破性想法（不是补作业，是借本仓结构做 Python 做不好的事）
 
-1. **能力图谱即代码 + Agent 预检门（P0，立刻可做）**：把本文表格落成机器可读 `capabilities` JSON（字段：`id`、`python_alias`、`status`、`paths`、`command`、`gap`、`layer`），给 `trit-doctor` 增加 `--capabilities` 关键词查询；`AGENTS.md` 规定任何新建 crate/benchmark/kernel 前先查命中，CI 检查新建模块必须引用已有 id 或新增条目。好处：把「我们已经有了」变成可机械拦住的规则，直击反复造轮子。验收：`trit-doctor --capabilities gradcheck` 返回唯一权威入口；重复新建同类 benchmark 的 PR 被门禁判红。
+1. **能力图谱即代码 + Agent 预检门（P0，立刻可做）**：把本文表格落成机器可读 `capabilities` JSON（字段：`id`、`python_alias`、`status`、`paths`、`command`、`gap`、`layer`），给 `trit-doctor` 增加 `--capabilities` 关键词查询；`AGENTS.md` 要求新建 crate/benchmark/kernel 前先查命中，CI 检查新建模块引用已有 id 或新增条目。好处：把「我们已经有了」变成可机械拦住的规则，直击反复造轮子。验收：`trit-doctor --capabilities gradcheck` 返回唯一权威入口；重复新建同类 benchmark 的 PR 被门禁判红。
 2. **常驻命令缓冲时间线（P0，最痛）**：给 `trit-gpu-raw` 与 wgpu 路径加 `vkCmdWriteTimestamp` / `QuerySet` 分阶段时间戳（qkv、w1、w3_split、w3_reduce、direct_attn、ln、epilogue、host_sync、readback），用同一个常驻 binary 输出 JSON trace；`trit-bench` 做交错 A/B 与回归阈值。验收：无需临时 probe 测试即可复现本轮约 0.35 ms 级 block 的分段耗时（误差 ±1 µs 内），且 CI 有一份基线 trace 可对账。
 3. **极简可验证静态反传（`trit-grad`，P0）**：只做当前模型需要的 10–15 个算子（matmul、add/mul、SiLU、LN/RMSNorm、softmax attention、三值 STE、CE/MSE），前向建静态 tape，反向用同一 IR 生成 WGSL/CPU 参考；每个算子强制随机种子 gradcheck 与有限差分对拍。相比 PyTorch 不追动态图与高阶微分，换取零 Python 开销、可证明的梯度覆盖与常驻命令缓冲融合。验收：用 Rust 训练一个 2 层 block，梯度与 CPU f64 参考误差在 1e-4 量级，无需手写 backward。
 4. **原生数据 shard + tokenizer（P1）**：实现最小 BPE/unigram tokenizer（读 `tokenizer.json` 即可，不依赖 HF 运行时）和确定性 shard reader（内容指纹来自 `crates/trit-learn/src/manifest.rs`，游标/RNG/断点进 checkpoint）；把 `scripts/train_query_layer.py`、`crates/trit-wspace/examples/export_sts_embeddings.py` 从「生产必需」降为「仅独立对照」。验收：同一份数据在两个线程数下采样序列逐 token 一致，断点续训无重复样本。
