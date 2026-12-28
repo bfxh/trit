@@ -3657,6 +3657,7 @@
     "crates/trit-gpu-raw/src/cfg.rs::type::ProjBuf": 3,
     "crates/trit-gpu-raw/src/cfg.rs::type::RawCfg": 15,
     "crates/trit-gpu-raw/src/infer.rs::impl::RawInfer": 2,
+  "crates/trit-gpu-raw/src/host.rs::impl::RawInfer": 0,
     "crates/trit-gpu-raw/src/infer.rs::type::RawInfer": 0,
     "crates/trit-gpu-raw/src/vk.rs::impl::Buf": 0,
     "crates/trit-gpu-raw/src/vk.rs::impl::CmdPool": 0,
