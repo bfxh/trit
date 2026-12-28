@@ -1587,3 +1587,89 @@ backbone 做多重比较 FWER 校正；BGE 预训练语料是否接触过这些�
 普遍改善，`train_balanced`/Platt/EM 的取舍和 EM 先验失真模式继续同向。** 这扩大
 了模型家族与 pooling 维度的方向性证据，但仍未解决多层/完整 backbone、逐对显著性
 闭环、新数据集或先验漂移问题。
+
+## 18. 未触碰外部 STS16 与先验稳健阈值预注册协议
+
+本节在运行 STS16 实验之前冻结，回应 §17.3 留下的三个缺口中的“新数据集 /
+先验漂移”一条：STS14/STS15 标签已在 §15–§17 暴露，需要一份此前从未进入本项目
+任何评估、调参或选型的外部集。选择 `mteb/sts16-sts` test split：1,186 对，
+`score >= 4.0` 判 positive 时 380 对 positive（32.0%）；本项目此前文档、脚本与
+运行产物中均未出现 STS16（检索无命中）。选择时只查看了可用性、样本量与标签
+比例，未用其标签或任何模型输出做规则选择。训练与阈值拟合仍只用官方 STS-B
+train（5,749 对，positive 1,406，24.5%）。
+
+- **模型与编辑**：三个已冻结模型 `sentence-transformers/all-MiniLM-L6-v2`
+  （mean pooling）、`sentence-transformers/all-MiniLM-L12-v2`（mean pooling）与
+  `BAAI/bge-small-en-v1.5`（官方 CLS pooling），均为 384 维
+  `encoder.layer.0.attention.self.query.weight`、单层 query；结构方法仍为冻结的
+  block（G=4,r=8）与 lowrank（rank=64），10 seeds `[7,11,23,37,53,71,89,101,131,151]`，
+  61 点阈值网格 0.20–0.80 步长 0.01。
+- **评估规则**：保留 §15 的五条规则（`fixed_0.5`、`train_wrong`、
+  `train_balanced`、`platt_train`、`platt_em_prior`），另预注册两条只用 train
+  与目标未标注分数的先验稳健规则，不含目标标签：
+  - `platt_quantile`：在 train 上拟合 Platt 概率 `p(s)`，在目标 test 未标注分数上
+    取分位阈值，使目标预测 positive 率等于 train positive 率 24.5%（目标分数
+    分布漂移时仍按 train 先验定工作点）；
+  - `bootstrap_balanced`：对 train 做 200 次固定种子（1401）有放回重采样，每次
+    按 `train_balanced` 的加权误分准则在 61 点网格上选阈值，取 200 个阈值的中位数
+    作为最终阈值（不读取目标标签）。
+- **主要读数与假设**：主指标为 test wrong 与 balanced accuracy，另报预测
+  positive 率、阈值、Platt Brier/ECE 与 EM 估计先验。预先登记的主假设是：
+  `fixed_0.5` 在未触碰 STS16 上仍会降低 raw wrong；但由于 STS16 的 positive 率
+  （32.0%）高于 train（24.5%），`fixed_0.5` 的 balanced accuracy 未必改善；
+  次要比较是 `train_balanced`、`platt_quantile` 与 `bootstrap_balanced` 能否在
+  不读目标标签的前提下比 `fixed_0.5` 提高 balanced accuracy，以及是否仍以 raw
+  wrong 为代价。每条规则报告 baseline/final 均值、10-seed 配对改善均值与
+  bootstrap 95% CI、双侧精确符号检验 p、胜/平/负 seed 数。
+- **边界**：只测一个未触碰外部集、三个已冻结模型与两种结构方法；STS16 仍需经过
+  三个预训练编码器读取文本，不能排除预训练语料接触；不把 STS16 结果外推为跨领域
+  或通用泛化已解决；新规则属于预注册尝试，失败或退化同样如实报告，不因结果回改
+  本节规则。
+
+## 19. 逐对显著性与多重比较闭环协议
+
+本节复用已冻结的 3 个模型 × STS14/STS15 × block/lowrank × 10 seeds 共 120 个
+run（§15–§17），不新增训练、不回改任何编辑或阈值；只对保存的
+`threshold_sweep.pair_scores` 做逐对统计审计，补齐 §14.4/§16.3/§17.3 指出的
+“只有 seed 级符号检验、没有逐对 McNemar 与 FWER 校正”缺口。
+
+- **逐对检验**：对每个 model×dataset×method×rule 组合，读取每个 seed 的
+  baseline/final 精确平方阈值预测，对每一对样本计算 10 seed 平均正确率变化；
+  主检验为以 pair 为重抽样单位的符号翻转置换检验（20,000 次、固定 seed 1901）
+  检验平均 wrong 降幅是否为零，同时给按 pair 的 20,000 次 cluster bootstrap
+  95% CI。辅以每个 seed 内的精确 McNemar 检验（只计 discordant pair），报告
+  10 个 seed 的 p 最小值/中位数/最大值与 p<0.05 的 seed 数，以及把 10 seed
+  discordant 计数合并后的描述性 McNemar p（明确其 pair 不独立）。
+- **多重比较家族**：主家族为 `fixed_0.5` 下 3 模型×2 数据集×2 方法共 12 个
+  pair-level 置换检验 p，报告 Holm 与 BH 校正；次家族为全部 5 条规则×12 组合
+  共 60 个检验，报告 BH/Holm 与通过数。所有 p 值使用同一置换抽样数，未通过
+  校正的结果不得写成显著。
+- **跨模型配对比较**：同一数据集、同一方法与同一 seed 下，把两模型的
+  `improvement = baseline wrong - final wrong` 配对，对 3 个模型对×2 数据集×
+  2 方法=12 个比较做精确配对符号翻转（2^10 种符号、双侧）检验改善量之差是否
+  为零，并报 Holm 校正；该检验衡量“哪个模型 raw wrong 改善更大”，不检验
+  balanced accuracy 或最终精度排序，不能据此声称某模型整体更好。
+- **边界**：两套数据集标签已暴露；pair-level 置换把 10 seed 平均后的 pair 当
+  独立单位，条件于固定 10 seed，未做 seed 内层次重抽样；McNemar 合并 p 仅作
+  描述，不进入主家族；本审计仍限单层 query、两种结构和已冻结工作点。
+
+## 20. 同模型 BGE pooling 消融预注册协议
+
+§17.2 的 BGE 结果使用官方 CLS pooling，但未单独分离“模型家族”和“pooling
+方式”两个因素。本节在同一模型 `BAAI/bge-small-en-v1.5`、同一
+`encoder.layer.0.attention.self.query.weight` 之外的所有设置与 §17 一致的前提
+下，只把 pool 方式从 CLS 换成 mean（attention mask 加权平均 + L2 normalize），
+以检验 §17 观察到的 fixed 0.5 raw wrong 改善与 balanced accuracy 偏离是否依赖
+CLS。
+
+- 数据、query 层、block/lowrank、10 seeds、61 点网格、五条阈值规则与 §17.1
+  完全相同；mean embedding 用既有 `export_sts_embeddings.py`（mean pooling + L2）
+  重新导出 STS14/STS15 test 与官方 STS-B train，写到独立
+  `cross_family_bge_mean/`，运行产物写到 `exp_cross_family_bge_mean/`，均不入仓。
+- 主比较为同数据集、同方法下 CLS 与 mean 的 10-seed 配对改善差
+  （δ_CLS − δ_mean），报告精确配对符号翻转 p（2^10 符号、双侧）与 bootstrap
+  95% CI；同时并排报 fixed 0.5 raw wrong、balanced accuracy、预测 positive 率，
+  以及五条规则全表。多重比较按数据集×方法 4 组做 Holm 校正。
+- 边界：仅一个模型、单层 layer 0 query、两种结构方法、STS14/STS15（标签已在
+  §15–§17 暴露）；只分离同模型 mean/CLS，不改模型权重或结构参数化，不把结果
+  外推为所有模型 pooling 的普遍规律。

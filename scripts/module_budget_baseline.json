@@ -15499,6 +15499,14 @@
       "lines": 328
     },
     {
+      "file": "scripts/sts_pairwise_audit.py",
+      "lines": 336
+    },
+    {
+      "file": "scripts/sts_pooling_ablation.py",
+      "lines": 298
+    },
+    {
       "file": "scripts/sts_prior_robust.py",
       "lines": 454
     },
@@ -15509,6 +15517,10 @@
     {
       "file": "scripts/sts_threshold_sweep.py",
       "lines": 239
+    },
+    {
+      "file": "scripts/sts_untouched_external.py",
+      "lines": 543
     },
     {
       "file": "scripts/sync_handoff_snapshot.py",
