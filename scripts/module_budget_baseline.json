@@ -6507,6 +6507,10 @@
       "lines": 16
     },
     {
+      "file": "crates/trit-ops/src/pool/lean_pool_internals_anchor_tests.rs",
+      "lines": 192
+    },
+    {
       "file": "crates/trit-ops/src/pool/lifecycle_tests.rs",
       "lines": 49
     },
@@ -13415,6 +13419,10 @@
       "lines": 194
     },
     {
+      "file": "lean/TritFormal/PoolInternalsRefines.lean",
+      "lines": 405
+    },
+    {
       "file": "lean/TritFormal/PoolRefines.lean",
       "lines": 146
     },
@@ -13569,6 +13577,10 @@
     {
       "file": "lean/TritFormal/Spec/PipelineSpec.lean",
       "lines": 78
+    },
+    {
+      "file": "lean/TritFormal/Spec/PoolInternalsSpec.lean",
+      "lines": 410
     },
     {
       "file": "lean/TritFormal/Spec/PoolSpec.lean",

@@ -1401,6 +1401,53 @@
           "name": "frame_hex_boundaries_match_model"
         }
       ]
+    },
+    "trit-ops-pool-internals": {
+      "spec": "lean/TritFormal/Spec/PoolInternalsSpec.lean",
+      "proof": "lean/TritFormal/PoolInternalsRefines.lean",
+      "refinement": "pool_internals_refines",
+      "triple": {
+        "positive": "pool_internals_positive",
+        "negative": "pool_internals_negative",
+        "hardened": "pool_internals_refines"
+      },
+      "mutants": [
+        "pool-internals-spec-shard-chunk-plus-one",
+        "pool-internals-proof-refines-fields-swapped"
+      ],
+      "source_paths": [
+        "crates/trit-ops/src/pool/backoff.rs",
+        "crates/trit-ops/src/pool/deadlock.rs",
+        "crates/trit-ops/src/pool/deadlock/graph.rs",
+        "crates/trit-ops/src/pool/global.rs",
+        "crates/trit-ops/src/pool/job.rs",
+        "crates/trit-ops/src/pool/lock.rs",
+        "crates/trit-ops/src/pool/nested.rs",
+        "crates/trit-ops/src/pool/run_lock.rs",
+        "crates/trit-ops/src/pool/rows.rs",
+        "crates/trit-ops/src/pool/shard.rs",
+        "crates/trit-ops/src/pool/shared.rs",
+        "crates/trit-ops/src/pool/thread_key.rs",
+        "crates/trit-ops/src/pool/workers.rs"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/src/pool/lean_pool_internals_anchor_tests.rs",
+          "name": "pool_shard_and_rows_anchor_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/src/pool/lean_pool_internals_anchor_tests.rs",
+          "name": "pool_nested_deadlock_and_aux_anchor_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/src/pool/lean_pool_internals_anchor_tests.rs",
+          "name": "pool_backoff_workers_and_shared_anchor_refine_model"
+        }
+      ]
     }
   },
   "pending": []

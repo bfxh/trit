@@ -61,7 +61,7 @@ where
 }
 
 #[path = "shard.rs"]
-mod shard;
+pub(super) mod shard;
 
 #[cfg(test)]
 #[path = "rows_tests.rs"]
