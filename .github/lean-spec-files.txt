@@ -38,3 +38,5 @@ lean/TritFormal/Spec/SimdScalarSpec.lean
 lean/TritFormal/Spec/BenchSpec.lean
 lean/TritFormal/Spec/IntervalSpec.lean
 lean/TritFormal/Spec/GemvSpec.lean
+lean/TritFormal/Spec/EncoderSpec.lean
+lean/TritFormal/Spec/SymbolicSpec.lean

@@ -307,6 +307,8 @@ import TritFormal.SimdScalarRefines
 import TritFormal.BenchRefines
 import TritFormal.IntervalRefines
 import TritFormal.GemvRefines
+import TritFormal.EncoderRefines
+import TritFormal.SymbolicRefines
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
 与 `verus/`（trit-verified）同位：用 Lean 4 这套**独立证明系统**交叉核对
@@ -421,7 +423,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `exists_scanChoices_with_firstRowPrefilter_best_and_kept_fullKeyMin` 给出最终结果。
 边界是 allowed 的最小值按候选首行键表枚举，行键表压缩由
 `WSPGaugeRowTable` 接上；主定理仍只有 `[propext, Quot.sound]`。
-
 `TritFormal.WSPGaugeRowTable` 证明 Rust 的 `rows × 2` 行键表压缩与候选首行键表
 等价：`rowKey` / `rowKeys` 是单行带符号键与全部行/符号键；`rowIndex` 给出首行
 恰为给定 `r` / `s` 的显式候选编号（`r * (rows-1)! * 2^rows + mask`），
@@ -431,7 +432,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `firstRowMinKey_eq_rowMinKey` 证两张表的最小值相同；`rowAllowed` 用行表最小值
 定义 allowed 表，`rowAllowed_iff_firstRowMin` 把它接到 `FirstRowMin`。主定理仍
 只有 `[propext, Quot.sound]`，无 `Classical.choice`。
-
 `TritFormal.WSPGaugeInlineScan` 补上 Rust 字面的一遍循环：`scanChoicesAllowed`
 先查 `allowed`，false 直接跳过，true 再走 `best` / `kept` 分支；
 `scanChoicesAllowed_eq_filter` 证它与对 `List.filter allowed xs` 调 `scanChoices`

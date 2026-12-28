@@ -1402,6 +1402,75 @@
           "name": "gemv_dispatch_and_split_tables_refine_model"
         }
       ]
+    },
+    {
+      "id": "trit-sat-encoder",
+      "component": "trit-sat::encoder（dual-rail 编码 / 三值真值表 / 二值快速路径 / 等价断言 / encoding_size 规模模型）",
+      "source_paths": [
+        "crates/trit-sat/src/encoder.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/EncoderSpec.lean",
+      "proof": "lean/TritFormal/EncoderRefines.lean",
+      "refinement": "encoder_refines",
+      "triple": {
+        "positive": "encoder_positive",
+        "negative": "encoder_negative",
+        "hardened": "encoder_refines"
+      },
+      "mutants": [
+        "encoder-spec-new-clauses-off-by-one",
+        "encoder-proof-refines-fields-swapped"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-sat/tests/lean_encoder_anchor.rs",
+          "name": "encoder_size_anchors_match_lean_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-sat/tests/lean_encoder_anchor.rs",
+          "name": "encoder_gate_and_table_semantics_refine_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-sat-symbolic",
+      "component": "trit-sat::symbolic（dual-rail 解码 / 追加约束 / 假设文字 / 对偶最小化循环 / encoding_size 复用）",
+      "source_paths": [
+        "crates/trit-sat/src/symbolic.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/SymbolicSpec.lean",
+      "proof": "lean/TritFormal/SymbolicRefines.lean",
+      "refinement": "symbolic_refines",
+      "triple": {
+        "positive": "symbolic_positive",
+        "negative": "symbolic_negative",
+        "hardened": "symbolic_refines"
+      },
+      "mutants": [
+        "symbolic-spec-satisfiable-x-positive",
+        "symbolic-proof-refines-fields-swapped"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-sat/tests/lean_symbolic_anchor.rs",
+          "name": "symbolic_result_shape_matches_lean_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-sat/tests/lean_symbolic_anchor.rs",
+          "name": "symbolic_assumptions_and_minimal_counterexample_match_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-sat/tests/lean_symbolic_anchor.rs",
+          "name": "symbolic_satisfiable_and_premise_match_lean_model"
+        }
+      ]
     }
   ],
   "pending": []

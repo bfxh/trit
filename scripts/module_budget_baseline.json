@@ -9155,6 +9155,14 @@
       "lines": 86
     },
     {
+      "file": "crates/trit-sat/tests/lean_encoder_anchor.rs",
+      "lines": 140
+    },
+    {
+      "file": "crates/trit-sat/tests/lean_symbolic_anchor.rs",
+      "lines": 175
+    },
+    {
       "file": "crates/trit-sat/tests/lean_unsat_anchor.rs",
       "lines": 137
     },
@@ -13279,6 +13287,10 @@
       "lines": 28
     },
     {
+      "file": "lean/TritFormal/EncoderRefines.lean",
+      "lines": 320
+    },
+    {
       "file": "lean/TritFormal/EnumerateRefines.lean",
       "lines": 301
     },
@@ -13487,6 +13499,10 @@
       "lines": 43
     },
     {
+      "file": "lean/TritFormal/Spec/EncoderSpec.lean",
+      "lines": 523
+    },
+    {
       "file": "lean/TritFormal/Spec/EnumerateSpec.lean",
       "lines": 159
     },
@@ -13591,6 +13607,10 @@
       "lines": 31
     },
     {
+      "file": "lean/TritFormal/Spec/SymbolicSpec.lean",
+      "lines": 171
+    },
+    {
       "file": "lean/TritFormal/Spec/TriStateSpec.lean",
       "lines": 287
     },
@@ -13605,6 +13625,10 @@
     {
       "file": "lean/TritFormal/SpecCheckerRefines.lean",
       "lines": 28
+    },
+    {
+      "file": "lean/TritFormal/SymbolicRefines.lean",
+      "lines": 398
     },
     {
       "file": "lean/TritFormal/SyncMerge.lean",
