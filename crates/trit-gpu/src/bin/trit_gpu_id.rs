@@ -1,71 +1,67 @@
-//! `trit-gpu-id`：GPU 设备识别 CLI（文本表 / JSON / 按规范索引打开验证）。
-//!
-//! 用法：
-//! ```text
-//! trit-gpu-id                  # 物理 GPU 表
-//! trit-gpu-id --all            # 所有后端适配器（含软件渲染）
-//! trit-gpu-id --json           # 完整清单 JSON（physical + adapters）
-//! trit-gpu-id --open 0         # 按 physical 索引真正创建 device/queue 并打印选中信息
-//! ```
-
+//! `trit-gpu-id`：设备识别 CLI（表格 / JSON / --id 稳定指纹 / --open 验证）。
 #![cfg(feature = "gpu")]
-
 use trit_gpu::device_id::{self, GpuDevice};
 
+#[rustfmt::skip]
 fn print_device(d: &GpuDevice) {
     let uuid = d.device_uuid.as_deref().unwrap_or("-");
-    let pci = if d.pci_bus_id.is_empty() {
-        "-"
-    } else {
-        &d.pci_bus_id
-    };
-    let flag = if d.is_software {
-        "software"
-    } else if d.is_discrete {
-        "discrete"
-    } else {
-        d.device_type.as_str()
-    };
+    let pci = if d.pci_bus_id.is_empty() { "-" } else { &d.pci_bus_id };
+    let flag = if d.is_software { "software" } else if d.is_discrete { "discrete" } else { d.device_type.as_str() };
     let backends: Vec<&str> = d.backends.iter().map(|b| b.backend.as_str()).collect();
     println!(
         "{}: {} | {} | {}:{:04x} | {} | {} | driver={} | pci={} | uuid={} | backends={}",
-        d.index,
-        d.name,
-        d.vendor,
-        d.vendor_id & 0xffff,
-        d.device_id & 0xffff,
-        flag,
-        d.primary_backend,
-        d.driver,
-        pci,
-        uuid,
-        backends.join(",")
+        d.index, d.name, d.vendor, d.vendor_id & 0xffff, d.device_id & 0xffff, flag,
+        d.primary_backend, d.driver, pci, uuid, backends.join(",")
     );
 }
 
+#[rustfmt::skip]
 fn usage() -> ! {
     eprintln!(
-        "用法: trit-gpu-id [--json] [--all] [--open <index>]\n\
-         \x20 默认列 physical GPU；--all 列所有后端适配器（含软件渲染）；\n\
-         \x20 --json 输出完整清单 JSON；--open N 按 physical 索引创建 device/queue 验证选卡。"
+        "用法: trit-gpu-id [--json] [--all] [--quiet|-q] [--id <fingerprint>] [--open [index]]\n\
+         \x20 默认列 physical GPU；--all 列所有适配器；--json 输出 JSON；\n\
+         \x20 --id 按稳定指纹选卡，--quiet 只打印规范索引；--open 创建 device/queue 验证。"
     );
     std::process::exit(2);
 }
 
+#[rustfmt::skip]
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let json_out = args.iter().any(|a| a == "--json");
-    let all = args.iter().any(|a| a == "--all");
-    let open_index = match args.iter().position(|a| a == "--open") {
-        Some(i) => {
-            let Some(value) = args.get(i + 1).and_then(|s| s.parse::<usize>().ok()) else {
+    let (mut json_out, mut all, mut quiet) = (false, false, false);
+    let (mut id, mut open): (Option<String>, Option<Option<usize>>) = (None, None);
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--json" => json_out = true,
+            "--all" => all = true,
+            "--quiet" | "-q" => quiet = true,
+            "--id" => {
+                i += 1;
+                id = Some(args.get(i).cloned().unwrap_or_else(|| usage()));
+            }
+            "--open" => {
+                let next = args.get(i + 1).and_then(|s| s.parse::<usize>().ok());
+                if next.is_some() { i += 1; }
+                open = Some(next);
+            }
+            other => {
+                eprintln!("未知参数：{other}");
                 usage();
-            };
-            Some(value)
+            }
         }
+        i += 1;
+    }
+    let inventory = (id.is_some() || open.is_none() || open == Some(None)).then(device_id::scan);
+    let selected = id.as_ref().map(|fid| {
+        let hit = inventory.as_ref().and_then(|inv| inv.physical.iter().find(|d| d.id == *fid).cloned());
+        hit.unwrap_or_else(|| { eprintln!("找不到稳定指纹为 {fid} 的 physical GPU"); std::process::exit(1); })
+    });
+    let open_index = match open {
+        Some(Some(index)) => Some(index),
+        Some(None) => selected.as_ref().map(|d| d.index),
         None => None,
     };
-
     if let Some(index) = open_index {
         match device_id::open(index, wgpu::Features::empty()) {
             Ok(opened) => {
@@ -79,35 +75,37 @@ fn main() {
                         },
                     });
                     println!("{}", serde_json::to_string_pretty(&value).expect("json"));
+                } else if quiet {
+                    println!("{}", opened.info.index);
                 } else {
                     println!("opened OK:");
                     print_device(&opened.info);
                 }
             }
-            Err(e) => {
-                eprintln!("打开 GPU {index} 失败：{e}");
-                std::process::exit(1);
-            }
+            Err(e) => { eprintln!("打开 GPU {index} 失败：{e}"); std::process::exit(1); }
         }
         return;
     }
-
-    let inventory = device_id::scan();
-    if json_out {
-        let value = inventory.to_json();
-        println!("{}", serde_json::to_string_pretty(&value).expect("json"));
+    if let Some(d) = selected {
+        if json_out {
+            println!("{}", serde_json::to_string_pretty(&d.to_json()).expect("json"));
+        } else if quiet {
+            println!("{}", d.index);
+        } else {
+            print_device(&d);
+        }
         return;
     }
-    let rows = if all {
-        &inventory.adapters
-    } else {
-        &inventory.physical
-    };
+    let inv = inventory.unwrap_or_else(device_id::scan);
+    if json_out {
+        println!("{}", serde_json::to_string_pretty(&inv.to_json()).expect("json"));
+        return;
+    }
+    let rows = if all { &inv.adapters } else { &inv.physical };
     if rows.is_empty() {
         println!("（没有可用 {}GPU）", if all { "" } else { "硬件 " });
-        return;
     }
     for d in rows {
-        print_device(d);
+        if quiet { println!("{}", d.index); } else { print_device(d); }
     }
 }

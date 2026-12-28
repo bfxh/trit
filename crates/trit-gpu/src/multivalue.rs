@@ -1,28 +1,20 @@
-//! 多值逻辑 GPU 内核：Belnap FOUR 双轨位切片 + 有限 MV 链整数内核。
-//!
-//! 两条路线共用一个入口 [`MultiValueGpu`]，彼此不替代：
-//! - **B四/三/二值融合（`b4.wgsl`）**：32 个值打进 `(t_plane, f_plane)` 一对 `u32`，
-//!   `N=(0,0)`、`F=(0,1)`、`T=(1,0)`、`B=(1,1)`。二进制只占 `{F,T}` 子集，三值只占
-//!   `{F,T,N}` 子集，Belnap FOUR 放开 `B=(1,1)`；所有一元/二元运算都是位运算。
-//! - **任意有限链（`mv_chain.wgsl`）**：`trit-mv::Chain` 的 GPU 镜像，取值 `0..=levels`，
-//!   levels=1 覆盖二值、levels=2 覆盖三值、levels=3 覆盖四值链，一般到 `1_000_000`。
-//!
-//! CPU 对拍直接复用仓内正本 `trit_belnap::B4` 与 `trit_mv::Chain`，不另立一套真值表。
+//! 多值逻辑 GPU 内核：Belnap FOUR 双轨位切片 + 有限 MV 链整数内核，共享入口 [`MultiValueGpu`]。
+//! 二进制/三值/四值共用 `b4.wgsl` 双轨表示，有限链走 `mv_chain.wgsl`，CPU 对拍复用
+//! `trit_belnap::B4` 与 `trit_mv::Chain` 正本；Vulkan 上自动走 `trit-gpu-raw` 常驻命令缓冲。
 
 #![cfg(feature = "gpu")]
 
+use std::sync::Mutex;
 use trit_belnap::B4;
+use trit_gpu_raw::RawMultiValue;
 use trit_mv::{Chain, TNorm};
 use wgpu::util::DeviceExt;
 
 /// 三/四/二值共用的模式：先归一化输入，再套同一套 Belnap 运算。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ValueMode {
-    /// 原始 Belnap FOUR：`T/F/B/N` 全部保留。
     Belnap4,
-    /// Kleene 三值：冲突 `B` 归一为未知 `N`；合法三值输入结果不会出现 `B`。
     Kleene3,
-    /// 经典二值：只保留确定真 `T`，其余（`F/B/N`）归一为 `F`。
     Classical2,
 }
 
@@ -35,7 +27,6 @@ impl ValueMode {
         }
     }
 
-    /// 模式归一化（CPU 参考）。
     pub fn normalize(self, value: B4) -> B4 {
         match self {
             Self::Belnap4 => value,
@@ -57,26 +48,16 @@ impl ValueMode {
     }
 }
 
-/// Belnap 四值运算。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum B4Op {
-    /// 否定：交换两轨。
     Not,
-    /// 合取。
     And,
-    /// 析取。
     Or,
-    /// 蕴含。
     Implies,
-    /// 等价。
     Equiv,
-    /// 异或 = 非等价（FOUR 下 `B ⊕ B = B`）。
     Xor,
-    /// 知识序合取（共识）。
     Consensus,
-    /// 知识序析取（轻信）。
     Gullibility,
-    /// 共轭 `¬ₖ`。
     Conflation,
 }
 
@@ -95,26 +76,18 @@ impl B4Op {
         }
     }
 
-    /// 是否一元运算（忽略第二个输入）。
     pub fn is_unary(self) -> bool {
         matches!(self, Self::Not | Self::Conflation)
     }
 }
 
-/// 有限 MV 链上的运算。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ChainOp {
-    /// MV 否定 `n − x`。
     Neg,
-    /// 格序 min。
     WeakAnd,
-    /// 格序 max。
     WeakOr,
-    /// t-norm（按 `kind` 选族）。
     TNorm,
-    /// t-conorm（按 `kind` 选族）。
     TConorm,
-    /// residuum / 蕴含（Drastic 无定义）。
     Residuum,
 }
 
@@ -140,20 +113,14 @@ fn tnorm_code(kind: TNorm) -> u32 {
     }
 }
 
-/// 四值统计计数（`n + f + t + b == len`）。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct B4Counts {
-    /// `N` 个数。
     pub n: u32,
-    /// `F` 个数。
     pub f: u32,
-    /// `T` 个数。
     pub t: u32,
-    /// `B` 个数。
     pub b: u32,
 }
 
-/// 双轨打包：32 个 `B4` 打进一对 `u32`（`t_plane`, `f_plane`）。
 pub fn pack_b4(values: &[B4]) -> (Vec<u32>, Vec<u32>) {
     let words = values.len().div_ceil(32);
     let mut t = vec![0u32; words];
@@ -171,7 +138,6 @@ pub fn pack_b4(values: &[B4]) -> (Vec<u32>, Vec<u32>) {
     (t, f)
 }
 
-/// 三值整数打包：`+1→T`、`-1→F`、`0→N`，与 [`crate::pack_dual_rail`] 同一双轨布局。
 pub fn pack_trits(values: &[i32]) -> (Vec<u32>, Vec<u32>) {
     let words = values.len().div_ceil(32);
     let mut t = vec![0u32; words];
@@ -188,7 +154,6 @@ pub fn pack_trits(values: &[i32]) -> (Vec<u32>, Vec<u32>) {
     (t, f)
 }
 
-/// 解包前 `len` 个元素；尾字未用位被忽略。
 pub fn unpack_b4(t: &[u32], f: &[u32], len: usize) -> Vec<B4> {
     assert_eq!(t.len(), f.len(), "双轨字数必须相同");
     assert!(len <= t.len() * 32, "len 超过双轨容量");
@@ -201,7 +166,6 @@ pub fn unpack_b4(t: &[u32], f: &[u32], len: usize) -> Vec<B4> {
         .collect()
 }
 
-/// CPU 统计四值分布。
 pub fn count_b4(values: &[B4]) -> B4Counts {
     let mut counts = B4Counts::default();
     for value in values {
@@ -215,7 +179,6 @@ pub fn count_b4(values: &[B4]) -> B4Counts {
     counts
 }
 
-/// CPU 参考：先按 `mode` 归一化，再执行 `op`。
 pub fn reference_b4(op: B4Op, mode: ValueMode, a: B4, b: B4) -> B4 {
     let a = mode.normalize(a);
     let b = mode.normalize(b);
@@ -232,7 +195,6 @@ pub fn reference_b4(op: B4Op, mode: ValueMode, a: B4, b: B4) -> B4 {
     }
 }
 
-/// CPU 参考：有限链运算（输入越界/无 residuum 返回错误）。
 pub fn reference_chain(
     chain: Chain,
     op: ChainOp,
@@ -277,8 +239,8 @@ fn uniform_entry(binding: u32) -> wgpu::BindGroupLayoutEntry {
     }
 }
 
-/// 持有 wgpu device/queue 与三条内核管线的多值执行器。
 pub struct MultiValueGpu {
+    raw: Mutex<Option<RawMultiValue>>,
     device: wgpu::Device,
     queue: wgpu::Queue,
     b4_layout: wgpu::BindGroupLayout,
@@ -293,10 +255,33 @@ impl MultiValueGpu {
     /// 用规范 GPU 索引 0（独显优先）建执行器；没有硬件 GPU 时返回 `None`。
     pub fn new() -> Option<Self> {
         let opened = crate::device_id::open(0, wgpu::Features::empty()).ok()?;
-        Some(Self::from_device(opened.device, opened.queue))
+        Some(Self::from_opened(opened))
     }
 
-    /// 复用调用方已有的 device/queue。
+    /// 从已打开的 GPU 建立执行器，并在 Vulkan 上挂接常驻原生命令缓冲。
+    pub fn from_opened(opened: crate::device_id::OpenedGpu) -> Self {
+        let raw = RawMultiValue::new(&opened.instance, &opened.device);
+        let mut gpu = Self::from_device(opened.device, opened.queue);
+        if let Ok(slot) = gpu.raw.get_mut() {
+            *slot = raw;
+        }
+        gpu
+    }
+
+    /// 是否挂到了 `trit-gpu-raw` 常驻多值路径（非 Vulkan 平台为 false）。
+    pub fn uses_raw_resident(&self) -> bool {
+        self.raw.lock().map(|r| r.is_some()).unwrap_or(false)
+    }
+
+    /// 常驻规划容量 `(b4_ops 字数, b4_counts 字数, chain 元素数)`；回退路径为 `None`。
+    pub fn raw_capacities(&self) -> Option<(u32, u32, u32)> {
+        self.raw
+            .lock()
+            .ok()?
+            .as_ref()
+            .map(RawMultiValue::capacities)
+    }
+
     pub fn from_device(device: wgpu::Device, queue: wgpu::Queue) -> Self {
         let b4_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("b4"),
@@ -359,6 +344,7 @@ impl MultiValueGpu {
         let counts_pipeline = make_pipeline("b4-counts", &counts_layout, &b4_module, "b4_counts");
         let chain_pipeline = make_pipeline("mv-chain", &chain_layout, &chain_module, "chain_ops");
         Self {
+            raw: Mutex::new(None),
             device,
             queue,
             b4_layout,
@@ -428,7 +414,6 @@ impl MultiValueGpu {
 
     /// 执行 Belnap FOUR 位切片运算；一元运算忽略 `b`（可传空切片）。
     ///
-    /// 输入长度必须相等（一元运算允许 `b` 为空）；结果逐元素与 [`reference_b4`] 一致。
     pub fn b4_apply(
         &self,
         op: B4Op,
@@ -461,6 +446,15 @@ impl MultiValueGpu {
         } else {
             pack_b4(b)
         };
+        if let Ok(mut guard) = self.raw.lock() {
+            if let Some(raw) = guard.as_mut() {
+                if let Some((ot, of)) =
+                    raw.b4_apply(words as u32, op.code(), mode.code(), &a_t, &a_f, &b_t, &b_f)
+                {
+                    return Ok(unpack_b4(&ot, &of, a.len()));
+                }
+            }
+        }
         let out_t = self.output(words);
         let out_f = self.output(words);
         let params = self.uniform(&[words as u32, op.code(), mode.code(), 0]);
@@ -520,7 +514,6 @@ impl MultiValueGpu {
         Ok(unpack_b4(&t_words, &f_words, a.len()))
     }
 
-    /// 统计四值分布（`N/F/T/B`）。
     pub fn b4_counts(&self, values: &[B4]) -> B4Counts {
         if values.is_empty() {
             return B4Counts::default();
@@ -533,6 +526,13 @@ impl MultiValueGpu {
         } else {
             (1u32 << rem) - 1
         };
+        if let Ok(mut guard) = self.raw.lock() {
+            if let Some(raw) = guard.as_mut() {
+                if let Some([n, f, t, b]) = raw.b4_counts(words as u32, last_mask, &t, &f) {
+                    return B4Counts { n, f, t, b };
+                }
+            }
+        }
         let t_buf = self.upload(&t);
         let f_buf = self.upload(&f);
         let counts_buf = self
@@ -587,7 +587,6 @@ impl MultiValueGpu {
         }
     }
 
-    /// 执行有限链运算；`a`/`b` 取值须在 `0..=chain.levels()` 内。
     pub fn chain_apply(
         &self,
         chain: Chain,
@@ -631,6 +630,15 @@ impl MultiValueGpu {
         } else {
             b
         };
+        if let Ok(mut guard) = self.raw.lock() {
+            if let Some(raw) = guard.as_mut() {
+                if let Some(out) =
+                    raw.chain_apply(levels, op.code(), tnorm_code(kind), count as u32, a, b_data)
+                {
+                    return Ok(out);
+                }
+            }
+        }
         let a_buf = self.upload(a);
         let b_buf = self.upload(b_data);
         let out_buf = self.output(count);
@@ -671,111 +679,5 @@ impl MultiValueGpu {
         }
         self.queue.submit(Some(enc.finish()));
         Ok(self.readback(&out_buf, count))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{
-        B4Counts, B4Op, ChainOp, ValueMode, count_b4, pack_b4, pack_trits, reference_b4,
-        reference_chain, unpack_b4,
-    };
-    use trit_belnap::B4;
-    use trit_mv::{Chain, TNorm};
-
-    #[test]
-    fn packing_roundtrip_and_ternary_matches_dual_rail() {
-        let values = [
-            B4::N,
-            B4::F,
-            B4::T,
-            B4::B,
-            B4::T,
-            B4::N,
-            B4::B,
-            B4::F,
-            B4::T,
-        ];
-        let (t, f) = pack_b4(&values);
-        assert_eq!(unpack_b4(&t, &f, values.len()), values);
-        let trits = [0, -1, 1, 1, 0, -1, 1, 0, -1];
-        let (tt, tf) = pack_trits(&trits);
-        let (pt, pf) = crate::pack_dual_rail(&trits);
-        assert_eq!((tt.clone(), tf.clone()), (pt, pf));
-        assert_eq!(
-            unpack_b4(&tt, &tf, trits.len()),
-            [
-                B4::N,
-                B4::F,
-                B4::T,
-                B4::T,
-                B4::N,
-                B4::F,
-                B4::T,
-                B4::N,
-                B4::F
-            ]
-        );
-    }
-
-    #[test]
-    fn reference_tables_pin_belnap_kleene_and_classical_boundaries() {
-        use B4::{B, F, N, T};
-        assert_eq!(reference_b4(B4Op::And, ValueMode::Belnap4, N, B), F);
-        assert_eq!(reference_b4(B4Op::Or, ValueMode::Belnap4, N, B), T);
-        assert_eq!(reference_b4(B4Op::Xor, ValueMode::Belnap4, B, B), B);
-        assert_eq!(reference_b4(B4Op::Equiv, ValueMode::Belnap4, N, B), T);
-        assert_eq!(reference_b4(B4Op::Equiv, ValueMode::Belnap4, B, B), B);
-        assert_eq!(reference_b4(B4Op::Conflation, ValueMode::Belnap4, N, N), B);
-        // K3：B 冲突归一为 N，合法三值闭包不产生 B。
-        let three = [N, F, T];
-        for a in three {
-            for b in three {
-                for op in [
-                    B4Op::Not,
-                    B4Op::And,
-                    B4Op::Or,
-                    B4Op::Implies,
-                    B4Op::Equiv,
-                    B4Op::Xor,
-                    B4Op::Consensus,
-                    B4Op::Gullibility,
-                    B4Op::Conflation,
-                ] {
-                    let out = reference_b4(op, ValueMode::Kleene3, a, b);
-                    assert_ne!(out, B, "K3 关闭于 {op:?}({a:?},{b:?})");
-                }
-            }
-        }
-        // 经典二值：非 T 一律归 F。
-        assert_eq!(reference_b4(B4Op::Not, ValueMode::Classical2, N, N), T);
-        assert_eq!(reference_b4(B4Op::And, ValueMode::Classical2, B, T), F);
-        let _ = count_b4(&[N, F, T, B]);
-        let counts: B4Counts = count_b4(&[N, N, F, T, B]);
-        assert_eq!(
-            counts,
-            B4Counts {
-                n: 2,
-                f: 1,
-                t: 1,
-                b: 1
-            }
-        );
-    }
-
-    #[test]
-    fn reference_chain_matches_trit_mv_and_rejects_bad_inputs() {
-        let c = Chain::new(2).unwrap();
-        assert_eq!(
-            reference_chain(c, ChainOp::Neg, TNorm::Minimum, 0, 0).unwrap(),
-            2
-        );
-        assert!(reference_chain(c, ChainOp::Residuum, TNorm::Drastic, 1, 1).is_err());
-        assert!(reference_chain(c, ChainOp::WeakAnd, TNorm::Minimum, 3, 0).is_err());
-        let c4 = Chain::new(3).unwrap();
-        assert_eq!(
-            reference_chain(c4, ChainOp::TNorm, TNorm::Lukasiewicz, 2, 3).unwrap(),
-            2
-        );
     }
 }

@@ -2,12 +2,12 @@
 
 > **Scope**: Two new foundations in `trit-gpu`. (1) Generic GPU identity discovery (cross-backend enumeration, deduplication, stable fingerprint, JSON, open-by-canonical-index), replacing crate-private `--list-gpus`; (2) multivalue logic GPU kernels (Belnap FOUR dual-rail bit-slicing + finite MV chain integer kernel), putting binary, ternary, and quaternary values behind one entry point while preserving ternary and leaving room for future n-valued routes.
 
-> **Snapshot**: 2026-12-28, branch `feat/gpu-device-id-b4`. Code entry points are `crates/trit-gpu/src/device_id.rs`, `crates/trit-gpu/src/bin/trit_gpu_id.rs`, `crates/trit-gpu/src/multivalue.rs`, `crates/trit-gpu/src/b4.wgsl`, `crates/trit-gpu/src/mv_chain.wgsl`, `crates/trit-gpu-raw/src/identity.rs`.
+> **Snapshot**: 2026-12-28, branch `feat/gpu-device-id-b4`. Code entry points are `crates/trit-gpu/src/device_id.rs`, `crates/trit-gpu/src/bin/trit_gpu_id.rs`, `crates/trit-gpu/src/multivalue.rs`, `crates/trit-gpu/src/b4.wgsl`, `crates/trit-gpu/src/mv_chain.wgsl`, `crates/trit-gpu-raw/src/identity.rs`, `crates/trit-gpu-raw/src/mv.rs`, `crates/trit-gpu-raw/src/mv_raw.rs`, `crates/trit-gpu-raw/src/mv_b4.rs`, `crates/trit-gpu-raw/src/mv_chain.rs`, and `scripts/gpu_id_pool.py`.
 
 ## 0. One-minute conclusions
 
-- **GPU identity**: `trit_gpu::device_id::scan()` enumerates every wgpu backend and merges aliases; each `physical` entry carries `id` (PCI first, then Vulkan `deviceUUID`, then `vendor:device:slug`), `vendor/device`, driver, LUID, limits, and all backend aliases. CLI entry: `cargo run -p trit-gpu --features gpu --bin trit-gpu-id`, supporting `--json`, `--all`, `--open <N>`.
-- **Multivalue closure**: `b4_apply` bit-slices 32 values per dual-rail pair and covers binary (`{F,T}`), ternary (`{F,T,N}`), and Belnap FOUR (`B=(1,1)` allowed); `ValueMode` normalizes conflicts per mode. The CPU reference calls `trit-belnap` directly.
+- **GPU identity**: `trit_gpu::device_id::scan()` enumerates every wgpu backend and merges aliases; each `physical` entry carries `id` (PCI first, then Vulkan `deviceUUID`, then `vendor:device:slug`), `vendor/device`, driver, LUID, limits, and all backend aliases. CLI entry: `cargo run -p trit-gpu --features gpu --bin trit-gpu-id`, supporting `--json`, `--all`, `--quiet`, `--id <fingerprint>`, `--open [N]`.
+- **Multivalue closure**: `b4_apply` bit-slices 32 values per dual-rail pair and covers binary (`{F,T}`), ternary (`{F,T,N}`), and Belnap FOUR (`B=(1,1)` allowed); `ValueMode` normalizes conflicts per mode. The CPU reference calls `trit-belnap` directly. On Vulkan, `MultiValueGpu::new()` prefers the `RawMultiValue` persistent command buffer; non-Vulkan or init failure falls back to wgpu pipelines.
 - **Arbitrary finite chains**: `chain_apply` mirrors `trit-mv::Chain` on GPU; `levels=1/2/3` cover binary/ternary/quaternary chains, up to `1_000_000` in general; supports four t-norms, t-conorm, negation, residuum, and lattice min/max.
 - **Old routes stay intact**: existing ternary dot/matmul/resident inference kernels are untouched; FOUR only relaxes one constraint in the same dual-rail space, n-valued chains live in `mv_chain.wgsl`, and more encodings can be added later.
 
@@ -20,7 +20,7 @@
 | `device_id::scan()` | Returns `GpuInventory { physical, adapters }`; `physical` is the canonical selection table, `adapters` keeps every backend adapter as-is | `crates/trit-gpu/src/device_id.rs` |
 | `device_id::physical_devices()` | Hardware-only deduplicated GPU list | `crates/trit-gpu/src/device_id.rs` |
 | `device_id::open(index, features)` | Opens canonical `physical[index]` and returns `OpenedGpu { instance, adapter, device, queue, info }` | `crates/trit-gpu/src/device_id.rs` |
-| `trit-gpu-id` | Text table / `--json` / `--all` / `--open <N>` self-check CLI | `crates/trit-gpu/src/bin/trit_gpu_id.rs` |
+| `trit-gpu-id` | Text table / `--json` / `--all` / `--quiet` / `--id <fingerprint>` / `--open [N]` self-check CLI | `crates/trit-gpu/src/bin/trit_gpu_id.rs` |
 | `trit_gpu_raw::query_device_identity` | Reads `deviceUUID` / `driverUUID` / LUID from `VkPhysicalDeviceIDProperties`; returns `None` on non-Vulkan | `crates/trit-gpu-raw/src/identity.rs` |
 
 ### 1.2 Identification and dedup rules
@@ -29,12 +29,12 @@
 - **Cross-backend aliases**: adapters are sorted by backend priority `vulkan > metal > dx12 > gl > browser-webgpu`. Entries with the same strong fingerprint (`pci:` / `uuid:`) merge; entries with different strong fingerprints but identical `vendor:device:normalized-name`, exactly one card of that model so far, and disjoint backends also merge (handles Vulkan having only UUID while DX12 has only PCI); multiple identical cards each with PCI never merge by name.
 - **Fingerprint priority**: `pci:<bus>` > `uuid:<deviceUUID>` > `vg:<vendor>:<device>:<slug>` > `name:<slug>`; after merging, obtaining a PCI bus ID upgrades the fingerprint to `pci:`, independent of enumeration order.
 - **Canonical ordering**: `physical` sorts discrete-first, then name, vendor, device, `id`, and reassigns `index`; `open` uses the same builder to find the canonical adapter slot instead of guessing from raw enumeration order.
-- **Local hardware reading**: `trit-gpu-id` prints 2 physical GPUs — `0: NVIDIA GeForce RTX 4060 Ti` (`pci=0000:81:00.0`, `uuid=e4710c84cf0b962bc6682657159d86fa`, `backends=vulkan,dx12`) and `1: Intel(R) Graphics` (`pci=0000:00:02.0`, `uuid=8680677d060000000002000000000000`, `backends=vulkan,dx12`); `--open 0` and `--open 1` both create devices successfully. Reproduce with: `cargo run --offline -p trit-gpu --features gpu --bin trit-gpu-id`.
+- **Local hardware reading**: `trit-gpu-id` prints 2 physical GPUs — `0: NVIDIA GeForce RTX 4060 Ti` (`pci=0000:81:00.0`, `uuid=e4710c84cf0b962bc6682657159d86fa`, `backends=vulkan,dx12`) and `1: Intel(R) Graphics` (`pci=0000:00:02.0`, `uuid=8680677d060000000002000000000000`, `backends=vulkan,dx12`); `--open 0` and `--open 1` both create devices successfully. The new selection entry matches `physical[].id` exactly: locally, `--id` with `pci:0000:81:00.0` plus `--quiet` prints `0`, and with `--open --quiet` it creates `VkDevice` successfully; an unknown fingerprint exits with `1`. `scripts/gpu_id_pool.py` maps target `--list-gpus` card names and types to the same `id`, falling back to physical indices. Reproduce with: `cargo run --offline -p trit-gpu --features gpu --bin trit-gpu-id`.
 
 ### 1.3 JSON fields and boundaries
 
 - JSON has two top-level arrays, `physical` and `adapters`; each entry has `index`, `id`, `name`, `vendor_id`/`vendor_id_hex`, `vendor`, `device_id`/`device_id_hex`, `device_type`, `primary_backend`, `driver`, `driver_info`, `pci_bus_id`, `device_uuid`, `driver_uuid`, `luid`, `luid_valid`, `is_discrete`, `is_software`, `subgroup_min_size`, `subgroup_max_size`, `backends`, and `limits`.
-- **Known boundaries**: only the Vulkan backend yields `deviceUUID`; multiple identical cards lacking PCI/UUID on their backends cannot be separated automatically and remain separate entries rather than merging by name; `index` is this module's canonical order, not the vendor driver index; `trit-parts --list-gpus` still uses its original private enumeration and was not forced onto a new dependency.
+- **Known boundaries**: only the Vulkan backend yields `deviceUUID`; multiple identical cards lacking PCI/UUID on their backends cannot be separated automatically and remain separate entries rather than merging by name; `index` is this module's canonical order, not the vendor driver index; `trit-parts --list-gpus` still uses its original private enumeration and was not forced onto a new dependency; `--id <fingerprint>` matches `physical[].id` only, `--json --id` prints one device object, and `--open --json` adds `opened` and `limits` around the device object.
 - **Verification evidence**: `scan_is_deterministic_and_physical_table_is_canonical` and `open_by_canonical_index_matches_the_listed_device` in `crates/trit-gpu/tests/gpu_device_id.rs`; run `cargo test --offline -p trit-gpu --features gpu --test gpu_device_id`.
 
 ## 2. Multivalue GPU kernels
@@ -60,18 +60,21 @@
 |---|---|---|
 | `MultiValueGpu::new()` | Builds a runner on canonical index 0 (discrete first); returns `None` without a hardware GPU | `crates/trit-gpu/src/multivalue.rs` |
 | `MultiValueGpu::from_device(device, queue)` | Reuses caller wgpu device and creates three pipelines | `crates/trit-gpu/src/multivalue.rs` |
+| `MultiValueGpu::from_opened(opened)` | Reuses an opened GPU and tries to attach the `RawMultiValue` persistent path | `crates/trit-gpu/src/multivalue.rs` |
+| `uses_raw_resident()` / `raw_capacities()` | Reports whether the persistent path is active and the `(b4_ops 字数, b4_counts 字数, chain 元素数)` capacities | `crates/trit-gpu/src/multivalue.rs` |
+| `RawMultiValue` | Persistent Vulkan path: `b4_apply` / `b4_counts` / `chain_apply` / `capacities()` | `crates/trit-gpu-raw/src/mv_raw.rs` |
 | `b4_apply(op, mode, a, b)` | Bit-sliced logic operations; `b` may be empty for unary ops | `crates/trit-gpu/src/multivalue.rs` |
 | `b4_counts(values)` | `N/F/T/B` distribution counts | `crates/trit-gpu/src/multivalue.rs` |
 | `chain_apply(chain, op, kind, a, b)` | Finite chain operations | `crates/trit-gpu/src/multivalue.rs` |
 | `pack_b4` / `pack_trits` / `unpack_b4` / `count_b4` / `reference_b4` / `reference_chain` | Packing, unpacking, and CPU references | `crates/trit-gpu/src/multivalue.rs` |
 
 - **No-GPU validation**: `crates/trit-gpu/tests/wgsl_multivalue_naga.rs` adds `multivalue_wgsl_parses_and_validates_with_naga_without_gpu`; Naga 30 parses and validates `b4.wgsl` and `mv_chain.wgsl`.
-- **Hardware parity**: the 5 tests in `crates/trit-gpu/tests/multivalue_gpu.rs` cover all nine B4 ops × three modes × multiple tail lengths, K3/binary closure, FOUR count tail masking, `levels=1/2/3/7/15` chains with all t-norm families/residuum, and out-of-range/length rejection; run `cargo test --offline -p trit-gpu --features gpu --test multivalue_gpu --test wgsl_naga --test gpu_device_id` (5+2+2 tests all pass on this machine).
-- **Boundaries**: the multivalue kernels are not wired into the `resident.rs` resident inference graph, `trit-gpu-raw` persistent command buffer, or `trit-count` exhaustive evaluator; `b4_apply` is a standalone runner (recreates data buffers and reads back per call), with no Naga→SPIR-V precompile cache for `b4.wgsl` yet; `chain_apply` supports arbitrary chains but lacks large-scale throughput comparisons.
+- **Hardware parity**: the 5 tests in `crates/trit-gpu/tests/multivalue_gpu.rs` cover all nine B4 ops × three modes × multiple tail lengths, K3/binary closure, FOUR count tail masking, `levels=1/2/3/7/15` chains with all t-norm families/residuum, and out-of-range/length rejection; the 2 tests in `crates/trit-gpu/tests/multivalue_raw.rs` verify resident capacity reuse / power-of-two growth without shrinking, plus element-wise agreement between raw and wgpu fallback; the 3 tests in `crates/trit-gpu/tests/multivalue_reference.rs` verify packing round-trips, Belnap/Kleene/Classical reference tables, and chain references; run `cargo test --offline -p trit-gpu --features gpu --test multivalue_gpu --test multivalue_raw --test multivalue_reference --test wgsl_multivalue_naga --test gpu_device_id` (13 tests all pass on this machine).
+- **Boundaries**: the persistent path covers `b4.wgsl::b4_ops`, `b4.wgsl::b4_counts`, and `mv_chain.wgsl::chain_ops`, but the multivalue kernels are not yet wired into the `resident.rs` resident inference graph or `trit-count` exhaustive evaluator; `MultiValueGpu::new()` prefers `RawMultiValue` on Vulkan and falls back to `from_device` wgpu pipelines on non-Vulkan or persistent init failure; the `b4_apply` wgpu fallback still recreates buffers per call; there is no Naga→SPIR-V precompile cache yet; `chain_apply` lacks large-scale throughput comparisons.
 
 ## 3. Retrospective: useful old assets and viable routes
 
-- **Reusable GPU pool scheduling**: the machine-level GPU lease and `--gpu-index` selection in `scripts/depth_sweep_lease.py` + `scripts/depth_sweep.py` remain usable; switching the lease key from ephemeral index to `device_id::GpuDevice::id` (PCI/UUID fingerprint) solves index drift across restarts/backend switches without rewriting the scanners.
+- **GPU pool scheduling now keyed by stable fingerprint**: `scripts/depth_sweep_lease.py` reads the lease key from `GpuSlot.lease_id`, names the lease file `gpu_<quoted>.json`, and records `gpu_id` in the lease JSON; `scripts/gpu_id_pool.py` maps target `--list-gpus` rows to `physical[].id` from `trit-gpu-id --json` by normalized name and type, falling back to physical indices; `detect_gpu_pool` in `scripts/depth_sweep.py` returns `GpuSlot` entries carrying the fingerprint.
 - **Reusable device-state tuning**: `crates/trit-gpu/src/wf32_tune_state.rs`, `crates/trit-gpu/src/matmul_wf32_plan/state.rs`, and `crates/trit-gpu/examples/device_calibrate.rs` already form a "device profile + measured candidates + cache" route; multivalue kernels should reuse the same device key (`device_id::id`) instead of growing another cache.
 - **Reusable resident execution base**: `crates/trit-gpu/src/resident.rs`, `crates/trit-gpu-raw/src/infer.rs`, `crates/trit-gpu/examples/multiqueue_vk.rs`, and `crates/trit-gpu/src/gpu_arena.rs` cover resident single-block execution, native Vulkan record-once/submit-many, multi-queue timeline semaphore probes, and lifetime-graph aliasing; they remain the cheapest reuse surface before wiring multivalue kernels into real models.
 - **Reusable logic foundations**: `crates/trit-belnap/src/lib.rs` provides Belnap FOUR and knowledge-order merging (formerly landing in `trit-clean` multi-source merging), while `crates/trit-mv/src/lib.rs` provides finite chains and four exact t-norms; this round wires both to GPU, filling the previous "CPU canonical implementation exists, GPU landing missing" gap without choosing only one.
@@ -81,8 +84,8 @@
 
 ## 4. Next checklist (in priority order)
 
-- [ ] Wire `b4.wgsl` / `mv_chain.wgsl` into the `trit-gpu-raw` persistent command buffer for batched multi-source merges without recreating buffers on every `b4_apply`
-- [ ] Add `id` selection (`--id <fingerprint>`) and shell-friendly `--quiet` to `trit-gpu-id`, and switch GPU lease scripts to the stable fingerprint
+- [x] Wire `b4.wgsl` / `mv_chain.wgsl` into the `trit-gpu-raw` persistent command buffer: `RawMultiValue` keeps persistent staging/device buffers, descriptor pool, and a once-recorded command buffer, and `MultiValueGpu::new()` prefers the resident path (`multivalue_raw.rs` 2 tests pass locally)
+- [x] Add `id` selection (`--id <fingerprint>`) and shell-friendly `--quiet` to `trit-gpu-id`, and switch GPU lease scripts to the stable fingerprint (`pci:0000:81:00.0` selection verified locally, `depth_sweep.py --self-test` 43/43 passes)
 - [ ] Let the `trit-count` GPU exhaustive evaluator reuse `multivalue.rs` packing/truth-table parity to cover FOUR Kleene/Belnap closure
 - [ ] Register multivalue kernel candidates in `wf32_tune_state` / `TuneCache`, cached by the device profile from `trit-gpu-id`
 - [ ] Evaluate fused kernels for `Equiv`/`Xor`/`Consensus` (e.g. combined rail stats and merge) with interleaved A/B readings
@@ -92,5 +95,6 @@
 
 - Readings here come from one local run on RTX 4060 Ti + Intel iGPU; no real-hardware acceptance on AMD, Apple Metal, Android, or a GPU-less CI environment, and the Metal path can only rely on `wgpu::AdapterInfo` fields by code inspection (no Vulkan UUID).
 - `device_id`'s cross-backend merge rule uses vendor/device/normalized-name plus disjoint backends only; multiple identical cards missing both PCI and UUID may produce extra entries — this is intentional rather than guessing.
+- The resident multivalue path is verified only on Vulkan (local RTX 4060 Ti + Intel iGPU); non-Vulkan falls back to wgpu along the `RawMultiValue::new` returning `None` path; `gpu_id_pool.py` maps by name+type when card names match and falls back to physical index when D3D12/Vulkan enumeration names differ.
 - No full memory/throughput benchmark for multivalue kernels; `multivalue_gpu.rs` verifies per-element correctness and boundaries, not production inference throughput.
 - The routes in `docs/plans/MULTI-CHIP.md`, `docs/DEVICE-ADAPT.md`, and `npu_sim.rs` remain design/simulation and are outside this round's hardware verification scope.

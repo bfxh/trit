@@ -4132,7 +4132,23 @@
     },
     {
       "file": "crates/trit-gpu-raw/src/lib.rs",
-      "lines": 10
+      "lines": 9
+    },
+    {
+      "file": "crates/trit-gpu-raw/src/mv.rs",
+      "lines": 68
+    },
+    {
+      "file": "crates/trit-gpu-raw/src/mv_b4.rs",
+      "lines": 399
+    },
+    {
+      "file": "crates/trit-gpu-raw/src/mv_chain.rs",
+      "lines": 174
+    },
+    {
+      "file": "crates/trit-gpu-raw/src/mv_raw.rs",
+      "lines": 275
     },
     {
       "file": "crates/trit-gpu-raw/src/platform.rs",
@@ -4308,7 +4324,7 @@
     },
     {
       "file": "crates/trit-gpu/src/bin/trit_gpu_id.rs",
-      "lines": 113
+      "lines": 111
     },
     {
       "file": "crates/trit-gpu/src/block.rs",
@@ -4600,7 +4616,7 @@
     },
     {
       "file": "crates/trit-gpu/src/multivalue.rs",
-      "lines": 781
+      "lines": 683
     },
     {
       "file": "crates/trit-gpu/src/mv_chain.wgsl",
@@ -4893,6 +4909,14 @@
     {
       "file": "crates/trit-gpu/tests/multivalue_gpu.rs",
       "lines": 218
+    },
+    {
+      "file": "crates/trit-gpu/tests/multivalue_raw.rs",
+      "lines": 126
+    },
+    {
+      "file": "crates/trit-gpu/tests/multivalue_reference.rs",
+      "lines": 106
     },
     {
       "file": "crates/trit-gpu/tests/render_pipeline.rs",
@@ -15133,6 +15157,10 @@
     {
       "file": "scripts/god_object_surface_nonrust.py",
       "lines": 791
+    },
+    {
+      "file": "scripts/gpu_id_pool.py",
+      "lines": 119
     },
     {
       "file": "scripts/green_audit.py",
