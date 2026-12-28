@@ -1364,6 +1364,43 @@
           "name": "symbolic_satisfiable_and_premise_match_lean_model"
         }
       ]
+    },
+    "trit-ops-frame": {
+      "spec": "lean/TritFormal/Spec/FrameSpec.lean",
+      "proof": "lean/TritFormal/FrameRefines.lean",
+      "refinement": "frame_refines",
+      "triple": {
+        "positive": "frame_positive",
+        "negative": "frame_negative",
+        "hardened": "frame_refines"
+      },
+      "mutants": [
+        "frame-spec-trits-per-byte-five",
+        "frame-proof-refines-fields-swapped"
+      ],
+      "source_paths": [
+        "crates/trit-ops/src/frame.rs",
+        "crates/trit-ops/src/frame/checksum.rs",
+        "crates/trit-ops/src/frame/decode.rs"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_frame_anchor.rs",
+          "name": "frame_tags_roundtrip_and_malformed_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_frame_anchor.rs",
+          "name": "frame_single_and_double_error_outcomes_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_frame_anchor.rs",
+          "name": "frame_hex_boundaries_match_model"
+        }
+      ]
     }
   },
   "pending": []

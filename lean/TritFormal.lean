@@ -309,6 +309,7 @@ import TritFormal.IntervalRefines
 import TritFormal.GemvRefines
 import TritFormal.EncoderRefines
 import TritFormal.SymbolicRefines
+import TritFormal.FrameRefines
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
 与 `verus/`（trit-verified）同位：用 Lean 4 这套**独立证明系统**交叉核对
@@ -442,7 +443,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 边界是 `search` 的累计扫描预算、节点预算尚未与这里的扫描接到同一个状态机；剪枝
 骨架见 `WSPCanonicalSearch`；主定理为
 `[propext, Quot.sound]`，无 `Classical.choice`。
-
 `TritFormal.WSPGaugeFullKey` 把 Rust `layer_key` 的 f32 尾部显式抽出来：
 `LayerKeyTail` 依次带 `scales` 位模式、`bias_f32` 位模式与 `resid`，
 `fullLayerKey l t = layerKey l ++ t.toKey`。`fullLayerKey_prefix` 证前
