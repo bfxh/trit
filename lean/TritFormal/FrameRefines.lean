@@ -200,7 +200,7 @@ theorem decodeGroups6_append_byte (b : Nat) (hb : b < 256) (rest : List Nat) :
   have hv := groupValue_digits b hb
   have hnot : ¬ b > 255 := by omega
   simp [byteDigits, decodeGroups6, hv, hnot]
-  rfl
+  try rfl
 
 theorem payload_decode_proof (payload : List Nat)
     (h : ∀ b ∈ payload, b < 256) :

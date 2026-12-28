@@ -6648,7 +6648,7 @@
     },
     {
       "file": "crates/trit-ops/tests/lean_frame_anchor.rs",
-      "lines": 197
+      "lines": 196
     },
     {
       "file": "crates/trit-ops/tests/lean_gemv_anchor.rs",

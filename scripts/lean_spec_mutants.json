@@ -757,7 +757,7 @@
       "spec": "lean/TritFormal/Spec/FrameSpec.lean",
       "proof": "lean/TritFormal/FrameRefines.lean",
       "old": "        decode_clean_blocks := decode_clean_blocks_proof bc code hcodec\n        decode_single_block := decode_single_block_proof bc code hcodec",
-      "new": "        decode_single_block := decode_single_block_proof bc code hcodec\n        decode_clean_blocks := decode_clean_blocks_proof bc code hcodec",
+      "new": "        decode_clean_blocks := decode_single_block_proof bc code hcodec\n        decode_single_block := decode_clean_blocks_proof bc code hcodec",
       "expect": "reject"
     }
   ]
