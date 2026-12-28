@@ -216,3 +216,7 @@ crates/trit-ir/src/skeleton.rs
 crates/trit-ops/src/shape.rs
 crates/trit-ops/src/quant.rs
 crates/trit-ops/src/pool.rs
+# trit-ops：平衡三值标量（TritRefines）、quant 校验/scale（QuantScaleRefines）、simd act/scalar（SimdScalarRefines）
+crates/trit-ops/src/trit.rs
+crates/trit-ops/src/quant/**
+crates/trit-ops/src/simd/**

@@ -34,9 +34,7 @@ import TritFormal.TriPlaneHeapAssignK
 import TritFormal.TriPlaneHeapAssignKBridge
 import TritFormal.TriPlaneHeapAssignB
 import TritFormal.TriPlaneHeapAssignDispatch
-import TritFormal.Spec.BulkSpec
 import TritFormal.BulkRefines
-import TritFormal.Spec.BulkOrSpec
 import TritFormal.BulkOrRefines
 import TritFormal.Spec.BulkNotSpec
 import TritFormal.BulkNotRefines
@@ -303,6 +301,9 @@ import TritFormal.SkeletonRefines
 import TritFormal.ShapeRefines
 import TritFormal.QuantRefines
 import TritFormal.PoolRefines
+import TritFormal.TritRefines
+import TritFormal.QuantScaleRefines
+import TritFormal.SimdScalarRefines
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
 与 `verus/`（trit-verified）同位：用 Lean 4 这套**独立证明系统**交叉核对
@@ -379,7 +380,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `candidate_layer_gather_matches_production_transform` 与 `signed_candidate_zero_is_the_identity_transform`：前者用 `perm` / `signs` 独立按
 “输出第 `r` 行取源第 `perm[r]` 行”物化，和生产 `signed_permutation_layer` 的
 逐步 swap + negate 逐位对拍；后者核对编号 0 的恒等变换。
-
 `TritFormal.WSPGaugePrefilter` 把 `choices_at_min_layer_key` 的两段过滤抬成集合
 语义：`FullKeyMin l i` 表示候选 `i` 的整条层键不被任何候选严格击败，
 `FirstRowMin l i` 表示其带符号首行键不被任何候选严格击败；

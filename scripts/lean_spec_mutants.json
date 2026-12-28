@@ -615,6 +615,54 @@
       "old": "  refine ⟨rfl, rfl, ?_⟩",
       "new": "  refine ⟨rfl, rfl, rfl⟩",
       "expect": "reject"
+    },
+    {
+      "name": "trit-spec-clamp-pos-threshold",
+      "spec": "lean/TritFormal/Spec/TritSpec.lean",
+      "proof": "lean/TritFormal/TritRefines.lean",
+      "old": "def Tri.ofClamped (x : Int) : Tri :=\n  if x ≥ 1 then Tri.pos else if x ≤ -1 then Tri.neg else Tri.zero",
+      "new": "def Tri.ofClamped (x : Int) : Tri :=\n  if x ≥ 2 then Tri.pos else if x ≤ -1 then Tri.neg else Tri.zero",
+      "expect": "reject"
+    },
+    {
+      "name": "trit-proof-mul-comm-rfl",
+      "spec": "lean/TritFormal/Spec/TritSpec.lean",
+      "proof": "lean/TritFormal/TritRefines.lean",
+      "old": "theorem trit_mul_comm (a b : Tri) : Tri.mul a b = Tri.mul b a := by\n  cases a <;> cases b <;> decide",
+      "new": "theorem trit_mul_comm (a b : Tri) : Tri.mul a b = Tri.mul b a := by\n  rfl",
+      "expect": "reject"
+    },
+    {
+      "name": "quant-scale-empty-zero",
+      "spec": "lean/TritFormal/Spec/QuantScaleSpec.lean",
+      "proof": "lean/TritFormal/QuantScaleRefines.lean",
+      "old": "  if values = [] then\n    qOne\n  else",
+      "new": "  if values = [] then\n    ⟨0, 1⟩\n  else",
+      "expect": "reject"
+    },
+    {
+      "name": "quant-proof-invalid-rfl",
+      "spec": "lean/TritFormal/Spec/QuantScaleSpec.lean",
+      "proof": "lean/TritFormal/QuantScaleRefines.lean",
+      "old": "theorem quantizeSignModel_invalid (values : List Int) (scale : Q)\n    (h : scale.pos = false) :\n    quantizeSignModel values scale = .invalidScaleQ := by\n  simp [quantizeSignModel, h]",
+      "new": "theorem quantizeSignModel_invalid (values : List Int) (scale : Q)\n    (h : scale.pos = false) :\n    quantizeSignModel values scale = .invalidScaleQ := by\n  rfl",
+      "expect": "reject"
+    },
+    {
+      "name": "simd-spec-f16-exp-one-low",
+      "spec": "lean/TritFormal/Spec/SimdScalarSpec.lean",
+      "proof": "lean/TritFormal/SimdScalarRefines.lean",
+      "old": "  else if f16Exp h = 0x1F then",
+      "new": "  else if f16Exp h = 0x1E then",
+      "expect": "reject"
+    },
+    {
+      "name": "simd-proof-act-fields-swapped",
+      "spec": "lean/TritFormal/Spec/SimdScalarSpec.lean",
+      "proof": "lean/TritFormal/SimdScalarRefines.lean",
+      "old": "theorem simd_act_refines : ActQuantRefines := by\n  refine ⟨act_not_aligned_first, checkActModel_ok_iff, act_nonfinite_first,\n    act_output_lengths, act_block_cover⟩",
+      "new": "theorem simd_act_refines : ActQuantRefines := by\n  refine ⟨checkActModel_ok_iff, act_not_aligned_first, act_nonfinite_first,\n    act_output_lengths, act_block_cover⟩",
+      "expect": "reject"
     }
   ]
 }
