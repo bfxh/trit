@@ -4123,12 +4123,16 @@
       "lines": 51
     },
     {
+      "file": "crates/trit-gpu-raw/src/identity.rs",
+      "lines": 84
+    },
+    {
       "file": "crates/trit-gpu-raw/src/infer.rs",
       "lines": 490
     },
     {
       "file": "crates/trit-gpu-raw/src/lib.rs",
-      "lines": 11
+      "lines": 10
     },
     {
       "file": "crates/trit-gpu-raw/src/platform.rs",
@@ -4291,12 +4295,20 @@
       "lines": 213
     },
     {
+      "file": "crates/trit-gpu/src/b4.wgsl",
+      "lines": 112
+    },
+    {
       "file": "crates/trit-gpu/src/bench.rs",
       "lines": 143
     },
     {
       "file": "crates/trit-gpu/src/bench/gpu_ops.rs",
       "lines": 42
+    },
+    {
+      "file": "crates/trit-gpu/src/bin/trit_gpu_id.rs",
+      "lines": 113
     },
     {
       "file": "crates/trit-gpu/src/block.rs",
@@ -4321,6 +4333,10 @@
     {
       "file": "crates/trit-gpu/src/block/training/stats.rs",
       "lines": 8
+    },
+    {
+      "file": "crates/trit-gpu/src/device_id.rs",
+      "lines": 686
     },
     {
       "file": "crates/trit-gpu/src/dp4a.rs",
@@ -4583,6 +4599,14 @@
       "lines": 36
     },
     {
+      "file": "crates/trit-gpu/src/multivalue.rs",
+      "lines": 781
+    },
+    {
+      "file": "crates/trit-gpu/src/mv_chain.wgsl",
+      "lines": 76
+    },
+    {
       "file": "crates/trit-gpu/src/popc.rs",
       "lines": 92
     },
@@ -4839,6 +4863,10 @@
       "lines": 207
     },
     {
+      "file": "crates/trit-gpu/tests/gpu_device_id.rs",
+      "lines": 62
+    },
+    {
       "file": "crates/trit-gpu/tests/ln_grad.rs",
       "lines": 253
     },
@@ -4861,6 +4889,10 @@
     {
       "file": "crates/trit-gpu/tests/model_forward.rs",
       "lines": 76
+    },
+    {
+      "file": "crates/trit-gpu/tests/multivalue_gpu.rs",
+      "lines": 218
     },
     {
       "file": "crates/trit-gpu/tests/render_pipeline.rs",
@@ -4929,6 +4961,10 @@
     {
       "file": "crates/trit-gpu/tests/wf32_tune_state.rs",
       "lines": 304
+    },
+    {
+      "file": "crates/trit-gpu/tests/wgsl_multivalue_naga.rs",
+      "lines": 18
     },
     {
       "file": "crates/trit-gpu/tests/wgsl_naga.rs",

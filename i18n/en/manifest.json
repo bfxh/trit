@@ -16,6 +16,10 @@
       "source_sha256": "89e764b147e5c07e7ceb5375e288b666599695f72bc0fb2adf2aa9102530e0fe",
       "target_sha256": "9b9982cecc3f2e80cfd32e38428e763f1c7b5302ef47b1ff539a561acfb89a2f"
     },
+    "docs/reference/GPU-DEVICE-ID-MULTIVALUE.md": {
+      "source_sha256": "6cf3280450b86581e3c7c22c47eb44f092bb08bb00bd7d408c6000855e834e3a",
+      "target_sha256": "f5c818fc2920b70822e785de8a14535aa0f9178d2bb585e4a2f695d8dc440310"
+    },
     "docs/specs/DOC-INDEX.md": {
       "source_sha256": "c509316d2ec0fb0289162a63a01bed22960af555eca529cb964370c1d52d7ea4",
       "target_sha256": "fde23edcf7a0361e62fdd33a6783190a081436b7f1b06e58dce3b937fee36e37"

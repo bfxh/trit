@@ -40,7 +40,7 @@
 |---|---|---|
 | `trit-ops` | 裸指针 + AVX 内核（hazard gate 放行清单） | CPU 流式内核：掩码/查表，15.8× f32 |
 | `trit-dot` | POPCNT 位并行（hazard gate 放行清单） | XNOR+POPC 点积与块稀疏 |
-| `trit-gpu` | WGSL 内核（`--features gpu`） | GPU 三值矩阵乘 |
+| `trit-gpu` | WGSL 内核（`--features gpu`） | GPU 三值矩阵乘；新增设备识别与多值内核见 [GPU-DEVICE-ID-MULTIVALUE.md](GPU-DEVICE-ID-MULTIVALUE.md) |
 | `trit-codec` / `trit-texture` / `trit-float` | 纯库 | 编码 / 资产容器（GF(3) CRC）/ 三值浮点 |
 
 ### 语义层（前后端共用的真值语义）

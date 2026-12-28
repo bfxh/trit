@@ -1,15 +1,12 @@
 //! 三值点积的 GPU 实现（WGSL `countOneBits`）与 CPU 位并行对照。
-//!
 //! **`publish = false`，不属于稳定 API。** GPU 部分在 `gpu` feature 后面，
 //! 默认构建不拉 `wgpu`（CI 的 MSRV/三平台 job 不会被 GPU 依赖拖累）。
-//!
 //! 编码：每个 trit 用双导轨 `(pos, neg)`，32 个 trit 打进一个 `u32`。
 //! 点积公式与 CPU 版一致：
 //!
 //! ```text
 //! dot = Σ popcount(a⁺ & b⁺) − Σ popcount(a⁺ & b⁻) − Σ popcount(a⁻ & b⁺) + Σ popcount(a⁻ & b⁻)
 //! ```
-//!
 //! 实测（RTX 4060 Ti / Vulkan，16M trit）：GPU 三值 **6.7 ps/trit**，同卡 f32 点积
 //! **83.9 ps/元素**（12.6×），CPU 位并行 54.4 ps/trit。1M 规模下反而 CPU 更快——
 //! dispatch 延迟占主导，GPU 要到「数据大到装不进缓存」才拉开差距。
@@ -28,9 +25,8 @@
 //! 优化目标。同输入下 `trit-dot` 的 u64 实现是 **7.6–12.5 ps/trit**，本镜像 **48.1–50.7 ps/trit**
 //! （慢 3.9–5.7×，三个规模档 8K/128K/2M 单调如此，无交叉），i32 标量 **168–183 ps/trit**。
 //! ⇒ 两件事分开记：**要 CPU 吞吐用 `trit-dot`，本镜像只作 GPU 内核的逐位对拍基准**。
-//!
 //! TT3 块纹理解码内核（`texture.rs`）与 trit-texture 的 CPU 解码逐字节对拍——
-//! WGSL 里的基 3 取位与块网格行主序映射均已真机验证。
+//! WGSL 里的基 3 取位与块网格行主序映射均经真机验证。
 #![forbid(unsafe_code)]
 /// 一个 32 位块装多少 trit。
 pub const TRITS_PER_WORD: usize = 32;
@@ -174,6 +170,8 @@ mod bench;
 #[cfg(feature = "gpu")]
 pub mod block;
 #[cfg(feature = "gpu")]
+pub mod device_id;
+#[cfg(feature = "gpu")]
 pub mod dp4a;
 #[cfg(feature = "gpu")]
 pub mod dp4a_gpu;
@@ -199,6 +197,8 @@ pub mod matmul_f32_gemm;
 pub mod matmul_wf32;
 #[cfg(feature = "gpu")]
 pub mod matmul_wf32_plan;
+#[cfg(feature = "gpu")]
+pub mod multivalue;
 #[cfg(feature = "gpu")]
 mod popc;
 #[cfg(feature = "gpu")]
