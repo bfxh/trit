@@ -4127,6 +4127,10 @@
       "lines": 185
     },
     {
+      "file": "crates/trit-gpu-raw/src/attn_src.rs",
+      "lines": 11
+    },
+    {
       "file": "crates/trit-gpu-raw/src/cfg.rs",
       "lines": 51
     },
@@ -4767,6 +4771,10 @@
       "lines": 203
     },
     {
+      "file": "crates/trit-gpu/src/resident_attn64.wgsl",
+      "lines": 196
+    },
+    {
       "file": "crates/trit-gpu/src/resident_epilogue.wgsl",
       "lines": 146
     },
@@ -5044,7 +5052,7 @@
     },
     {
       "file": "crates/trit-gpu/tests/wgsl_naga_all/resident_all.rs",
-      "lines": 28
+      "lines": 27
     },
     {
       "file": "crates/trit-gpu/tests/wgsl_naga_all/tiled.rs",

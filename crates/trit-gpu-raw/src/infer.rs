@@ -249,7 +249,7 @@ impl RawInfer {
         pipes.push(Pipe::new(
             &dev,
             pool.pool,
-            include_str!("../../trit-gpu/src/resident_attn.wgsl"),
+            crate::attn_src::source(cfg.dh),
             "direct_attn_forward",
             SMALL_L,
             &[att_set],

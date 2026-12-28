@@ -1,5 +1,5 @@
 //! 原生 Vulkan 快路径：常驻前向、设备身份与多值内核。
-mod cfg;
+mod cfg; #[rustfmt::skip] mod attn_src;
 mod identity;
 mod mv;
 mod platform;
