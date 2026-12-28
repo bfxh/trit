@@ -42,6 +42,7 @@
   "crate/trit-num": 22,
   "crate/trit-ops": 191,
   "crate/trit-orch": 477,
+  "crate/trit-overtone": 1,
   "crate/trit-parts": 425,
   "crate/trit-policy": 39,
   "crate/trit-procscan": 34,

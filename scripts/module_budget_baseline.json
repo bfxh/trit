@@ -7623,6 +7623,46 @@
       "lines": 37
     },
     {
+      "file": "crates/trit-overtone/src/audio_io.rs",
+      "lines": 233
+    },
+    {
+      "file": "crates/trit-overtone/src/fft.rs",
+      "lines": 95
+    },
+    {
+      "file": "crates/trit-overtone/src/jni_bridge.rs",
+      "lines": 69
+    },
+    {
+      "file": "crates/trit-overtone/src/lib.rs",
+      "lines": 11
+    },
+    {
+      "file": "crates/trit-overtone/src/main.rs",
+      "lines": 105
+    },
+    {
+      "file": "crates/trit-overtone/src/model.rs",
+      "lines": 710
+    },
+    {
+      "file": "crates/trit-overtone/src/par.rs",
+      "lines": 584
+    },
+    {
+      "file": "crates/trit-overtone/src/pipeline.rs",
+      "lines": 516
+    },
+    {
+      "file": "crates/trit-overtone/src/spectral.rs",
+      "lines": 178
+    },
+    {
+      "file": "crates/trit-overtone/tests/fft.rs",
+      "lines": 21
+    },
+    {
       "file": "crates/trit-parts/src/api.rs",
       "lines": 77
     },
@@ -15044,7 +15084,7 @@
     },
     {
       "file": "scripts/mutation_check_registry.py",
-      "lines": 651
+      "lines": 647
     },
     {
       "file": "scripts/mutation_check_runtime.py",
