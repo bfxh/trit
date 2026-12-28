@@ -72,12 +72,12 @@
 ## 3. 以前的好东西与可行路线复盘
 
 - **可回收的卡池调度**：`scripts/depth_sweep_lease.py` + `scripts/depth_sweep.py` 的机器级 GPU 租约与 `--gpu-index` 选卡仍是可用基础；把租约键从临时序号换成 `device_id::GpuDevice::id`（PCI/UUID 指纹）即可解决重启/后端切换后的序号漂移，且不必重写扫描器。
-- **可回收的设备状态调优**：`crates/trit-gpu/src/wf32_tune_state.rs`、`crates/trit-gpu/src/matmul_wf32_plan/state.rs`、`crates/trit-gpu/examples/device_calibrate.rs` 已形成「设备档案 + 候选实测 + 缓存」路线；多值内核后续应复用同一设备键（`device_id::id`），不要另造一套缓存。
+- **可回收的设备状态调优**：`crates/trit-gpu/src/wf32_tune_state.rs`、`crates/trit-gpu/src/matmul_wf32_plan/state.rs`、`crates/trit-gpu/examples/device_calibrate.rs` 已形成「设备档案 + 候选实测 + 缓存」路线；多值内核后续可直接复用同一设备键（`device_id::id`），避免另造缓存。
 - **可回收的常驻执行底座**：`crates/trit-gpu/src/resident.rs`、`crates/trit-gpu-raw/src/infer.rs`、`crates/trit-gpu/examples/multiqueue_vk.rs`、`crates/trit-gpu/src/gpu_arena.rs` 分别覆盖常驻单 block、原生 Vulkan 一次录制多次提交、多队列 timeline semaphore 探针、生命周期图别名；它们仍是把多值/四值内核接入真实模型前最省力的复用面。
 - **可回收的多值理论底座**：`crates/trit-belnap/src/lib.rs` 提供 Belnap FOUR 与知识序合并（原先已有 `trit-clean` 多源合并落点），`crates/trit-mv/src/lib.rs` 提供有限链与四种精确 t-norm；本轮把两者同时接到 GPU，正好补齐此前「有 CPU 正本、没有 GPU 落点」的断点，不需要二选一。
 - **可回收的 GPU 穷举模板**：`crates/trit-count/src/gpu.rs` + `crates/trit-count/examples/gpu_exhaustive.rs` 已有 postfix bytecode WGSL 与 CPU 穷举对拍；下一步做四值/多值真值表穷举时可直接借其 bytecode 与对拍框架，而不是新写一套。
 - **仍只停留在设计稿的路线**：`docs/plans/MULTI-CHIP.md` 的 x86/ARM/移动 SoC 多后端、`crates/trit-gpu/examples/device_adapt/npu_sim.rs` 的 NPU 行为仿真、`docs/DEVICE-ADAPT.md` 的行为级设备适配仍不是真机能力；可以继续作为策略模拟参考，不能当作真实后端承诺。
-- **负结果提醒**：`docs/results/LESSONS.md` 记录过 subgroup SPIR-V 比 SIMT 慢 4.5×、2-popcount 慢 1.9%、split-K 单独输给 3-popc 等；新多值内核不要默认套用 subgroup/共享内存优化，先按该口径做交替 A/B。
+- **负结果提醒**：`docs/results/LESSONS.md` 记录过 subgroup SPIR-V 比 SIMT 慢 4.5×、2-popcount 慢 1.9%、split-K 单独输给 3-popc 等；新多值内核应避免默认套用 subgroup/共享内存优化，先按该口径做交替 A/B。
 
 ## 4. 下一步名单（按优先级）
 
