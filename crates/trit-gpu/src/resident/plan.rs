@@ -33,8 +33,7 @@ impl Graph {
             fused.encode_ln1_in(&mut pass, false);
             qkv.encode_in(&mut pass);
             direct.encode_in(&mut pass);
-            plans[3].encode_tiled64x32_in(&mut pass, &self.gemm);
-            ln2.encode_in(&mut pass);
+            self.encode_o_ln2(&mut pass, plans[3], ln2);
             self.encode_tail(&mut pass, epi);
             return;
         }

@@ -2,6 +2,8 @@
 
 use super::Graph;
 use crate::block::{Block, Cfg, Params};
+#[path = "io_out.rs"]
+mod out;
 
 impl Block<'_> {
     pub(super) fn resident_into(
@@ -9,7 +11,7 @@ impl Block<'_> {
         x: &[f32],
         p: &Params,
         tape: bool,
-        into: Option<&mut Vec<f32>>,
+        mut into: Option<&mut Vec<f32>>,
     ) -> Option<Vec<Vec<f32>>> {
         let weights = [&p.wq, &p.wk, &p.wv, &p.wo, &p.w1, &p.w3];
         let Cfg {
@@ -33,6 +35,10 @@ impl Block<'_> {
         }
         assert_eq!(x.len(), t * d);
         let graph = self.graph.get_or_init(|| Graph::new(self));
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(out) = graph.raw_forward(self, weights, p, x, tape, into.as_deref_mut()) {
+            return Some(out);
+        }
         graph.sync(self.gpu.queue(), self, weights, p, x);
         let mut enc = dev.create_command_encoder(&Default::default());
         let plans: [_; 6] = std::array::from_fn(|i| &self.proj[i].fwd);
@@ -93,15 +99,8 @@ impl Block<'_> {
             stage.unmap();
             return Some(Vec::new());
         }
-        let mut data = bytemuck::cast_slice::<u8, f32>(&view);
-        let out = tensors
-            .iter()
-            .map(|buf| {
-                let (v, rest) = data.split_at((buf.size() / 4) as usize);
-                data = rest;
-                v.to_vec()
-            })
-            .collect();
+        let data = bytemuck::cast_slice::<u8, f32>(&view);
+        let out = out::unpack(tensors, data);
         drop(view);
         stage.unmap();
         Some(out)
