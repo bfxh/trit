@@ -1306,6 +1306,102 @@
           "name": "row_dot_q4_nibble_refine_model"
         }
       ]
+    },
+    {
+      "id": "trit-ops-bench",
+      "component": "trit-ops::bench（to_f16 位转换 / pack_q4 nibble 与块长度 / ternary_weights / 7 内核轮转）",
+      "source_paths": [
+        "crates/trit-ops/src/bench.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/BenchSpec.lean",
+      "proof": "lean/TritFormal/BenchRefines.lean",
+      "refinement": "bench_refines",
+      "triple": {
+        "positive": "bench_positive",
+        "negative": "bench_negative",
+        "hardened": "bench_refines"
+      },
+      "mutants": [
+        "bench-spec-f16-underflow-boundary",
+        "bench-proof-refines-fields-swapped"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_bench_anchor.rs",
+          "name": "bench_f16_pack_and_weights_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_bench_anchor.rs",
+          "name": "bench_rounds_and_kernel_set_refine_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ops-interval",
+      "component": "trit-ops::interval（Interval::{new, finish, add, sub, mul, div, sqrt, contains, is_subset} 与 widen_down/widen_up）",
+      "source_paths": [
+        "crates/trit-ops/src/interval.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/IntervalSpec.lean",
+      "proof": "lean/TritFormal/IntervalRefines.lean",
+      "refinement": "interval_refines",
+      "triple": {
+        "positive": "interval_positive",
+        "negative": "interval_negative",
+        "hardened": "interval_refines"
+      },
+      "mutants": [
+        "interval-spec-finish-drops-widen",
+        "interval-proof-refines-fields-swapped"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_interval_anchor.rs",
+          "name": "interval_construction_and_ops_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_interval_anchor.rs",
+          "name": "interval_widening_bits_match_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ops-gemv",
+      "component": "trit-ops::gemv（阈值与自动选核 / 内核分派 / 每行存储与表尺寸 / tryte 块编码 / 拆表映射等价）",
+      "source_paths": [
+        "crates/trit-ops/src/gemv.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/GemvSpec.lean",
+      "proof": "lean/TritFormal/GemvRefines.lean",
+      "refinement": "gemv_refines",
+      "triple": {
+        "positive": "gemv_positive",
+        "negative": "gemv_negative",
+        "hardened": "gemv_refines"
+      },
+      "mutants": [
+        "gemv-spec-auto-threshold-strict",
+        "gemv-proof-refines-fields-swapped"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_gemv_anchor.rs",
+          "name": "gemv_constants_and_shapes_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_gemv_anchor.rs",
+          "name": "gemv_dispatch_and_split_tables_refine_model"
+        }
+      ]
     }
   ],
   "pending": []

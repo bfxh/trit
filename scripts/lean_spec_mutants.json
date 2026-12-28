@@ -663,6 +663,54 @@
       "old": "theorem simd_act_refines : ActQuantRefines := by\n  refine ⟨act_not_aligned_first, checkActModel_ok_iff, act_nonfinite_first,\n    act_output_lengths, act_block_cover⟩",
       "new": "theorem simd_act_refines : ActQuantRefines := by\n  refine ⟨checkActModel_ok_iff, act_not_aligned_first, act_nonfinite_first,\n    act_output_lengths, act_block_cover⟩",
       "expect": "reject"
+    },
+    {
+      "name": "bench-spec-f16-underflow-boundary",
+      "spec": "lean/TritFormal/Spec/BenchSpec.lean",
+      "proof": "lean/TritFormal/BenchRefines.lean",
+      "old": "  if e ≤ 112 then",
+      "new": "  if e < 112 then",
+      "expect": "reject"
+    },
+    {
+      "name": "bench-proof-refines-fields-swapped",
+      "spec": "lean/TritFormal/Spec/BenchSpec.lean",
+      "proof": "lean/TritFormal/BenchRefines.lean",
+      "old": "⟨f16BitsSpec_proof, packQ4Spec_proof, ternaryWeightsSpec_proof, rotationSpec_proof⟩",
+      "new": "⟨packQ4Spec_proof, f16BitsSpec_proof, ternaryWeightsSpec_proof, rotationSpec_proof⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "interval-spec-finish-drops-widen",
+      "spec": "lean/TritFormal/Spec/IntervalSpec.lean",
+      "proof": "lean/TritFormal/IntervalRefines.lean",
+      "old": "  let lo' := lo - 1",
+      "new": "  let lo' := lo",
+      "expect": "reject"
+    },
+    {
+      "name": "interval-proof-refines-fields-swapped",
+      "spec": "lean/TritFormal/Spec/IntervalSpec.lean",
+      "proof": "lean/TritFormal/IntervalRefines.lean",
+      "old": "⟨coreSpec_proof, guardSpec_proof, setSpec_proof, widenBitsSpec_proof⟩",
+      "new": "⟨guardSpec_proof, coreSpec_proof, setSpec_proof, widenBitsSpec_proof⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "gemv-spec-auto-threshold-strict",
+      "spec": "lean/TritFormal/Spec/GemvSpec.lean",
+      "proof": "lean/TritFormal/GemvRefines.lean",
+      "old": "if rows ≥ autoLutRows ∧ threads ≤ autoLutMaxThreads then .lut else .mask",
+      "new": "if rows > autoLutRows ∧ threads ≤ autoLutMaxThreads then .lut else .mask",
+      "expect": "reject"
+    },
+    {
+      "name": "gemv-proof-refines-fields-swapped",
+      "spec": "lean/TritFormal/Spec/GemvSpec.lean",
+      "proof": "lean/TritFormal/GemvRefines.lean",
+      "old": "⟨constantsSpec_proof, dispatchSpec_proof, packingSpec_proof, splitSpec_proof⟩",
+      "new": "⟨constantsSpec_proof, packingSpec_proof, dispatchSpec_proof, splitSpec_proof⟩",
+      "expect": "reject"
     }
   ]
 }

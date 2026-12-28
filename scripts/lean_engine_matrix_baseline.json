@@ -1209,6 +1209,96 @@
           "name": "row_dot_q4_nibble_refine_model"
         }
       ]
+    },
+    "trit-ops-bench": {
+      "spec": "lean/TritFormal/Spec/BenchSpec.lean",
+      "proof": "lean/TritFormal/BenchRefines.lean",
+      "refinement": "bench_refines",
+      "triple": {
+        "positive": "bench_positive",
+        "negative": "bench_negative",
+        "hardened": "bench_refines"
+      },
+      "mutants": [
+        "bench-spec-f16-underflow-boundary",
+        "bench-proof-refines-fields-swapped"
+      ],
+      "source_paths": [
+        "crates/trit-ops/src/bench.rs"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_bench_anchor.rs",
+          "name": "bench_f16_pack_and_weights_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_bench_anchor.rs",
+          "name": "bench_rounds_and_kernel_set_refine_model"
+        }
+      ]
+    },
+    "trit-ops-interval": {
+      "spec": "lean/TritFormal/Spec/IntervalSpec.lean",
+      "proof": "lean/TritFormal/IntervalRefines.lean",
+      "refinement": "interval_refines",
+      "triple": {
+        "positive": "interval_positive",
+        "negative": "interval_negative",
+        "hardened": "interval_refines"
+      },
+      "mutants": [
+        "interval-spec-finish-drops-widen",
+        "interval-proof-refines-fields-swapped"
+      ],
+      "source_paths": [
+        "crates/trit-ops/src/interval.rs"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_interval_anchor.rs",
+          "name": "interval_construction_and_ops_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_interval_anchor.rs",
+          "name": "interval_widening_bits_match_model"
+        }
+      ]
+    },
+    "trit-ops-gemv": {
+      "spec": "lean/TritFormal/Spec/GemvSpec.lean",
+      "proof": "lean/TritFormal/GemvRefines.lean",
+      "refinement": "gemv_refines",
+      "triple": {
+        "positive": "gemv_positive",
+        "negative": "gemv_negative",
+        "hardened": "gemv_refines"
+      },
+      "mutants": [
+        "gemv-spec-auto-threshold-strict",
+        "gemv-proof-refines-fields-swapped"
+      ],
+      "source_paths": [
+        "crates/trit-ops/src/gemv.rs"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_gemv_anchor.rs",
+          "name": "gemv_constants_and_shapes_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_gemv_anchor.rs",
+          "name": "gemv_dispatch_and_split_tables_refine_model"
+        }
+      ]
     }
   },
   "pending": []

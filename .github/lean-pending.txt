@@ -9,12 +9,9 @@
 # oracle 证书接线与 trit-sat 的 cert 检查器。
 crates/trit-sat/src/encoder.rs
 crates/trit-sat/src/symbolic.rs
-crates/trit-ops/src/bench.rs
 crates/trit-ops/src/ecc_packed.rs
 crates/trit-ops/src/frame.rs
 crates/trit-ops/src/frame/**
-crates/trit-ops/src/gemv.rs
 crates/trit-ops/src/gf3.rs
 crates/trit-ops/src/golay.rs
-crates/trit-ops/src/interval.rs
 crates/trit-ops/src/pool/**

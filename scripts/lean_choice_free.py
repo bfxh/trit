@@ -62,13 +62,14 @@ TARGETS = {
     "lean/TritFormal/TritRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/QuantScaleRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/SimdScalarRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/BenchRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/IntervalRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/GemvRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
 }
 ALLOWED = STRICT_ALLOWED
-
 # 与 lean_axioms.py 同口径：剥掉注释与字符串，避免注释里的伪声明被扫到。
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lean_axioms import strip_comments  # noqa: E402
-
 NAMESPACE = re.compile(r"^[ \t]*namespace[ \t]+([A-Za-z_][A-Za-z0-9_'.]*)")
 END_NS = re.compile(r"^[ \t]*end[ \t]+([A-Za-z_][A-Za-z0-9_'.]*)")
 DECL = re.compile(
@@ -80,7 +81,6 @@ DECL = re.compile(
 PRINT = re.compile(
     r"'([^']+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])"
 )
-
 
 def full_names(rel: str, text: str) -> list[str]:
     """按文件内 namespace 栈解析每条 theorem/lemma 的完整限定名。"""

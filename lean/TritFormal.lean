@@ -304,6 +304,9 @@ import TritFormal.PoolRefines
 import TritFormal.TritRefines
 import TritFormal.QuantScaleRefines
 import TritFormal.SimdScalarRefines
+import TritFormal.BenchRefines
+import TritFormal.IntervalRefines
+import TritFormal.GemvRefines
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
 与 `verus/`（trit-verified）同位：用 Lean 4 这套**独立证明系统**交叉核对
@@ -389,7 +392,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 接到 `exists_argmin`，`exists_fullKeyMin` / `exists_firstRowMin` 证过滤不会剪空。
 这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`；首行预筛的谓词
 语义已建模，但把预筛分支接进同一遍扫描仍未建模。
-
 `TritFormal.WSPGaugeChoice` 把**计算出的最小值**接到同一套候选编号上：
 `KeyLt_iff_lt` 证自定义 `KeyLt` 与 `List Int` 自带字典序一致，`keyLtBool` 用
 `decide` 给出可执行比较；`keyMin?` / `candidateMinKey` 是不带 `Classical.choice`
@@ -400,7 +402,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 证收集结果恰是 `FullKeyMin` 集合，`keptByMinKey_subset_firstRowMin` 进一步说明
 这些候选全部通过首行预筛。这些定理仍只有 `[propext, Quot.sound]`；`keptByMinKey`
 建模的是集合结果，其一遍扫描实现由 `WSPGaugeScan` 覆盖。
-
 `TritFormal.WSPGaugeScan` 把 `choices_at_min_layer_key` 的 **best/kept 循环**抬成
 从左到右的扫描：`scanChoices` 维护当前最小键 `best` 和达到它的编号表 `kept`，
 `ScanInv` / `scanChoices_inv` 是循环不变量，`scanChoices_kept_iff_key` 证扫描
@@ -409,7 +410,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `kept` 恰是 `FullKeyMin` 集合。`range_nodup_choiceFree` 避开库中
 `List.nodup_range` 的 `Classical.choice`；主定理仍只有 `[propext, Quot.sound]`。
 边界是扫描本身不含首行预筛分支；预筛的集合语义仍由 `WSPGaugePrefilter` 覆盖。
-
 `TritFormal.WSPGaugeFilterScan` 把首行预筛接进扫描：`firstRowKey` / `firstRowKeys` /
 `firstRowMinKey` / `firstRowAllowed` 给出候选首行键表、表上最小值与 allowed 表；
 `firstRowMin_strict_of_not` 证“`i` 首行最小、`j` 不是”时 `i` 的首行键严格更小，
