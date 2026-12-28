@@ -8,7 +8,7 @@ repository.workspace = true
 description = "三值表达式精确模型计数：dual-rail CNF + DPLL 组件缓存，DPLL/穷举/BDD 三方对拍"
 
 [features]
-gpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck"]
+gpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck", "trit-gpu/gpu"]
 
 [dependencies]
 trit-log.workspace = true
@@ -27,7 +27,7 @@ trit-bench.workspace = true
 trit-sat.workspace = true
 trit-learn.workspace = true
 trit-belnap.workspace = true
-trit-gpu = { path = "../trit-gpu", features = ["gpu"] }
+trit-gpu = { path = "../trit-gpu" }
 
 [[bin]]
 name = "trit-count"
