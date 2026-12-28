@@ -1188,6 +1188,124 @@
           "name": "pool_panic_priority_matches_model"
         }
       ]
+    },
+    {
+      "id": "trit-ops-trit",
+      "component": "trit-ops::trit（平衡三值标量 Trit::{new, get, neg, add_sat, mul, kleene_and, kleene_or, luk_and, luk_or, sign_of, from_ternary, to_ternary}）",
+      "source_paths": [
+        "crates/trit-ops/src/trit.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/TritSpec.lean",
+      "proof": "lean/TritFormal/TritRefines.lean",
+      "refinement": "trit_refines",
+      "triple": {
+        "positive": "trit_positive",
+        "negative": "trit_negative",
+        "hardened": "trit_refines"
+      },
+      "mutants": [
+        "trit-spec-clamp-pos-threshold",
+        "trit-proof-mul-comm-rfl"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_trit_anchor.rs",
+          "name": "trit_algebra_truth_tables_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_trit_anchor.rs",
+          "name": "trit_construct_sign_and_ternary_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_trit_anchor.rs",
+          "name": "trit_boundaries_and_non_identities_match_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ops-quant-scale",
+      "component": "trit-ops::quant::{check::inverse_scale, scale::scale_for, quantize, dequantize}",
+      "source_paths": [
+        "crates/trit-ops/src/quant/check.rs",
+        "crates/trit-ops/src/quant/scale.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/QuantScaleSpec.lean",
+      "proof": "lean/TritFormal/QuantScaleRefines.lean",
+      "refinement": "quant_scale_checked_refines",
+      "triple": {
+        "positive": "quant_scale_positive",
+        "negative": "quant_scale_negative",
+        "hardened": "quant_scale_checked_refines"
+      },
+      "mutants": [
+        "quant-scale-empty-zero",
+        "quant-proof-invalid-rfl"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_quant_scale_anchor.rs",
+          "name": "quant_check_refines_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_quant_scale_anchor.rs",
+          "name": "quant_scale_fallbacks_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_quant_scale_anchor.rs",
+          "name": "quantize_and_dequantize_match_sign_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-ops-simd-scalar",
+      "component": "trit-ops::simd::{act::{check, quantize_act_q8}, scalar::{row_dot_mask, row_dot_mask2, row_dot_f32, row_dot_f16, row_dot_q4, f16_to_f32}}",
+      "source_paths": [
+        "crates/trit-ops/src/simd/act.rs",
+        "crates/trit-ops/src/simd/scalar.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/SimdScalarSpec.lean",
+      "proof": "lean/TritFormal/SimdScalarRefines.lean",
+      "refinement": "simd_scalar_checked_refines",
+      "triple": {
+        "positive": "simd_scalar_positive",
+        "negative": "simd_scalar_negative",
+        "hardened": "simd_scalar_checked_refines"
+      },
+      "mutants": [
+        "simd-spec-f16-exp-one-low",
+        "simd-proof-act-fields-swapped"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_simd_scalar_anchor.rs",
+          "name": "quantize_act_q8_shape_and_errors_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_simd_scalar_anchor.rs",
+          "name": "row_dot_mask_and_mask2_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_simd_scalar_anchor.rs",
+          "name": "row_dot_f32_f16_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/tests/lean_simd_scalar_anchor.rs",
+          "name": "row_dot_q4_nibble_refine_model"
+        }
+      ]
     }
   ],
   "pending": []

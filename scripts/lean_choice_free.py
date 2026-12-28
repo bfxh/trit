@@ -18,11 +18,7 @@
 
 from __future__ import annotations
 
-import pathlib
-import re
-import subprocess
-import sys
-import tempfile
+import pathlib, re, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 STRICT_ALLOWED = {"propext", "Quot.sound"}
@@ -63,6 +59,9 @@ TARGETS = {
     "lean/TritFormal/ShapeRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/QuantRefines.lean": STRICT_ALLOWED,
     "lean/TritFormal/PoolRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/TritRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/QuantScaleRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/SimdScalarRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
 }
 ALLOWED = STRICT_ALLOWED
 

@@ -6655,8 +6655,20 @@
       "lines": 45
     },
     {
+      "file": "crates/trit-ops/tests/lean_quant_scale_anchor.rs",
+      "lines": 93
+    },
+    {
       "file": "crates/trit-ops/tests/lean_shape_anchor.rs",
       "lines": 93
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_simd_scalar_anchor.rs",
+      "lines": 110
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_trit_anchor.rs",
+      "lines": 75
     },
     {
       "file": "crates/trit-ops/tests/ops_numeric.rs",
@@ -13371,6 +13383,10 @@
       "lines": 117
     },
     {
+      "file": "lean/TritFormal/QuantScaleRefines.lean",
+      "lines": 247
+    },
+    {
       "file": "lean/TritFormal/RailBitsRefines.lean",
       "lines": 142
     },
@@ -13385,6 +13401,10 @@
     {
       "file": "lean/TritFormal/ShapeRefines.lean",
       "lines": 118
+    },
+    {
+      "file": "lean/TritFormal/SimdScalarRefines.lean",
+      "lines": 221
     },
     {
       "file": "lean/TritFormal/SimplifyDerivedRefines.lean",
@@ -13491,6 +13511,10 @@
       "lines": 141
     },
     {
+      "file": "lean/TritFormal/Spec/QuantScaleSpec.lean",
+      "lines": 206
+    },
+    {
       "file": "lean/TritFormal/Spec/QuantSpec.lean",
       "lines": 113
     },
@@ -13511,6 +13535,10 @@
       "lines": 155
     },
     {
+      "file": "lean/TritFormal/Spec/SimdScalarSpec.lean",
+      "lines": 235
+    },
+    {
       "file": "lean/TritFormal/Spec/SimplifyDerivedSpec.lean",
       "lines": 80
     },
@@ -13529,6 +13557,10 @@
     {
       "file": "lean/TritFormal/Spec/TriStateSpec.lean",
       "lines": 287
+    },
+    {
+      "file": "lean/TritFormal/Spec/TritSpec.lean",
+      "lines": 152
     },
     {
       "file": "lean/TritFormal/Spec/TrytesSpec.lean",
@@ -13753,6 +13785,10 @@
     {
       "file": "lean/TritFormal/TritParity.lean",
       "lines": 740
+    },
+    {
+      "file": "lean/TritFormal/TritRefines.lean",
+      "lines": 160
     },
     {
       "file": "lean/TritFormal/TritSketch.lean",
@@ -15024,7 +15060,7 @@
     },
     {
       "file": "scripts/lean_choice_free.py",
-      "lines": 265
+      "lines": 264
     },
     {
       "file": "scripts/lean_engine_matrix.py",

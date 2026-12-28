@@ -32,3 +32,6 @@ lean/TritFormal/Spec/SkeletonSpec.lean
 lean/TritFormal/Spec/ShapeSpec.lean
 lean/TritFormal/Spec/QuantSpec.lean
 lean/TritFormal/Spec/PoolSpec.lean
+lean/TritFormal/Spec/TritSpec.lean
+lean/TritFormal/Spec/QuantScaleSpec.lean
+lean/TritFormal/Spec/SimdScalarSpec.lean
