@@ -4,6 +4,7 @@ use crate::cfg::shape_supported;
 use ash::vk;
 
 mod host;
+mod out;
 
 /// 持有一份原生命令缓冲与其自建 Vulkan 资源。
 pub struct RawInfer {
@@ -20,6 +21,7 @@ pub struct RawInfer {
     staging_in: Buf,
     staging_out: Buf,
     marker: Buf,
+    events: out::OutEvs,
     cache: Vec<Vec<f32>>,
     in_len: usize,
     out_len: usize,
@@ -68,8 +70,9 @@ impl RawInfer {
             vk::BufferUsageFlags::TRANSFER_DST,
             true,
         )?;
-        let marker = Buf::new(&dev, &props, 4, vk::BufferUsageFlags::TRANSFER_DST, true)?;
-        unsafe { std::ptr::write_volatile(marker.mapped as *mut u32, 0) };
+        let marker = Buf::new(&dev, &props, 16, vk::BufferUsageFlags::TRANSFER_DST, true)?;
+        let events = out::OutEvs::new(&dev, 4)?;
+        unsafe { std::ptr::write_bytes(marker.mapped as *mut u8, 0, 16) };
         let mut uniforms = Vec::new();
         let mut plan = |words: &[u32]| add_uniform(&dev, &props, &mut uniforms, words);
         let ln_p = plan(&[t, d, d.div_ceil(32) * 32, 0, 1e-5f32.to_bits(), 0, 0, 0])?;
@@ -327,16 +330,26 @@ impl RawInfer {
             let total = t * (d / 4);
             dispatch(&dev, cmd, &pipes[6], 0, (total.div_ceil(256), 1, 1));
             barrier(&dev, cmd, cs, aw, cp, vk::AccessFlags::TRANSFER_READ);
-            dev.cmd_copy_buffer(cmd, ln_x.buf, staging_out.handle(), &copy);
-            barrier(
-                &dev,
-                cmd,
-                cp,
-                vk::AccessFlags::TRANSFER_WRITE,
-                cp,
-                vk::AccessFlags::TRANSFER_WRITE,
-            );
-            dev.cmd_fill_buffer(cmd, marker.buf, 0, 4, 1);
+            let ch = bytes / 4;
+            for c in 0..4u64 {
+                let off = c * ch;
+                let cp_c = [vk::BufferCopy {
+                    src_offset: off,
+                    dst_offset: off,
+                    size: if c == 3 { bytes - off } else { ch },
+                }];
+                dev.cmd_copy_buffer(cmd, ln_x.buf, staging_out.handle(), &cp_c);
+                barrier(
+                    &dev,
+                    cmd,
+                    cp,
+                    vk::AccessFlags::TRANSFER_WRITE,
+                    cp,
+                    vk::AccessFlags::TRANSFER_WRITE,
+                );
+                dev.cmd_set_event(cmd, events.raw(c as usize), cp);
+                dev.cmd_fill_buffer(cmd, marker.buf, c * 4, 4, 1);
+            }
             dev.end_command_buffer(cmd).ok()?;
         }
         let scale_bufs = std::array::from_fn(|i| cfg.scales[i].clone());
@@ -360,6 +373,7 @@ impl RawInfer {
             staging_in,
             staging_out,
             marker,
+            events,
             cache: (0..10).map(|_| Vec::new()).collect(),
             in_len: (t * d) as usize,
             out_len: (t * d) as usize,
@@ -397,9 +411,10 @@ impl RawInfer {
         self.sync_params(queue, device, scales, lns);
         self.staging_in
             .write_bytes(bytemuck::cast_slice::<f32, u8>(x));
+        self.events.reset()?;
         let cmds = [self.cmd];
         let submit = [vk::SubmitInfo::default().command_buffers(&cmds)];
-        unsafe { std::ptr::write_volatile(self.marker.mapped as *mut u32, 0) };
+        unsafe { std::ptr::write_bytes(self.marker.mapped as *mut u8, 0, 16) };
         std::sync::atomic::fence(std::sync::atomic::Ordering::Release);
         // SAFETY: 同一队列复用永久命令缓冲；上一轮 fence 已确认信号，无并发提交。
         unsafe {
@@ -413,37 +428,7 @@ impl RawInfer {
         } else {
             None
         };
-        let mut seen = false;
-        let mut spins = 0u32;
-        while spins < 2_000_000 {
-            if unsafe { std::ptr::read_volatile(self.marker.mapped as *const u32) } == 1 {
-                seen = true;
-                break;
-            }
-            spins += 1;
-            std::hint::spin_loop();
-        }
-        std::sync::atomic::fence(std::sync::atomic::Ordering::Acquire);
-        if !seen {
-            // 自旋超时（极端调度停顿）：阻塞等待 fence，仍保证输出完整。
-            unsafe {
-                self.dev
-                    .wait_for_fences(&[self.fence], true, u64::MAX)
-                    .ok()?
-            };
-        }
-        // SAFETY: 完成标记写入前有 transfer→transfer 屏障，此时 staging_out 已写完且映射一致。
-        let out = unsafe {
-            std::slice::from_raw_parts(self.staging_out.mapped as *const f32, self.out_len)
-        };
-        Some(match into {
-            Some(dst) => {
-                dst.clear();
-                dst.extend_from_slice(out);
-                Vec::new()
-            }
-            None => vec![self.finish_fresh(fresh?, out)],
-        })
+        self.drain_out(into, fresh)
     }
 }
 
