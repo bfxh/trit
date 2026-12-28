@@ -1,0 +1,192 @@
+//! 多步潜空间 rollout 审计：递归 `g(g(...e(x)))` 预测未来 H 步，
+//! 对比状态空间岭自回归、persist、linear-extrap 与 teacher-forcing 参照。
+//!
+//! 这一步专门回答上一轮报告留下的问题：Lorenz 单步 R² 赢基线，是否只是
+//! 一步拟合的侥幸？递归多步后误差如何累积？方差/误差来自潜空间还是读出？
+
+use crate::eval::{Preds, fit_ridge, r2_multi};
+use crate::model::Jepa;
+use crate::sim::{Dataset, Sample};
+use std::collections::BTreeMap;
+
+/// 固定评估的 rollout 步数。
+pub const ROLLOUT_HORIZONS: [usize; 6] = [1, 2, 4, 8, 16, 32];
+
+/// 多步 rollout 报告（所有 R² 都在归一化状态空间、测试集滑窗上计算）。
+#[derive(Clone, Debug)]
+pub struct RolloutReport {
+    /// 预测步数。
+    pub horizons: Vec<usize>,
+    /// JEPA 递归潜空间 rollout：`z_h = g^h(e(x_t))`，用一步读出解码。
+    pub jepa: Vec<f64>,
+    /// JEPA 单步但有真实状态输入（teacher forcing），用于多步误差归因。
+    pub jepa_teacher: Vec<f64>,
+    /// 状态空间线性岭回归自回归：`x_{t+h} = A^h x_t`（A 在 train 拟合）。
+    pub ridge_rollout: Vec<f64>,
+    /// 常数 persist。
+    pub persist: Vec<f64>,
+    /// 初速度 linear-extrap：`x_t + h·(x_t - x_{t-1})`。
+    pub linear_extrap: Vec<f64>,
+}
+
+fn to_f32(row: &[f64]) -> Vec<f32> {
+    row.iter().map(|&v| v as f32).collect()
+}
+
+fn groups_of(samples: &[Sample]) -> Vec<Vec<&Sample>> {
+    let mut map: BTreeMap<usize, Vec<&Sample>> = BTreeMap::new();
+    for sample in samples {
+        map.entry(sample.group).or_default().push(sample);
+    }
+    map.into_values().collect()
+}
+
+fn predicted_latents(model: &mut Jepa, samples: &[Sample]) -> Vec<Vec<f32>> {
+    samples
+        .iter()
+        .map(|s| {
+            let z = model.encoder.forward(&to_f32(&s.x_norm));
+            model.predictor.forward(&z)
+        })
+        .collect()
+}
+
+/// 运行多步 rollout 审计。要求 `dataset.train/val` 是训练分布，`test` 是待评分布。
+#[must_use]
+pub fn rollout_eval(model: &mut Jepa, dataset: &Dataset) -> RolloutReport {
+    let train_x: Vec<Vec<f64>> = dataset.train.iter().map(|s| s.x_norm.clone()).collect();
+    let train_y: Vec<Vec<f64>> = dataset.train.iter().map(|s| s.y_norm.clone()).collect();
+    let val_x: Vec<Vec<f64>> = dataset.val.iter().map(|s| s.x_norm.clone()).collect();
+    let val_y: Vec<Vec<f64>> = dataset.val.iter().map(|s| s.y_norm.clone()).collect();
+
+    // JEPA 一步读出：与 audit 的 jepa-readout 同口径（z_hat -> y_norm）。
+    let train_z = predicted_latents(model, &dataset.train);
+    let val_z = predicted_latents(model, &dataset.val);
+    let train_zf: Vec<Vec<f64>> = train_z
+        .iter()
+        .map(|row| row.iter().map(|&v| f64::from(v)).collect())
+        .collect();
+    let val_zf: Vec<Vec<f64>> = val_z
+        .iter()
+        .map(|row| row.iter().map(|&v| f64::from(v)).collect())
+        .collect();
+    let jepa_readout = fit_ridge(&train_zf, &train_y, &val_zf, &val_y);
+    // 状态空间岭自回归（一步 x_t -> x_{t+1}，递归 h 次）。
+    let ridge_ar = fit_ridge(&train_x, &train_y, &val_x, &val_y);
+
+    let groups = groups_of(&dataset.test);
+    let mut horizons = Vec::with_capacity(ROLLOUT_HORIZONS.len());
+    let mut jepa_scores = Vec::with_capacity(ROLLOUT_HORIZONS.len());
+    let mut teacher_scores = Vec::with_capacity(ROLLOUT_HORIZONS.len());
+    let mut ridge_scores = Vec::with_capacity(ROLLOUT_HORIZONS.len());
+    let mut persist_scores = Vec::with_capacity(ROLLOUT_HORIZONS.len());
+    let mut extrap_scores = Vec::with_capacity(ROLLOUT_HORIZONS.len());
+
+    for &h in &ROLLOUT_HORIZONS {
+        let mut truth: Vec<Vec<f64>> = Vec::new();
+        let mut jepa_pred: Preds = Vec::new();
+        let mut teacher_pred: Preds = Vec::new();
+        let mut ridge_pred: Preds = Vec::new();
+        let mut persist_pred: Preds = Vec::new();
+        let mut extrap_pred: Preds = Vec::new();
+
+        for group in &groups {
+            let glen = group.len();
+            if glen < h {
+                continue;
+            }
+            for i in 0..=(glen - h) {
+                let start = group[i];
+                let target = &group[i + h - 1].y_norm;
+                truth.push(target.clone());
+                let dim = start.x_norm.len();
+
+                persist_pred.push(start.x_norm.clone());
+                extrap_pred.push(
+                    (0..dim)
+                        .map(|d| {
+                            start.x_norm[d] + h as f64 * (start.x_norm[d] - start.prev_norm[d])
+                        })
+                        .collect(),
+                );
+
+                let mut x_roll = start.x_norm.clone();
+                for _ in 0..h {
+                    x_roll = ridge_ar.predict(&x_roll);
+                }
+                ridge_pred.push(x_roll);
+
+                let mut z = model.encoder.forward(&to_f32(&start.x_norm));
+                for _ in 0..h {
+                    z = model.predictor.forward(&z);
+                }
+                jepa_pred.push(
+                    jepa_readout.predict(&z.iter().map(|&v| f64::from(v)).collect::<Vec<_>>()),
+                );
+
+                let true_current = &group[i + h - 1].x_norm;
+                let z0 = model.encoder.forward(&to_f32(true_current));
+                let z1 = model.predictor.forward(&z0);
+                teacher_pred.push(
+                    jepa_readout.predict(&z1.iter().map(|&v| f64::from(v)).collect::<Vec<_>>()),
+                );
+            }
+        }
+
+        horizons.push(h);
+        jepa_scores.push(r2_multi(&truth, &jepa_pred));
+        teacher_scores.push(r2_multi(&truth, &teacher_pred));
+        ridge_scores.push(r2_multi(&truth, &ridge_pred));
+        persist_scores.push(r2_multi(&truth, &persist_pred));
+        extrap_scores.push(r2_multi(&truth, &extrap_pred));
+    }
+
+    RolloutReport {
+        horizons,
+        jepa: jepa_scores,
+        jepa_teacher: teacher_scores,
+        ridge_rollout: ridge_scores,
+        persist: persist_scores,
+        linear_extrap: extrap_scores,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::eval::audit;
+    use crate::model::TrainConfig;
+    use crate::sim::{System, build_dataset};
+    use crate::train::train_jepa;
+
+    #[test]
+    fn rollout_horizon_one_matches_audit_jepa_readout() {
+        let data = build_dataset(System::Oscillator);
+        let cfg = TrainConfig {
+            epochs: 12,
+            hidden: 12,
+            latent: 4,
+            batch_size: 32,
+            lr: 0.01,
+            ..TrainConfig::default_for(data.dim)
+        };
+        let (mut model, _) = train_jepa(&data, &cfg);
+        let report = audit(&mut model, &data);
+        let jepa_one = report
+            .methods
+            .iter()
+            .find(|m| m.name == "jepa-readout")
+            .expect("jepa-readout 存在")
+            .r2;
+        let roll = rollout_eval(&mut model, &data);
+        assert_eq!(roll.horizons[0], 1);
+        assert!(
+            (roll.jepa[0] - jepa_one).abs() < 1e-9,
+            "rollout h=1 {} vs audit {}",
+            roll.jepa[0],
+            jepa_one
+        );
+        assert!(roll.jepa.iter().all(|v| v.is_finite()));
+        assert!(roll.ridge_rollout.iter().all(|v| v.is_finite()));
+    }
+}

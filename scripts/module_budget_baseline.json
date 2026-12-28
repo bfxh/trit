@@ -5771,6 +5771,62 @@
       "lines": 58
     },
     {
+      "file": "crates/trit-jepa/src/bin/jepa_audit.rs",
+      "lines": 57
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/cli.rs",
+      "lines": 110
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/report.rs",
+      "lines": 160
+    },
+    {
+      "file": "crates/trit-jepa/src/dynamics.rs",
+      "lines": 133
+    },
+    {
+      "file": "crates/trit-jepa/src/eval.rs",
+      "lines": 453
+    },
+    {
+      "file": "crates/trit-jepa/src/lib.rs",
+      "lines": 61
+    },
+    {
+      "file": "crates/trit-jepa/src/model.rs",
+      "lines": 410
+    },
+    {
+      "file": "crates/trit-jepa/src/ood.rs",
+      "lines": 99
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout.rs",
+      "lines": 192
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout_calibrated.rs",
+      "lines": 78
+    },
+    {
+      "file": "crates/trit-jepa/src/sim.rs",
+      "lines": 252
+    },
+    {
+      "file": "crates/trit-jepa/src/symbolic.rs",
+      "lines": 280
+    },
+    {
+      "file": "crates/trit-jepa/src/train.rs",
+      "lines": 202
+    },
+    {
+      "file": "crates/trit-jepa/src/train_rollout.rs",
+      "lines": 282
+    },
+    {
       "file": "crates/trit-learn/src/activation.rs",
       "lines": 90
     },
@@ -9593,6 +9649,46 @@
     {
       "file": "crates/trit-splat/tests/splat_render_ancestor.rs",
       "lines": 42
+    },
+    {
+      "file": "crates/trit-symbolic/src/bin/quat_audit.rs",
+      "lines": 250
+    },
+    {
+      "file": "crates/trit-symbolic/src/bin/zbench.rs",
+      "lines": 266
+    },
+    {
+      "file": "crates/trit-symbolic/src/bin/zsolve.rs",
+      "lines": 134
+    },
+    {
+      "file": "crates/trit-symbolic/src/exact.rs",
+      "lines": 163
+    },
+    {
+      "file": "crates/trit-symbolic/src/exact_int.rs",
+      "lines": 41
+    },
+    {
+      "file": "crates/trit-symbolic/src/lib.rs",
+      "lines": 309
+    },
+    {
+      "file": "crates/trit-symbolic/src/poly.rs",
+      "lines": 379
+    },
+    {
+      "file": "crates/trit-symbolic/src/quat_int.rs",
+      "lines": 646
+    },
+    {
+      "file": "crates/trit-symbolic/src/rational.rs",
+      "lines": 299
+    },
+    {
+      "file": "crates/trit-symbolic/src/trit_int.rs",
+      "lines": 751
     },
     {
       "file": "crates/trit-tensor/src/catalog.rs",
