@@ -2,7 +2,7 @@
 
 > **定位**：`trit-gpu` 的两项新底座。① 通用 GPU 身份识别（跨后端枚举、去重、稳定指纹、JSON、按规范索引打开），替代各 crate 私有 `--list-gpus`；② 多值逻辑 GPU 内核（Belnap FOUR 双轨位切片 + 有限 MV 链整数内核），把二进制、三进制、四值放在同一套入口下，同时保留三进制与后续 n 值路线。
 
-> **快照**：2026-12-28，分支 `feat/gpu-device-id-b4`。代码入口在 `crates/trit-gpu/src/device_id.rs`、`crates/trit-gpu/src/bin/trit_gpu_id.rs`、`crates/trit-gpu/src/multivalue.rs`、`crates/trit-gpu/src/b4.wgsl`、`crates/trit-gpu/src/mv_chain.wgsl`、`crates/trit-gpu-raw/src/identity.rs`、`crates/trit-gpu-raw/src/mv.rs`、`crates/trit-gpu-raw/src/mv_raw.rs`、`crates/trit-gpu-raw/src/mv_b4.rs`、`crates/trit-gpu-raw/src/mv_chain.rs`、`scripts/gpu_id_pool.py`。
+> **快照**：2026-12-28，分支 `feat/gpu-device-id-b4`。代码入口在 `crates/trit-gpu/src/device_id.rs`、`crates/trit-gpu/src/bin/trit_gpu_id.rs`、`crates/trit-gpu/src/multivalue.rs`、`crates/trit-gpu/src/b4.wgsl`、`crates/trit-gpu/src/mv_chain.wgsl`、`crates/trit-gpu-raw/src/identity.rs`、`crates/trit-gpu-raw/src/mv.rs`、`crates/trit-gpu-raw/src/mv_raw.rs`、`crates/trit-gpu-raw/src/mv_b4.rs`、`crates/trit-gpu-raw/src/mv_chain.rs`、`scripts/gpu_id_pool.py`、`crates/trit-gpu/src/wf32_tune_state/multivalue_tune.rs`。
 
 ## 0. 一分钟结论
 
@@ -75,7 +75,7 @@
 ## 3. 以前的好东西与可行路线复盘
 
 - **已接稳定指纹的卡池调度**：`scripts/depth_sweep_lease.py` 的租约键读取 `GpuSlot.lease_id`，文件名用 `gpu_<quoted>.json`，租约 JSON 记录 `gpu_id`；`scripts/gpu_id_pool.py` 把目标 `--list-gpus` 行按归一化名字和类型映射到 `trit-gpu-id --json` 的 `physical[].id`，失败回退物理索引；`scripts/depth_sweep.py` 的 `detect_gpu_pool` 返回携带指纹的 `GpuSlot`。
-- **可回收的设备状态调优**：`crates/trit-gpu/src/wf32_tune_state.rs`、`crates/trit-gpu/src/matmul_wf32_plan/state.rs`、`crates/trit-gpu/examples/device_calibrate.rs` 已形成「设备档案 + 候选实测 + 缓存」路线；多值内核后续可直接复用同一设备键（`device_id::id`），避免另造缓存。
+- **可回收的设备状态调优**：`crates/trit-gpu/src/wf32_tune_state.rs`、`crates/trit-gpu/src/matmul_wf32_plan/state.rs`、`crates/trit-gpu/examples/device_calibrate.rs` 已形成「设备档案 + 候选实测 + 缓存」路线；`crates/trit-gpu/src/wf32_tune_state/multivalue_tune.rs` 已把 `RawResident`/`WgpuPipeline` 多值候选挂到同一 `device_id::id` 设备档案键（FNV-1a），缓存行沿用 `TuneCache` 格式并走 `trit_fsguard` 落盘。
 - **可回收的常驻执行底座**：`crates/trit-gpu/src/resident.rs`、`crates/trit-gpu-raw/src/infer.rs`、`crates/trit-gpu/examples/multiqueue_vk.rs`、`crates/trit-gpu/src/gpu_arena.rs` 分别覆盖常驻单 block、原生 Vulkan 一次录制多次提交、多队列 timeline semaphore 探针、生命周期图别名；它们仍是把多值/四值内核接入真实模型前最省力的复用面。
 - **可回收的多值理论底座**：`crates/trit-belnap/src/lib.rs` 提供 Belnap FOUR 与知识序合并（原先已有 `trit-clean` 多源合并落点），`crates/trit-mv/src/lib.rs` 提供有限链与四种精确 t-norm；本轮把两者同时接到 GPU，正好补齐此前「有 CPU 正本、没有 GPU 落点」的断点，不需要二选一。
 - **可回收的 GPU 穷举模板**：`crates/trit-count/src/gpu.rs` + `crates/trit-count/examples/gpu_exhaustive.rs` 已有 postfix bytecode WGSL 与 CPU 穷举对拍；下一步做四值/多值真值表穷举时可直接借其 bytecode 与对拍框架，而不是新写一套。
@@ -87,7 +87,7 @@
 - [x] 把 `b4.wgsl` / `mv_chain.wgsl` 接入 `trit-gpu-raw` 常驻命令缓冲：`RawMultiValue` 常驻 staging/device 缓冲、描述符池与一次录制的命令缓冲，`MultiValueGpu::new()` 优先走常驻路径（`multivalue_raw.rs` 2 项实跑通过）
 - [x] 给 `trit-gpu-id` 增加按 `id` 选卡（`--id <fingerprint>`）与 shell 可读的 `--quiet`，并让 GPU 租约脚本改用稳定指纹（`pci:0000:81:00.0` 实测选卡，`depth_sweep.py --self-test` 43/43 通过）
 - [x] 让 `trit-count` 的 GPU 穷举器复用 `multivalue.rs` 的打包/真值表对拍，覆盖四值 Kleene/Belnap 闭包（`gpu_multivalue_exhaustive.rs` 221 个赋值 `mismatches=0`，`gpu_multivalue.rs` 1 项通过）
-- [ ] 在 `wf32_tune_state` / `TuneCache` 中挂多值内核候选，按 `trit-gpu-id` 的设备档案缓存
+- [x] 在 `wf32_tune_state` / `TuneCache` 中挂多值内核候选，按 `trit-gpu-id` 的设备档案缓存（`wf32_tune_state/multivalue_tune.rs`：`profile_fingerprint` 取 `GpuDevice.id` 的 FNV-1a，`MvTuneCache` 缓存 `RawResident`/`WgpuPipeline`，`multivalue_tune.rs` 2 项实跑通过）
 - [ ] 评估 `Equiv`/`Xor`/`Consensus` 的融合内核（如一次计算多轨统计与合并），并补交替 A/B 读数
 - [ ] 继续保留三进制与二进制路线：所有新内核接口以 `ValueMode`/`Chain::levels` 参数化，不改旧三值内核，给后续 n 值编码留扩展位
 
@@ -96,6 +96,7 @@
 - 本文读数来自本机 RTX 4060 Ti + Intel iGPU 的一次实跑；未在 AMD、Apple Metal、Android、CI 无卡环境做真机验收，Metal 后端按代码路径只能拿到 `wgpu::AdapterInfo` 字段（无 Vulkan UUID）。
 - `device_id` 的跨后端合并规则只按 `vendor:device:规范化名称` 与后端不重叠判定；多张同型号卡同时缺少 PCI 与 UUID 时可能多出条目，这是有意不猜测。
 - 常驻多值路径只在 Vulkan（本机 RTX 4060 Ti + Intel iGPU）验收；非 Vulkan 按 `RawMultiValue::new` 返回 `None` 的路径回退 wgpu；`gpu_id_pool.py` 在卡名一致时按名字+类型映射，D3D12/Vulkan 枚举名不一致时退回物理索引。
+- `MvTuneCache` 目前按 `(profile_fingerprint, op, mode, elems)` 记录候选选择，不做自动校准写回，`pick_measured` 由调用方传入实测读数；还没有 raw vs wgpu 多值交替 A/B 大样本读数。
 - 多值内核的内存/吞吐未做完整基准；`multivalue_gpu.rs` 验证的是逐元素正确性与边界，不代表生产推理吞吐已达标。
 - 四值穷举目前覆盖 9 种单运算在 Belnap4（4/16 例）、Kleene3（3/9 例）、Classical2（2/4 例）域上的直接真值表与 `b4_counts` 计数对拍；Kleene3/Classical2 的非闭包运算（Gullibility/Conflation/Consensus 视模式而定）以逃逸计数和 witness 如实列出，不当作错误；尚未做任意嵌套 B4 表达式 bytecode 穷举。
 - `docs/plans/MULTI-CHIP.md`、`docs/DEVICE-ADAPT.md` 与 `npu_sim.rs` 的路线仍是设计/仿真，不在本轮实机验证范围。

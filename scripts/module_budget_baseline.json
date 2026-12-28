@@ -4839,6 +4839,10 @@
       "lines": 407
     },
     {
+      "file": "crates/trit-gpu/src/wf32_tune_state/multivalue_tune.rs",
+      "lines": 315
+    },
+    {
       "file": "crates/trit-gpu/src/wgsl_sources.rs",
       "lines": 13
     },
@@ -4925,6 +4929,10 @@
     {
       "file": "crates/trit-gpu/tests/multivalue_reference.rs",
       "lines": 106
+    },
+    {
+      "file": "crates/trit-gpu/tests/multivalue_tune.rs",
+      "lines": 120
     },
     {
       "file": "crates/trit-gpu/tests/render_pipeline.rs",
