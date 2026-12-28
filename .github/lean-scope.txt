@@ -237,3 +237,9 @@ crates/trit-ops/src/frame/**
 # trit-ops：池子模块（PoolInternalsRefines）覆盖 shard/backoff/nested/deadlock/workers/shared/rows/global/lock/thread_key/job/run_lock；
 # 锚点 crates/trit-ops/src/pool/lean_pool_internals_anchor_tests.rs 对拍分片/退避/嵌套标记/等待图/worker 启停/pending 递减
 crates/trit-ops/src/pool/**
+# trit-ops：GF(3) 标量/Hamming/ExtendedHamming、三元 Golay、双平面打包 ECC（BlockCodesRefines）
+# 覆盖 gf3 / golay / golay_syn / ecc_packed；Rust 全空间/对照测试见 gf3.rs、golay.rs、ecc_packed.rs 内部 #[test]
+crates/trit-ops/src/gf3.rs
+crates/trit-ops/src/golay.rs
+crates/trit-ops/src/golay_syn.rs
+crates/trit-ops/src/ecc_packed.rs

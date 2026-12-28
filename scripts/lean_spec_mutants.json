@@ -775,6 +775,22 @@
       "old": "⟨shard_refines, backoff_refines, nested_refines, deadlock_graph_refines,",
       "new": "⟨shard_refines, nested_refines, backoff_refines, deadlock_graph_refines,",
       "expect": "reject"
+    },
+    {
+      "name": "blockcodes-spec-hamming-new-r4-dropped",
+      "spec": "lean/TritFormal/Spec/BlockCodesSpec.lean",
+      "proof": "lean/TritFormal/BlockCodesRefines.lean",
+      "old": "if 3 ≤ r ∧ r ≤ 4 then some r else none",
+      "new": "if 3 ≤ r ∧ r ≤ 3 then some r else none",
+      "expect": "reject"
+    },
+    {
+      "name": "blockcodes-proof-refines-wrong-field",
+      "spec": "lean/TritFormal/Spec/BlockCodesSpec.lean",
+      "proof": "lean/TritFormal/BlockCodesRefines.lean",
+      "old": "exact addBit_digit_proof a1 a2 b1 b2 h1 h2",
+      "new": "exact addBit_valid_proof a1 a2 b1 b2 h1 h2",
+      "expect": "reject"
     }
   ]
 }

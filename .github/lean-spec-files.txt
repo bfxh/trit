@@ -42,3 +42,4 @@ lean/TritFormal/Spec/EncoderSpec.lean
 lean/TritFormal/Spec/SymbolicSpec.lean
 lean/TritFormal/Spec/FrameSpec.lean
 lean/TritFormal/Spec/PoolInternalsSpec.lean
+lean/TritFormal/Spec/BlockCodesSpec.lean

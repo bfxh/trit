@@ -1559,6 +1559,66 @@
           "name": "pool_backoff_workers_and_shared_anchor_refine_model"
         }
       ]
+    },
+    {
+      "id": "trit-ops-block-codes",
+      "component": "trit-ops::gf3/golay/golay_syn/ecc_packed（GF(3) 标量、Hamming/ExtendedHamming、三元 Golay、双平面打包 ECC）",
+      "source_paths": [
+        "crates/trit-ops/src/gf3.rs",
+        "crates/trit-ops/src/golay.rs",
+        "crates/trit-ops/src/golay_syn.rs",
+        "crates/trit-ops/src/ecc_packed.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/BlockCodesSpec.lean",
+      "proof": "lean/TritFormal/BlockCodesRefines.lean",
+      "refinement": "blockcodes_refines",
+      "triple": {
+        "positive": "blockcodes_positive",
+        "negative": "blockcodes_negative",
+        "hardened": "blockcodes_refines"
+      },
+      "mutants": [
+        "blockcodes-spec-hamming-new-r4-dropped",
+        "blockcodes-proof-refines-wrong-field"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/src/gf3.rs",
+          "name": "field_ops_match_standard_digits"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/src/gf3.rs",
+          "name": "r3_full_codeword_space_single_error"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/src/gf3.rs",
+          "name": "extended_hamming_secdec_semantics"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/src/golay.rs",
+          "name": "all_codewords_have_zero_syndrome_and_weight_stats"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/src/golay.rs",
+          "name": "full_space_up_to_two_errors_truth_table"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/src/ecc_packed.rs",
+          "name": "golay_packed_matches_scalar_for_every_word"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-ops/src/ecc_packed.rs",
+          "name": "hamming_packed_matches_scalar_on_errors"
+        }
+      ]
     }
   ],
   "pending": []
