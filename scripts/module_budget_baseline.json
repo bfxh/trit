@@ -6647,6 +6647,10 @@
       "lines": 75
     },
     {
+      "file": "crates/trit-ops/tests/lean_frame_anchor.rs",
+      "lines": 196
+    },
+    {
       "file": "crates/trit-ops/tests/lean_gemv_anchor.rs",
       "lines": 142
     },
@@ -13315,6 +13319,10 @@
       "lines": 296
     },
     {
+      "file": "lean/TritFormal/FrameRefines.lean",
+      "lines": 517
+    },
+    {
       "file": "lean/TritFormal/GemvRefines.lean",
       "lines": 131
     },
@@ -13521,6 +13529,10 @@
     {
       "file": "lean/TritFormal/Spec/F3Mod3Spec.lean",
       "lines": 121
+    },
+    {
+      "file": "lean/TritFormal/Spec/FrameSpec.lean",
+      "lines": 421
     },
     {
       "file": "lean/TritFormal/Spec/GemvSpec.lean",

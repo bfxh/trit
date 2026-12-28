@@ -230,3 +230,7 @@ crates/trit-ops/src/simd/**
 crates/trit-ops/src/bench.rs
 crates/trit-ops/src/interval.rs
 crates/trit-ops/src/gemv.rs
+# trit-ops：ECC 帧协议（FrameRefines）覆盖 frame.rs / frame/checksum.rs / frame/decode.rs；
+# Rust 锚点 crates/trit-ops/tests/lean_frame_anchor.rs 对拍 tag/长度/畸形行/单错/双错与 hex 边界
+crates/trit-ops/src/frame.rs
+crates/trit-ops/src/frame/**

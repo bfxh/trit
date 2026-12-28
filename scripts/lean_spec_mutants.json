@@ -743,6 +743,22 @@
       "old": "⟨decodeSpec_proof, clauseSpec_proof, assumptionSpec_proof,\n    minimizeSpec_proof, fun _ _ _ _ => rfl⟩",
       "new": "⟨clauseSpec_proof, decodeSpec_proof, assumptionSpec_proof,\n    minimizeSpec_proof, fun _ _ _ _ => rfl⟩",
       "expect": "reject"
+    },
+    {
+      "name": "frame-spec-trits-per-byte-five",
+      "spec": "lean/TritFormal/Spec/FrameSpec.lean",
+      "proof": "lean/TritFormal/FrameRefines.lean",
+      "old": "def tritsPerByte : Nat := 6",
+      "new": "def tritsPerByte : Nat := 5",
+      "expect": "reject"
+    },
+    {
+      "name": "frame-proof-refines-fields-swapped",
+      "spec": "lean/TritFormal/Spec/FrameSpec.lean",
+      "proof": "lean/TritFormal/FrameRefines.lean",
+      "old": "        decode_clean_blocks := decode_clean_blocks_proof bc code hcodec\n        decode_single_block := decode_single_block_proof bc code hcodec",
+      "new": "        decode_clean_blocks := decode_single_block_proof bc code hcodec\n        decode_single_block := decode_clean_blocks_proof bc code hcodec",
+      "expect": "reject"
     }
   ]
 }
