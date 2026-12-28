@@ -1,0 +1,4 @@
+### Added（STS14/STS15 跨模型家族 BGE CLS 复验）
+
+- 新增 `crates/trit-wspace/examples/export_sts_cls_embeddings.py`（官方 CLS pooling + L2 normalize，带 `pooling=cls` 元数据）与 `scripts/sts_cross_family.py`：按 §17.1 冻结协议，用 `BAAI/bge-small-en-v1.5` 导出 STS14/STS15 test 与官方 STS-B train 嵌入，运行 block/lowrank × 10 seeds 共 40 个 61 点阈值扫描 run，并汇总五条阈值规则。
+- 关键结果：固定 0.5 四组均 10/10 seed 改善（p=0.00195）：STS14 block `833.0→715.8`（+117.2）、lowrank `833.0→541.2`（+291.8）；STS15 block `470.0→360.3`（+109.7）、lowrank `470.0→303.6`（+166.4）。BGE 上 fixed 0.5 的 balanced accuracy 三组下降（仅 STS14 lowrank 0.7817→0.7849）；`train_balanced` 四组 balanced accuracy 均高于 fixed 0.5 但三组 raw wrong 更高；`platt_train` Brier 四组改善、ECE 混合；朴素 EM 仍低估目标 positive 率（STS14 0.199/0.240 vs 0.296；STS15 0.111/0.131 vs 0.227）。同步更新 `docs/research/WSP-REAL-STS-TASK-LOOP.md`（§11/§17）与 `docs/README.md`。
