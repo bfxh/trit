@@ -79,8 +79,9 @@ impl GpuLimits {
         })
     }
 }
-
-/// 一个可识别的 GPU 设备（物理卡或单个后端适配器）。
+pub mod ids;
+pub use ids::{GpuDeviceIds, GpuSubgroup};
+/// 单个物理 GPU 的硬件档案。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GpuDevice {
     /// 规范索引：在 `physical` 表中即选卡索引；在 `adapters` 表中是原始适配器序号。
@@ -103,24 +104,14 @@ pub struct GpuDevice {
     pub driver: String,
     /// 驱动信息。
     pub driver_info: String,
-    /// PCI 总线号（如 `0000:01:00.0`），空字符串表示后端没给。
-    pub pci_bus_id: String,
-    /// Vulkan `deviceUUID`（小写十六进制，仅 Vulkan 后端可得）。
-    pub device_uuid: Option<String>,
-    /// Vulkan `driverUUID`。
-    pub driver_uuid: Option<String>,
-    /// Windows LUID（小写十六进制）。
-    pub luid: Option<String>,
-    /// LUID 是否有效。
-    pub luid_valid: bool,
+    /// 原生硬件身份：PCI 总线号 / Vulkan UUID / Windows LUID。
+    pub ids: GpuDeviceIds,
     /// 是否独显。
     pub is_discrete: bool,
     /// 是否软件渲染（CPU/Other 或 llvmpipe/WARP 等）。
     pub is_software: bool,
-    /// 最小 subgroup 大小。
-    pub subgroup_min_size: u32,
-    /// 最大 subgroup 大小。
-    pub subgroup_max_size: u32,
+    /// subgroup 大小范围。
+    pub subgroup: GpuSubgroup,
     /// 所有后端别名（至少一项）。
     pub backends: Vec<GpuAdapterEntry>,
     /// 设备级关键限额。
@@ -143,15 +134,15 @@ impl GpuDevice {
             "primary_backend": self.primary_backend,
             "driver": self.driver,
             "driver_info": self.driver_info,
-            "pci_bus_id": self.pci_bus_id,
-            "device_uuid": self.device_uuid,
-            "driver_uuid": self.driver_uuid,
-            "luid": self.luid,
-            "luid_valid": self.luid_valid,
+            "pci_bus_id": self.ids.pci_bus_id,
+            "device_uuid": self.ids.device_uuid,
+            "driver_uuid": self.ids.driver_uuid,
+            "luid": self.ids.luid,
+            "luid_valid": self.ids.luid_valid,
             "is_discrete": self.is_discrete,
             "is_software": self.is_software,
-            "subgroup_min_size": self.subgroup_min_size,
-            "subgroup_max_size": self.subgroup_max_size,
+            "subgroup_min_size": self.subgroup.min_size,
+            "subgroup_max_size": self.subgroup.max_size,
             "backends": self.backends.iter().map(GpuAdapterEntry::to_json).collect::<Vec<_>>(),
             "limits": self.limits.to_json(),
         })
@@ -315,15 +306,19 @@ fn inspect_adapter(instance: &wgpu::Instance, adapter: &wgpu::Adapter, index: us
         primary_backend: backend.clone(),
         driver: driver.clone(),
         driver_info: driver_info.clone(),
-        pci_bus_id,
-        device_uuid,
-        driver_uuid,
-        luid,
-        luid_valid,
+        ids: GpuDeviceIds {
+            pci_bus_id,
+            device_uuid,
+            driver_uuid,
+            luid,
+            luid_valid,
+        },
         is_discrete: info.device_type == wgpu::DeviceType::DiscreteGpu,
         is_software,
-        subgroup_min_size: info.subgroup_min_size,
-        subgroup_max_size: info.subgroup_max_size,
+        subgroup: GpuSubgroup {
+            min_size: info.subgroup_min_size,
+            max_size: info.subgroup_max_size,
+        },
         backends: vec![GpuAdapterEntry {
             backend,
             name: name.clone(),
@@ -374,22 +369,23 @@ fn merge_into(entry: &mut GpuDevice, device: GpuDevice) {
     {
         entry.backends.extend(device.backends);
     }
-    if entry.pci_bus_id.is_empty() && !device.pci_bus_id.is_empty() {
-        entry.pci_bus_id = device.pci_bus_id;
+    let ids = device.ids;
+    if entry.ids.pci_bus_id.is_empty() && !ids.pci_bus_id.is_empty() {
+        entry.ids.pci_bus_id = ids.pci_bus_id;
     }
-    if entry.device_uuid.is_none() {
-        entry.device_uuid = device.device_uuid;
+    if entry.ids.device_uuid.is_none() {
+        entry.ids.device_uuid = ids.device_uuid;
     }
-    if entry.driver_uuid.is_none() {
-        entry.driver_uuid = device.driver_uuid;
+    if entry.ids.driver_uuid.is_none() {
+        entry.ids.driver_uuid = ids.driver_uuid;
     }
-    if entry.luid.is_none() {
-        entry.luid = device.luid;
-        entry.luid_valid = device.luid_valid;
+    if entry.ids.luid.is_none() {
+        entry.ids.luid = ids.luid;
+        entry.ids.luid_valid = ids.luid_valid;
     }
     // PCI 总线号比 UUID/vg 指纹更稳定、更可读；补齐后优先升级 `id`。
-    if !entry.pci_bus_id.is_empty() {
-        entry.id = format!("pci:{}", entry.pci_bus_id);
+    if !entry.ids.pci_bus_id.is_empty() {
+        entry.id = format!("pci:{}", entry.ids.pci_bus_id);
     }
 }
 
@@ -535,9 +531,7 @@ pub fn open(index: usize, required_features: wgpu::Features) -> Result<OpenedGpu
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        GpuAdapterEntry, GpuDevice, GpuLimits, build_physical, normalize_name, slug, vendor_name,
-    };
+    use super::*;
 
     #[test]
     fn vendor_and_slug_are_stable_for_fingerprints() {
@@ -587,15 +581,19 @@ mod tests {
             primary_backend: backend.into(),
             driver: "test".into(),
             driver_info: "1.0".into(),
-            pci_bus_id: pci.into(),
-            device_uuid: uuid.map(str::to_owned),
-            driver_uuid: None,
-            luid: None,
-            luid_valid: false,
+            ids: GpuDeviceIds {
+                pci_bus_id: pci.into(),
+                device_uuid: uuid.map(str::to_owned),
+                driver_uuid: None,
+                luid: None,
+                luid_valid: false,
+            },
             is_discrete,
             is_software: false,
-            subgroup_min_size: 32,
-            subgroup_max_size: 32,
+            subgroup: GpuSubgroup {
+                min_size: 32,
+                max_size: 32,
+            },
             backends: vec![GpuAdapterEntry {
                 backend: backend.into(),
                 name: name.into(),
@@ -649,8 +647,8 @@ mod tests {
         assert_eq!(physical[1].id, "pci:0000:02:00.0");
         assert_eq!(physical[0].backends.len(), 2);
         assert_eq!(physical[1].backends.len(), 2);
-        assert_eq!(physical[0].device_uuid.as_deref(), Some("aaaa"));
-        assert_eq!(physical[1].device_uuid.as_deref(), Some("bbbb"));
+        assert_eq!(physical[0].ids.device_uuid.as_deref(), Some("aaaa"));
+        assert_eq!(physical[1].ids.device_uuid.as_deref(), Some("bbbb"));
     }
 
     #[test]
@@ -680,7 +678,7 @@ mod tests {
         assert_eq!(physical[0].id, "pci:0000:00:02.0");
         assert_eq!(physical[0].primary_backend, "vulkan");
         assert_eq!(physical[0].backends.len(), 2);
-        assert_eq!(physical[0].device_uuid.as_deref(), Some("8680677d"));
+        assert_eq!(physical[0].ids.device_uuid.as_deref(), Some("8680677d"));
         assert_eq!(canonical, vec![0]);
     }
 }

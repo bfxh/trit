@@ -78,3 +78,11 @@ ash = "0.38"
 [[example]]
 name = "mask2_lab"
 required-features = ["gpu"]
+
+[[example]]
+name = "multivalue_fused_ab"
+required-features = ["gpu"]
+
+[[example]]
+name = "multivalue_bench"
+required-features = ["gpu"]

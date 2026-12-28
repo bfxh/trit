@@ -25,7 +25,7 @@ fn scan_is_deterministic_and_physical_table_is_canonical() {
             "硬件指针应为 pci/uuid 指纹：{}",
             d.id
         );
-        assert!(d.subgroup_min_size >= 1 && d.subgroup_max_size >= d.subgroup_min_size);
+        assert!(d.subgroup.min_size >= 1 && d.subgroup.max_size >= d.subgroup.min_size);
         assert!(d.limits.max_compute_invocations_per_workgroup > 0);
     }
     let mut ids: Vec<&str> = first.physical.iter().map(|d| d.id.as_str()).collect();

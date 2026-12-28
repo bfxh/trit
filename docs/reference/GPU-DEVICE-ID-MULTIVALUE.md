@@ -64,13 +64,16 @@
 | `uses_raw_resident()` / `raw_capacities()` | 查询常驻路径是否启用，以及 `(b4_ops 字数, b4_counts 字数, chain 元素数)` 容量 | `crates/trit-gpu/src/multivalue.rs` |
 | `RawMultiValue` | 常驻 Vulkan 路径：`b4_apply` / `b4_counts` / `chain_apply` / `capacities()` | `crates/trit-gpu-raw/src/mv_raw.rs` |
 | `b4_apply(op, mode, a, b)` | 位切片逻辑运算，一元运算 `b` 可空 | `crates/trit-gpu/src/multivalue.rs` |
+| `B4FusedGpu::apply(mode, a, b)` / `reference_fused` | 一次 dispatch 同时计算 `Equiv`/`Xor`/`Consensus`，单次四轨回读；`reference_fused` 为 CPU 对拍 | `crates/trit-gpu/src/multivalue/fused.rs`、`crates/trit-gpu/src/b4_fused.wgsl` |
 | `b4_counts(values)` | `N/F/T/B` 分布统计 | `crates/trit-gpu/src/multivalue.rs` |
 | `chain_apply(chain, op, kind, a, b)` | 有限链运算 | `crates/trit-gpu/src/multivalue.rs` |
 | `pack_b4` / `pack_trits` / `unpack_b4` / `count_b4` / `reference_b4` / `reference_chain` | 打包、解包与 CPU 参考 | `crates/trit-gpu/src/multivalue.rs` |
 
-- **无 GPU 校验**：`crates/trit-gpu/tests/wgsl_multivalue_naga.rs` 新增 `multivalue_wgsl_parses_and_validates_with_naga_without_gpu`，Naga 30 解析并校验 `b4.wgsl` 与 `mv_chain.wgsl`。
+- **无 GPU 校验**：`crates/trit-gpu/tests/wgsl_multivalue_naga.rs` 新增 `multivalue_wgsl_parses_and_validates_with_naga_without_gpu`，Naga 30 解析并校验 `b4.wgsl` 与 `mv_chain.wgsl`；`crates/trit-gpu/tests/wgsl_naga_all.rs` 的 `every_wgsl_file_is_validated_or_a_known_fragment` 已登记并校验 `b4.wgsl`、`mv_chain.wgsl`、`b4_fused.wgsl`（实跑 3 项通过）。
 - **真机对拍**：`crates/trit-gpu/tests/multivalue_gpu.rs` 的 5 项测试覆盖全部九种 B4 运算 × 三种模式 × 多种尾长、K3/二值闭包、四值计数尾字、`levels=1/2/3/7/15` 链与全部 t-norm 族/residuum、越界与长度错误拒绝；`crates/trit-gpu/tests/multivalue_raw.rs` 的 2 项测试验证常驻容量复用/按 2 的幂增长不回落、以及 raw 与 wgpu 兜底逐元素一致；`crates/trit-gpu/tests/multivalue_reference.rs` 的 3 项测试验证打包往返、Belnap/Kleene/Classical 参考表与链参考；实跑命令 `cargo test --offline -p trit-gpu --features gpu --test multivalue_gpu --test multivalue_raw --test multivalue_reference --test wgsl_multivalue_naga --test gpu_device_id`（本机 13 项全过）；新增 `crates/trit-count/tests/gpu_multivalue.rs` 的 1 项测试与 `crates/trit-count/examples/gpu_multivalue_exhaustive.rs`（`cargo run --offline -p trit-count --features gpu --example gpu_multivalue_exhaustive`）对 3 种模式 × 9 种运算共 `221` 个赋值逐项对拍，实跑 `mismatches=0`、`escaping_modes_ops=4`、`raw_resident=true`。
-- **边界**：常驻路径已覆盖 `b4.wgsl::b4_ops`、`b4.wgsl::b4_counts` 与 `mv_chain.wgsl::chain_ops`，已接入 `trit-count` 的四值穷举示例/测试，但仍未接入 `resident.rs` 常驻推理图；`trit-count` 穷举目前是 9 种单运算直接真值表，未扩成任意嵌套表达式 bytecode；`MultiValueGpu::new()` 在 Vulkan 上优先走 `RawMultiValue`，非 Vulkan 或常驻初始化失败回退 `from_device` 的 wgpu 管线；`b4_apply` 的 wgpu 回退仍每次重建缓冲；尚无 Naga→SPIR-V 预编译缓存；`chain_apply` 未做大规模吞吐对比。
+- **融合内核与交替 A/B**：`crates/trit-gpu/tests/multivalue_fused.rs` 的 1 项测试对三种模式、尾长 `1/37/64/65/129` 与 CPU/逐运算 GPU 路径对拍通过；`crates/trit-gpu/examples/multivalue_fused_ab.rs`（11 轮交替中位数，Belnap4）读数：4K `560.5 -> 108.2 µs`（`5.18×`）、64K `881.9 -> 284.0 µs`（`3.11×`）、1M `6721.5 -> 3489.0 µs`（`1.93×`），`mismatches=0`。
+- **常驻多值吞吐基准**：`crates/trit-gpu/examples/multivalue_bench.rs` 实测 `resident_raw=true`，4096/65536/1048576 元素单次 Equiv 中位数 `133.2/232.7/1978.0 µs`（`30.8/281.6/530.1 Melem/s`），相对 wgpu 兜底 `1.69×/1.48×/1.15×`，`mismatches=0`。
+- **边界**：常驻路径已覆盖 `b4.wgsl::b4_ops`、`b4.wgsl::b4_counts` 与 `mv_chain.wgsl::chain_ops`，已接入 `trit-count` 的四值穷举示例/测试，但仍未接入 `resident.rs` 常驻推理图（依据见 §4 吞吐决策）；`trit-count` 穷举目前是 9 种单运算直接真值表，未扩成任意嵌套表达式 bytecode；`MultiValueGpu::new()` 在 Vulkan 上优先走 `RawMultiValue`，非 Vulkan 或常驻初始化失败回退 `from_device` 的 wgpu 管线；`b4_apply` 的 wgpu 回退仍每次重建缓冲；融合内核 `b4_fused.wgsl` 走 wgpu 单次四轨回读，`RawMultiValue` 尚未接入融合入口；尚无 Naga→SPIR-V 预编译缓存；`chain_apply` 未做大规模吞吐对比。
 
 ## 3. 以前的好东西与可行路线复盘
 
@@ -88,15 +91,16 @@
 - [x] 给 `trit-gpu-id` 增加按 `id` 选卡（`--id <fingerprint>`）与 shell 可读的 `--quiet`，并让 GPU 租约脚本改用稳定指纹（`pci:0000:81:00.0` 实测选卡，`depth_sweep.py --self-test` 43/43 通过）
 - [x] 让 `trit-count` 的 GPU 穷举器复用 `multivalue.rs` 的打包/真值表对拍，覆盖四值 Kleene/Belnap 闭包（`gpu_multivalue_exhaustive.rs` 221 个赋值 `mismatches=0`，`gpu_multivalue.rs` 1 项通过）
 - [x] 在 `wf32_tune_state` / `TuneCache` 中挂多值内核候选，按 `trit-gpu-id` 的设备档案缓存（`wf32_tune_state/multivalue_tune.rs`：`profile_fingerprint` 取 `GpuDevice.id` 的 FNV-1a，`MvTuneCache` 缓存 `RawResident`/`WgpuPipeline`，`multivalue_tune.rs` 2 项实跑通过）
-- [ ] 评估 `Equiv`/`Xor`/`Consensus` 的融合内核（如一次计算多轨统计与合并），并补交替 A/B 读数
-- [ ] 继续保留三进制与二进制路线：所有新内核接口以 `ValueMode`/`Chain::levels` 参数化，不改旧三值内核，给后续 n 值编码留扩展位
+- [x] 在 `b4_fused.wgsl` 与 `multivalue/fused.rs` 实现 `Equiv`/`Xor`/`Consensus` 融合内核（一次 dispatch 写 Equiv/Consensus 四轨，Xor 由 Equiv 双轨交换解包），`multivalue_fused.rs` 1 项真机对拍通过；`multivalue_fused_ab.rs` 交替 A/B：4K/64K/1M 加速 `5.18×/3.11×/1.93×`，`mismatches=0`
+- [x] 继续保留三进制与二进制路线：新融合接口仍以 `ValueMode` 参数化，`mv_chain.wgsl`/`Chain::levels` 未改动，`b4` 穷举覆盖 Belnap4/Kleene3/Classical2，`multivalue_gpu.rs` 5 项与 `multivalue_reference.rs` 3 项实跑通过
+- [x] 常驻多值吞吐/延迟基准与推理图决策：`multivalue_bench.rs` 实测 raw 常驻 1M 单运算 `1978.0 µs`（`530.1 Melem/s`，相对 wgpu 兜底 `1.15×`）；融合 1M 三运算 `3489.0 µs`；当前不接进 `resident.rs` 推理图（现有 resident 图是 WF32 矩阵路径，没有四值逻辑节点，先作为独立可选 API 保留），两项基准 `mismatches=0`
 
 ## 未证栏
 
 - 本文读数来自本机 RTX 4060 Ti + Intel iGPU 的一次实跑；未在 AMD、Apple Metal、Android、CI 无卡环境做真机验收，Metal 后端按代码路径只能拿到 `wgpu::AdapterInfo` 字段（无 Vulkan UUID）。
 - `device_id` 的跨后端合并规则只按 `vendor:device:规范化名称` 与后端不重叠判定；多张同型号卡同时缺少 PCI 与 UUID 时可能多出条目，这是有意不猜测。
 - 常驻多值路径只在 Vulkan（本机 RTX 4060 Ti + Intel iGPU）验收；非 Vulkan 按 `RawMultiValue::new` 返回 `None` 的路径回退 wgpu；`gpu_id_pool.py` 在卡名一致时按名字+类型映射，D3D12/Vulkan 枚举名不一致时退回物理索引。
-- `MvTuneCache` 目前按 `(profile_fingerprint, op, mode, elems)` 记录候选选择，不做自动校准写回，`pick_measured` 由调用方传入实测读数；还没有 raw vs wgpu 多值交替 A/B 大样本读数。
-- 多值内核的内存/吞吐未做完整基准；`multivalue_gpu.rs` 验证的是逐元素正确性与边界，不代表生产推理吞吐已达标。
+- `MvTuneCache` 目前按 `(profile_fingerprint, op, mode, elems)` 记录候选选择，不做自动校准写回，`pick_measured` 由调用方传入实测读数；raw vs wgpu 交替 A/B 目前只有本机 11 轮、3 档长度的小样本（`multivalue_bench.rs`、`multivalue_fused_ab.rs`）。
+- 多值内核的内存/吞吐尚未完整基准：本轮只测了单运算 Equiv 的常驻/兜底延迟与 Equiv+Xor+Consensus 融合延迟，`multivalue_gpu.rs` 验证的是逐元素正确性与边界，不代表生产推理吞吐已达标；`resident.rs` 接入决定是按现有 WF32 推理图没有四值逻辑节点作出的。
 - 四值穷举目前覆盖 9 种单运算在 Belnap4（4/16 例）、Kleene3（3/9 例）、Classical2（2/4 例）域上的直接真值表与 `b4_counts` 计数对拍；Kleene3/Classical2 的非闭包运算（Gullibility/Conflation/Consensus 视模式而定）以逃逸计数和 witness 如实列出，不当作错误；尚未做任意嵌套 B4 表达式 bytecode 穷举。
 - `docs/plans/MULTI-CHIP.md`、`docs/DEVICE-ADAPT.md` 与 `npu_sim.rs` 的路线仍是设计/仿真，不在本轮实机验证范围。

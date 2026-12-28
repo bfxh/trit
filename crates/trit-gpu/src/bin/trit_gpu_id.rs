@@ -4,8 +4,8 @@ use trit_gpu::device_id::{self, GpuDevice};
 
 #[rustfmt::skip]
 fn print_device(d: &GpuDevice) {
-    let uuid = d.device_uuid.as_deref().unwrap_or("-");
-    let pci = if d.pci_bus_id.is_empty() { "-" } else { &d.pci_bus_id };
+    let uuid = d.ids.device_uuid.as_deref().unwrap_or("-");
+    let pci = if d.ids.pci_bus_id.is_empty() { "-" } else { &d.ids.pci_bus_id };
     let flag = if d.is_software { "software" } else if d.is_discrete { "discrete" } else { d.device_type.as_str() };
     let backends: Vec<&str> = d.backends.iter().map(|b| b.backend.as_str()).collect();
     println!(

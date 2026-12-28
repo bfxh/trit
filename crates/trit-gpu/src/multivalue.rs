@@ -1,7 +1,6 @@
 //! 多值逻辑 GPU 内核：Belnap FOUR 双轨位切片 + 有限 MV 链整数内核，共享入口 [`MultiValueGpu`]。
 //! 二进制/三值/四值共用 `b4.wgsl` 双轨表示，有限链走 `mv_chain.wgsl`，CPU 对拍复用
 //! `trit_belnap::B4` 与 `trit_mv::Chain` 正本；Vulkan 上自动走 `trit-gpu-raw` 常驻命令缓冲。
-
 #![cfg(feature = "gpu")]
 
 use std::sync::Mutex;
@@ -9,6 +8,7 @@ use trit_belnap::B4;
 use trit_gpu_raw::RawMultiValue;
 use trit_mv::{Chain, TNorm};
 use wgpu::util::DeviceExt;
+pub mod fused;
 
 /// 三/四/二值共用的模式：先归一化输入，再套同一套 Belnap 运算。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

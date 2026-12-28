@@ -26,7 +26,7 @@
  "crate/trit-fuzz": 11,
  "crate/trit-gamescan": 26,
  "crate/trit-gemm": 12,
- "crate/trit-gpu": 139,
+ "crate/trit-gpu": 142,
  "crate/trit-gpu-raw": 2,
  "crate/trit-graph": 100,
  "crate/trit-immune": 374,

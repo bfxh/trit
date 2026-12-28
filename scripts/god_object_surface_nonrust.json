@@ -17,6 +17,7 @@
     "crates/trit-gpu/src/attn_fused.wgsl::module::functions": 5,
     "crates/trit-gpu/src/attn_fused_tiled.wgsl::module::functions": 3,
     "crates/trit-gpu/src/b4.wgsl::module::functions": 3,
+    "crates/trit-gpu/src/b4_fused.wgsl::module::functions": 2,
     "crates/trit-gpu/src/block/training.wgsl::module::functions": 3,
     "crates/trit-gpu/src/dp4a.wgsl::module::functions": 1,
     "crates/trit-gpu/src/f32_gemm.wgsl::module::functions": 3,
