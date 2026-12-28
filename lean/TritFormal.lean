@@ -294,16 +294,15 @@ import TritFormal.Spec.CheckerAnchorSpec
 import TritFormal.CheckerAnchorRefines
 import TritFormal.Spec.EmitSpec
 import TritFormal.EmitRefines
-import TritFormal.Spec.SpecCheckerSpec
 import TritFormal.SpecCheckerRefines
-import TritFormal.Spec.CorePackSpec
 import TritFormal.CorePackRefines
-import TritFormal.Spec.F3Mod3Spec
 import TritFormal.F3Mod3Refines
-import TritFormal.Spec.LimitsSpec
 import TritFormal.LimitsRefines
-import TritFormal.Spec.TriStateSpec
 import TritFormal.TriStateRefines
+import TritFormal.SkeletonRefines
+import TritFormal.ShapeRefines
+import TritFormal.QuantRefines
+import TritFormal.PoolRefines
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
 与 `verus/`（trit-verified）同位：用 Lean 4 这套**独立证明系统**交叉核对

@@ -5763,6 +5763,10 @@
       "lines": 29
     },
     {
+      "file": "crates/trit-ir/tests/skeleton_anchor.rs",
+      "lines": 46
+    },
+    {
       "file": "crates/trit-ir/tests/spec_demo.rs",
       "lines": 58
     },
@@ -6641,6 +6645,18 @@
     {
       "file": "crates/trit-ops/tests/lean_model_anchor.rs",
       "lines": 151
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_pool_anchor.rs",
+      "lines": 90
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_quant_anchor.rs",
+      "lines": 45
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_shape_anchor.rs",
+      "lines": 93
     },
     {
       "file": "crates/trit-ops/tests/ops_numeric.rs",
@@ -13128,7 +13144,7 @@
     },
     {
       "file": "lean/TritFormal.lean",
-      "lines": 765
+      "lines": 764
     },
     {
       "file": "lean/TritFormal/AssignmentMetaRefines.lean",
@@ -13303,8 +13319,16 @@
       "lines": 194
     },
     {
+      "file": "lean/TritFormal/PoolRefines.lean",
+      "lines": 146
+    },
+    {
       "file": "lean/TritFormal/ProveCert.lean",
       "lines": 701
+    },
+    {
+      "file": "lean/TritFormal/QuantRefines.lean",
+      "lines": 117
     },
     {
       "file": "lean/TritFormal/RailBitsRefines.lean",
@@ -13319,6 +13343,10 @@
       "lines": 160
     },
     {
+      "file": "lean/TritFormal/ShapeRefines.lean",
+      "lines": 118
+    },
+    {
       "file": "lean/TritFormal/SimplifyDerivedRefines.lean",
       "lines": 46
     },
@@ -13329,6 +13357,10 @@
     {
       "file": "lean/TritFormal/SimplifyRefinesSemantics.lean",
       "lines": 769
+    },
+    {
+      "file": "lean/TritFormal/SkeletonRefines.lean",
+      "lines": 243
     },
     {
       "file": "lean/TritFormal/Spec/AssignmentMetaSpec.lean",
@@ -13415,6 +13447,14 @@
       "lines": 78
     },
     {
+      "file": "lean/TritFormal/Spec/PoolSpec.lean",
+      "lines": 141
+    },
+    {
+      "file": "lean/TritFormal/Spec/QuantSpec.lean",
+      "lines": 113
+    },
+    {
       "file": "lean/TritFormal/Spec/RailBitsSpec.lean",
       "lines": 74
     },
@@ -13427,12 +13467,20 @@
       "lines": 56
     },
     {
+      "file": "lean/TritFormal/Spec/ShapeSpec.lean",
+      "lines": 155
+    },
+    {
       "file": "lean/TritFormal/Spec/SimplifyDerivedSpec.lean",
       "lines": 80
     },
     {
       "file": "lean/TritFormal/Spec/SimplifySpec.lean",
       "lines": 44
+    },
+    {
+      "file": "lean/TritFormal/Spec/SkeletonSpec.lean",
+      "lines": 172
     },
     {
       "file": "lean/TritFormal/Spec/SpecCheckerSpec.lean",
@@ -14936,7 +14984,7 @@
     },
     {
       "file": "scripts/lean_choice_free.py",
-      "lines": 267
+      "lines": 265
     },
     {
       "file": "scripts/lean_engine_matrix.py",
