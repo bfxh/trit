@@ -13263,6 +13263,10 @@
       "lines": 140
     },
     {
+      "file": "lean/TritFormal/BlockCodesRefines.lean",
+      "lines": 596
+    },
+    {
       "file": "lean/TritFormal/BulkApiRefines.lean",
       "lines": 256
     },
@@ -13485,6 +13489,10 @@
     {
       "file": "lean/TritFormal/Spec/BenchSpec.lean",
       "lines": 162
+    },
+    {
+      "file": "lean/TritFormal/Spec/BlockCodesSpec.lean",
+      "lines": 603
     },
     {
       "file": "lean/TritFormal/Spec/BulkApiSpec.lean",

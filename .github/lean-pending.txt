@@ -4,9 +4,5 @@
 # 本文件供 CI 的缺口 notice 与 `scripts/lean_scope.py --verify` 持续检查：
 # 新增未证明路径时逐行登记（每行一个路径；`#` 开头为注释；空文件表示无已知缺口）。
 
-# trit-ir / trit-ops 进入 proven 后暴露出的同入口未建模模块：
-# 这些模块没有 Lean 模型，证明域只认领已建模的 pack/simd/MASK_LUT、IR 入口、
-# oracle 证书接线与 trit-sat 的 encoder/symbolic/cert 检查器。
-crates/trit-ops/src/ecc_packed.rs
-crates/trit-ops/src/gf3.rs
-crates/trit-ops/src/golay.rs
+# 当前无已知未证明缺口：trit-ops 的 ecc_packed / gf3 / golay / golay_syn 已纳入
+# lean-scope.txt 并由 BlockCodesRefines 覆盖。

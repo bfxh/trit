@@ -311,6 +311,7 @@ import TritFormal.GemvRefines
 import TritFormal.EncoderRefines
 import TritFormal.SymbolicRefines
 import TritFormal.FrameRefines
+import TritFormal.BlockCodesRefines
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
 与 `verus/`（trit-verified）同位：用 Lean 4 这套**独立证明系统**交叉核对
@@ -758,7 +759,6 @@ Rust refinement。
 Rust 端 `wsp_weights.rs` 断言同一串。它把「模型同构造」升级成「固定夹具逐位相等」，
 但仍不是任意 DFA/任意 `max_len` 的 refinement 定理；`Layer.s` 不入锚点，因为它
 不参与三值行为（`Layer.act_scale_indep`）。
-
 `TritFormal.WSPAuditVectors` 是生成物（`lean_vectors.rs --audit`，由 `scripts/wsp_lean_align.py` 比对）：主库审计日志的 `canonical(entry,false)` 字节
 与链值，逐字节钉住 `audit.rs::chain_of`。
 -/
