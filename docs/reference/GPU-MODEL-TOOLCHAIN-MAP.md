@@ -99,7 +99,21 @@
 | `Triton` 的 `@autotune` | 参数化 kernel 配置空间、候选实测、按设备+形状缓存 | 扩展现有 `Wf32Plan::autotune_with_state` 与 `TuneCache` 到 tile/工作组/布局参数，并加 WGSL 代码生成。 |
 | `torch.utils.data.DataLoader` / `Hydra` | 确定性 sampler、预取、可复现配置与断点游标 | 把 `crates/trit-mmap`、`crates/trit-learn/src/manifest.rs`、`crates/trit-data` 合成确定性的 shard reader（带游标/RNG），不复制 Python 运行时。 |
 | `vLLM` / `TensorRT-LLM` | 分页 KV cache、连续批处理、prefill/decode 分离 | 只在进入 LLM 生成线时做最小 `trit-serve`：复用 `crates/trit-gpu/src/resident.rs` 与 `crates/trit-gpu-raw/src/infer.rs` 的持久命令缓冲。 |
-| 不要抄：Python 运行时/GIL、`pickle` checkpoint、pip 依赖汤、eager 动态图、NCCL/CUDA 绑定 | 这些带来重依赖、反序列化风险和不可判红；本仓用 Rust 单工作区、纯文件格式、静态 plan 与门禁替代 | 相关边界见 `AGENTS.md` 与 `docs/plans/MULTI-CHIP.md`。 |
+
+### 3.1 逐项：为什么不抄
+
+| 不抄项 | 为什么不抄（代价 / 风险 / 约束） | 本仓用什么替代 | 例外 / 可借边界 |
+|---|---|---|---|
+| Python 运行时 / GIL / import 副作用（CPython 嵌入） | 嵌入解释器会把启动时 import、全局状态与 GIL 带进常驻推理；多线程预取与 GPU 提交互相掣肘，报错还要跨 Rust/Python 两套栈定位 | Rust 单进程二进制直接调用 `crates/trit-*`；需要对照时只跑离线脚本 | `scripts/*.py` 只做门禁与 Python 基线离线导出，不进生产路径（`AGENTS.md`） |
+| `pip` / `conda` / `venv` 依赖汤 | 无锁传递依赖、wheel ABI 与 Python 小版本强绑定，复现靠环境碰运气；传递依赖的供应链审计难做 | `Cargo.toml` + `Cargo.lock` + `deny.toml` + `scripts/publish_graph.py`；发布边界可机械检查 | 跨语言对比放进独立 benchmark 目录，不并入主构建 |
+| `pickle` / `torch.save` 任意对象反序列化 | 反序列化可执行任意代码，格式无 schema，跨版本即坏；checkpoint 里藏类路径与优化器对象，无法逐字段审计 | 纯数据格式 WSP/safetensors/TTX + `crates/trit-learn/src/manifest.rs` 内容指纹；解析器拒绝未知 tag 与越界长度 | 只借 `safetensors` 的 header+offset、只读 seek 与 JSON 元数据，不借 pickle 对象图 |
+| eager 动态图与运行时 autograd tape | 每个小算子都走 Python dispatch，显存与生命周期不可预知，常驻命令缓冲与多队列难以重放；出错时难定位到具体内核 | 静态 plan、手写融合图与显式 CPU f64 对拍（`crates/trit-gpu/src/resident.rs`、`crates/trit-parts/src/bin/parts_gradcheck.rs`） | 借 `torch.autograd.gradcheck` / `torch.testing.assert_close` 的容差与随机反例方法；以后做极简静态 tape `trit-grad`（§4 第 3 条） |
+| CUDA / PTX / cuDNN / NCCL 绑定 | 单厂商锁死、驱动与闭源库安装矩阵重，Windows/Linux/移动端不可移植；多卡集合通信本仓当前用不到 | wgpu 30 + WGSL 与 `crates/trit-gpu-raw` 的 ash/naga→SPIR-V 原生 Vulkan 常驻缓冲；跨平台有明确回退 | 与 CUDA 的对照只取 `benchmarks/cuda-oxide-compare` 的读数，不做运行依赖 |
+| Triton / `torch.compile` 式运行时 JIT | 首次运行触发大编译，缓存与 Python/驱动版本绑定，错误延迟到运行期；离线与 CI 复现成本高 | 编译期 WGSL + naga 校验 + `Wf32Plan::autotune_with_state` / `TuneCache` 按设备与形状选候选 | 借 `@autotune` 的参数空间与按设备+形状缓存思想；以后做 Rust 侧参数化 WGSL 生成与离线编译缓存（§4 第 6 条），不引入 Python JIT |
+| DataLoader 多进程 worker 生态 | multiprocessing 的 fork/pickle、worker 崩溃传播与随机种子传递坑多；在 Rust 里照搬一套 worker 调度不划算 | `crates/trit-mmap` + `crates/trit-data` + 内容指纹 shard；确定性游标与 RNG 随 checkpoint 保存 | 借确定性 sampler、预取与断点游标语义，不借 Python worker 模型 |
+| Hugging Face Hub / `transformers` / wandb 托管运行时 | 在线仓库、账号令牌、遥测与远程模型代码执行，离线或内网不可复现；升级会静默改变行为 | 本地权重格式（WSP/GGUF/TTX）+ 本地 manifest/证书 + 离线 CLI | 只借接口文件（如 `tokenizer.json`）与 checkpoint 命名习惯，不依赖其托管服务 |
+| Python 生产零拷贝桥（ctypes / PyO3 / cffi / DLPack） | 把生命周期、ABI、异常映射风险引入热路径，还要长期维护 Python 包；本仓政策是 Python 只做测试对齐 | 文件桥（safetensors/TTX/NPY）与 CLI 退出码；外部消费先走文件协议 | 零拷贝只在 Rust 内部缓冲；外部 C 消费者确有需要才做稳定 C ABI（§5 P2-2） |
+| Notebook / 复制粘贴训练循环 / 无 schema 的 JSON 配置 | 隐藏执行顺序与本地路径，靠手工改脚本续跑；实验配置不可校验、不可判红、不可对比 | 可重复运行的 Rust 二进制 + `trit-parts` 训练模板 + 测试与门禁；配置走结构体与版本化文件格式 | 借 Hydra 的可组合配置与覆盖思想，不复制 YAML 魔术和 notebook 隐式状态 |
 
 ## 4. 突破性想法（不是补作业，是借本仓结构做 Python 做不好的事）
 
