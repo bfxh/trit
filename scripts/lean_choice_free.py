@@ -7,7 +7,7 @@
 `Lean.ofReduceBool` 与自定义公理；`SimplifyRefines` / `IrEvalRefines` / `PackRowRefines` /
 `MaskLutRefines` / `Rail*Refines` / `TrytesRefines` / `BulkApiRefines` / `EvalEntryRefines` /
 `PipelineRefines` / `SkeletonRefines` / `ShapeRefines` / `PoolRefines` /
-`EncoderRefines` / `SymbolicRefines` / `FrameRefines` 同样只继承 `Classical.choice`
+`EncoderRefines` / `SymbolicRefines` / `FrameRefines` / `PoolInternalsRefines` 同样只继承 `Classical.choice`
 （因 `IrCert.evalOp`、`Classical.choose`、列表/整数库引理或 if/decide 分支）；`QuantRefines`
 与 WSP 三文件严格只许 `{propext, Quot.sound}`。`lean_axioms.py` 只查 sorry/admit/axiom，
 这里补的是"证明确实可执行、没偷偷走选择公理"；需先 `lake build` 目标模块。
@@ -65,6 +65,7 @@ TARGETS = {
     "lean/TritFormal/EncoderRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/SymbolicRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/FrameRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/PoolInternalsRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
 }
 ALLOWED = STRICT_ALLOWED
 # 与 lean_axioms.py 同口径：剥掉注释与字符串，避免注释里的伪声明被扫到。
@@ -101,7 +102,6 @@ def full_names(rel: str, text: str) -> list[str]:
         if name:
             out.append(".".join([*stack, name]))
     return out
-
 
 def judge_output(
     output: str,

@@ -759,6 +759,22 @@
       "old": "        decode_clean_blocks := decode_clean_blocks_proof bc code hcodec\n        decode_single_block := decode_single_block_proof bc code hcodec",
       "new": "        decode_clean_blocks := decode_single_block_proof bc code hcodec\n        decode_single_block := decode_clean_blocks_proof bc code hcodec",
       "expect": "reject"
+    },
+    {
+      "name": "pool-internals-spec-shard-chunk-plus-one",
+      "spec": "lean/TritFormal/Spec/PoolInternalsSpec.lean",
+      "proof": "lean/TritFormal/PoolInternalsRefines.lean",
+      "old": "def shardChunk (len n : Nat) : Nat := divCeil len n",
+      "new": "def shardChunk (len n : Nat) : Nat := divCeil len n + 1",
+      "expect": "reject"
+    },
+    {
+      "name": "pool-internals-proof-refines-fields-swapped",
+      "spec": "lean/TritFormal/Spec/PoolInternalsSpec.lean",
+      "proof": "lean/TritFormal/PoolInternalsRefines.lean",
+      "old": "⟨shard_refines, backoff_refines, nested_refines, deadlock_graph_refines,",
+      "new": "⟨shard_refines, nested_refines, backoff_refines, deadlock_graph_refines,",
+      "expect": "reject"
     }
   ]
 }

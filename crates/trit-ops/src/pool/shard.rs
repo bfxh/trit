@@ -5,7 +5,7 @@
 /// 乘法与加法都用饱和：`len` 取 `usize::MAX` 时 `(k + 1) * chunk` 正好等于 `2^64`，
 /// 饱和后落在 `len` 上——既不会在 debug 下 panic，也不会在 release 下回绕成空段。
 #[inline]
-pub(super) fn of(len: usize, n: usize, k: usize) -> std::ops::Range<usize> {
+pub(crate) fn of(len: usize, n: usize, k: usize) -> std::ops::Range<usize> {
     let chunk = len.div_ceil(n);
     let start = k.saturating_mul(chunk).min(len);
     let end = start.saturating_add(chunk).min(len);
