@@ -730,8 +730,9 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
 
 ## 11. 未证栏
 
-- 只测了 `all-MiniLM-L6-v2` 的 384 维 `query` 单层；未测完整 6 层学生、未测
-  BitNet b1.58 或更大模型，也未做层 0 输入导出（`export_bert6.py` 路线未用）。
+- 只测了 `all-MiniLM-L6-v2` 与第 16 节 `all-MiniLM-L12-v2` 的 384 维 `query`
+  单层；未测完整 6/12 层学生、未测 BitNet b1.58 或更大模型，也未做层 0 输入
+  导出（`export_bert6.py` 路线未用）。
 - 已做全候选/策略预筛束搜索与多步对照（第 5 节），并补仅偏置、top-32 双坐标联合与
   query 层非三值线性微调基线（第 10 节）；但仍未做完整 6 层 MiniLM backbone 全量
   微调、监督式/梯度式提议器、bias+weight 联合编辑或 pair 全空间/更大 pool 扫描。
@@ -785,6 +786,11 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
   阈值提高 balanced accuracy 但常牺牲原始 wrong；Platt 改善 Brier 而 ECE 混合；
   朴素 Saerens EM 先验校正因分数分布偏移严重低估目标 positive 率（估计 0.075–0.225
   vs 真实 0.227–0.296），反而恶化 baseline，不能当作阈值校准已解决（§15.3）。
+  第 16 节补了第二 backbone `all-MiniLM-L12-v2` 的跨模型复验：STS14/STS15
+  fixed 0.5 四组仍 10/10 seed 正向（block +148.8/+46.9，lowrank
+  +350.4/+131.5），但 STS14/STS15 标签已在第 15 节暴露，不是新的未触碰确认，
+  且仍限 layer 0 单层 `query`、mean pooling 与同一 MiniLM 家族，不能外推为
+  多层/完整 backbone 或其他模型家族泛化已解决（§16.3）。
 - 已把真实 `judge`/fallback `label_of` 与 fast 路径统一为精确平方阈值，SICK-R 三 seed
   `baseline_guard_regressions` 均为 0 且 combo+tz 可正常开走；但 SICK-R 自身切分仍以
   train 改善为主、test 混合（硬 margin +3/+5/+8、combo +4/-1/+1），外部审计仍带
@@ -1294,3 +1300,138 @@ accuracy 但常牺牲原始 wrong；`platt_train` 改善 Brier 而非全部 ECE�
 先验估计在分数分布偏移下严重失真，不能作为可靠的先验稳健方案。** 后续仍需更强
 结构参数化（多层/多模型）、更多有效监督或新的先验漂移处理，而不是把阈值工作点
 当作已解决因素。
+
+## 16. 跨 backbone 复验：all-MiniLM-L12-v2（探索性预注册）
+
+前 15 节的全部结论都只来自 `all-MiniLM-L6-v2` 的 384 维单层 `query`。本节检验
+结构编辑方向能否在另一个句向量编码器上复现：换用同系列 12 层模型
+`sentence-transformers/all-MiniLM-L12-v2`（同为 384 维，但权重与深度不同），
+其余数据、编辑超参和统计口径保持不变。STS14/STS15 的标签已在第 15 节暴露，
+因此本节不是新的未触碰数据确认，而是同一批外部 test 上的跨模型复验。以下协议
+在导出 L12 嵌入或运行任何 L12 推理之前冻结。
+
+### 16.1 预注册协议（先冻结）
+
+- **第二 backbone**：`sentence-transformers/all-MiniLM-L12-v2`（BERT 12 层，
+  hidden size 384，`model_type=bert`），与第 12/15 节相同的 mean pooling + L2
+  normalize 导出流程和默认 tokenizer 参数（`max_length=128`、`batch_size=64`）；
+  单层 `query` 张量取该模型 safetensors 中的
+  `encoder.layer.0.attention.self.query.weight`（384×384）。不加载 L12 其余
+  层参与编辑，不微调 backbone，也不使用 L12 的微调任务头。
+- **数据与切分**：主集 `mteb/sts14-sts` test（3,750 对），重复集
+  `mteb/sts15-sts` test（3,000 对）；训练监督仍只用官方 STS-B train
+  （`mteb/stsbenchmark-sts` train，5,749 对），但 train embedding 必须同样由
+  L12 导出，不使用第 12/15 节的 L6 train 向量。外部数据集全部作为 test
+  （`--all-test`）；`score >= 4.0` 为 positive。
+- **冻结编辑设置**：与第 12/14/15 节完全一致，不重调超参——单层
+  `encoder.layer.0.attention.self.query.weight`；`block`（4 blocks, rank 8,
+  100 steps, lr 0.01, weight decay 1.0）与 `lowrank`（rank 64, 100 steps,
+  lr 0.01, weight decay 1.0）；seeds `7,11,23,37,53,71,89,101,131,151`；
+  `--guard-keep off`；`--eval-thresholds` 0.20–0.80 步长 0.01 共 61 点。
+  共 2 datasets × 2 methods × 10 seeds = 40 个新 run。
+- **阈值规则与主终点**：沿用第 15 节的五条规则
+  （`fixed_0.5`、`train_wrong`、`train_balanced`、`platt_train`、
+  `platt_em_prior`），其中 `fixed_0.5` 为主终点；其余四条为次要探索性对照，
+  仍不做规则间多重比较 FWER 声称。主比较为每个 dataset×method 下 final 相对
+  baseline 的 test wrong 配对改善（10-seed 均值、沿用固定种子的 bootstrap 95%
+  CI、双侧精确符号检验 p、改善/持平/退化 seed 数），次要报告 balanced
+  accuracy、阈值、Brier/ECE 与 EM 估计先验。
+- **实现与原始产物**：`scripts/sts_cross_backbone.py` 复用
+  `sts_prior_robust.py` 的冻结阈值评估与汇总逻辑；嵌入写入
+  `~/trit-data/miniLM-sts/cross_backbone/`，40 个 run 与 `summary.json` 写入
+  `~/trit-data/miniLM-sts/exp_cross_backbone/`（均不入仓）。结果追加在 §16.2，
+  不得回改本节协议。
+
+### 16.2 结果
+
+L12 导出的三份数据与协议一致：STS14 test 3,750 对（positive 1,110，29.6%）、
+STS15 test 3,000 对（positive 681，22.7%）、官方 STS-B train 5,749 对
+（positive 1,406，24.5%），`dim=384`，嵌入 JSON 的 `model` 均为
+`sentence-transformers/all-MiniLM-L12-v2`。40 个新 run 全部完成，61 点网格与
+`threshold_sweep.pair_scores` 均齐全。
+
+**表 16.1** 各规则下 baseline / final 的 test wrong（均值）、final−baseline
+配对改善（10 seed 均值、bootstrap 95% CI）、10 seed 胜负，以及阈值均值与
+balanced accuracy（baseline→final）。除特别标注外，所有 seed 的符号检验均为
+p=0.00195（10/10 改善）。
+
+| 数据集/方法 | 规则 | base wrong | final wrong | Δ [95% CI] | 胜/平/负 | 阈值 base→final | bal acc base→final |
+|---|---|---:|---:|---|---:|---|---|
+| STS14 block | fixed_0.5 | 916.0 | 767.2 | +148.8 [140.1,157.4] | 10/0/0 | 0.500→0.500 | 0.7242→0.7373 |
+| STS14 block | train_wrong | 885.0 | 766.4 | +118.6 [110.8,126.6] | 10/0/0 | 0.600→0.524 | 0.6397→0.7165 |
+| STS14 block | train_balanced | 979.0 | 848.4 | +130.6 [110.7,148.0] | 10/0/0 | 0.470→0.439 | 0.7365→0.7719 |
+| STS14 block | platt_train | 880.0 | 787.0 | +93.0 [86.7,100.0] | 10/0/0 | 0.592→0.543 | 0.6475→0.6933 |
+| STS14 block | platt_em_prior | 939.0 | 799.8 | +139.2 [132.5,147.0] | 10/0/0 | 0.626→0.553 | 0.6031→0.6813 |
+| STS14 lowrank | fixed_0.5 | 916.0 | 565.6 | +350.4 [340.9,360.0] | 10/0/0 | 0.500→0.500 | 0.7242→0.7708 |
+| STS14 lowrank | train_wrong | 885.0 | 508.1 | +376.9 [369.4,383.7] | 10/0/0 | 0.600→0.454 | 0.6397→0.8217 |
+| STS14 lowrank | train_balanced | 979.0 | 514.5 | +464.5 [453.9,474.9] | 10/0/0 | 0.470→0.429 | 0.7365→0.8389 |
+| STS14 lowrank | platt_train | 880.0 | 510.9 | +369.1 [360.4,376.3] | 10/0/0 | 0.592→0.458 | 0.6475→0.8176 |
+| STS14 lowrank | platt_em_prior | 939.0 | 509.7 | +429.3 [419.0,438.6] | 10/0/0 | 0.626→0.455 | 0.6031→0.8202 |
+| STS15 block | fixed_0.5 | 452.0 | 405.1 | +46.9 [44.2,49.7] | 10/0/0 | 0.500→0.500 | 0.8004→0.7909 |
+| STS15 block | train_wrong | 475.0 | 408.2 | +66.8 [62.8,70.7] | 10/0/0 | 0.600→0.524 | 0.6813→0.7643 |
+| STS15 block | train_balanced | 471.0 | 455.2 | +15.8 [-2.2,33.3] | 7/0/3 | 0.470→0.439 | 0.8258→0.8383 |
+| STS15 block | platt_train | 472.0 | 421.5 | +50.5 [44.2,57.0] | 10/0/0 | 0.592→0.543 | 0.6887→0.7393 |
+| STS15 block | platt_em_prior | 612.0 | 491.1 | +120.9 [116.1,125.7] | 10/0/0 | 0.716→0.605 | 0.5553→0.6569 |
+| STS15 lowrank | fixed_0.5 | 452.0 | 320.5 | +131.5 [125.0,137.7] | 10/0/0 | 0.500→0.500 | 0.8004→0.8209 |
+| STS15 lowrank | train_wrong | 475.0 | 308.8 | +166.2 [160.3,172.6] | 10/0/0 | 0.600→0.454 | 0.6813→0.8676 |
+| STS15 lowrank | train_balanced | 471.0 | 329.7 | +141.3 [131.6,150.1] | 10/0/0 | 0.470→0.429 | 0.8258→0.8801 |
+| STS15 lowrank | platt_train | 472.0 | 307.8 | +164.2 [157.3,171.3] | 10/0/0 | 0.592→0.458 | 0.6887→0.8638 |
+| STS15 lowrank | platt_em_prior | 612.0 | 307.3 | +304.7 [297.5,312.0] | 10/0/0 | 0.716→0.459 | 0.5553→0.8634 |
+
+**表 16.2** Platt 概率校准与 EM 先验估计（baseline→final 均值）；真实 test
+positive 率 STS14=0.296、STS15=0.227，train=0.245。
+
+| 数据集/方法 | 规则 | Brier base→final | ECE base→final | 估计先验 π base→final |
+|---|---|---|---:|---|
+| STS14 block | platt_train | 0.1595→0.1441 | 0.0719→0.0638 | — |
+| STS14 block | platt_em_prior | 0.1695→0.1468 | 0.1114→0.0765 | 0.185→0.223 |
+| STS14 lowrank | platt_train | 0.1595→0.1097 | 0.0719→0.0840 | — |
+| STS14 lowrank | platt_em_prior | 0.1695→0.1094 | 0.1114→0.0829 | 0.185→0.266 |
+| STS15 block | platt_train | 0.1062→0.0966 | 0.0511→0.0359 | — |
+| STS15 block | platt_em_prior | 0.1481→0.1140 | 0.1477→0.0954 | 0.079→0.132 |
+| STS15 lowrank | platt_train | 0.1062→0.0831 | 0.0511→0.0629 | — |
+| STS15 lowrank | platt_em_prior | 0.1481→0.0831 | 0.1477→0.0625 | 0.079→0.240 |
+
+- **固定 0.5 跨 backbone 复现正向方向**：L12 上四组 dataset×method 仍全部
+  10/10 seed 改善（p=0.00195）：STS14 block `916.0→767.2`（`+148.8`
+  [140.1,157.4]），STS14 lowrank `916.0→565.6`（`+350.4`
+  [340.9,360.0]）；STS15 block `452.0→405.1`（`+46.9` [44.2,49.7]），
+  STS15 lowrank `452.0→320.5`（`+131.5` [125.0,137.7]）。相对 §15 的 L6
+  （block `+118.1/+33.9`，lowrank `+340.4/+106.6`），方向与量级一致，说明
+  结构编辑的 held-out 改善并不局限于 L6 的特定 `query` 权重。
+- **不能把跨 backbone 结果读成模型优劣**：L12 与 L6 的 baseline 不同
+  （STS14 916.0 vs 913.0，STS15 452.0 vs 427.0），低秩 final 在 STS15 几乎
+  相同（320.5 vs 320.4），但本节没有做两 backbone 间的配对假设检验，也没有
+  比较两者编辑后的逐对预测一致性；只支持方向在第二模型上复现（§16.2 表 16.1），不支持
+  “L12 优于/弱于 L6”或“两个模型学到相同编辑”。
+- **阈值规则的主要模式同样复现**：`train_wrong` 仍把 baseline 阈值推到 0.600，
+  编辑后阈值落到 0.524（block）/0.454（lowrank）；`train_balanced` 四组
+  final balanced accuracy 都高于 fixed 0.5（0.7719/0.8389/0.8383/0.8801 vs
+  0.7373/0.7708/0.7909/0.8209），但四个组合中三个的 final 原始 wrong 高于
+  fixed 0.5（STS14 block `848.4` vs `767.2`，STS15 block `455.2` vs
+  `405.1`，STS15 lowrank `329.7` vs `320.5`），仅 STS14 lowrank 更低
+  （`514.5` vs `565.6`）；STS15 block `train_balanced` 仅 7/10 seed 改善
+  （p=0.3438，CI 跨 0），与 §15 的 L6 模式一致。
+- **Platt 与 EM 的边界同样复现**：`platt_train` 的 final Brier 四组均改善
+  （0.1595→0.1441 / 0.1595→0.1097 / 0.1062→0.0966 / 0.1062→0.0831），
+  ECE 仅在两个 block 改善、两个 lowrank 变差（0.0719→0.0840、
+  0.0511→0.0629），与 §15 相同。`platt_em_prior` 仍严重低估目标 positive
+  率（STS14 0.185/0.223 vs 真实 0.296；STS15 0.079/0.132 vs 真实 0.227），
+  把 baseline 阈值推到 0.626/0.716 并恶化 baseline wrong（STS14 939.0、
+  STS15 612.0），其较大的 `+304.7` 等 delta 来自基线被推偏，不能当作真实
+  先验校正收益。
+
+### 16.3 边界
+
+本节是跨 backbone 的方向复验，不是新的未触碰数据确认：STS14/STS15 的标签已在
+第 15 节用于评估，L12 只是第二编码器；两套数据集、两种结构方法、单层
+`encoder.layer.0.attention.self.query.weight`、mean pooling、相同超参与 10 seed
+均被冻结，未测 L12 的 12 层联合编辑、其他层 `query`、完整 backbone 微调、
+CLS pooling、其他骨干家族（如 BGE/GTE）或新数据集；未对五条阈值规则或两个
+backbone 做多重比较 FWER 校正；L12 预训练语料是否接触过这些文本同样未审计。
+基线差异也提示 L6/L12 不是同分布对照，不能据此声称模型排序。可支持的结论是：
+**在第二 backbone `all-MiniLM-L12-v2` 上，固定 0.5 的结构编辑收益仍在四组
+dataset×method 中 10/10 seed 复现（block `+148.8/+46.9`，lowrank
+`+350.4/+131.5`）；阈值规则、balanced accuracy 取舍、Platt 的 Brier/ECE
+分裂与朴素 EM 先验失真也同向复现。** 这扩大了 backbone 维度上的方向性证据，
+但仍未解决多层/完整 backbone、更多模型家族、新数据集或先验漂移问题。
