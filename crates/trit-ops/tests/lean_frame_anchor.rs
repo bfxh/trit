@@ -3,7 +3,7 @@
 //! 同块双错拒绝，同 `FrameSpec` / `FrameRefines` 模型对拍。
 
 use trit_ops::gf3::{add, from_digit};
-use trit_ops::{decode_line, encode_line, FrameCode, FrameReject, FrameResult, Trytes};
+use trit_ops::{FrameCode, FrameReject, FrameResult, Trytes, decode_line, encode_line};
 
 fn hex_encode(bytes: &[u8]) -> String {
     const HEX: &[u8; 16] = b"0123456789abcdef";
