@@ -134,6 +134,7 @@
     "crates/trit-ops/README.md",
     "crates/trit-orch/README.md",
     "crates/trit-orch/docs/COORDINATION.md",
+    "crates/trit-overtone/README.md",
     "crates/trit-parts/README.md",
     "crates/trit-parts/models/README.md",
     "crates/trit-procscan/README.md",
