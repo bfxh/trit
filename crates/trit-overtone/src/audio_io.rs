@@ -7,7 +7,7 @@
 
 use candle_core::{Error, Result};
 use std::fs::File;
-use std::io::{BufWriter, Write};
+use std::io::Write;
 use std::path::Path;
 
 use symphonia::core::audio::SampleBuffer;
@@ -177,29 +177,25 @@ fn write_wav_f32(path: &str, left: &[f32], right: &[f32]) -> Result<()> {
     if data_bytes > u32::MAX as u64 {
         return Err(Error::Msg("WAV output exceeds 4 GiB limit".to_string()));
     }
-    let f = File::create(path).map_err(|e| sym_err("create wav", e))?;
-    let mut w = BufWriter::new(f);
-    let mut write = |b: &[u8]| -> Result<()> { w.write_all(b).map_err(|e| sym_err("write wav", e)) };
-    write(b"RIFF")?;
-    write(&((36 + data_bytes as u32).to_le_bytes()))?;
-    write(b"WAVE")?;
-    write(b"fmt ")?;
-    write(&16u32.to_le_bytes())?;
-    write(&3u16.to_le_bytes())?; // IEEE float
-    write(&2u16.to_le_bytes())?;
-    write(&SAMPLE_RATE.to_le_bytes())?;
-    write(&(SAMPLE_RATE * 8).to_le_bytes())?;
-    write(&8u16.to_le_bytes())?;
-    write(&32u16.to_le_bytes())?;
-    write(b"data")?;
-    write(&(data_bytes as u32).to_le_bytes())?;
-    let mut frame = [0u8; 8];
+    let mut wav = Vec::with_capacity(44 + data_bytes as usize);
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&((36 + data_bytes as u32).to_le_bytes()));
+    wav.extend_from_slice(b"WAVE");
+    wav.extend_from_slice(b"fmt ");
+    wav.extend_from_slice(&16u32.to_le_bytes());
+    wav.extend_from_slice(&3u16.to_le_bytes()); // IEEE float
+    wav.extend_from_slice(&2u16.to_le_bytes());
+    wav.extend_from_slice(&SAMPLE_RATE.to_le_bytes());
+    wav.extend_from_slice(&(SAMPLE_RATE * 8).to_le_bytes());
+    wav.extend_from_slice(&8u16.to_le_bytes());
+    wav.extend_from_slice(&32u16.to_le_bytes());
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&(data_bytes as u32).to_le_bytes());
     for i in 0..n {
-        frame[..4].copy_from_slice(&left[i].to_le_bytes());
-        frame[4..].copy_from_slice(&right[i].to_le_bytes());
-        write(&frame)?;
+        wav.extend_from_slice(&left[i].to_le_bytes());
+        wav.extend_from_slice(&right[i].to_le_bytes());
     }
-    w.flush().map_err(|e| sym_err("flush wav", e))
+    trit_fsguard::save::write(Path::new(path), &wav, "wav").map_err(|e| sym_err("write wav", e))
 }
 
 fn write_flac_24(path: &str, left: &[f32], right: &[f32]) -> Result<()> {
@@ -231,6 +227,7 @@ fn write_flac_24(path: &str, left: &[f32], right: &[f32]) -> Result<()> {
     stream
         .write(&mut sink)
         .map_err(|e| sym_err("flac bitstream", e))?;
-    std::fs::write(path, sink.as_slice()).map_err(|e| sym_err("write flac", e))?;
+    trit_fsguard::save::write(Path::new(path), sink.as_slice(), "flac")
+        .map_err(|e| sym_err("write flac", e))?;
     Ok(())
 }

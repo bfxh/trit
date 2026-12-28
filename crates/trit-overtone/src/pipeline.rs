@@ -115,7 +115,7 @@ pub fn encode_audio_with(path: &str, left: &[f32], right: &[f32], builtin: bool)
         raw.extend_from_slice(&right[i].to_le_bytes());
     }
     let tmp = env::temp_dir().join(format!("overtone-rs-{}.f32le", std::process::id()));
-    fs::write(&tmp, &raw).map_err(|e| Error::Msg(e.to_string()))?;
+    trit_fsguard::save::write(&tmp, &raw, "temporary f32le").map_err(Error::Msg)?;
     let ext = Path::new(path)
         .extension()
         .and_then(|s| s.to_str())
