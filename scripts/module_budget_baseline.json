@@ -5771,6 +5771,138 @@
       "lines": 58
     },
     {
+      "file": "crates/trit-jepa/src/bin/jepa_audit.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/cli.rs",
+      "lines": 51
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/cli_config.rs",
+      "lines": 86
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/cli_parse.rs",
+      "lines": 152
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/report.rs",
+      "lines": 148
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/report_extra.rs",
+      "lines": 33
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/run.rs",
+      "lines": 171
+    },
+    {
+      "file": "crates/trit-jepa/src/dynamics.rs",
+      "lines": 117
+    },
+    {
+      "file": "crates/trit-jepa/src/dynamics/duffing.rs",
+      "lines": 50
+    },
+    {
+      "file": "crates/trit-jepa/src/dynamics/rng.rs",
+      "lines": 21
+    },
+    {
+      "file": "crates/trit-jepa/src/eval.rs",
+      "lines": 444
+    },
+    {
+      "file": "crates/trit-jepa/src/lib.rs",
+      "lines": 61
+    },
+    {
+      "file": "crates/trit-jepa/src/model.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-jepa/src/model/config.rs",
+      "lines": 120
+    },
+    {
+      "file": "crates/trit-jepa/src/model/jepa.rs",
+      "lines": 154
+    },
+    {
+      "file": "crates/trit-jepa/src/model/nn.rs",
+      "lines": 359
+    },
+    {
+      "file": "crates/trit-jepa/src/model/tests.rs",
+      "lines": 66
+    },
+    {
+      "file": "crates/trit-jepa/src/ood.rs",
+      "lines": 79
+    },
+    {
+      "file": "crates/trit-jepa/src/ood/tests.rs",
+      "lines": 30
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout.rs",
+      "lines": 192
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout/branch.rs",
+      "lines": 84
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout/tests.rs",
+      "lines": 59
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout_calibrated.rs",
+      "lines": 4
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout_calibrated/extra.rs",
+      "lines": 396
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout_report.rs",
+      "lines": 32
+    },
+    {
+      "file": "crates/trit-jepa/src/sim.rs",
+      "lines": 206
+    },
+    {
+      "file": "crates/trit-jepa/src/sim/tests.rs",
+      "lines": 48
+    },
+    {
+      "file": "crates/trit-jepa/src/symbolic.rs",
+      "lines": 280
+    },
+    {
+      "file": "crates/trit-jepa/src/train.rs",
+      "lines": 202
+    },
+    {
+      "file": "crates/trit-jepa/src/train_rollout.rs",
+      "lines": 157
+    },
+    {
+      "file": "crates/trit-jepa/src/train_rollout/steps.rs",
+      "lines": 540
+    },
+    {
+      "file": "crates/trit-jepa/src/train_rollout/steps/helpers.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-jepa/src/train_rollout/tests.rs",
+      "lines": 158
+    },
+    {
       "file": "crates/trit-learn/src/activation.rs",
       "lines": 90
     },
@@ -9593,6 +9725,46 @@
     {
       "file": "crates/trit-splat/tests/splat_render_ancestor.rs",
       "lines": 42
+    },
+    {
+      "file": "crates/trit-symbolic/src/bin/quat_audit.rs",
+      "lines": 250
+    },
+    {
+      "file": "crates/trit-symbolic/src/bin/zbench.rs",
+      "lines": 266
+    },
+    {
+      "file": "crates/trit-symbolic/src/bin/zsolve.rs",
+      "lines": 134
+    },
+    {
+      "file": "crates/trit-symbolic/src/exact.rs",
+      "lines": 163
+    },
+    {
+      "file": "crates/trit-symbolic/src/exact_int.rs",
+      "lines": 41
+    },
+    {
+      "file": "crates/trit-symbolic/src/lib.rs",
+      "lines": 309
+    },
+    {
+      "file": "crates/trit-symbolic/src/poly.rs",
+      "lines": 379
+    },
+    {
+      "file": "crates/trit-symbolic/src/quat_int.rs",
+      "lines": 646
+    },
+    {
+      "file": "crates/trit-symbolic/src/rational.rs",
+      "lines": 299
+    },
+    {
+      "file": "crates/trit-symbolic/src/trit_int.rs",
+      "lines": 751
     },
     {
       "file": "crates/trit-tensor/src/catalog.rs",

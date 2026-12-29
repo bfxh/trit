@@ -42,6 +42,8 @@ members = [
     "crates/trit-data",
     "crates/trit-machines",
     "crates/trit-codec",
+    "crates/trit-symbolic",
+    "crates/trit-jepa",
     "crates/trit-attn",
     "crates/trit-float",
     "crates/trit-dot",

@@ -67,7 +67,9 @@
     "sansheng": "prod",
     "trit-bench": "base",
     "trit-fuzz": "base",
-    "trit-data": "learn"
+    "trit-data": "learn",
+    "trit-symbolic": "algo",
+    "trit-jepa": "learn"
   },
   "allows": [
     {

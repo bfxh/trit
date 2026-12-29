@@ -1,0 +1,26 @@
+[
+  {
+    "name": "trit-symbolic: 内联三进制加法丢掉进位",
+    "file": "crates/trit-symbolic/src/trit_int.rs",
+    "old": "            let mut buf = [0i8; INLINE];\n            let mut len = 0usize;\n            let mut carry = 0i8;\n            for i in 0..common {\n                let (d, c) = sum_step(a[i] + b[i] + carry);",
+    "new": "            let mut buf = [0i8; INLINE];\n            let mut len = 0usize;\n            let mut carry = 0i8;\n            for i in 0..common {\n                let (d, c) = sum_step(a[i] + b[i]);",
+    "pkg": "trit-symbolic",
+    "filter": "arithmetic_is_exact_in_balanced_ternary"
+  },
+  {
+    "name": "trit-symbolic: 有理数约分跳过 gcd",
+    "file": "crates/trit-symbolic/src/rational.rs",
+    "old": "        let g = gcd128(n, d);",
+    "new": "        let g = 1i128;",
+    "pkg": "trit-symbolic",
+    "filter": "fractions_reduce_and_compute"
+  },
+  {
+    "name": "trit-symbolic: Horner 求值漏乘 x",
+    "file": "crates/trit-symbolic/src/poly.rs",
+    "old": "            acc = acc.mul(x).add(c);",
+    "new": "            acc = acc.add(c);",
+    "pkg": "trit-symbolic",
+    "filter": "evaluates_and_factors_x_cubed_minus_one"
+  }
+]
