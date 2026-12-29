@@ -207,6 +207,7 @@
  "script/sts_pooling_ablation.py": 0,
  "script/sts_prior_robust.py": 0,
  "script/sts_real_external.py": 1,
+ "script/sts_real_layers.py": 1,
  "script/sts_real_transformer.py": 1,
  "script/sts_residual_budget.py": 0,
  "script/sts_residual_layer.py": 0,
