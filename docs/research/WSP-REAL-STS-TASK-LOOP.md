@@ -821,6 +821,16 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
   wrong 202.9 仍略高于 layer 0 的 201.5；layer 5 final wrong 194.8 最低但
   baseline 也最低；层源未形成支配性最优，只说明 layer 0 不是唯一正向层，且
   仍限单层替换（§22.2）。
+  第 23 节补了多层 query 坐标下降编辑（`--query` 逗号分隔多层，L6 layer 0→3、
+  block、STS16、10 seeds）：多层 run 相对自身基线 10/10 改善（fixed 0.5
+  +17.8，balanced 0.6026→0.6210），但顺序堆叠 query 已把 baseline wrong 拉到
+  311.0（单层 layer 0 为 207.0），final 293.2 比单层 201.5 差 91.7 个且 balanced
+  低 0.1740；该实现是负结果，不能替代真实 Transformer 多层语义（§23.2）。
+  第 24 节补了 STS14/STS15 探索性回测（L6、各 10 seeds）：layer 3 block 的 raw
+  wrong 改善复现（STS14 +110.4、STS15 +47.9，均 10/10），final 略优于 layer 0
+  （STS14 −23.3、STS15 −3.0）但 balanced 方向随数据集翻转；类别加权 lowrank
+  相对未加权两数据集均 10/10 改善（final wrong −44.4/−30.1，balanced
+  +0.0223/+0.0268），且两数据集 final balanced 均高于各自 baseline（§24.3）。
 - 已把真实 `judge`/fallback `label_of` 与 fast 路径统一为精确平方阈值，SICK-R 三 seed
   `baseline_guard_regressions` 均为 0 且 combo+tz 可正常开走；但 SICK-R 自身切分仍以
   train 改善为主、test 混合（硬 margin +3/+5/+8、combo +4/-1/+1），外部审计仍带
@@ -2124,3 +2134,132 @@ STS14/STS15（标签已在 §15–§17 暴露），只测 layer 0 单层 query �
 layer 0/1/3/5 各 10 seeds；未测 L12/BGE 的层源、layer 2/4、lowrank 层源、
 多层同时编辑、层间组合权重或多重比较校正；每层 10 seeds 的精确符号检验最小
 p 为 0.00195，层间差异未做正式显著性检验，不能排序为普适层优先级。
+
+## 23. 多层 query 坐标下降编辑（探索性，负结果）
+
+§22 的层源扫描仍是单层替换。本节把 `--query` 扩展为逗号分隔的多个 tensor 名，
+按顺序构造多层三值学生网络，并做一轮逐层坐标下降：记录每层输入激活，在该层
+训练 block 增量并量化写回，再用完整多层前向做精确评估。该改动验证了多层网络
+构造、逐层输入激活与按层量化路径，但不是端到端同时反传，也不是 Transformer
+真实 attention/MLP 前向——导出数据只有最终 384 维句向量，没有中间隐藏态。
+
+- **设置**：`all-MiniLM-L6-v2`、STS16（已暴露）、query 序列 layer 0 → layer 3、
+  block（G=4,r=8）、其余超参与 §18 相同、10 seeds；主读数 `fixed_0.5`。
+  对比对象为 §18 单层 layer 0 与 §22 单层 layer 3（均为 10 seeds）。
+- **假设**：若多层顺序编辑能利用两层 query 的互补结构，且多层基线与单层可比，
+  则多层 final wrong / balanced 应优于单层；若堆叠本身破坏基线，或联合编辑只
+  改善更差的基线，则该实现不能替代真实多层 backbone 编辑。
+
+### 23.1 结果（L6 block，layer 0→3，10 seeds）
+
+表 23.1 中 `Δwrong = baseline − final`，w/t/l 为改善/平/变差 seed 数；
+CI 与符号检验同 §21。
+
+| 配置 | baseline wrong | final wrong | Δwrong（95% CI, p, w/t/l） | baseline bal | final bal | final positive 率 |
+|---|---:|---:|---|---:|---:|---:|
+| 多层 0→3（本节） | 311.0 | 293.2 | +17.8（[+13.8,+21.6], p=0.00195, 10/0/0） | 0.6026 | 0.6210 | 0.090 |
+| 单层 layer 0（§18 参照） | 207.0 | 201.5 | +5.5（[+2.3,+8.2], p=0.1094, 8/0/2） | 0.8027 | 0.7950 | 0.296 |
+| 单层 layer 3（§22 参照） | 215.0 | 202.9 | +12.1（[+8.7,+15.6], p=0.00195, 10/0/0） | 0.7915 | 0.7948 | 0.299 |
+
+- **多层网络能改善自己的基线，但基线已被堆叠本身破坏**：多层 run 的
+  fixed 0.5 final wrong 从 311.0 降到 293.2（Δ +17.8，10/0/0，p=0.00195），
+  balanced accuracy 从 0.6026 升到 0.6210；其他规则也 10/10 正向（如
+  `train_wrong` +24.1、`train_balanced` +17.9、`platt_train` +37.7）。但多层
+  基线的 wrong 311.0 远高于单层 layer 0 的 207.0，balanced accuracy 0.6026
+  远低于 0.8027；堆叠两层 query 本身已把学生输出分布推离单层模型。
+- **与单层不可比，且 final 仍大幅更差**：多层 final 293.2 比单层 layer 0 的
+  201.5 多 91.7 个 wrong（10 seeds 中 0 个更好），balanced accuracy 0.6210
+  比 0.7950 低 0.1740（0/10 更好）；final positive 率仅 0.090，远低于单层
+  layer 0 的 0.296，说明多层输出几乎全为负。即使换工作点到 `train_balanced`
+  （final balanced 0.7997，接近单层 fixed 0.5 的 0.7950），其 raw wrong
+  219.1 仍高于单层 201.5。
+- **逐层改动确实发生**：10 seeds 平均每层改动约 14,964 / 15,125 个 trit
+  （两层各约 10.2% 权重），说明坐标下降不是空跑；问题在“顺序堆叠 query 矩阵”
+  不是真实 Transformer 的多层语义，而不是训练没有更新。
+- **结论**：多层构造与按层编辑路径已建立，但该负结果说明顺序堆叠 query 矩阵
+  不能作为真实多层 Transformer 编辑的替代，不能用本节宣称“多层联合编辑有
+  收益”。下一步应先导出中间隐藏态并实现真实 Transformer 前向，或构造基线
+  保持的残差/并行融合参数化，再重新预注册比较。
+
+### 23.2 边界
+
+本节只测 L6、block（G=4,r=8）、layer 0→3、一轮坐标下降、STS16（已暴露）；
+没有端到端同时反传、重复 pass、lowrank 多层、其他层对或 L12/BGE，未做真实
+attention/MLP 前向，也未做多重比较校正；`layer_inputs` 只覆盖非残差 query
+层。每层 10 seeds 的符号检验最小可达 p=0.00195，不能据单数据集负结果否定所有
+多层参数化方向。
+
+## 24. STS14/STS15 回测：layer 3 block 与类别加权 lowrank（探索性）
+
+§21 的 positive 加权 lowrank 与 §22 的 layer 3 block 都只在 STS16 上观察过。
+本节在 STS14/STS15（各 10 seeds）回测两者，沿用冻结超参、seed 与 61 点阈值
+网格；STS14/STS15 标签已在 §15 暴露，因此仍是探索性复核。layer 3 是单层替换，
+每个 layer 源有自己的 baseline 网络，baseline wrong 与 layer 0 不同；加权
+lowrank 与未加权 lowrank 共享同一 layer 0 baseline，可与 §15 旧汇总配对。
+
+### 24.1 layer 3 block 回测（L6，STS14/STS15）
+
+表 24.1 的 layer 0 参照来自 `exp_prior_robust` 的旧冻结汇总；layer 3 为本次
+10 个新 run。`Δwrong` 与 CI/符号检验均为各自 baseline − final。
+
+| 数据集 | 配置 | baseline wrong | final wrong | Δwrong（95% CI, p, w/t/l） | baseline bal | final bal | final positive 率 |
+|---|---|---:|---:|---|---:|---:|---:|
+| STS14 | layer 3 block | 882.0 | 771.6 | +110.4（[+107.0,+113.8], p=0.00195, 10/0/0） | 0.7275 | 0.7293 | 0.247 |
+| STS14 | layer 0 block（参照） | 913.0 | 794.9 | +118.1（[+110.4,+126.1], p=0.00195, 10/0/0） | 0.7214 | 0.7232 | — |
+| STS15 | layer 3 block | 438.0 | 390.1 | +47.9（[+41.6,+53.9], p=0.00195, 10/0/0） | 0.8034 | 0.7927 | 0.199 |
+| STS15 | layer 0 block（参照） | 427.0 | 393.1 | +33.9（[+28.8,+38.6], p=0.00195, 10/0/0） | 0.8094 | 0.7917 | — |
+
+- **方向复现**：layer 3 block 在两个数据集上都是 10/10 seed 改善 raw wrong
+  （STS14 +110.4、STS15 +47.9），与 STS16 的 §22 正向结果同向。
+- **绝对 final 略优于 layer 0，但 baseline 也被层源改变**：STS14 layer 3
+  final 771.6 比 layer 0 的 794.9 少 23.3 个 wrong（9/10 seeds 更好），
+  balanced accuracy +0.0062（9/10）；STS15 final 390.1 比 393.1 少 3.0 个
+  wrong（7/10），balanced +0.0011（7/10），差距很小。STS14 layer 3 baseline
+  882.0 反而低于 layer 0 的 913.0，STS15 则 438.0 高于 427.0，因此不能把
+  layer 3 写成跨数据集支配性最优。
+- **工作点冲突仍在**：layer 3 在 STS14 的 final balanced 略高于自身 baseline
+  （0.7293 vs 0.7275），但在 STS15 明显低于自身 baseline（0.7927 vs
+  0.8034）；final positive 率 0.247/0.199 也低于目标 positive 率 0.296/0.227，
+  raw wrong 改善不是靠抬高预测 positive 率实现。
+- **阈值规则方向**：layer 3 在 STS14 的 `train_balanced`/`bootstrap_balanced`
+  final balanced 0.7662/0.7683 但 raw wrong 847/853，高于 fixed 0.5 的
+  771.6；STS15 的 `train_balanced` 仅 7/10 正向且 balanced 0.8448。换层后
+  raw wrong 与 balanced 的规则权衡仍存在，不能宣称已解决工作点冲突。
+
+### 24.2 类别加权 lowrank 回测（L6，STS14/STS15）
+
+表 24.2 中未加权 lowrank 参照来自 `exp_prior_robust`；加权 run 的
+`positive_weight = 4343/1406 ≈ 3.088905` 与 §21 相同。
+
+| 数据集 | 配置 | baseline wrong | final wrong | Δwrong（95% CI, p, w/t/l） | baseline bal | final bal | final positive 率 |
+|---|---|---:|---:|---|---:|---:|---:|
+| STS14 | 加权 lowrank | 913.0 | 528.2 | +384.8（[+376.8,+393.0], p=0.00195, 10/0/0） | 0.7214 | 0.7897 | 0.212 |
+| STS14 | 未加权 lowrank（参照） | 913.0 | 572.6 | +340.4（[+332.5,+347.8], p=0.00195, 10/0/0） | 0.7214 | 0.7674 | — |
+| STS15 | 加权 lowrank | 427.0 | 290.3 | +136.7（[+130.1,+143.5], p=0.00195, 10/0/0） | 0.8094 | 0.8355 | 0.193 |
+| STS15 | 未加权 lowrank（参照） | 427.0 | 320.4 | +106.6（[+101.5,+111.9], p=0.00195, 10/0/0） | 0.8094 | 0.8086 | — |
+
+- **加权 lowrank 在 STS14/STS15 上一致复现并扩大优势**：相对同 seed 未加权
+  lowrank，加权 final wrong 在 STS14 少 44.4 个（10/10 seeds 更好）、STS15
+  少 30.1 个（10/10）；balanced accuracy 分别 +0.0223 与 +0.0268（均 10/10）。
+  与 STS16 的 §21 小幅度改善相比，STS14/STS15 的 L6 加权增益更大且两指标
+  同时明显高于未加权。
+- **两数据集都转为高于 baseline 的 balanced**：加权 final balanced 为
+  0.7897/0.8355，高于各自 baseline 的 0.7214/0.8094；而 §21 中 BGE lowrank
+  加权后 balanced 仍低于 baseline，因此“加权 lowrank 能普遍修复 balanced”
+  仍不能写成一般规律，本回测只覆盖 L6。
+- **其他规则同向且 final positive 率未抬高**：加权 lowrank 在 STS14/STS15 的
+  `train_wrong`/`train_balanced`/`platt_train`/`bootstrap_balanced` 等规则
+  final wrong 分别约 488–494 / 284–304，balanced 约 0.82–0.84 / 0.86–0.88；
+  final positive 率 0.212/0.193 反而低于目标预测正例比例，balanced 改善不是
+  靠多预测正例。
+- **§21/§22 的方向判断**：加权 lowrank 的收益在 STS14/STS15 上复现，属于目前
+  最稳定的探索性工作点修补；layer 3 的 raw wrong 改善也复现，但绝对 final
+  优势小且 balanced 方向随数据集翻转，仍不能替代 layer 0 或成为普适层优先级。
+
+### 24.3 边界
+
+本回测只测 L6、STS14/STS15（已暴露）各 10 seeds，layer 3 与加权 lowrank 分开
+评估、未组合；未回测 L12/BGE 的 STS14/STS15 加权 lowrank 或 layer 3，未做
+多重比较校正或未触碰确认；layer 3 的 baseline 随层源改变，不能把不同层的
+`Δwrong` 直接当作同一 baseline 上的效应量。所有结论仍限单层 query、block/
+lowrank 参数化与 61 点阈值网格。

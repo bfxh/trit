@@ -10848,11 +10848,15 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/block.rs",
-      "lines": 384
+      "lines": 373
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/block_args.rs",
       "lines": 106
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/block_tests.rs",
+      "lines": 19
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/cli.rs",
@@ -10864,7 +10868,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/data.rs",
-      "lines": 204
+      "lines": 203
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/data_extra.rs",
@@ -10907,12 +10911,20 @@
       "lines": 4
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank_tests.rs",
+      "lines": 11
+    },
+    {
       "file": "crates/trit-wspace/examples/sts_beam_loop/math.rs",
       "lines": 16
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/mods.rs",
       "lines": 51
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/multi_layer.rs",
+      "lines": 86
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/objective.rs",
@@ -10959,12 +10971,16 @@
       "lines": 30
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_body.rs",
+      "lines": 184
+    },
+    {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_config.rs",
       "lines": 47
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_report.rs",
-      "lines": 114
+      "lines": 4
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/threshold_args.rs",
@@ -15515,8 +15531,16 @@
       "lines": 263
     },
     {
+      "file": "scripts/sts_followup_backtest.py",
+      "lines": 267
+    },
+    {
       "file": "scripts/sts_layer_scan.py",
       "lines": 190
+    },
+    {
+      "file": "scripts/sts_multi_layer.py",
+      "lines": 232
     },
     {
       "file": "scripts/sts_nested_cv.py",

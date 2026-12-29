@@ -45,28 +45,29 @@ fn normal(rng: &mut Rng) -> f32 {
     ((-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()) as f32
 }
 
-fn base_matrix(net: &Net, d: usize) -> Vec<i8> {
-    let layer = &net.layers()[0];
+fn base_matrix(net: &Net, layer_idx: usize, d: usize) -> (Vec<i8>, Vec<i8>) {
+    let layer = &net.layers()[layer_idx];
     let mut out = Vec::with_capacity(d * d);
+    let mut bias = Vec::with_capacity(d);
     for row in 0..d {
+        bias.push(layer.bias_trit(row).expect("bias").to_i8());
         for col in 0..d {
             out.push(layer.trit(row, col).expect("trit").to_i8());
         }
     }
-    out
+    (out, bias)
 }
-
-fn pre_base(ctx: &Ctx, w: &[i8], d: usize) -> Vec<f32> {
+fn pre_base(ctx: &Ctx, w: &[i8], bias: &[i8], xi: &[Vec<i8>], d: usize) -> Vec<f32> {
     let ns = ctx.tr_pairs.len() * 2;
     let parts = par_map(ns, |s0, s1| {
         let mut out = vec![0f32; (s1 - s0) * d];
         for s in s0..s1 {
             let pair = ctx.tr_pairs[s / 2];
             let sent = if s % 2 == 0 { pair.0 } else { pair.1 };
-            let x = &ctx.xi[sent];
+            let x = &xi[sent];
             for row in 0..d {
                 let wr = &w[row * d..(row + 1) * d];
-                let mut acc = i32::from(ctx.bias[row]);
+                let mut acc = i32::from(bias[row]);
                 for col in 0..d {
                     acc += i32::from(x[col]) * i32::from(wr[col]);
                 }
@@ -243,6 +244,7 @@ fn adamw(
 
 fn quantize(
     base_net: &Net,
+    layer_idx: usize,
     u: &[f32],
     v: &[f32],
     d: usize,
@@ -250,7 +252,7 @@ fn quantize(
     r: usize,
 ) -> (Net, usize, Vec<usize>) {
     let b = d / blocks;
-    let layer = &base_net.layers()[0];
+    let layer = &base_net.layers()[layer_idx];
     let mut edits = Vec::new();
     let mut per_block = vec![0usize; blocks];
     let mut eff = vec![0f32; d];
@@ -276,7 +278,7 @@ fn quantize(
             let old = layer.trit(row, col).expect("trit").to_i8();
             if new != old {
                 edits.push(Edit::SetTrit {
-                    layer: 0,
+                    layer: layer_idx,
                     row,
                     col,
                     to: Trit::from_i8(new).expect("trit"),
@@ -291,7 +293,13 @@ fn quantize(
     (net, changed, per_block)
 }
 
-pub(crate) fn train(base_net: &Net, args: &Args, ctx: &Ctx) -> (Net, Value) {
+pub(crate) fn train(
+    base_net: &Net,
+    args: &Args,
+    ctx: &Ctx,
+    layer_idx: usize,
+    xi: &[Vec<i8>],
+) -> (Net, Value) {
     let d = ctx.cols;
     let block_args = &args.gen_opts.structural.block;
     let (blocks, r) = (block_args.blocks, block_args.rank);
@@ -300,8 +308,8 @@ pub(crate) fn train(base_net: &Net, args: &Args, ctx: &Ctx) -> (Net, Value) {
     assert_eq!(d % blocks, 0, "block-count 必须整除层维度");
     let n = ctx.tr_pairs.len();
     assert!(n > 0);
-    let w = base_matrix(base_net, d);
-    let pre = pre_base(ctx, &w, d);
+    let (w, bias) = base_matrix(base_net, layer_idx, d);
+    let pre = pre_base(ctx, &w, &bias, xi, d);
     let sents: Vec<usize> = ctx.tr_pairs.iter().flat_map(|&(a, b, _)| [a, b]).collect();
     let signs: Vec<f32> = ctx
         .train_want
@@ -319,16 +327,16 @@ pub(crate) fn train(base_net: &Net, args: &Args, ctx: &Ctx) -> (Net, Value) {
     let (threshold, margin_buffer) = (ctx.threshold, f64::from(args.gen_opts.margin_buffer));
     let mut initial_loss = 0f64;
     for step in 0..=steps {
-        let (q, h, norms) = forward(&u, &v, &pre, &ctx.xi, &sents, d, blocks, r);
+        let (q, h, norms) = forward(&u, &v, &pre, xi, &sents, d, blocks, r);
         let p = args.gen_opts.structural.positive_weight;
         let (gz, loss) = pair_grads(&h, &norms, &signs, threshold, margin_buffer, d, p);
         if step == 0 {
             initial_loss = loss;
         }
         if step == steps {
-            let (net, changed, per_block) = quantize(base_net, &u, &v, d, blocks, r);
+            let (net, changed, per_block) = quantize(base_net, layer_idx, &u, &v, d, blocks, r);
             let summary = json!({
-                "phase": "block",
+                "phase": "block", "layer": layer_idx,
                 "blocks": blocks,
                 "block_size": b,
                 "rank": r,
@@ -351,7 +359,7 @@ pub(crate) fn train(base_net: &Net, args: &Args, ctx: &Ctx) -> (Net, Value) {
             });
             return (net, summary);
         }
-        let (gu, gv) = backward(&u, &q, &gz, &ctx.xi, &sents, d, blocks, r);
+        let (gu, gv) = backward(&u, &q, &gz, xi, &sents, d, blocks, r);
         let t = step as i32 + 1;
         let (bc1, bc2) = (1.0 - BETA1.powi(t), 1.0 - BETA2.powi(t));
         adamw(&mut u, &gu, &mut mu, &mut vu, lr, wd, bc1, bc2);
@@ -361,24 +369,5 @@ pub(crate) fn train(base_net: &Net, args: &Args, ctx: &Ctx) -> (Net, Value) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::quantize;
-    use trit_wspace::{Layer, Net};
-
-    #[test]
-    fn quantize_reproduces_base_when_delta_is_zero() {
-        let layer = Layer::with_scales(
-            4,
-            4,
-            &[1, 0, -1, 1, 0, 1, 1, -1, -1, 0, 1, 0, 1, -1, 0, 1],
-            &[0, 0, 0, 0],
-            vec![1.0; 4],
-        )
-        .expect("layer");
-        let net = Net::new(vec![layer]).expect("net");
-        let (out, changed, per_block) = quantize(&net, &[0.0; 4], &[0.0; 4], 4, 2, 1);
-        assert_eq!(changed, 0);
-        assert_eq!(per_block, vec![0, 0]);
-        assert_eq!(out.state_hash(), net.state_hash());
-    }
-}
+#[path = "block_tests.rs"]
+mod tests;
