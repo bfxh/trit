@@ -16,6 +16,10 @@
       "source_sha256": "3b9f9c6e21966f84c7b1761ad05ac178745cdf3d6d76efc8e01728fa68326c62",
       "target_sha256": "16141e576992d911d9ce0f0dc6e063e0dd5d650780fe5922fd40330f2e9e9bd9"
     },
+    "crates/trit-viz/README.md": {
+      "source_sha256": "adb076faeac41a7c4e11fd83c47365f88d78874a51d208bc0815d3c2f84bfbb9",
+      "target_sha256": "05182407a2b6636fb60c89c3b676a5f611be8256e10de7fe170c47191ac3679e"
+    },
     "docs/positioning/TERNARY-BOUNDARIES.md": {
       "source_sha256": "89e764b147e5c07e7ceb5375e288b666599695f72bc0fb2adf2aa9102530e0fe",
       "target_sha256": "9b9982cecc3f2e80cfd32e38428e763f1c7b5302ef47b1ff539a561acfb89a2f"
