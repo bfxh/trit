@@ -10355,12 +10355,24 @@
       "lines": 33
     },
     {
+      "file": "crates/trit-viz/examples/bench_viz.rs",
+      "lines": 117
+    },
+    {
+      "file": "crates/trit-viz/examples/font_sheet.rs",
+      "lines": 70
+    },
+    {
       "file": "crates/trit-viz/examples/headless3d.rs",
       "lines": 175
     },
     {
       "file": "crates/trit-viz/examples/plot3d.rs",
       "lines": 122
+    },
+    {
+      "file": "crates/trit-viz/examples/publication.rs",
+      "lines": 128
     },
     {
       "file": "crates/trit-viz/src/camera.rs",
@@ -10373,6 +10385,62 @@
     {
       "file": "crates/trit-viz/src/ext.rs",
       "lines": 18
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced.rs",
+      "lines": 30
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/clip.rs",
+      "lines": 196
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/csv.rs",
+      "lines": 68
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/export.rs",
+      "lines": 210
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/feature_gate.rs",
+      "lines": 140
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/fields.rs",
+      "lines": 221
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/interaction.rs",
+      "lines": 310
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/labels.rs",
+      "lines": 420
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/palettes.rs",
+      "lines": 136
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/ply_binary.rs",
+      "lines": 328
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/shading.rs",
+      "lines": 215
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/stl.rs",
+      "lines": 140
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/text.rs",
+      "lines": 239
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/ttf.rs",
+      "lines": 741
     },
     {
       "file": "crates/trit-viz/src/ext/axes.rs",
@@ -10429,6 +10497,26 @@
     {
       "file": "crates/trit-viz/src/scene.rs",
       "lines": 246
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_data.rs",
+      "lines": 385
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_fuzz.rs",
+      "lines": 283
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_geometry.rs",
+      "lines": 365
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_regression.rs",
+      "lines": 116
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_text.rs",
+      "lines": 212
     },
     {
       "file": "crates/trit-viz/tests/camera.rs",

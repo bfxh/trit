@@ -1,6 +1,6 @@
 # trit-viz
 
-`trit-viz` 是 `trit-ui` 之上的实验层 3D 科学可视化内核（L2 算法库，`publish = false`）。默认只用 Rust 标准库，禁止 unsafe；CPU 参考光栅输出与 `trit-ui` 相同的行主序预乘 RGBA8，可直接叠加 2D HUD，并提供科学绘图、渲染质量选项和体数据/网格文件能力。
+`trit-viz` 是 `trit-ui` 之上的实验层 3D 科学可视化内核（L2 算法库，`publish = false`）。默认不引入第三方渲染/解析依赖，写文件统一走仓内 `trit-fsguard` 输出闸门，禁止 unsafe；CPU 参考光栅输出与 `trit-ui` 相同的行主序预乘 RGBA8，可直接叠加 2D HUD，并提供科学绘图、渲染质量选项和体数据/网格文件能力。
 
 ## 最小示例
 
@@ -28,11 +28,14 @@ assert_eq!(image.pixel(79, 59), Some([255, 0, 0, 255]));
 cargo run -p trit-viz --example headless3d
 cargo run -p trit-viz --example plot3d
 cargo run -p trit-viz --example plot3d -- plot3d.ppm
+cargo run -p trit-viz --example publication
+cargo run -p trit-viz --example font_sheet
+cargo run -p trit-viz --example bench_viz
 cargo test -p trit-viz
 cargo clippy -p trit-viz --all-targets -- -D warnings
 ```
 
-`headless3d` 绘制三维散点、手工坐标轴和参数曲面；`plot3d` 演示坐标轴网格、标量色图、色条、图例与 2×2 超采样抗锯齿。两个示例不传输出路径时只打印尺寸、像素校验和与图元计数；传入 PPM 路径时要求文件尚不存在。
+`headless3d` 绘制三维散点、手工坐标轴和参数曲面；`plot3d` 演示坐标轴网格、标量色图、色条、图例与 2×2 超采样抗锯齿。两个示例不传输出路径时只打印尺寸、像素校验和与图元计数；传入 PPM 路径时要求文件尚不存在。`publication` 渲染带真实字体标注、法线与光照、plasma 色图、色条和图例的 640×480 曲面并输出 PNG/BMP；`font_sheet` 输出包含拉丁、重音、希腊字母、CJK、换行和对齐的字体样张；`bench_viz` 输出大网格、2× 超采样和 128³ 等值面的构建与渲染耗时。
 
 ## 坐标与相机
 
@@ -98,10 +101,19 @@ let image = options.render(&scene)?;
 
 数据解析、体数据和绘图参数错误使用 `DataError`；输入必须有限，`Volume` 每轴至少 2 个采样点，`Axes3D` 每轴刻度区间为 1 到 32。
 
+## 发布级扩展
+
+`trit_viz::ext::advanced` 提供面向论文和报告的发布级能力，默认不引入外部渲染/解析依赖（写文件经由 `trit-fsguard` 闸门）：
+
+- **真实字体与排版**：`Font::parse` 读取零依赖 TrueType（`glyf` 简单/复合字形、`cmap` format 4/12），拒绝 OTTO/CFF/TTC；`TextStyle`、`measure_text`、`wrap_text` 和 `draw_text` 支持 UTF-8、4×4 子像素覆盖率、换行与左/中/右对齐；`axes_labels`、`draw_axes_labels`、`draw_colorbar` 和 `draw_legend` 负责标题、刻度自动避让和色条/图例排版。
+- **法线与光照**：`Lighting` 提供方向光、环境光、漫反射和双面照明；`vertex_normals`、`face_normals` 与 `shade_mesh` 支持平滑或平面着色，`VolumeShading::shaded_isosurface` 为体数据等值面补光照。
+- **裁剪与交互**：`ClipPlane` 与 `clip_scene` 裁剪点、线段和三角形；`CameraController` 把指针拖拽、滚轮、预设视角（`ViewPreset`）、键盘和正交/透视切换映射到 `CameraRig`；`FeatureGate` 组合相机、渲染选项、裁剪平面与坐标轴标注，提供发布级渲染入口。
+- **数据与导出**：`ColorMapPreset` 增加 `plasma`、`inferno`、`magma`、`turbo`（连同 `viridis`、`coolwarm`、`grayscale` 共七种），`color_map_from_name` 支持按名称查找；`contour_segments`、`contour_line_batch`、`quiver` 和 `streamlines` 生成等值线、向量杆和流线；`parse_csv_matrix` 读取数值 CSV；`parse_ply_binary` 与 `parse_stl` 支持小端二进制 PLY 和 ASCII/二进制 STL；`encode_png` / `write_png` 输出零依赖 RGBA8 PNG（stored deflate），`encode_bmp` / `write_bmp` 输出 24 位 BMP。
+
 ## 与 2D HUD 合成
 
 `Scene3D::render_cpu_with_hud(&mut trit_ui::Ui)` 先渲染 3D，再取 `Ui::frame()` 经 `trit_ui::rasterize` 得到预乘图层，用 `Image::composite_over` 做逐像素 source-over。UI 视口尺寸必须与场景宽度、高度一致。`Image::composite_over` 也接受任意同尺寸预乘 RGBA8 图层；`composite_frame` 对独立 `Frame` 做同样的事。
 
 ## 边界
 
-当前版本仍只实现 CPU 参考路径：没有光照、纹理、阴影、系统字体或完整 Unicode 文字；文字层是 3×5 ASCII 点阵。透明合成采用逐片元列表，适合正确性参考和小规模科学图，不是高性能透明引擎；等值面使用 marching tetrahedra 而非经典 Marching Cubes 查表；PLY 只支持 ASCII，OBJ 不导入材质和纹理。可选 wgpu 3D 管线留待有原生 GPU 后端的场景，并且需要按真实 GPU 结果单独验证。网格使用逐三角形 CPU 循环，定位是正确性参考和小规模科学图，不是高性能引擎。
+当前版本仍只实现 CPU 参考路径：没有纹理、阴影和原生 GPU 后端；可选 wgpu 3D 管线留待有原生 GPU 后端的场景，并且需要按真实 GPU 结果单独验证。TrueType 支持 `glyf` 轮廓的简单/复合字形，不支持 CFF/OTTO/TTC、彩色字体或位图字体；光照是 Lambert 漫反射加环境光，没有 PBR 材质或半球光。旧接口的 3×5 ASCII 文字层仍保留，新排版 API 使用真实字体位图；透明合成仍采用逐片元列表，适合正确性参考和小规模科学图，不是高性能透明引擎；等值面使用 marching tetrahedra 而非经典 Marching Cubes 查表；PLY 支持 ASCII 与小端二进制顶点色，OBJ 不导入材质和纹理。网格使用逐三角形 CPU 循环，定位是正确性参考和小规模科学图，不是高性能引擎。

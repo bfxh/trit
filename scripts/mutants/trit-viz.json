@@ -115,5 +115,131 @@
     "pkg": "trit-viz",
     "target": "test:quality",
     "filter": "supersample2_blends_edge_pixels_without_changing_default_output"
+  },
+  {
+    "name": "viz: 裁剪线段交点退化为起点",
+    "file": "crates/trit-viz/src/ext/advanced/clip.rs",
+    "old": "let t = (da / denominator).clamp(0.0, 1.0);",
+    "new": "let t = 0.0;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_geometry",
+    "filter": "clip_plane_clips_points_lines_and_triangles"
+  },
+  {
+    "name": "viz: CSV 注释行不再跳过",
+    "file": "crates/trit-viz/src/ext/advanced/csv.rs",
+    "old": "if line.is_empty() || line.starts_with('#') {",
+    "new": "if line.is_empty() {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_data",
+    "filter": "csv_matrix_handles_comments_rectangles_and_errors"
+  },
+  {
+    "name": "viz: BMP 白底展平丢掉 255-",
+    "file": "crates/trit-viz/src/ext/advanced/export.rs",
+    "old": "let white = 255 - alpha;",
+    "new": "let white = alpha;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_data",
+    "filter": "bmp_encoder_emits_24bit_rows_with_white_flattening"
+  },
+  {
+    "name": "viz: PNG CRC 多项式写成 0",
+    "file": "crates/trit-viz/src/ext/advanced/export.rs",
+    "old": "0xEDB8_8320",
+    "new": "0x0",
+    "pkg": "trit-viz",
+    "target": "test:advanced_data",
+    "filter": "png_encoder_emits_valid_stored_deflate_and_unpremultiplies"
+  },
+  {
+    "name": "viz: FeatureGate 应用裁剪平面被丢弃",
+    "file": "crates/trit-viz/src/ext/advanced/feature_gate.rs",
+    "old": "Some(plane) => clip_scene(&copy, &plane),",
+    "new": "Some(_) => Ok(copy),",
+    "pkg": "trit-viz",
+    "target": "test:advanced_geometry",
+    "filter": "camera_controller_and_feature_gate_apply_clip_and_camera"
+  },
+  {
+    "name": "viz: 等值线跨越边判定取反",
+    "file": "crates/trit-viz/src/ext/advanced/fields.rs",
+    "old": "if inside_a != inside_b {",
+    "new": "if inside_a == inside_b {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_data",
+    "filter": "contour_quiver_and_streamlines_produce_valid_geometry"
+  },
+  {
+    "name": "viz: Right 预设偏航角符号反了",
+    "file": "crates/trit-viz/src/ext/advanced/interaction.rs",
+    "old": "Self::Right => (90.0, 0.0),",
+    "new": "Self::Right => (-90.0, 0.0),",
+    "pkg": "trit-viz",
+    "target": "test:advanced_geometry",
+    "filter": "camera_controller_maps_pointer_scroll_presets_and_keys"
+  },
+  {
+    "name": "viz: 色条等值上下界校验放过相等",
+    "file": "crates/trit-viz/src/ext/advanced/labels.rs",
+    "old": "|| high <= low",
+    "new": "|| high < low",
+    "pkg": "trit-viz",
+    "target": "test:advanced_text",
+    "filter": "colorbar_and_legend_draw_with_true_type_labels"
+  },
+  {
+    "name": "viz: 色图名称查找不做 trim",
+    "file": "crates/trit-viz/src/ext/advanced/palettes.rs",
+    "old": "let normalized = name.trim().to_ascii_lowercase();",
+    "new": "let normalized = name.to_ascii_lowercase();",
+    "pkg": "trit-viz",
+    "target": "test:advanced_data",
+    "filter": "color_map_presets_build_and_lookup"
+  },
+  {
+    "name": "viz: 二进制 PLY 多边形扇形三角化少一个角",
+    "file": "crates/trit-viz/src/ext/advanced/ply_binary.rs",
+    "old": "for corner in 1..face.len() - 1 {",
+    "new": "for corner in 1..face.len().saturating_sub(2) {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_data",
+    "filter": "binary_ply_parses_vertices_colors_faces_and_files"
+  },
+  {
+    "name": "viz: 顶点法线 z 分量累加写反",
+    "file": "crates/trit-viz/src/ext/advanced/shading.rs",
+    "old": "slot[2] += normal[2];",
+    "new": "slot[2] -= normal[2];",
+    "pkg": "trit-viz",
+    "target": "test:advanced_geometry",
+    "filter": "normals_and_shading_obey_lighting_and_smoothness"
+  },
+  {
+    "name": "viz: 二进制 STL 跳过法线字节数写错",
+    "file": "crates/trit-viz/src/ext/advanced/stl.rs",
+    "old": "cursor += 12; // 面法线，渲染时由几何重新计算。",
+    "new": "cursor += 8; // 面法线，渲染时由几何重新计算。",
+    "pkg": "trit-viz",
+    "target": "test:advanced_data",
+    "filter": "stl_ascii_binary_and_tricky_header_are_parsed"
+  },
+  {
+    "name": "viz: 文本右对齐不再扣除宽度",
+    "file": "crates/trit-viz/src/ext/advanced/text.rs",
+    "old": "TextAlign::Right => x - width,",
+    "new": "TextAlign::Right => x,",
+    "pkg": "trit-viz",
+    "target": "test:advanced_text",
+    "filter": "draw_text_honors_alignment_and_wrapping"
+  },
+  {
+    "name": "viz: 字形位图 y 偏移符号反了",
+    "file": "crates/trit-viz/src/ext/advanced/ttf.rs",
+    "old": "y_offset: y0,",
+    "new": "y_offset: -y0,",
+    "pkg": "trit-viz",
+    "target": "test:advanced_text",
+    "filter": "truetype_font_parses_ascii_greek_accents_and_advances"
   }
 ]
