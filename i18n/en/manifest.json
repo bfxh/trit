@@ -16,6 +16,46 @@
       "source_sha256": "3b9f9c6e21966f84c7b1761ad05ac178745cdf3d6d76efc8e01728fa68326c62",
       "target_sha256": "16141e576992d911d9ce0f0dc6e063e0dd5d650780fe5922fd40330f2e9e9bd9"
     },
+    "docs/engineering/AGENT-METRICS.md": {
+      "source_sha256": "0468930e536e2006c7dc004dce57761faf05d3a4d998bd6424cf49d21ac192f6",
+      "target_sha256": "8c32cd3f7216f30f277bc39bf8dc24ffeee7a72fe3c5c54edc0ed88ad7059302"
+    },
+    "docs/engineering/CMD-DRIVER.md": {
+      "source_sha256": "3f1b980b6303d56afa0db157f702c0662fb13b4214ef98ea448989f6a1536852",
+      "target_sha256": "b6bd3e5ded70804e92e89d3b324c1411384ab9784d391a0ca1c9c9b17c24f23a"
+    },
+    "docs/engineering/CREUSOT.md": {
+      "source_sha256": "d0215fa71194fd44cc09cc9b97bfc32377f07e5a337f16afabc9b5cb55bdf93a",
+      "target_sha256": "1d3f5923dcf974d887d89b2ae03269cba8160b09784cf8c606d2d332e46f8407"
+    },
+    "docs/engineering/GPU-TEST-VECTORS.md": {
+      "source_sha256": "4cfafc448379f385369e2db26fb138e29365b143aca6af91db992bcd6cc8e93b",
+      "target_sha256": "de9381bbd5dd07bb328e16ee44bf496293881d5aee83052af3acea4f975a67c3"
+    },
+    "docs/engineering/HARDWARE-H1.md": {
+      "source_sha256": "f02ff7169dd801d64b073bca620e19c92da1e2a32f03d67007f969306ce78ed6",
+      "target_sha256": "ceae27b9df62988a58dfffd5c6e6d673b12bda5eb10cefc4524dff935e572a91"
+    },
+    "docs/engineering/HARDWARE-H2.md": {
+      "source_sha256": "15139b9242356edc32e7e4b6e971826d9aee03c8532717bcdb8b231cad664eaa",
+      "target_sha256": "8ab8f5082831b78a9b1e2bf6d988a5af0037dcffe13cb39d9bce56d522c258e2"
+    },
+    "docs/engineering/LOGGING.md": {
+      "source_sha256": "eefc479831c2a528dfc71366e97490ddae95e651d8abe55543aba43488d52103",
+      "target_sha256": "80d16cfd023cef03a6853b3dbe7b38013a69b33a940f36574de6a8a6c33c8e15"
+    },
+    "docs/engineering/PROOF-TOUCH-GUARD.md": {
+      "source_sha256": "916202b1a496a5cd450eb9ce2f52cfad8afe6993b175d525b2403310a63fddc1",
+      "target_sha256": "f5de715ff41453228d3c9eda0344abc61f9c34d1d5f3fba9a513445bc0c74ea8"
+    },
+    "docs/engineering/TERNARY-BIAS-AUDIT.md": {
+      "source_sha256": "33ff21f2beba1778d67bbd33461db4c152c79494d8da3099be2590fd746496ac",
+      "target_sha256": "4d446abc8f04a4fa47dd80114d726005ebd12120607943172f9e79dd3ad82b5e"
+    },
+    "docs/engineering/WORKTREES.md": {
+      "source_sha256": "b2a29318f4e652d480601f9759e6d70d27f8b395b3531d0ac003b48dc7dd3ef3",
+      "target_sha256": "d6a8284aaf3f39f274bff838324ed0952fe0181ee05dc3f7a9d61293600f46ec"
+    },
     "crates/trit-viz/README.md": {
       "source_sha256": "adb076faeac41a7c4e11fd83c47365f88d78874a51d208bc0815d3c2f84bfbb9",
       "target_sha256": "05182407a2b6636fb60c89c3b676a5f611be8256e10de7fe170c47191ac3679e"
