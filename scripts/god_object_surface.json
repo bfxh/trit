@@ -3633,6 +3633,7 @@
     "crates/trit-wspace/examples/sts_beam_loop/row_edit.rs::type::RowOp": 0,
     "crates/trit-wspace/examples/sts_beam_loop/structural_config.rs::impl::StructuralArgs": 0,
     "crates/trit-wspace/examples/sts_beam_loop/structural_config.rs::type::StructuralArgs": 0,
+    "crates/trit-wspace/examples/sts_beam_loop/structural_quant.rs::type::Candidate": 0,
     "crates/trit-sat/src/cert.rs::impl::CertLimits": 0,
     "crates/trit-sat/src/cert.rs::impl::CertifiedEquivalence": 1,
     "crates/trit-sat/src/cert.rs::impl::Cnf": 4,

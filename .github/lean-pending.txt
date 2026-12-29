@@ -7,12 +7,3 @@
 # trit-ops 的 ecc_packed / gf3 / golay / golay_syn 已纳入 lean-scope.txt 并由
 # BlockCodesRefines 覆盖。
 #
-# trit-ui 进入 proven 后暴露出的同入口未建模模块：只有 number.rs / gpu.rs /
-# ui/layout.rs / fixed.rs 有 UiStream / UiFlex / UiFixed 模型，其余模块
-# （3×5 点阵字体、CPU 光栅、样式表、交互/无障碍与事件分发）没有 Lean 模型。
-crates/trit-ui/src/font.rs
-crates/trit-ui/src/raster.rs
-crates/trit-ui/src/style.rs
-crates/trit-ui/src/ui.rs
-crates/trit-ui/src/ui/input.rs
-crates/trit-ui/src/ui/paint.rs

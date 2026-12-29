@@ -2397,3 +2397,223 @@ balanced 0.7950 / 0.7985）。
 学习率/步数搜索、跨 backbone 或 STS14/STS15 回测，也未做多重比较校正。
 每方法 10 seeds 的精确符号检验最小可达 p=0.00195，不能据单一数据集负结果
 否定所有残差参数化方向。
+
+## 26. 残差尾层硬改动预算（预注册，探索性）
+
+§25 的诊断显示零残差尾层在 100 步训练后改动 23.1%（block）/69.1%
+（lowrank）的 384×384 trits，训练集 wrong 远低于单层参照而 held-out 变差，
+提示额外层容量主要在记忆训练集。本节在运行前冻结一项容量控制干预：只给
+`[Q0, residual_zero]` 的残差尾层加硬改动预算，layer 0 仍按 §25/§18 无约束
+训练。
+
+- **预注册干预**：`--residual-edit-budget 0.10`。训练与 row-absmean 三值化
+  完全沿用 §25；量化后按 `|eff/row_scale − old_trit|` 对候选改动排序，只保留
+  最大的 `floor(0.10 × 384²) = 14,745` 个 trit 改动，其余回退原值（tie-break
+  按 row、col 升序）。预算只作用于 `residual=true` 的尾层，layer 0 的改动
+  数量与 §25 相同。
+- **主假设**：若 §25 的负结果由残差层过度改动/训练集记忆导致，限制到 10%
+  改动后，held-out `fixed_0.5` wrong 应相对 §25 同 seed 无约束残差尾层下降，
+  并接近或优于同 seed 单层 layer 0 参照（block 201.5 / lowrank 188.8）。
+- **固定设置**：`all-MiniLM-L6-v2`、STS16（已暴露）、10 seeds、冻结
+  block(G=4,r=8)/lowrank(rank 64) 超参与 61 点阈值网格；主读数为
+  `fixed_0.5` final wrong 与 balanced accuracy，同时报告 train wrong、
+  changed_trits / budget_dropped 和五条阈值规则。预注册在运行前写入本节，
+  结果与边界在运行后追加。
+
+### 26.1 结果（L6，STS16，10 seeds）
+
+表 26.1 中 `Δwrong = baseline − final`；w/t/l 为相对自身 baseline 的改善/
+平/变差 seed 数。参照为同 seed 单层 layer 0 的 §18 结果（fixed 0.5 final
+201.5 / 188.8，balanced 0.7950 / 0.7985）；§25 无约束残差尾层为
+239.2 / 213.2。
+
+| 方法 | baseline wrong | final wrong | Δwrong（95% CI, p, w/t/l） | baseline bal | final bal | final positive 率 |
+|---|---:|---:|---|---:|---:|---:|
+| 预算 10% 残差 block | 207.0 | 237.3 | −30.3（[−34.1,−26.5], p=0.00195, 0/0/10） | 0.8027 | 0.7066 | 0.166 |
+| 单层 layer 0 block（参照） | 207.0 | 201.5 | +5.5（[+2.3,+8.2], p=0.1094, 8/0/2） | 0.8027 | 0.7950 | 0.296 |
+| 预算 10% 残差 lowrank | 207.0 | 222.0 | −15.0（[−20.9,−9.3], p=0.0215, 1/0/9） | 0.8027 | 0.7324 | 0.193 |
+| 单层 layer 0 lowrank（参照） | 207.0 | 188.8 | — | 0.8027 | 0.7985 | — |
+
+- **预算严格生效且 layer 0 未变**：layer 0 改动与 §25 逐项一致
+  （block 14,964.1、lowrank 55,172.2 trits）；残差尾层在量化前候选改动
+  34,004.2 / 101,859.1，预算后均恰好保留 14,745（10%）并分别丢弃
+  19,259.2 / 87,114.1 个候选。budget=0 的对照复跑在 seed 7 上与 §25
+  final 读数逐字段一致（247 wrong），确认预算关闭时行为不变。
+- **主假设未成立**：block 相对 §25 无约束尾层仅少 1.9 个 wrong
+  （7/10 seeds 更好），balanced 仅 +0.0031（7/10 更好），仍高于单层参照
+  35.8 个 wrong 且 0/10 seeds 更好；lowrank 反而多 8.8 个 wrong
+  （1/10 seeds 更好）、balanced −0.0151（1/10 更好），相对单层参照多
+  33.2 个 wrong（0/10 seeds 更好）。两条路径都没有接近或超过单层 layer 0。
+- **训练集记忆并未按预期消失**：block 的训练集 wrong 从 §25 的 805.9
+  进一步降到 764.9（仍远低于单层参照 996.0），说明只保留最大幅度改动
+  仍足以拟合 train；lowrank 训练集 wrong 从 137.8 升到 456.9（高于单层
+  参照 352.3），但 held-out 仍同时差于 §25 和单层参照。可见“改动数量”
+  与“泛化变差”不是简单单调关系，top-k 选取还会改变哪些改动被保留。
+- **阈值工作点仍整体偏移**：final positive 率 0.166 / 0.193 相比
+  baseline 0.296 仍显著偏低；训练集校准规则（`train_wrong`、
+  `train_balanced`、`platt_train`）在这批预算模型上 10/10 seeds 正向，
+  但这是相对自身变差 baseline 的恢复，不能替代 fixed 0.5 主读数。
+- **结论**：只把残差尾层改动限制到 top-10% 不能挽回 §25 的多层负结果。
+  结合 §25/§26，当前证据更支持“零残差尾层这一参数化在冻结协议下没有
+  可靠 held-out 增益”，而不是单纯的改动预算或训练集容量问题；继续沿此
+  方向需要更强的结构约束（如权重正则、固定步数早停、真实中间隐藏态前向）
+  并在独立协议下重新预注册。
+
+### 26.2 边界
+
+本节只测 10% 硬预算、top-`|量化增量|` 保留、100 步冻结训练与 L6/STS16
+（已暴露）10 seeds；未测其他预算比例、逐步预算退火、weight decay 搜索、
+早停/验证集选步数、真实 Transformer 中间隐藏态前向、跨 backbone 或
+STS14/STS15 回测，也未做多重比较校正。基于单数据集探索性负结果，不外推
+到所有预算或正则化方案；每方法 10 seeds 的精确符号检验最小可达
+p=0.00195。
+
+## 27. 真实 Transformer 中间隐藏态前向（预注册，探索性）
+
+§22 的 layer 3 层源仍把 384×384 query 矩阵当作单层三值学生套在最终句向量上；
+§25/§26 也明确未使用真实 attention/FFN 与中间隐藏态。本节把 layer 3 query 的
+结构编辑放回 `all-MiniLM-L6-v2` 的真实 Transformer 前向中：训练输入改用 layer 3
+真实 query 输入隐藏态，评估则真正替换 layer 3 query 权重后跑剩余 Transformer 层。
+
+- **训练输入（真实中间隐藏态）**：从真实模型前向抓取
+  `encoder.layer.3.attention.self.query` 的输入 token 隐藏态（layer 2 输出，即
+  layer 3 的真实输入），按 attention mask 做 mean pooling + L2 normalize，得到
+  与既有 JSON schema 相同的 384 维句向量；分别导出 STS16（1186 对）与官方
+  STS-B train（5749 对）。Rust 闭环仍只编辑
+  `encoder.layer.3.attention.self.query.weight`，沿用 §18–§22 冻结的 block
+  （G=4,r=8）/lowrank（rank 64）、100 步、lr 0.01、weight decay 1.0、10 seeds、
+  `--threshold 0.5` 与 61 点学生阈值网格（0.20–0.80），不重调超参。训练时把最终
+  384×384 三值矩阵落盘（`TRIT_DUMP_TRITS`），供真实前向评估与改动量审计。
+- **真实 Transformer 前向评估**：不改其余任何权重；只把 layer 3 query 权重替换成
+  384×384 三值矩阵（baseline = 原始 query 权重的逐行 absmean 三值化；final = 同
+  seed 编辑后的三值矩阵），scale 沿用原行 absmean，f32 bias 保持不变。从 STS16
+  每句在 layer 3 的真实输入 token 隐藏态出发顺序执行真实
+  `encoder.layer.3..5`（attention/softmax/LayerNorm/GELU/残差全部 f32；layer 0–2
+  未变，因此该尾段前向与完整 6 层逐位一致，导出时记录 `max_abs_diff` 自检），
+  再按 mask mean pooling + L2 normalize 得到真实句向量，算配对余弦。
+- **主读数与阈值**：主读数为真实前向 STS16 的 1186 对二值 wrong、balanced
+  accuracy 与预测 positive 率。主阈值 `T_real` 只使用官方 STS-B train 选取：
+  对「baseline 真实前向（layer 3 query 三值化）」在 0.50–0.95 step 0.01 的 46 点
+  网格上最小化 train wrong，平手取最接近 0.80 再取较低阈值；选定后冻结，不因
+  STS16 结果改阈值。次读数报告固定 0.5、46 点网格敏感性、真实句向量与人工分的
+  Pearson/Spearman、原始 f32 query（不三值化）真实前向 reference，以及同一编辑
+  在 Rust 学生前向里的 `fixed_0.5` wrong 作为桥梁。
+- **预注册统计**：方法分开 block / lowrank，各 10 seeds，同 seed 配对
+  `Δwrong = baseline_wrong − final_wrong`，95% bootstrap CI（seed 固定）、精确
+  符号检验 p 与 w/t/l；不做多重比较校正。假设：若结构编辑捕获了 query 权重的
+  可迁移信号，final 相对 baseline 的真实前向 wrong 应下降（Δwrong > 0），且
+  balanced accuracy 不劣于 baseline。STS16 已暴露，本节为探索性预注册复验。
+
+### 27.1 结果（L6，STS16，10 seeds）
+
+- **导出与自检**：STS16 共 1186 对 / 1867 句，STS-B train 共 5749 对 /
+  10566 句。layer 3 真实 query 输入隐藏态按 mask mean pooling + L2 normalize
+  导出；从 layer 3 输入跑 layer 3..5 与完整 6 层前向的最大绝对差为 `0.0`。
+  真实前向主阈值 `T_real` 由 STS-B train baseline 在 46 点网格（0.50–0.95）上
+  最小化 train wrong 选出，冻结为 **0.89**（train baseline wrong 1034/5749）。
+- **真实前向 baseline**：STS16 上 layer 3 query 逐行 absmean 三值化（其余权重
+  f32）在 `T_real=0.89` 下 wrong **237/1186**、balanced accuracy **0.7160**、
+  positive 率 0.1880、余弦 Pearson/Spearman 0.7772/0.7883；原始 f32 query
+  reference 同阈值 wrong 244、balanced 0.7040、Pearson/Spearman
+  0.7794/0.7899。固定 0.5 下 baseline wrong 477（balanced 0.6964）。
+- **block（10 seeds，改动 trits 均值 6143.7）**：真实前向 wrong 237.0→239.0，
+  `Δwrong = −2.0`，95% CI [−3.2, −0.8]，精确符号检验 p=0.0215，1/0/9
+  seeds 改善；balanced 0.7160→0.7132，positive 率 0.1880→0.1860；固定 0.5
+  wrong 477→476（6/2/2，p=0.289）；46 点网格均值最优在 0.83（baseline 203→
+  final 200.9）。学生端 `fixed_0.5` wrong 461.0→376.8（+84.2，10/0/0，
+  p=0.00195），balanced 0.6994→0.7236 — 学生大幅改善，但真实 attention/FFN
+  前向整体小幅退化。
+- **lowrank（10 seeds，改动 trits 均值 26846.2）**：真实前向 wrong
+  237.0→234.1，`Δwrong = +2.9`，95% CI [+1.0, +4.8]，p=0.0391，8/1/1 seeds
+  改善；balanced 0.7160→0.7192，positive 率 0.1880→0.1890；固定 0.5 wrong
+  477→472.9（+4.1，[+2.5, +5.6]，p=0.0039，9/1/0）；46 点网格均值最优在 0.83
+  （baseline 203→final 201.5；0.80 为 207→204，0.82 为 202→202.6）。真实句
+  向量 Pearson/Spearman 均值 0.7771/0.7878（baseline 0.7772/0.7883，基本不变）。
+  学生端 `fixed_0.5` wrong 461.0→300.3（+160.7，10/0/0，p=0.00195），balanced
+  0.6994→0.7445 — 真实前向只保留了学生 wrong 改善量的约 1.8%
+  （2.9/160.7），方向为正但幅度很小。
+- **综合**：真实中间隐藏态 + 真实 Transformer 尾段前向下，lowrank 结构编辑
+  首次给出方向为正、跨 8/10 seeds 的 held-out 小幅增益；同一协议下 block
+  对角编辑在学生端同样大幅改善却让真实前向小幅退化。说明学生 `fixed_0.5`
+  wrong 的改善不能当作真实模型收益的代理，且改动的结构参数化会改变可迁移性：
+  全局低秩（rank 64）比局部块对角（G=4,r=8）更能在真实 attention/FFN 中保留
+  收益。这是探索性单数据集结果，主效应仅约 0.24 个百分点，不能外推为强结论。
+
+### 27.2 边界
+
+本节只测 L6 / layer 3 query 权重 / STS16（已暴露）/ 10 seeds / 冻结的
+block 与 lowrank 超参；训练仍使用 mean-pooled layer 3 query 输入隐藏态经过
+单层三值学生，不是端到端反传真实 attention/FFN；真实前向只把 layer 3 query
+替换为三值矩阵（其余层保持 f32），未测全模型三值化、其他层或 Q/K/V/O 联合
+编辑、跨 backbone、STS14/STS15 回测、其他阈值或预算方案，也未做多重比较校正
+（lowrank 两项主/次读数 p<0.05，block 主读数反向 p=0.021，均未校正；每方法
+10 seeds 精确符号检验最小可达 p=0.00195）。`T_real=0.89` 由 STS-B train
+baseline 选出，真实模型在此阈值的 balanced accuracy 仅约 0.716；网格敏感性
+读数仅作参考，不替代预注册主阈值。基于单数据集探索性结果，不外推到所有
+结构参数化或真实模型部署。
+
+## 28. 真实 Transformer 前向的 STS14/STS15 外部回测（预注册，探索性）
+
+§27 的真实 Transformer 中间隐藏态前向只在 STS16（已暴露）上测得 lowrank
+小幅正效应（+2.9 wrong，8/1/1）与 block 小幅负效应（−2.0，1/0/9）。本节不改
+训练协议、不重新训练或选阈值，直接回测 §27 的 20 个已冻结三值矩阵在官方
+STS14 test 与 STS15 test 上的真实前向表现，检验小效应是否跨数据集复现。
+
+- **冻结矩阵**：直接读取 §27 在 `all-MiniLM-L6-v2` layer 3 query 上训练得到的
+  block / lowrank × 10 seeds 的 384×384 三值矩阵；baseline 仍为原始 query 权重
+  逐行 absmean 三值化，其余权重保持 f32，bias 保持原始 f32。
+- **外部输入**：用同一 MiniLM 模型导出 STS14 test（primary）与 STS15 test
+  （replication）每句在 `encoder.layer.3.attention.self.query` 的真实输入 token
+  隐藏态；从该隐藏态跑真实 layer 3..5，按 attention mask mean pooling + L2
+  normalize 得到真实句向量，算配对余弦。
+- **读数与阈值**：沿用 §27 冻结的 `T_real=0.89`（仅在官方 STS-B train baseline
+  选出，不再重选），主读数仍为二值 wrong、balanced accuracy、positive 率；
+  次读数为固定 0.5、0.50–0.95 网格敏感性、Pearson/Spearman 与原始 f32 query
+  reference。方法分开 block / lowrank，各 10 seeds 与同数据 baseline 配对比较
+  `Δwrong = baseline_wrong − final_wrong`，沿用 §27 的 95% bootstrap CI、精确
+  符号检验与 w/t/l；不做多重比较校正。STS14/STS15 标签在 §15/§16 已暴露，本节
+  仅为探索性跨数据集方向复验，不是未触碰确认。
+
+### 28.1 结果
+
+真实前向冻结读数（`T_real=0.89`；STS14 3750 对 / 6351 句；STS15 3000 对 / 5170 句）：
+
+| 数据集 | baseline wrong / balanced | block Δwrong（w/t/l，p） | lowrank Δwrong（w/t/l，p） |
+| --- | --- | --- | --- |
+| STS14（primary） | 896 / 0.6358 | **−9.1**（0/0/10，p=0.0020） | +1.1（5/0/5，p=1.0000） |
+| STS15（replication） | 442 / 0.7009 | +1.3（8/1/1，p=0.0391） | −0.1（4/1/5，p=1.0000） |
+
+- **lowrank 未跨数据集复现**：STS14 +1.1（95% CI [−1.9,+4.1]），STS15 −0.1
+  （[−2.4,+2.5]），两处符号检验均不显著；STS15 balanced 0.7009→0.7021
+  （仅阈值处 positive 率略升），STS14 0.6358→0.6374。STS16 的 +2.9 在外部集
+  没有同向稳定增益；三数据集合计 +3.9（STS16/STS14/STS15），相对总 wrong 规模近零。
+- **block 方向随数据集翻转且幅度更大**：STS14 10/10 退化，wrong 896→905.1
+  （Δ−9.1，95% CI [−10.9,−7.1]，p=0.0020），balanced 0.6358→0.6339；
+  STS15 反而 8/1/1 小幅改善，wrong 442→440.7（+1.3，[+0.5,+2.0]，p=0.0391），
+  balanced 0.7009→0.7021。STS14 的退化幅度超过 STS16(−2.0) 与 STS15(+1.3) 之和，
+  不能视为可迁移编辑。
+- **固定 0.5 工作点几乎不可用**：STS14 block −0.3（4/1/5）、lowrank +1.3
+  （6/0/4）；STS15 block −16.8（0/0/10，p=0.00195）、lowrank −13.4
+  （1/0/9，p=0.0215），且 baseline fixed 0.5 wrong（1190）本身高于 T_real 的
+  442，说明先验/校准漂移在真实前向下更严重。
+- **参考与网格**：原始 f32 query reference 在 T_real 下 STS14 wrong 898 /
+  balanced 0.6313，STS15 wrong 445 / balanced 0.6925，与三值 baseline 接近；
+  lowrank 真实句向量 Pearson/Spearman 均值 STS14 0.8045/0.7474、STS15
+  0.8418/0.8489（baseline 0.8064/0.7508、0.8439/0.8510），基本无变化。
+  0.50–0.95 网格均值最优处 STS14 block 853.0 / lowrank 854.3（baseline 最优
+  843），STS15 block 407.4 / lowrank 410.2（baseline 最优 406），网格上也没有
+  稳定优于 baseline 的工作点；仅作敏感性参考。
+- **结论**：§27 在 STS16 上观察到的 lowrank 真实前向 +2.9 未在 STS14/STS15
+  复现；block 在 STS14 10/10 显著退化、在 STS15 小幅正向，对数据集高度敏感。
+  真实前向下当前单层 layer 3 query 三值结构编辑没有稳定跨数据集收益，不能作为
+  可迁移结构改进；此前学生端 `fixed_0.5` 的大幅 wrong 改善再次被证明不能代理
+  真实 Transformer 收益。
+
+### 28.2 边界
+
+仍为 `all-MiniLM-L6-v2` layer 3 query、其余权重 f32、真实尾段前向 layer 3..5、
+mean pooling + L2 normalize、冻结 `T_real=0.89`、每方法 10 seeds；未重训矩阵、
+未换层/换 backbone、未做全模型三值化、端到端反传真实 attention/FFN、联合 Q/K/V/O
+编辑、其他阈值/预算或 STS12/STS13 真实前向回测，也未做多重比较校正。STS14/
+STS15 标签此前在学生协议中已暴露，本节与 STS16 一样属于已暴露数据集上的探索性
+复验，不是未触碰确认，不外推部署。

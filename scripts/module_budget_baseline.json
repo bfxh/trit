@@ -11052,7 +11052,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/block.rs",
-      "lines": 329
+      "lines": 302
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/block_args.rs",
@@ -11104,7 +11104,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank.rs",
-      "lines": 288
+      "lines": 268
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank_args.rs",
@@ -11176,7 +11176,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_args.rs",
-      "lines": 30
+      "lines": 22
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_body.rs",
@@ -11191,8 +11191,20 @@
       "lines": 47
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_control_args.rs",
+      "lines": 28
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_quant.rs",
+      "lines": 203
+    },
+    {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_report.rs",
       "lines": 4
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_trits.rs",
+      "lines": 32
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/threshold_args.rs",
@@ -14139,8 +14151,24 @@
       "lines": 118
     },
     {
+      "file": "lean/TritFormal/UiFont.lean",
+      "lines": 166
+    },
+    {
+      "file": "lean/TritFormal/UiInteraction.lean",
+      "lines": 209
+    },
+    {
+      "file": "lean/TritFormal/UiRaster.lean",
+      "lines": 156
+    },
+    {
       "file": "lean/TritFormal/UiStream.lean",
       "lines": 179
+    },
+    {
+      "file": "lean/TritFormal/UiStyle.lean",
+      "lines": 193
     },
     {
       "file": "lean/TritFormal/WSP.lean",
@@ -15785,6 +15813,18 @@
     {
       "file": "scripts/sts_prior_robust.py",
       "lines": 454
+    },
+    {
+      "file": "scripts/sts_real_external.py",
+      "lines": 280
+    },
+    {
+      "file": "scripts/sts_real_transformer.py",
+      "lines": 687
+    },
+    {
+      "file": "scripts/sts_residual_budget.py",
+      "lines": 251
     },
     {
       "file": "scripts/sts_residual_layer.py",

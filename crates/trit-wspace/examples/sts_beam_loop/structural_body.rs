@@ -5,15 +5,15 @@ use crate::search::{Ctx, State, initial_state};
 use crate::{external, report, significance};
 use serde_json::{Value, json};
 use std::time::Instant;
-use trit_wspace::Net;
-use trit_wspace::certify::Certificate;
+use trit_wspace::{Net, certify::Certificate};
 #[path = "block.rs"]
 mod block;
 #[path = "lowrank.rs"]
 mod lowrank;
+#[path = "structural_quant.rs"]
+mod structural_quant;
 #[path = "threshold_sweep.rs"]
 mod threshold_sweep;
-
 fn train_multi(args: &Args, data: &Loaded, ctx: &Ctx, is_block: bool) -> (Net, Value) {
     let mut net = data.base_net.clone();
     let mut summaries = Vec::new();
@@ -39,7 +39,6 @@ fn train_multi(args: &Args, data: &Loaded, ctx: &Ctx, is_block: bool) -> (Net, V
     });
     (net, summary)
 }
-
 pub(crate) fn run(
     args: &Args,
     data: &Loaded,
@@ -92,6 +91,7 @@ pub(crate) fn run(
         Some(initial_state(net.clone(), &ctx))
     };
     let final_net = final_state.as_ref().map_or(&net, |state| &state.net);
+    multi_layer::structural_trits::maybe_dump(final_net);
     let final_pred = data::judge(final_net, &data.pairs, &data.sentences, args.threshold);
     let all: Vec<usize> = (0..data.base_count).collect();
     let external = external::audit(args, data, final_net);
