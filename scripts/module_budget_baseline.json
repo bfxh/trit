@@ -14023,8 +14023,24 @@
       "lines": 118
     },
     {
+      "file": "lean/TritFormal/UiFont.lean",
+      "lines": 166
+    },
+    {
+      "file": "lean/TritFormal/UiInteraction.lean",
+      "lines": 209
+    },
+    {
+      "file": "lean/TritFormal/UiRaster.lean",
+      "lines": 156
+    },
+    {
       "file": "lean/TritFormal/UiStream.lean",
       "lines": 179
+    },
+    {
+      "file": "lean/TritFormal/UiStyle.lean",
+      "lines": 193
     },
     {
       "file": "lean/TritFormal/WSP.lean",
