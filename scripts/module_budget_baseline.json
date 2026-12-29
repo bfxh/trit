@@ -10848,7 +10848,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/block.rs",
-      "lines": 373
+      "lines": 329
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/block_args.rs",
@@ -10900,7 +10900,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank.rs",
-      "lines": 332
+      "lines": 288
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank_args.rs",
@@ -10924,7 +10924,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/multi_layer.rs",
-      "lines": 86
+      "lines": 84
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/objective.rs",
@@ -10937,6 +10937,10 @@
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/policy.rs",
       "lines": 85
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/query_net.rs",
+      "lines": 78
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/report.rs",
@@ -10973,6 +10977,10 @@
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_body.rs",
       "lines": 184
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_common.rs",
+      "lines": 59
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_config.rs",
@@ -15557,6 +15565,10 @@
     {
       "file": "scripts/sts_prior_robust.py",
       "lines": 454
+    },
+    {
+      "file": "scripts/sts_residual_layer.py",
+      "lines": 227
     },
     {
       "file": "scripts/sts_threshold_fine.py",
