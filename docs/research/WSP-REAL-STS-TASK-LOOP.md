@@ -2617,3 +2617,92 @@ mean pooling + L2 normalize、冻结 `T_real=0.89`、每方法 10 seeds；未重
 编辑、其他阈值/预算或 STS12/STS13 真实前向回测，也未做多重比较校正。STS14/
 STS15 标签此前在学生协议中已暴露，本节与 STS16 一样属于已暴露数据集上的探索性
 复验，不是未触碰确认，不外推部署。
+
+## 29. 真实 Transformer 前向的其他层扫描（预注册，探索性）
+
+§27/§28 只测了 `all-MiniLM-L6-v2` layer 3 query，且真实前向的 lowrank 小幅
+收益在 STS14/STS15 未复现。本节把同一真实前向协议扩展到 **layer 0、1、5**，
+与已有 layer 3 组成 layer 0/1/3/5 扫描，检验是否存在更稳的编辑层，以及不同层
+的结构迁移性是否不同。
+
+- **层与矩阵**：对 `all-MiniLM-L6-v2` 的 `encoder.layer.k.attention.self.query.weight`
+  （k ∈ {0,1,5}）分别复用 §27 冻结学生协议：以该层 query 真实输入 token 隐藏态
+  （attention mask mean pooling + L2 normalize）训练 block（G=4,r=8）与 lowrank
+  （rank 64），10 seeds（[7,11,23,37,53,71,89,101,131,151]）、100 步、lr 0.01、
+  weight decay 1.0、学生阈值 0.5、61 点学生阈值网格；不重选超参。每层训练数据为
+  官方 STS-B train 在该层的输入句向量，评估用 STS16 test 与 STS14/STS15 test。
+- **真实前向**：baseline 为该层原始 query 权重逐行 absmean 三值化，final 为该
+  seed 编辑后的三值矩阵（同层 row-absmean scale），bias 与其余全部权重保持 f32；
+  从该层 query 真实输入 token 隐藏态跑真实 layer k..5，尾段前向须与完整模型在
+  未损坏路径上一致。主阈值 `T_real,k` 按 §27 同一规则在该层 STS-B train baseline
+  的 0.50–0.95 46 点网格上最小化 train wrong 选出（平手取最接近 0.80 再取低值），
+  对 STS16/STS14/STS15 冻结共用；不在评估数据集调阈。
+- **读数**：数据集分开报告；STS16 为主，STS14/STS15 为跨数据集外部复验。每层
+  每数据集每方法 10 seeds 与同层 baseline 配对比较 `Δwrong = baseline_wrong −
+  final_wrong`，沿用 95% bootstrap CI、精确符号检验与 w/t/l；同时报告 balanced
+  accuracy、positive 率、固定 0.5、0.50–0.95 网格均值、Pearson/Spearman 与原始
+  f32 query reference；sts16 另报告 Rust 学生端 fixed 0.5 wrong。不做多重比较
+  校正。STS16/STS14/STS15 标签均已暴露，本节仅为探索性层间比较，不是未触碰确认，
+  不外推部署。
+
+### 29.1 结果
+
+真实前向三数据集结果（每层各自冻结 `T_real,k`：layer 0=0.88、1=0.86、5=0.87；
+与既有 layer 3=0.89 并列；每层 `tail_vs_full_max_abs_diff=0.0`）。下表为各层
+baseline wrong 与编辑后 10 seeds 平均 `Δwrong = baseline_wrong − final_wrong`
+（w/t/l 为改善/持平/退化 seed 数；STS16/STS14/STS15 主阈值）：
+
+| 数据集 | layer | baseline wrong | block Δwrong (w/t/l) | lowrank Δwrong (w/t/l) |
+| --- | ---: | ---: | --- | --- |
+| STS16 | 0 | 228 | −4.6 (0/0/10) | 0.0 (2/4/4) |
+| STS16 | 1 | 213 | −1.5 (0/0/10) | −0.8 (3/1/6) |
+| STS16 | 3 | 237 | −2.0 (1/0/9) | +2.9 (8/1/1) |
+| STS16 | 5 | 218 | −3.0 (0/0/10) | −4.4 (0/0/10) |
+| STS14 | 0 | 894 | +0.3 (4/2/4) | −1.4 (3/0/7) |
+| STS14 | 1 | 858 | −5.1 (0/0/10) | −7.3 (0/0/10) |
+| STS14 | 3 | 896 | −9.1 (0/0/10) | +1.1 (5/0/5) |
+| STS14 | 5 | 877 | −1.0 (5/0/5) | −7.2 (1/0/9) |
+| STS15 | 0 | 434 | +2.9 (9/0/1) | −2.3 (1/0/9) |
+| STS15 | 1 | 408 | −1.0 (3/2/5) | −5.7 (1/0/9) |
+| STS15 | 3 | 442 | +1.3 (8/1/1) | −0.1 (4/1/5) |
+| STS15 | 5 | 417 | −18.8 (0/0/10) | −20.6 (0/0/10) |
+
+- **没有稳定正向的层/方法**：24 个 layer × method × dataset 组合中，多数为负或
+  近零；仅 layer 0 block 在 STS15 +2.9（95% CI [+1.6,+4.0]，p=0.0215，9/0/1）
+  与 layer 3 block 在 STS15 +1.3（p=0.0391）、layer 3 lowrank 在 STS16 +2.9
+  （p=0.0391）为正，但同一层/方法在其他数据集均不能复现（如 layer 3 lowrank
+  STS14 +1.1 不显著、STS15 −0.1；layer 3 block STS14 −9.1、STS16 −2.0）。
+  layer 1 与 layer 5 在所有数据集/方法上无显著正向（layer 5 全部 0/0/10 或
+  5/0/5 负向，STS15 block −18.8、lowrank −20.6）。
+- **STS16 主结果**：layer 0/1/5 的 block 均 10/10 退化（−4.6/−1.5/−3.0），
+  lowrank 为 0.0/−0.8/−4.4；只有既有 layer 3 lowrank 在 STS16 为正，但 §28/本节
+  外部集未复现。balanced accuracy 与 Δwrong 同向：例如 layer 5 STS16 block
+  0.7451→0.7404、lowrank 0.7451→0.7395；layer 1 STS14 block 0.6743→0.6747
+  几乎不变但 wrong 退化（少数配对在阈值附近翻转）。
+- **固定 0.5 与网格**：真实模型上固定 0.5 几乎在所有层/方法/数据集上退化
+  （layer 5 STS14 block −23.3、lowrank −26.5；layer 1 lowrank STS15 −11.9；
+  仅 layer 0 block STS16 fixed 0.5 +1.5 与 STS14 +4.1 为正），说明该工作点的
+  失配跨层存在。0.50–0.95 网格上亦未见稳定优于 baseline 的工作点（详见各层
+  `summary_real_forward_layer{k}.json`）。原始 f32 query reference 与三值 baseline
+  接近（例如 STS16 layer 0 reference wrong 235 / balanced 0.7193 对 baseline
+  228 / 0.7285；layer 1 214 / 0.7553 对 213 / 0.7594；layer 5 219 / 0.7438 对
+  218 / 0.7451）。
+- **学生端代理再次失效**：Rust 学生端 fixed 0.5 wrong 在每个新层都大幅改善
+  （layer 0 block +151.4、lowrank +179.3；layer 1 +188.1/+239.4；layer 5
+  +169.6/+211.5；均 10/0/0，p=0.002），但同层真实 Transformer 前向没有相应
+  收益甚至退化。学生端输入（该层 query 输入隐藏态 mean-pooled 句向量）上的
+  编辑收益不能作为真实 attention/FFN 前向收益的代理，层间也不存在可迁移性。
+- **结论**：在 `all-MiniLM-L6-v2` 上，layer 0/1/3/5 的真实前向扫描未发现稳定
+  可迁移的 query 三值结构编辑层；layer 5 的退化最一致，layer 0 接近中性但
+  方向随数据集翻转，layer 3 仅在 STS16 lowrank 出现单点正效应且 §28 已否定
+  其跨数据集复现。真实前向下继续沿单层 query 结构编辑扩展的性价比低，后续若
+  继续应转向全模型/联合权重三值化、真实 attention/FFN 端到端反传或跨 backbone
+  真实前向验证。
+
+### 29.2 边界
+
+仍为 `all-MiniLM-L6-v2`、单层 query 编辑、其余权重与 bias 保持 f32、真实尾段
+前向 layer k..5、mean pooling + L2 normalize、每层各自 train baseline 选阈值、
+10 seeds；未测全模型三值化、Q/K/V/O 联合编辑、attention/FFN 端到端训练、
+其他 backbone（L12/BGE）真实前向、其他预算/正则或未触碰数据集；未做多重比较
+校正。STS16/STS14/STS15 标签均已暴露，本节仅为探索性层间比较，不外推部署。

@@ -1205,6 +1205,7 @@
     "scripts/sts_pooling_ablation.py::module::public": 6,
     "scripts/sts_prior_robust.py::module::public": 8,
     "scripts/sts_real_external.py::module::public": 2,
+    "scripts/sts_real_layers.py::module::public": 2,
     "scripts/sts_real_transformer.py::module::public": 2,
     "scripts/sts_residual_budget.py::module::public": 4,
     "scripts/sts_residual_layer.py::module::public": 4,
