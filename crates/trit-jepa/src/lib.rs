@@ -6,13 +6,13 @@
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
-
 mod dynamics;
 pub mod eval;
 pub mod model;
 pub mod ood;
 pub mod rollout;
 pub mod rollout_calibrated;
+mod rollout_report;
 pub mod sim;
 pub mod symbolic;
 pub mod train;

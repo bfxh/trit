@@ -5772,23 +5772,47 @@
     },
     {
       "file": "crates/trit-jepa/src/bin/jepa_audit.rs",
-      "lines": 57
+      "lines": 18
     },
     {
       "file": "crates/trit-jepa/src/bin/jepa_audit/cli.rs",
-      "lines": 110
+      "lines": 51
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/cli_config.rs",
+      "lines": 86
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/cli_parse.rs",
+      "lines": 152
     },
     {
       "file": "crates/trit-jepa/src/bin/jepa_audit/report.rs",
-      "lines": 160
+      "lines": 148
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/report_extra.rs",
+      "lines": 33
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/run.rs",
+      "lines": 171
     },
     {
       "file": "crates/trit-jepa/src/dynamics.rs",
-      "lines": 133
+      "lines": 117
+    },
+    {
+      "file": "crates/trit-jepa/src/dynamics/duffing.rs",
+      "lines": 50
+    },
+    {
+      "file": "crates/trit-jepa/src/dynamics/rng.rs",
+      "lines": 21
     },
     {
       "file": "crates/trit-jepa/src/eval.rs",
-      "lines": 453
+      "lines": 444
     },
     {
       "file": "crates/trit-jepa/src/lib.rs",
@@ -5796,23 +5820,63 @@
     },
     {
       "file": "crates/trit-jepa/src/model.rs",
-      "lines": 410
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-jepa/src/model/config.rs",
+      "lines": 120
+    },
+    {
+      "file": "crates/trit-jepa/src/model/jepa.rs",
+      "lines": 154
+    },
+    {
+      "file": "crates/trit-jepa/src/model/nn.rs",
+      "lines": 359
+    },
+    {
+      "file": "crates/trit-jepa/src/model/tests.rs",
+      "lines": 66
     },
     {
       "file": "crates/trit-jepa/src/ood.rs",
-      "lines": 99
+      "lines": 79
+    },
+    {
+      "file": "crates/trit-jepa/src/ood/tests.rs",
+      "lines": 30
     },
     {
       "file": "crates/trit-jepa/src/rollout.rs",
       "lines": 192
     },
     {
+      "file": "crates/trit-jepa/src/rollout/branch.rs",
+      "lines": 84
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout/tests.rs",
+      "lines": 59
+    },
+    {
       "file": "crates/trit-jepa/src/rollout_calibrated.rs",
-      "lines": 78
+      "lines": 4
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout_calibrated/extra.rs",
+      "lines": 396
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout_report.rs",
+      "lines": 32
     },
     {
       "file": "crates/trit-jepa/src/sim.rs",
-      "lines": 252
+      "lines": 206
+    },
+    {
+      "file": "crates/trit-jepa/src/sim/tests.rs",
+      "lines": 48
     },
     {
       "file": "crates/trit-jepa/src/symbolic.rs",
@@ -5824,7 +5888,19 @@
     },
     {
       "file": "crates/trit-jepa/src/train_rollout.rs",
-      "lines": 282
+      "lines": 157
+    },
+    {
+      "file": "crates/trit-jepa/src/train_rollout/steps.rs",
+      "lines": 540
+    },
+    {
+      "file": "crates/trit-jepa/src/train_rollout/steps/helpers.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-jepa/src/train_rollout/tests.rs",
+      "lines": 158
     },
     {
       "file": "crates/trit-learn/src/activation.rs",

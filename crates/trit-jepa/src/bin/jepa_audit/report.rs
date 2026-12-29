@@ -1,7 +1,8 @@
 //! `jepa_audit` 的格式化输出（从主程序拆出，保持单文件职责面与行数预算）。
 
+pub(crate) use super::report_extra::print_symbolic;
 use trit_jepa::eval::Anova;
-use trit_jepa::{AuditReport, RolloutReport, SymbolicReport, System, TrainConfig, TrainReport};
+use trit_jepa::{AuditReport, RolloutReport, System, TrainConfig, TrainReport};
 
 pub(crate) fn print_report(
     system: System,
@@ -25,7 +26,7 @@ pub(crate) fn print_report(
         cfg.batch_size,
         cfg.lr,
         cfg.var_weight,
-        cfg.var_margin,
+        cfg.rollout.var_margin,
         cfg.seed
     );
     println!(
@@ -133,36 +134,6 @@ pub(crate) fn print_ood(system: System, report: &AuditReport, roll: &RolloutRepo
     );
     print!("OOD ");
     print_rollout(roll);
-}
-
-pub(crate) fn print_symbolic(sym: &SymbolicReport) {
-    println!("\n## trit-symbolic exact audit");
-    let rows = [
-        ("SIR exact rational S+I+R=1", sym.sir_sum),
-        ("oscillator exact x²+y²=1", sym.oscillator_invariant),
-        (
-            "oscillator quadratic solve y from x,Q",
-            sym.oscillator_quadratic,
-        ),
-        ("oscillator 2x2 inverse rotation", sym.oscillator_linear),
-        (
-            "oscillator Q(R(t,1))=t²+1 polynomial",
-            sym.polynomial_identity,
-        ),
-    ];
-    for (name, r) in rows {
-        println!(
-            "- {name}: {}/{} pass (failures={})",
-            r.checks - r.failures,
-            r.checks,
-            r.failures
-        );
-    }
-    let r = &sym.repair;
-    println!(
-        "- probe SIR repair: checked={} already_exact={} repaired_ok={} max_abs_shift={:.4}",
-        r.checked, r.already_exact, r.repaired_ok, r.max_abs_shift
-    );
 }
 
 fn print_anova(a: &Anova) {

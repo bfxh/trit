@@ -108,7 +108,7 @@ fn batch_step(
     }
     for j in 0..cfg.latent {
         stds[j] = (stds[j] / b).sqrt().max(1e-4);
-        let gap = cfg.var_margin - stds[j];
+        let gap = cfg.rollout.var_margin - stds[j];
         if gap > 0.0 {
             let l = gap * gap;
             var_sum += l;
@@ -126,7 +126,7 @@ fn batch_step(
     }
     model.encoder.step(enc_opt);
     model.predictor.step(pred_opt);
-    model.target.ema_from(&model.encoder, cfg.ema_decay);
+    model.target.ema_from(&model.encoder, cfg.rollout.ema_decay);
     let pred_loss = b - cos_sum;
     let var_loss = cfg.var_weight * var_sum / d;
     (cos_sum, var_loss, pred_loss + var_loss)
