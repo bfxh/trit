@@ -171,6 +171,7 @@ def summarize(args: argparse.Namespace) -> None:
     out: dict[str, object] = {
         "protocol": {
             "datasets": args.datasets,
+            "models": args.models,
             "seeds": list(SEEDS),
             "grid": list(GRID),
             "rules": list(RULES_EXT),
@@ -181,47 +182,41 @@ def summarize(args: argparse.Namespace) -> None:
     }
     for dataset in args.datasets:
         out["results"][dataset] = {}
-        model = args.model
-        old = json.loads(
-            (args.data_dir / OLD_SUMMARY[model] / "summary.json").read_text(
-                encoding="utf-8"
+        for model in args.models:
+            old = json.loads(
+                (args.data_dir / OLD_SUMMARY[model] / "summary.json").read_text(
+                    encoding="utf-8"
+                )
+            )["datasets"][dataset]
+            entry: dict[str, object] = {}
+            l3 = aggregate_extended(
+                args.out_dir, dataset, "block", model_prefix=f"{model}_layer3"
             )
-        )["datasets"][dataset]
-        entry: dict[str, object] = {}
-        l3 = aggregate_extended(
-            args.out_dir, dataset, "block", model_prefix=f"{model}_layer3"
-        )
-        entry["layer3_block"] = {
-            **_stats(l3),
-            "vs_layer0_block": _pair_compare(l3, old["block"]),
-        }
-        wl = aggregate_extended(
-            args.out_dir, dataset, "lowrank", model_prefix=f"{model}_weighted"
-        )
-        entry["weighted_lowrank"] = {
-            **_stats(wl),
-            "vs_unweighted_lowrank": _pair_compare(wl, old["lowrank"]),
-        }
-        entry["reference_layer0_block"] = _stats(old["block"])
-        entry["reference_unweighted_lowrank"] = _stats(old["lowrank"])
-        out["results"][dataset][model] = entry
-        l3f = entry["layer3_block"]["rules"]["fixed_0.5"]
-        wlf = entry["weighted_lowrank"]["rules"]["fixed_0.5"]
-        print(
-            f"== {dataset}/{model} fixed_0.5 =="
-            f"\n  layer3 block: base {l3f['baseline_wrong_mean']:.1f}"
-            f" -> final {l3f['final_wrong_mean']:.1f}"
-            f" d {l3f['improvement_mean']:+.1f}"
-            f" wins {l3f['improved_seeds']}/{l3f['flat_seeds']}/{l3f['regressed_seeds']}"
-            f" bal {l3f['baseline_balanced_accuracy_mean']:.4f}"
-            f"->{l3f['final_balanced_accuracy_mean']:.4f}"
-            f"\n  weighted lowrank: base {wlf['baseline_wrong_mean']:.1f}"
-            f" -> final {wlf['final_wrong_mean']:.1f}"
-            f" d {wlf['improvement_mean']:+.1f}"
-            f" wins {wlf['improved_seeds']}/{wlf['flat_seeds']}/{wlf['regressed_seeds']}"
-            f" bal {wlf['baseline_balanced_accuracy_mean']:.4f}"
-            f"->{wlf['final_balanced_accuracy_mean']:.4f}"
-        )
+            entry["layer3_block"] = {
+                **_stats(l3),
+                "vs_layer0_block": _pair_compare(l3, old["block"]),
+            }
+            wl = aggregate_extended(
+                args.out_dir, dataset, "lowrank", model_prefix=f"{model}_weighted"
+            )
+            entry["weighted_lowrank"] = {
+                **_stats(wl),
+                "vs_unweighted_lowrank": _pair_compare(wl, old["lowrank"]),
+            }
+            entry["reference_layer0_block"] = _stats(old["block"])
+            entry["reference_unweighted_lowrank"] = _stats(old["lowrank"])
+            out["results"][dataset][model] = entry
+            l3f = entry["layer3_block"]["rules"]["fixed_0.5"]
+            wlf = entry["weighted_lowrank"]["rules"]["fixed_0.5"]
+            print(f"== {dataset}/{model} fixed_0.5 ==")
+            for label, r in (("layer3 block", l3f), ("weighted lowrank", wlf)):
+                print(
+                    f"  {label}: base {r['baseline_wrong_mean']:.1f} -> final {r['final_wrong_mean']:.1f}"
+                    f" d {r['improvement_mean']:+.1f}"
+                    f" wins {r['improved_seeds']}/{r['flat_seeds']}/{r['regressed_seeds']}"
+                    f" bal {r['baseline_balanced_accuracy_mean']:.4f}"
+                    f"->{r['final_balanced_accuracy_mean']:.4f}"
+                )
     dest = args.out_dir / "summary.json"
     dest.write_text(
         json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -248,6 +243,7 @@ def parse_args() -> argparse.Namespace:
         default=ROOT / "target/release/examples/sts_beam_loop",
     )
     parser.add_argument("--model", default="l6")
+    parser.add_argument("--models", default="l6")
     parser.add_argument("--workers", type=int, default=1)
     return parser.parse_args()
 
@@ -255,8 +251,12 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     args.datasets = [x for x in args.datasets.split(",") if x]
+    args.models = [x for x in args.models.split(",") if x]
     if args.model not in MODELS:
         raise SystemExit(f"unknown model: {args.model}")
+    for name in args.models:
+        if name not in MODELS:
+            raise SystemExit(f"unknown model: {name}")
     if args.mode == "run":
         run(args)
     else:
