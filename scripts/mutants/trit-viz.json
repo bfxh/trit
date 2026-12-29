@@ -1,0 +1,74 @@
+[
+  {
+    "name": "viz: 叉积 z 分量符号写反",
+    "file": "crates/trit-viz/src/math.rs",
+    "old": "x: self.y * other.z - self.z * other.y,",
+    "new": "x: self.y * other.z + self.z * other.y,",
+    "pkg": "trit-viz",
+    "target": "test:camera",
+    "filter": "vector_and_matrix_helpers_follow_right_handed_algebra"
+  },
+  {
+    "name": "viz: 单位化误用乘法",
+    "file": "crates/trit-viz/src/math.rs",
+    "old": "Some(self / length)",
+    "new": "Some(self * length)",
+    "pkg": "trit-viz",
+    "target": "test:camera",
+    "filter": "vector_and_matrix_helpers_follow_right_handed_algebra"
+  },
+  {
+    "name": "viz: 透视焦距丢掉倒数",
+    "file": "crates/trit-viz/src/camera.rs",
+    "old": "let focal = 1.0 / (fov_y_deg.to_radians() * 0.5).tan();",
+    "new": "let focal = (fov_y_deg.to_radians() * 0.5).tan();",
+    "pkg": "trit-viz",
+    "target": "test:camera",
+    "filter": "perspective_maps_center_and_depth_range"
+  },
+  {
+    "name": "viz: 正交投影深度符号反了",
+    "file": "crates/trit-viz/src/camera.rs",
+    "old": "[0.0, 0.0, -1.0 / depth, -near / depth],",
+    "new": "[0.0, 0.0, 1.0 / depth, -near / depth],",
+    "pkg": "trit-viz",
+    "target": "test:camera",
+    "filter": "orthographic_projects_known_world_points"
+  },
+  {
+    "name": "viz: 合成保留因子丢掉 255-",
+    "file": "crates/trit-viz/src/image.rs",
+    "old": "let keep = 255 - src_a;",
+    "new": "let keep = src_a;",
+    "pkg": "trit-viz",
+    "target": "test:raster",
+    "filter": "image_composite_over_uses_premultiplied_source_over"
+  },
+  {
+    "name": "viz: 深度比较方向反了",
+    "file": "crates/trit-viz/src/raster.rs",
+    "old": "if z >= depth[pixel] {",
+    "new": "if z <= depth[pixel] {",
+    "pkg": "trit-viz",
+    "target": "test:raster",
+    "filter": "depth_buffer_is_independent_of_draw_order"
+  },
+  {
+    "name": "viz: 光栅合成保留因子丢掉 255.0-",
+    "file": "crates/trit-viz/src/raster.rs",
+    "old": "let keep = 255.0 - alpha_f;",
+    "new": "let keep = alpha_f;",
+    "pkg": "trit-viz",
+    "target": "test:raster",
+    "filter": "transparency_composites_over_background_and_stays_premultiplied"
+  },
+  {
+    "name": "viz: 远裁剪面平面方程符号反了",
+    "file": "crates/trit-viz/src/raster.rs",
+    "old": "_ => vertex.w - vertex.z,",
+    "new": "_ => vertex.w + vertex.z,",
+    "pkg": "trit-viz",
+    "target": "test:raster",
+    "filter": "points_outside_clip_volume_are_discarded"
+  }
+]

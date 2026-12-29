@@ -69,5 +69,6 @@ trit-texture none
 trit-train none
 trit-ui proven
 trit-unsafe none
+trit-viz none
 trit-wasm none
 trit-wspace proven

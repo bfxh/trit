@@ -10183,6 +10183,50 @@
       "lines": 33
     },
     {
+      "file": "crates/trit-viz/examples/headless3d.rs",
+      "lines": 175
+    },
+    {
+      "file": "crates/trit-viz/src/camera.rs",
+      "lines": 251
+    },
+    {
+      "file": "crates/trit-viz/src/error.rs",
+      "lines": 70
+    },
+    {
+      "file": "crates/trit-viz/src/image.rs",
+      "lines": 80
+    },
+    {
+      "file": "crates/trit-viz/src/lib.rs",
+      "lines": 17
+    },
+    {
+      "file": "crates/trit-viz/src/math.rs",
+      "lines": 172
+    },
+    {
+      "file": "crates/trit-viz/src/raster.rs",
+      "lines": 494
+    },
+    {
+      "file": "crates/trit-viz/src/scene.rs",
+      "lines": 246
+    },
+    {
+      "file": "crates/trit-viz/tests/camera.rs",
+      "lines": 158
+    },
+    {
+      "file": "crates/trit-viz/tests/hud.rs",
+      "lines": 59
+    },
+    {
+      "file": "crates/trit-viz/tests/raster.rs",
+      "lines": 267
+    },
+    {
       "file": "crates/trit-wasm/examples/frontend_oracle.rs",
       "lines": 71
     },
