@@ -15683,6 +15683,10 @@
       "lines": 454
     },
     {
+      "file": "scripts/sts_real_external.py",
+      "lines": 280
+    },
+    {
       "file": "scripts/sts_real_transformer.py",
       "lines": 687
     },
