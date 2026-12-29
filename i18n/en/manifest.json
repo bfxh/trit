@@ -12,6 +12,34 @@
       "source_sha256": "5a837ab3e8485f8fb78662fc3542a6aa66a4386234f46e0c5a446fd72446b4b8",
       "target_sha256": "14b37b7de6c2fc946ce4c9de7fe77901b03a8be96bc2269db4428f3caf893a3e"
     },
+    "crates/trit-immune/docs/ADV-BRIDGE.md": {
+      "source_sha256": "3a340b6f9a05337511292fca981f583cb9f67e4e91d5e48db4e2e9df6615da60",
+      "target_sha256": "34f89aa0e9a7a96153f6d72d10517d585968cdca6eaf761bfddfcdcc8bcd6063"
+    },
+    "crates/trit-immune/docs/DESIGN-PIPELINE.md": {
+      "source_sha256": "3dedcca5e8e67e80789fc6b1a026332247dd95a78370cbb40a03d9244141ca0b",
+      "target_sha256": "39465ff75bc618e83431b3dda9d981f0f978a16604889363c46f24e86ac34a88"
+    },
+    "crates/trit-immune/docs/GOAL.md": {
+      "source_sha256": "805d4886f134665378db26d3a43d0912362ad6ec2c7c157de91954189272c50c",
+      "target_sha256": "b9a6d1e00643c3b9dfaa7e21c942dfcab05c21a64862fad8602114faea193a76"
+    },
+    "crates/trit-immune/docs/REPO-TEMPLATE.md": {
+      "source_sha256": "e74e84cc391d0cf8133cc342ee1f5b90417689c2bea8ad75fb460709ecd37766",
+      "target_sha256": "da4281231d9286bf6671c1ac97ae4aea0f2eaf47e827d3b0d21eccd21eadd084"
+    },
+    "crates/trit-immune/docs/RESEARCH.md": {
+      "source_sha256": "f214e70243a6dcb8157a20abd1cbca0dc67d9b3da61aa097f58845f57c365bd1",
+      "target_sha256": "eab8b68b1b9cc259cc831dc21c90ab694362553dda79ab8178e9ffa5524c5c0e"
+    },
+    "crates/trit-immune/docs/UPSTREAM.md": {
+      "source_sha256": "f004c8761d82846e360823c2e0da3c6d7d51f238a2f6bc9b350fba2e913c452b",
+      "target_sha256": "50d62a0cc8e237d31f35400e1fe896620e9b840815c365ea45dc074bd2176340"
+    },
+    "crates/trit-immune/fuzz/README.md": {
+      "source_sha256": "3f85faf94d67cb3e90a9a9b40834f7312d8d6f2296141acb11844382f244775c",
+      "target_sha256": "6f5d8973f475301c65e6c96df910fc2bdde7b5b7d5084522ae6ec5d6e3bc6b62"
+    },
     "crates/trit-jepa/README.md": {
       "source_sha256": "71e36cbcbf6e665130d99c34f4840fc120ebafaf9b978f1bdd8772545fc2555b",
       "target_sha256": "8856dbbaaa470739e30027be76ea5e4f178c345860999ac0f6ffd1d0a3cbea31"
@@ -124,9 +152,37 @@
       "source_sha256": "80e44125ac6a39434359626ef2c228248a0578a665ebc843e7de4485012294cd",
       "target_sha256": "1bae295b3075eaea5cf8a568aa0885dcd360dc4a8d07d9451a1d2c9b53306605"
     },
+    "docs/specs/FRONTIER-FORMATTER-TASK.md": {
+      "source_sha256": "4cd25af2b5b8fcb926dfefc3e8e036c0df83a70ac5075ad04bd6f056f1c355d8",
+      "target_sha256": "b34309679deaca5718ea5796486cdeca8d5af8ef0d0cc0ffa6c21c9b33240c5a"
+    },
+    "docs/specs/FRONTIER.md": {
+      "source_sha256": "d45a0145c1176c1a0c39ca746036680080d8761f9773f951fcc5babbb858ca3f",
+      "target_sha256": "d32a1a0c74f4df8f3fbd8711bc7fd339fd8fef255625e6ab79fed05f8c9963e3"
+    },
+    "docs/specs/README-SPEC.md": {
+      "source_sha256": "be10d761ca30691200329ab2b0c499709fd325fedcf2c241ec9068365f684672",
+      "target_sha256": "8a9b01c264a536cdadb0cd7fee8203660b1fd1b4a6f1bbc6b689f1b7670b1e11"
+    },
+    "docs/specs/S-PLUS-TASK-TEMPLATE.md": {
+      "source_sha256": "e254a45de7b0dcc78e0061d6cd3fc9b4aa346be6a80b68bb8e5adc685e18f741",
+      "target_sha256": "c399665fe3ac049d9ddfd2a5c33e4fc0d2063b4802a27ccc4c1e1812dd3ecb43"
+    },
+    "docs/specs/S-PLUS-TRIVEC-BRIDGE.md": {
+      "source_sha256": "ebd7cb60e7bf8bdc1e5893e31bd6e3cb475b67d21d4e110ab02d9e2602959465",
+      "target_sha256": "85ee8fb2e6c7888d6667e2f329dbc38b9bdfee6187d301917dcc8c73449e13c3"
+    },
+    "docs/specs/SEARCH-EVIDENCE-TASK.md": {
+      "source_sha256": "80d419ad59f58388d02d3aeb1dcb9404d568f105f5c823db8af34610f7d9ea15",
+      "target_sha256": "4d82e26385073c560c86cb0d05460cf47d1d14946e0fccc63e3e7d667d834551"
+    },
     "docs/specs/TERMINOLOGY.md": {
       "source_sha256": "aa5be60bc02cd5a39d9696958e1124380aa12ae2f2b6e31aa978156c670ad1ff",
       "target_sha256": "e8b1bddd10bc705bad9a9e1a931c15bb70079c38e0b00c2324bedc88a4810bc6"
+    },
+    "docs/specs/TRIVEC-REFINEMENT.md": {
+      "source_sha256": "0c7facdfde7c6f927ab773f5d708b682935453dcca4cfb6857d54f46eb6d80fb",
+      "target_sha256": "7b37f86476d81f91907628e565f4acd9783d40ebc7eb51c1076c87325054958e"
     }
   }
 }
