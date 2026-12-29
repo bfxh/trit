@@ -197,7 +197,7 @@ impl Scene3D {
         Ok(image)
     }
 
-    fn validate(&self) -> Result<(), Error> {
+    pub(crate) fn validate(&self) -> Result<(), Error> {
         bytes(self.width, self.height)?;
         for batch in &self.points {
             validate_vertices(&batch.vertices)?;

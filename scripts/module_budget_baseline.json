@@ -10187,12 +10187,56 @@
       "lines": 175
     },
     {
+      "file": "crates/trit-viz/examples/plot3d.rs",
+      "lines": 122
+    },
+    {
       "file": "crates/trit-viz/src/camera.rs",
       "lines": 251
     },
     {
       "file": "crates/trit-viz/src/error.rs",
       "lines": 70
+    },
+    {
+      "file": "crates/trit-viz/src/ext.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-viz/src/ext/axes.rs",
+      "lines": 261
+    },
+    {
+      "file": "crates/trit-viz/src/ext/camera_rig.rs",
+      "lines": 165
+    },
+    {
+      "file": "crates/trit-viz/src/ext/colormap.rs",
+      "lines": 88
+    },
+    {
+      "file": "crates/trit-viz/src/ext/data_error.rs",
+      "lines": 29
+    },
+    {
+      "file": "crates/trit-viz/src/ext/mesh_io.rs",
+      "lines": 300
+    },
+    {
+      "file": "crates/trit-viz/src/ext/overlay.rs",
+      "lines": 144
+    },
+    {
+      "file": "crates/trit-viz/src/ext/quality.rs",
+      "lines": 114
+    },
+    {
+      "file": "crates/trit-viz/src/ext/raster_target.rs",
+      "lines": 88
+    },
+    {
+      "file": "crates/trit-viz/src/ext/volume.rs",
+      "lines": 315
     },
     {
       "file": "crates/trit-viz/src/image.rs",
@@ -10208,7 +10252,7 @@
     },
     {
       "file": "crates/trit-viz/src/raster.rs",
-      "lines": 494
+      "lines": 461
     },
     {
       "file": "crates/trit-viz/src/scene.rs",
@@ -10223,8 +10267,24 @@
       "lines": 59
     },
     {
+      "file": "crates/trit-viz/tests/mesh_io.rs",
+      "lines": 137
+    },
+    {
+      "file": "crates/trit-viz/tests/plotting.rs",
+      "lines": 212
+    },
+    {
+      "file": "crates/trit-viz/tests/quality.rs",
+      "lines": 152
+    },
+    {
       "file": "crates/trit-viz/tests/raster.rs",
       "lines": 267
+    },
+    {
+      "file": "crates/trit-viz/tests/volume.rs",
+      "lines": 67
     },
     {
       "file": "crates/trit-wasm/examples/frontend_oracle.rs",

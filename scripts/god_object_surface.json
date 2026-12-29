@@ -3742,6 +3742,22 @@
     "crates/trit-gpu/src/resident/raw.rs::impl::Raw": 0,
     "crates/trit-gpu/src/resident/raw.rs::type::Raw": 0,
     "crates/trit-gpu-raw/src/stub.rs::impl::RawInfer": 2,
-    "crates/trit-gpu-raw/src/stub.rs::type::RawInfer": 0
+    "crates/trit-gpu-raw/src/stub.rs::type::RawInfer": 0,
+    "crates/trit-viz/src/ext/axes.rs::impl::Axes3D": 10,
+    "crates/trit-viz/src/ext/axes.rs::type::Axes3D": 0,
+    "crates/trit-viz/src/ext/camera_rig.rs::impl::CameraRig": 10,
+    "crates/trit-viz/src/ext/camera_rig.rs::type::CameraRig": 0,
+    "crates/trit-viz/src/ext/colormap.rs::impl::ColorMap": 5,
+    "crates/trit-viz/src/ext/colormap.rs::type::ColorMap": 0,
+    "crates/trit-viz/src/ext/data_error.rs::impl::DataError": 2,
+    "crates/trit-viz/src/ext/data_error.rs::type::DataError": 0,
+    "crates/trit-viz/src/ext/quality.rs::impl::RenderOptions": 6,
+    "crates/trit-viz/src/ext/quality.rs::type::Antialias": 0,
+    "crates/trit-viz/src/ext/quality.rs::type::RenderOptions": 2,
+    "crates/trit-viz/src/ext/raster_target.rs::impl::Target": 0,
+    "crates/trit-viz/src/ext/raster_target.rs::type::Fragment": 0,
+    "crates/trit-viz/src/ext/raster_target.rs::type::Target": 0,
+    "crates/trit-viz/src/ext/volume.rs::impl::Volume": 3,
+    "crates/trit-viz/src/ext/volume.rs::type::Volume": 4
   }
 }
