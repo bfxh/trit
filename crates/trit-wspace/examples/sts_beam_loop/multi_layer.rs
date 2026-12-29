@@ -1,11 +1,11 @@
 //! 多层 query 学生网络的构造与逐层输入激活（供坐标下降编辑使用）。
-
 #[path = "query_net.rs"]
 mod query_net;
 #[path = "structural_common.rs"]
 pub(crate) mod structural_common;
+#[path = "structural_trits.rs"]
+pub(crate) mod structural_trits;
 pub(crate) use query_net::build_query_net;
-
 use trit_wspace::{Net, Trit};
 
 /// 计算给定句子在 `layer_idx` 层的三值输入激活（即前 `layer_idx` 层的输出）。

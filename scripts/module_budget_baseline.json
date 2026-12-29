@@ -11075,6 +11075,10 @@
       "lines": 4
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_trits.rs",
+      "lines": 32
+    },
+    {
       "file": "crates/trit-wspace/examples/sts_beam_loop/threshold_args.rs",
       "lines": 36
     },
@@ -15661,6 +15665,10 @@
     {
       "file": "scripts/sts_prior_robust.py",
       "lines": 454
+    },
+    {
+      "file": "scripts/sts_real_transformer.py",
+      "lines": 687
     },
     {
       "file": "scripts/sts_residual_budget.py",
