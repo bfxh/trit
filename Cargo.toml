@@ -50,6 +50,7 @@ members = [
     "crates/trit-gpu-raw",
     "crates/trit-texture",
     "crates/trit-ui",
+    "crates/trit-viz",
     "crates/trit-unsafe",
     "crates/trit-procscan",
     "crates/trit-ops",

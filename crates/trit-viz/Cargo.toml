@@ -1,0 +1,18 @@
+[package]
+name = "trit-viz"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "确定性 3D 科学可视化实验层：点、线、三角网格、z-buffer 与 CPU 光栅"
+publish = false
+
+[features]
+default = []
+
+[dependencies]
+trit-ui = { path = "../trit-ui" }
+
+[[example]]
+name = "headless3d"

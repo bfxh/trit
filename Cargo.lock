@@ -3660,6 +3660,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "trit-viz"
+version = "0.12.0"
+dependencies = [
+ "trit-ui",
+]
+
+[[package]]
 name = "trit-wasm"
 version = "0.12.0"
 dependencies = [

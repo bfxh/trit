@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- `trit-viz` 新增实验层 3D 科学可视化 CPU 参考内核：点、线段、三角网格、正交/透视相机、齐次裁剪、z-buffer、预乘 RGBA8 输出与 `trit-ui` 2D HUD 合成。
+
 - `trit-ui` 新增保留式 UI、确定性 Flex 布局、多进制整数与 Q16.16、输入和无障碍树。CPU 与可选 wgpu 共用显示列表，支持可逆的七字实例流，附无头示例和实例往返、像素分配、定点舍入的 Lean 证明。
 
 - trit-gpu：新增 WF32 稀疏核、自适应调度与异步训练窗口，前反向和 Adam 共享驻留缓冲，每步只回读 loss；补充 FIFO 与槽位复用的 Lean 证明。
