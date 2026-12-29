@@ -1,4 +1,6 @@
+use crate::camera::{Camera, Projection};
 use crate::error::Error;
+use crate::ext::raster_target::Target;
 use crate::image::Image;
 use crate::math::{Mat4, Vec3};
 use crate::scene::{LineBatch, Mesh, PointBatch, Scene3D, Vertex3};
@@ -22,25 +24,34 @@ struct ScreenVertex {
 }
 
 pub(crate) fn render(scene: &Scene3D, image: &mut Image) -> Result<(), Error> {
-    let width = usize::from(scene.width);
-    let height = usize::from(scene.height);
-    let pixels = width * height;
-    let mut depth = Vec::new();
-    depth
-        .try_reserve_exact(pixels)
-        .map_err(|_| Error::TooLarge)?;
-    depth.resize(pixels, f64::INFINITY);
+    render_with(scene, image, 1, false)
+}
+
+pub(crate) fn render_with(
+    scene: &Scene3D,
+    image: &mut Image,
+    scale: usize,
+    cull_backfaces: bool,
+) -> Result<(), Error> {
+    let mut target = Target::new(image)?;
     let aspect = f64::from(scene.width) / f64::from(scene.height);
     let view_projection = scene.camera.view_projection(aspect);
     for batch in &scene.points {
-        draw_points(batch, view_projection, width, height, image, &mut depth);
+        draw_points(batch, view_projection, &mut target, scale);
     }
     for batch in &scene.lines {
-        draw_lines(batch, view_projection, width, height, image, &mut depth);
+        draw_lines(batch, view_projection, &mut target, scale);
     }
     for mesh in &scene.meshes {
-        draw_mesh(mesh, view_projection, width, height, image, &mut depth);
+        draw_mesh(
+            mesh,
+            view_projection,
+            &scene.camera,
+            &mut target,
+            cull_backfaces,
+        );
     }
+    target.flush();
     Ok(())
 }
 
@@ -180,41 +191,31 @@ fn project(vertex: ClipVertex, width: f64, height: f64) -> Option<ScreenVertex> 
     })
 }
 
-fn draw_points(
-    batch: &PointBatch,
-    view_projection: Mat4,
-    width: usize,
-    height: usize,
-    image: &mut Image,
-    depth: &mut [f64],
-) {
+fn draw_points(batch: &PointBatch, view_projection: Mat4, target: &mut Target<'_>, scale: usize) {
     if batch.radius == 0 {
         return;
     }
-    let radius = f64::from(batch.radius);
+    let radius = f64::from(batch.radius) * scale as f64;
+    let width = target.width as f64;
+    let height = target.height as f64;
     for vertex in &batch.vertices {
         let clip = clip_vertex(vertex, view_projection);
         if !clip_inside(clip) {
             continue;
         }
-        let Some(screen) = project(clip, width as f64, height as f64) else {
+        let Some(screen) = project(clip, width, height) else {
             continue;
         };
-        draw_point(image, depth, width, height, screen, radius);
+        draw_point(target, screen, radius);
     }
 }
 
-fn draw_point(
-    image: &mut Image,
-    depth: &mut [f64],
-    width: usize,
-    height: usize,
-    vertex: ScreenVertex,
-    radius: f64,
-) {
+fn draw_point(target: &mut Target<'_>, vertex: ScreenVertex, radius: f64) {
     if radius <= 0.0 {
         return;
     }
+    let width = target.width;
+    let height = target.height;
     let max_x = width as f64 - 1.0;
     let max_y = height as f64 - 1.0;
     let min_x = (vertex.x - radius).floor().clamp(0.0, max_x) as usize;
@@ -229,49 +230,33 @@ fn draw_point(
             let dx = px - vertex.x;
             let dy = py - vertex.y;
             if dx * dx + dy * dy <= radius_squared {
-                write_pixel(image, depth, y * width + x, vertex.z, vertex.color);
+                target.write(y * width + x, vertex.z, vertex.color);
             }
         }
     }
 }
 
-fn draw_lines(
-    batch: &LineBatch,
-    view_projection: Mat4,
-    width: usize,
-    height: usize,
-    image: &mut Image,
-    depth: &mut [f64],
-) {
+fn draw_lines(batch: &LineBatch, view_projection: Mat4, target: &mut Target<'_>, scale: usize) {
     if batch.width == 0 {
         return;
     }
-    let width_px = f64::from(batch.width);
+    let width_px = f64::from(batch.width) * scale as f64;
+    let width = target.width as f64;
+    let height = target.height as f64;
     for pair in batch.indices.as_chunks::<2>().0 {
         let a = clip_vertex(&batch.vertices[pair[0] as usize], view_projection);
         let b = clip_vertex(&batch.vertices[pair[1] as usize], view_projection);
         let Some((a, b)) = clip_segment(a, b) else {
             continue;
         };
-        let (Some(a), Some(b)) = (
-            project(a, width as f64, height as f64),
-            project(b, width as f64, height as f64),
-        ) else {
+        let (Some(a), Some(b)) = (project(a, width, height), project(b, width, height)) else {
             continue;
         };
-        draw_line(image, depth, width, height, &a, &b, width_px);
+        draw_line(target, &a, &b, width_px);
     }
 }
 
-fn draw_line(
-    image: &mut Image,
-    depth: &mut [f64],
-    width: usize,
-    height: usize,
-    a: &ScreenVertex,
-    b: &ScreenVertex,
-    line_width: f64,
-) {
+fn draw_line(target: &mut Target<'_>, a: &ScreenVertex, b: &ScreenVertex, line_width: f64) {
     let half = (line_width * 0.5).max(0.5);
     let dx = b.x - a.x;
     let dy = b.y - a.y;
@@ -280,9 +265,11 @@ fn draw_line(
         return;
     }
     if length_squared <= 1e-24 {
-        draw_point(image, depth, width, height, *a, half);
+        draw_point(target, *a, half);
         return;
     }
+    let width = target.width;
+    let height = target.height;
     let max_x = width as f64 - 1.0;
     let max_y = height as f64 - 1.0;
     let min_x = (a.x.min(b.x) - half).floor().clamp(0.0, max_x) as usize;
@@ -302,7 +289,7 @@ fn draw_line(
             if ex * ex + ey * ey <= radius_squared {
                 let z = a.z + (b.z - a.z) * t;
                 let color = line_color(a, b, t);
-                write_pixel(image, depth, y * width + x, z, color);
+                target.write(y * width + x, z, color);
             }
         }
     }
@@ -325,16 +312,34 @@ fn line_color(a: &ScreenVertex, b: &ScreenVertex, t: f64) -> [f64; 4] {
 fn draw_mesh(
     mesh: &Mesh,
     view_projection: Mat4,
-    width: usize,
-    height: usize,
-    image: &mut Image,
-    depth: &mut [f64],
+    camera: &Camera,
+    target: &mut Target<'_>,
+    cull_backfaces: bool,
 ) {
     for triangle in mesh.indices.as_chunks::<3>().0 {
+        let v0 = &mesh.vertices[triangle[0] as usize];
+        let v1 = &mesh.vertices[triangle[1] as usize];
+        let v2 = &mesh.vertices[triangle[2] as usize];
+        if cull_backfaces {
+            let p0 = Vec3::from_array(v0.position);
+            let p1 = Vec3::from_array(v1.position);
+            let p2 = Vec3::from_array(v2.position);
+            let normal = (p1 - p0).cross(p2 - p0);
+            let eye = camera.eye();
+            let toward_eye = match camera.projection() {
+                Projection::Orthographic { .. } => (eye - camera.target())
+                    .normalized()
+                    .unwrap_or(Vec3::new(0.0, 0.0, 1.0)),
+                Projection::Perspective { .. } => eye - (p0 + p1 + p2) / 3.0,
+            };
+            if normal.dot(toward_eye) <= 0.0 {
+                continue;
+            }
+        }
         let vertices = [
-            clip_vertex(&mesh.vertices[triangle[0] as usize], view_projection),
-            clip_vertex(&mesh.vertices[triangle[1] as usize], view_projection),
-            clip_vertex(&mesh.vertices[triangle[2] as usize], view_projection),
+            clip_vertex(v0, view_projection),
+            clip_vertex(v1, view_projection),
+            clip_vertex(v2, view_projection),
         ];
         let polygon = clip_polygon(vertices.to_vec());
         if polygon.len() < 3 {
@@ -342,7 +347,7 @@ fn draw_mesh(
         }
         let mut screen = Vec::with_capacity(polygon.len());
         for vertex in polygon {
-            let Some(projected) = project(vertex, width as f64, height as f64) else {
+            let Some(projected) = project(vertex, target.width as f64, target.height as f64) else {
                 screen.clear();
                 break;
             };
@@ -352,15 +357,8 @@ fn draw_mesh(
             continue;
         }
         for index in 1..screen.len() - 1 {
-            draw_triangle(
-                image,
-                depth,
-                width,
-                height,
-                &screen[0],
-                &screen[index],
-                &screen[index + 1],
-            );
+            let (first, second, third) = (screen[0], screen[index], screen[index + 1]);
+            draw_triangle(target, &first, &second, &third);
         }
     }
 }
@@ -389,10 +387,7 @@ fn edge_inside(value: f64, top_left: bool) -> bool {
 }
 
 fn draw_triangle(
-    image: &mut Image,
-    depth: &mut [f64],
-    width: usize,
-    height: usize,
+    target: &mut Target<'_>,
     first: &ScreenVertex,
     second: &ScreenVertex,
     third: &ScreenVertex,
@@ -411,6 +406,8 @@ fn draw_triangle(
     let top_left_0 = is_top_left(&b, &c);
     let top_left_1 = is_top_left(&c, &a);
     let top_left_2 = is_top_left(&a, &b);
+    let width = target.width;
+    let height = target.height;
     let max_x = width as f64 - 1.0;
     let max_y = height as f64 - 1.0;
     let min_x = a.x.min(b.x).min(c.x).floor().clamp(0.0, max_x) as usize;
@@ -436,7 +433,7 @@ fn draw_triangle(
             let w2 = e2 * inverse_area;
             let z = w0 * a.z + w1 * b.z + w2 * c.z;
             let color = triangle_color(&a, &b, &c, w0, w1, w2);
-            write_pixel(image, depth, y * width + x, z, color);
+            target.write(y * width + x, z, color);
         }
     }
 }
@@ -461,34 +458,4 @@ fn triangle_color(
         *slot = (a.color[index] * p0 + b.color[index] * p1 + c.color[index] * p2) / sum;
     }
     color
-}
-
-fn write_pixel(image: &mut Image, depth: &mut [f64], pixel: usize, z: f64, color: [f64; 4]) {
-    if !z.is_finite() {
-        return;
-    }
-    let alpha = quantize(color[3]);
-    if alpha == 0 {
-        return;
-    }
-    let z = z.clamp(0.0, 1.0);
-    if z >= depth[pixel] {
-        return;
-    }
-    depth[pixel] = z;
-    let alpha_f = f64::from(alpha);
-    let keep = 255.0 - alpha_f;
-    let offset = pixel * 4;
-    let dst = &mut image.rgba[offset..offset + 4];
-    for index in 0..3 {
-        let src = color[index].clamp(0.0, 255.0) * alpha_f / 255.0;
-        let under = f64::from(dst[index]) * keep / 255.0;
-        dst[index] = quantize(src + under);
-    }
-    let under_alpha = f64::from(dst[3]) * keep / 255.0;
-    dst[3] = quantize(alpha_f + under_alpha);
-}
-
-fn quantize(value: f64) -> u8 {
-    value.clamp(0.0, 255.0).round() as u8
 }

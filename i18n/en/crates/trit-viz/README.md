@@ -1,6 +1,6 @@
 # trit-viz
 
-`trit-viz` is an experimental 3D scientific visualization kernel built on `trit-ui` (an L2 algorithm library, `publish = false`). By default it uses only the Rust standard library and forbids unsafe; the first version completes the CPU reference rasterizer and outputs row-major premultiplied RGBA8 in the same format as `trit-ui`, so a 2D HUD can be composited directly on top.
+`trit-viz` is an experimental 3D scientific visualization kernel built on `trit-ui` (an L2 algorithm library, `publish = false`). By default it uses only the Rust standard library and forbids unsafe; the CPU reference rasterizer outputs row-major premultiplied RGBA8 in the same format as `trit-ui`, so a 2D HUD can be composited directly on top, and it also provides scientific plotting, rendering quality options and volume/mesh-file capabilities.
 
 ## Minimal example
 
@@ -26,12 +26,13 @@ Run from the repository root:
 
 ```sh
 cargo run -p trit-viz --example headless3d
-cargo run -p trit-viz --example headless3d -- viz3d.ppm
+cargo run -p trit-viz --example plot3d
+cargo run -p trit-viz --example plot3d -- plot3d.ppm
 cargo test -p trit-viz
 cargo clippy -p trit-viz --all-targets -- -D warnings
 ```
 
-The example draws a set of 3D scatter points, coordinate-axis segments and a parametric-surface triangle mesh, then overlays a `trit-ui` title and color bar; without an output path it only prints dimensions, a pixel checksum and primitive counts. When a PPM path is passed, the file must not already exist.
+`headless3d` draws 3D scatter points, hand-built axis segments and a parametric surface; `plot3d` demonstrates axis grids, a scalar color map, a color bar, a legend and 2×2 supersampled anti-aliasing. Without an output path both examples only print dimensions, a pixel checksum and primitive counts; when a PPM path is passed, the file must not already exist.
 
 ## Coordinates and camera
 
@@ -41,6 +42,7 @@ The example draws a set of 3D scatter points, coordinate-axis segments and a par
 - `Projection::Perspective` uses the vertical field of view `fov_y_deg` in degrees.
 - Projected NDC: x and y are in `[-1, 1]`, z is in `[0, 1]`, where 0 is the near plane and 1 is the far plane.
 - Transforms, clipping and depth interpolation all use `f64`; screen rasterization samples integer pixel centers, with the pixel origin at the top-left corner.
+- `CameraRig` provides orbit interaction: `orbit` adds yaw/pitch, `zoom` changes the orthographic half-height or perspective distance, and `pan` moves the target in the screen plane; pitch is limited to `(-90°, 90°)`.
 
 ## Primitives and rendering
 
@@ -52,14 +54,54 @@ The example draws a set of 3D scatter points, coordinate-axis segments and a par
 | `LineBatch` | Vertex pool, paired indices, line width (pixels) | Screen capsule; covered when the distance from a pixel center to the segment is no greater than half the width; depth and color interpolate along the screen parameter |
 | `Mesh` | Vertex pool and indices grouped in threes | No back-face culling; homogeneous clipping followed by fan triangulation, z-buffer and barycentric interpolation |
 
-All vertex colors are straight RGBA8; output is premultiplied RGBA8. Before writing a pixel, the depth is compared with the z-buffer and only a smaller depth passes; when updated, the pixel is composited over existing content with source-over. There is no alpha sorting or OIT, so translucent primitives still write depth and can occlude later primitives; scientific plots should use opaque colors by default.
+All vertex colors are straight RGBA8; output is premultiplied RGBA8. Opaque primitives write the z-buffer directly; translucent primitives are first collected as per-pixel fragments, then grouped by pixel, sorted from far to near by depth and composited, so transparent object order is independent of draw order and never occludes opaque objects. Translucent fragments do not write the z-buffer; each fragment occupies one record, so very large transparent meshes should be limited in size.
+
+`Scene3D::render_cpu` keeps default behavior: single sampling and no back-face culling. Use `RenderOptions` when quality options are needed:
+
+```rust
+use trit_viz::{Antialias, RenderOptions};
+# use trit_viz::{Camera, Scene3D};
+# let camera = Camera::orthographic(
+#     [0.0, 0.0, 5.0], [0.0, 0.0, 0.0], [0.0, 1.0, 0.0], 1.0, 0.1, 20.0,
+# )?;
+# let scene = Scene3D::new(160, 120, camera)?;
+let options = RenderOptions::new()
+    .with_antialias(Antialias::Supersample2)
+    .with_backface_culling(true);
+let image = options.render(&scene)?;
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+`Antialias::Supersample2` renders with 2×2 supersampling and box-downsamples premultiplied RGBA8; back-face culling uses counter-clockwise vertex winding, with the view direction for orthographic cameras and the fragment-to-eye direction for perspective cameras. `RenderOptions::render_with_frame` can then composite a same-size `trit_ui::Frame` onto the image.
 
 Clipping happens in homogeneous space: each primitive is clipped against the six half-spaces `x ± w`, `y ± w`, `z` and `w - z`; segments use endpoint-interval clipping, and triangles use Sutherland–Hodgman to produce a polygon that is fan-triangulated. A camera or any vertex containing NaN or infinity returns `Error::NonFinite`; out-of-range indices, index counts that are not multiples of the stride, zero dimensions or exceeding `MAX_PIXELS` return the corresponding errors.
 
+## Scientific plotting
+
+- `ColorMap` provides `viridis`, `coolwarm`, `grayscale` and custom color stops; `sample(t)` clamps `t` to `[0, 1]` and interpolates linearly between stops.
+- `Axes3D` builds three axes, a box frame, three background grid planes and tick marks from a bounding box; `tick_values` returns linear ticks and `lines` builds a `LineBatch`.
+- `Axes3D::overlay` projects tick values and axis titles into a 3×5 ASCII text layer on a `trit_ui::Frame`, skipping points outside the viewport.
+- `paint_colorbar` draws a vertical color bar with three tick labels, `paint_legend` draws a legend background, swatches and labels, and `paint_text` draws arbitrary ASCII annotation text.
+- `composite_frame` rasterizes a display list and source-over composites it onto an existing `Image`; `RenderOptions::render_with_frame` combines rendering and overlay in one step.
+
+## Volume data and mesh files
+
+A `Volume` stores a regular-grid scalar field (`dims`, `values`, `origin`, `spacing`):
+
+- `slice(axis, index, &map)` extracts a triangle mesh of the slice perpendicular to the X/Y/Z axis, with vertex colors mapped from scalar values through the color map.
+- `isosurface(level, &map)` extracts an isosurface with marching tetrahedra; each cube is split into 6 tetrahedra to avoid ambiguous Marching Cubes faces, and vertices are deduplicated by grid edge.
+
+Mesh file interfaces support text formats:
+
+- `parse_obj` / `read_obj`: read `v` and `f`, supporting polygonal fan triangulation, negative indices, `v/vt/vn` index syntax and optional vertex colors; material, normal and texture statements are ignored.
+- `parse_ply` / `read_ply`: read ASCII PLY `x/y/z`, optional `red/green/blue` colors and polygonal faces; binary PLY and unsupported elements are rejected.
+
+Data parsing, volume and plotting parameter errors use `DataError`; inputs must be finite, a `Volume` needs at least 2 samples per axis, and an `Axes3D` tick interval count must be from 1 to 32.
+
 ## Compositing with a 2D HUD
 
-`Scene3D::render_cpu_with_hud(&mut trit_ui::Ui)` first renders 3D, then obtains `Ui::frame()`, rasterizes it through `trit_ui::rasterize` into a premultiplied layer, and performs per-pixel source-over with `Image::composite_over`. The UI viewport dimensions must match the scene width and height. `Image::composite_over` also accepts any same-size premultiplied RGBA8 layer.
+`Scene3D::render_cpu_with_hud(&mut trit_ui::Ui)` first renders 3D, then obtains `Ui::frame()`, rasterizes it through `trit_ui::rasterize` into a premultiplied layer, and performs per-pixel source-over with `Image::composite_over`. The UI viewport dimensions must match the scene width and height. `Image::composite_over` also accepts any same-size premultiplied RGBA8 layer; `composite_frame` does the same for an independent `Frame`.
 
 ## Boundaries
 
-The current version implements only the CPU reference path: there is no lighting, texturing, volume data, alpha sorting, antialiasing, system-font text or text-annotation API; the optional wgpu 3D pipeline is left to the second phase and must be validated separately against real GPU results. Meshes use a per-triangle CPU loop and target correctness reference and small scientific plots rather than a high-performance engine.
+The current version still implements only the CPU reference path: there is no lighting, texturing, shadows, system-font text or full Unicode text; the text layer is a 3×5 ASCII bitmap. Transparency uses a per-fragment list, suitable for correctness reference and small scientific plots rather than a high-performance transparency engine; isosurfaces use marching tetrahedra rather than classic Marching Cubes lookup tables; PLY is ASCII-only and OBJ does not import materials or textures. The optional wgpu 3D pipeline is left to scenarios with a native GPU backend and must be validated separately against real GPU results. Meshes use a per-triangle CPU loop and target correctness reference and small scientific plots rather than a high-performance engine.

@@ -46,16 +46,16 @@
   },
   {
     "name": "viz: 深度比较方向反了",
-    "file": "crates/trit-viz/src/raster.rs",
-    "old": "if z >= depth[pixel] {",
-    "new": "if z <= depth[pixel] {",
+    "file": "crates/trit-viz/src/ext/raster_target.rs",
+    "old": "if z >= self.depth[pixel] {",
+    "new": "if z <= self.depth[pixel] {",
     "pkg": "trit-viz",
     "target": "test:raster",
     "filter": "depth_buffer_is_independent_of_draw_order"
   },
   {
     "name": "viz: 光栅合成保留因子丢掉 255.0-",
-    "file": "crates/trit-viz/src/raster.rs",
+    "file": "crates/trit-viz/src/ext/raster_target.rs",
     "old": "let keep = 255.0 - alpha_f;",
     "new": "let keep = alpha_f;",
     "pkg": "trit-viz",
@@ -70,5 +70,50 @@
     "pkg": "trit-viz",
     "target": "test:raster",
     "filter": "points_outside_clip_volume_are_discarded"
+  },
+  {
+    "name": "viz: 色图采样上限夹错",
+    "file": "crates/trit-viz/src/ext/colormap.rs",
+    "old": "let t = if t.is_nan() { 0.0 } else { t.clamp(0.0, 1.0) };",
+    "new": "let t = if t.is_nan() { 0.0 } else { t.clamp(0.0, 0.5) };",
+    "pkg": "trit-viz",
+    "target": "test:plotting",
+    "filter": "colormap_samples_clamps_and_validates"
+  },
+  {
+    "name": "viz: 轨道相机偏航方向反了",
+    "file": "crates/trit-viz/src/ext/camera_rig.rs",
+    "old": "next.yaw_deg += delta_yaw_deg;",
+    "new": "next.yaw_deg -= delta_yaw_deg;",
+    "pkg": "trit-viz",
+    "target": "test:plotting",
+    "filter": "camera_rig_orbits_zooms_and_pans"
+  },
+  {
+    "name": "viz: 体数据切片固定取第 0 层",
+    "file": "crates/trit-viz/src/ext/volume.rs",
+    "old": "grid[axis] = index;",
+    "new": "grid[axis] = 0;",
+    "pkg": "trit-viz",
+    "target": "test:volume",
+    "filter": "slice_extracts_axis_plane_with_scalar_colors"
+  },
+  {
+    "name": "viz: OBJ 负索引解析方向反了",
+    "file": "crates/trit-viz/src/ext/mesh_io.rs",
+    "old": "vertices.len() as i64 + index",
+    "new": "vertices.len() as i64 - index",
+    "pkg": "trit-viz",
+    "target": "test:mesh_io",
+    "filter": "obj_parser_supports_quads_negative_indices_and_colors"
+  },
+  {
+    "name": "viz: 超采样下采样丢掉四舍五入",
+    "file": "crates/trit-viz/src/ext/quality.rs",
+    "old": "low.rgba[offset + channel] = ((total + 2) / 4) as u8;",
+    "new": "low.rgba[offset + channel] = (total / 4) as u8;",
+    "pkg": "trit-viz",
+    "target": "test:quality",
+    "filter": "supersample2_blends_edge_pixels_without_changing_default_output"
   }
 ]
