@@ -324,6 +324,7 @@ pub fn audit(model: &mut Jepa, dataset: &Dataset) -> AuditReport {
         System::Sir => vec!["S", "I", "R"],
         System::Oscillator => vec!["x", "y"],
         System::Lorenz => vec!["x", "y", "z"],
+        System::Duffing => vec!["x", "y"],
     };
     let train_phys: Vec<Vec<f64>> = dataset.train.iter().map(|s| s.x.clone()).collect();
     let val_phys: Vec<Vec<f64>> = dataset.val.iter().map(|s| s.x.clone()).collect();
@@ -362,12 +363,7 @@ fn encoded_latents(model: &mut Jepa, samples: &[Sample]) -> Vec<Vec<f64>> {
         .iter()
         .map(|s| {
             let x: Vec<f32> = s.x_norm.iter().map(|&v| v as f32).collect();
-            model
-                .encoder
-                .forward(&x)
-                .into_iter()
-                .map(f64::from)
-                .collect()
+            model.encode(&x).into_iter().map(f64::from).collect()
         })
         .collect()
 }
@@ -377,13 +373,8 @@ fn predicted_latents(model: &mut Jepa, samples: &[Sample]) -> Vec<Vec<f64>> {
         .iter()
         .map(|s| {
             let x: Vec<f32> = s.x_norm.iter().map(|&v| v as f32).collect();
-            let z = model.encoder.forward(&x);
-            model
-                .predictor
-                .forward(&z)
-                .into_iter()
-                .map(f64::from)
-                .collect()
+            let z = model.encode(&x);
+            model.predict(&z).into_iter().map(f64::from).collect()
         })
         .collect()
 }

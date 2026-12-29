@@ -248,6 +248,84 @@ impl MlpOpt {
     }
 }
 
+/// 线性读出：`state_hat = W·z + b`。用于固定一步/共享多 horizon 读出
+/// （作为训练辅助损失时，权重通过普通梯度回传到 latent）。
+#[derive(Clone, Debug)]
+pub struct LinearHead {
+    rows: usize,
+    cols: usize,
+    weight: Vec<f32>,
+    bias: Vec<f32>,
+    grad_weight: Vec<f32>,
+    grad_bias: Vec<f32>,
+    last_input: Vec<f32>,
+    w_opt: Adam,
+    b_opt: Adam,
+}
+
+impl LinearHead {
+    /// 随机初始化线性读出。
+    pub fn new(rows: usize, cols: usize, lr: f32, rng: &mut impl FnMut() -> f32) -> Self {
+        let mut weight = Vec::with_capacity(rows * cols);
+        for _ in 0..rows * cols {
+            weight.push((rng() * 2.0 - 1.0) * 0.2);
+        }
+        Self {
+            rows,
+            cols,
+            weight,
+            bias: vec![0.0; rows],
+            grad_weight: vec![0.0; rows * cols],
+            grad_bias: vec![0.0; rows],
+            last_input: Vec::new(),
+            w_opt: Adam::new(lr),
+            b_opt: Adam::new(lr),
+        }
+    }
+
+    /// 只读前向（评测用）。
+    #[must_use]
+    pub fn predict(&self, x: &[f32]) -> Vec<f32> {
+        assert_eq!(x.len(), self.cols);
+        (0..self.rows)
+            .map(|d| {
+                let row = &self.weight[d * self.cols..(d + 1) * self.cols];
+                let dot: f32 = row.iter().zip(x).map(|(&w, &v)| w * v).sum();
+                dot + self.bias[d]
+            })
+            .collect()
+    }
+
+    /// 前向并缓存输入（训练用）。
+    pub fn forward(&mut self, x: &[f32]) -> Vec<f32> {
+        self.last_input.clear();
+        self.last_input.extend_from_slice(x);
+        self.predict(x)
+    }
+
+    /// 反向：返回对输入的梯度，并累积权重/偏置梯度。
+    pub fn backward(&mut self, grad_out: &[f32]) -> Vec<f32> {
+        let mut grad_in = vec![0.0f32; self.cols];
+        for d in 0..self.rows {
+            let g = grad_out[d];
+            self.grad_bias[d] += g;
+            for c in 0..self.cols {
+                self.grad_weight[d * self.cols + c] += g * self.last_input[c];
+                grad_in[c] += g * self.weight[d * self.cols + c];
+            }
+        }
+        grad_in
+    }
+
+    /// 用累计梯度更新参数并清零梯度。
+    pub fn step(&mut self) {
+        self.w_opt.step(&mut self.weight, &self.grad_weight);
+        self.b_opt.step(&mut self.bias, &self.grad_bias);
+        self.grad_weight.fill(0.0);
+        self.grad_bias.fill(0.0);
+    }
+}
+
 /// 训练超参数。
 #[derive(Clone, Debug)]
 pub struct TrainConfig {
@@ -267,6 +345,58 @@ pub struct TrainConfig {
     pub var_weight: f32,
     /// 方差下界 margin。
     pub var_margin: f32,
+    /// 协方差（VICReg 去相关）项权重；0 关闭。
+    pub cov_weight: f32,
+    /// scheduled sampling 最大教师强制概率（按 epoch 线性升温）；0 关闭。
+    pub scheduled_sampling: f32,
+    /// rollout 课程学习：按 epoch 从短 horizon 逐步升到配置的 horizon。
+    pub curriculum: bool,
+    /// 残差预测器 `g(z) = z + mlp(z)`；0 关闭时保持旧行为。
+    pub residual_predictor: bool,
+    /// 长 horizon 指数衰减：>0 时 h<=4 保持 K=4 等权，h>4 每步乘以
+    /// `decay^(h-4)`；0 时沿用旧的 `weight/(K-1)` 平均权重。
+    pub horizon_decay: f32,
+    /// 长 horizon 多项式衰减指数 p：>0 时 h<=4 保持 K=4 等权，h>4 按
+    /// `(4/h)^p` 平滑衰减；优先级高于 `horizon_decay`，0 关闭。
+    pub horizon_power: f32,
+    /// 多 horizon 线性读出辅助损失权重（对 h=1..K 的 rollout latent
+    /// 各训练一个线性读出到对应状态）；0 关闭。
+    pub readout_weight: f32,
+    /// 共享固定线性读出辅助损失权重：一个 `LinearHead` 在所有 h=1..K 上
+    /// 监督解码到对应状态，训练完保存在 `Jepa::joint_readout` 可直接评测；
+    /// 0 关闭。
+    pub fixed_readout_weight: f32,
+    /// 固定共享读出中 h>=16 项的额外权重倍数（默认 1.0）；用于把固定读出
+    /// 的能力从 h8 向 h16 推。
+    pub fixed_readout_h16_scale: f32,
+    /// 是否只在最后 25% epoch 才启用 `fixed_readout_h16_scale`（避免早期长程
+    /// 梯度拖垮短 horizon）。
+    pub fixed_readout_tail_only: bool,
+    /// 独立 h16 线性读出辅助损失权重：与共享固定 head 隔离，只用 h16 的
+    /// rollout latent 监督解码到 h16 状态；0 关闭。
+    pub h16_readout_weight: f32,
+    /// 独立 h16 跳跃预测器（z0 -> 16 步后的 target latent，stop-gradient，
+    /// 不干扰短 horizon predictor）的损失权重；0 关闭。
+    pub jump16_weight: f32,
+    /// 跳跃预测器额外对齐固定一步读出（target 空间 ridge：target_latent(y)->y）
+    /// 的状态 MSE 权重；0 关闭。
+    pub jump16_readout_weight: f32,
+    /// 跳跃预测器额外对齐**主 rollout 一步读出**
+    /// （`predict(encode(x_t)) -> y_next` 的 ridge）的状态 MSE 权重；0 关闭。
+    pub jump16_main_readout_weight: f32,
+    /// 跳跃预测器是否使用残差输出 `z0 + mlp(z0)`（贴近主 latent 空间）。
+    pub jump16_residual: bool,
+    /// 独立 h32 跳跃预测器（z0 -> 32 步后的 target latent）的损失权重；0 关闭。
+    pub jump32_weight: f32,
+    /// h32 跳跃器对齐 target 空间固定一步读出的权重。
+    pub jump32_readout_weight: f32,
+    /// h32 跳跃器对齐主 rollout 一步读出的权重。
+    pub jump32_main_readout_weight: f32,
+    /// h32 跳跃器是否使用残差输出 `z0 + mlp(z0)`。
+    pub jump32_residual: bool,
+    /// 是否对 encoder/predictor/target 的 latent 做 L2 单位归一化，
+    /// 防止多步 rollout 的尺度漂移；0 关闭保持旧行为。
+    pub latent_norm: bool,
     /// 初始化/打乱种子。
     pub seed: u64,
 }
@@ -284,6 +414,26 @@ impl TrainConfig {
             ema_decay: 0.99,
             var_weight: 1.0,
             var_margin: 0.5,
+            cov_weight: 0.0,
+            scheduled_sampling: 0.0,
+            curriculum: false,
+            residual_predictor: false,
+            horizon_decay: 0.0,
+            horizon_power: 0.0,
+            readout_weight: 0.0,
+            fixed_readout_weight: 0.0,
+            fixed_readout_h16_scale: 1.0,
+            fixed_readout_tail_only: false,
+            h16_readout_weight: 0.0,
+            jump16_weight: 0.0,
+            jump16_readout_weight: 0.0,
+            jump16_main_readout_weight: 0.0,
+            jump16_residual: false,
+            jump32_weight: 0.0,
+            jump32_readout_weight: 0.0,
+            jump32_main_readout_weight: 0.0,
+            jump32_residual: false,
+            latent_norm: false,
             seed: 0x5EED_1234_ABCD_0001,
         }
     }
@@ -298,6 +448,22 @@ pub struct Jepa {
     pub target: Mlp,
     /// 预测器 `g(z_t)`。
     pub predictor: Mlp,
+    /// 是否为残差预测器 `z + predictor(z)`。
+    pub residual_predictor: bool,
+    /// 共享固定线性读出；仅当训练了 `fixed_readout_weight` 时为 `Some`。
+    pub joint_readout: Option<LinearHead>,
+    /// 独立 h16 线性读出；仅当训练了 `h16_readout_weight` 时为 `Some`。
+    pub h16_readout: Option<LinearHead>,
+    /// 独立 h16 跳跃预测器；仅当训练了 `jump16_weight` 时为 `Some`。
+    pub jump16: Option<Mlp>,
+    /// 独立 h32 跳跃预测器；仅当训练了 `jump32_weight` 时为 `Some`。
+    pub jump32: Option<Mlp>,
+    /// 是否对 latent 做 L2 单位归一化。
+    pub latent_norm: bool,
+    norm_encode_n: f32,
+    norm_encode_y: Vec<f32>,
+    norm_predict_n: f32,
+    norm_predict_y: Vec<f32>,
 }
 
 impl Jepa {
@@ -313,16 +479,109 @@ impl Jepa {
             encoder,
             target,
             predictor,
+            residual_predictor: cfg.residual_predictor,
+            joint_readout: None,
+            h16_readout: None,
+            jump16: None,
+            jump32: None,
+            latent_norm: cfg.latent_norm,
+            norm_encode_n: 1.0,
+            norm_encode_y: Vec::new(),
+            norm_predict_n: 1.0,
+            norm_predict_y: Vec::new(),
         }
+    }
+
+    /// 编码输入（latent_norm 打开时做 L2 归一化并缓存归一化统计供反向）。
+    pub fn encode(&mut self, x: &[f32]) -> Vec<f32> {
+        let z = self.encoder.forward(x);
+        if self.latent_norm {
+            let (y, n) = l2_normalize(&z);
+            self.norm_encode_n = n;
+            self.norm_encode_y = y.clone();
+            y
+        } else {
+            z
+        }
+    }
+
+    /// 对 `encode` 的输出梯度反传到 encoder，返回对输入的梯度。
+    pub fn encode_backward(&mut self, grad_out: &[f32]) -> Vec<f32> {
+        let g = if self.latent_norm {
+            l2_norm_backward(grad_out, self.norm_encode_n, &self.norm_encode_y)
+        } else {
+            grad_out.to_vec()
+        };
+        self.encoder.backward(&g)
+    }
+
+    /// 目标编码器输出（latent_norm 打开时同样做 L2 归一化，无梯度）。
+    pub fn target_latent(&mut self, x: &[f32]) -> Vec<f32> {
+        let z = self.target.forward(x);
+        if self.latent_norm {
+            l2_normalize(&z).0
+        } else {
+            z
+        }
+    }
+
+    /// 一步潜空间预测 `g(z)`（缓存预测器输入供反向使用）。
+    pub fn predict(&mut self, z: &[f32]) -> Vec<f32> {
+        let delta = self.predictor.forward(z);
+        let out: Vec<f32> = if self.residual_predictor {
+            delta.iter().zip(z).map(|(&d, &x)| d + x).collect()
+        } else {
+            delta
+        };
+        if self.latent_norm {
+            let (y, n) = l2_normalize(&out);
+            self.norm_predict_n = n;
+            self.norm_predict_y = y.clone();
+            y
+        } else {
+            out
+        }
+    }
+
+    /// 对上一步 `predict` 的输出梯度做预测器反向，返回对输入的梯度。
+    pub fn predictor_backward(&mut self, grad_out: &[f32]) -> Vec<f32> {
+        let g_raw = if self.latent_norm {
+            l2_norm_backward(grad_out, self.norm_predict_n, &self.norm_predict_y)
+        } else {
+            grad_out.to_vec()
+        };
+        let mut g_in = self.predictor.backward(&g_raw);
+        if self.residual_predictor {
+            for (dst, &g) in g_in.iter_mut().zip(&g_raw) {
+                *dst += g;
+            }
+        }
+        g_in
     }
 
     /// 测试用：目标 latent 与预测 latent 的余弦。
     pub fn latent_cos(&mut self, x: &[f32], y: &[f32]) -> f32 {
-        let z = self.encoder.forward(x);
-        let z_hat = self.predictor.forward(&z);
-        let z_tgt = self.target.forward(y);
+        let z = self.encode(x);
+        let z_hat = self.predict(&z);
+        let z_tgt = self.target_latent(y);
         cosine(&z_hat, &z_tgt)
     }
+}
+
+/// L2 归一化，返回 `(单位向量, 归一化前的模长)`。
+fn l2_normalize(v: &[f32]) -> (Vec<f32>, f32) {
+    let n = v.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-8);
+    (v.iter().map(|&x| x / n).collect(), n)
+}
+
+/// `y = x / ||x||` 的反向：`dx = (g - y (g·y)) / n`。
+fn l2_norm_backward(g: &[f32], n: f32, y: &[f32]) -> Vec<f32> {
+    let inv = 1.0 / n.max(1e-8);
+    let dot: f32 = g.iter().zip(y).map(|(&g, &y)| g * y).sum();
+    g.iter()
+        .zip(y)
+        .map(|(&g, &y)| (g - y * dot) * inv)
+        .collect()
 }
 
 fn cosine(a: &[f32], b: &[f32]) -> f32 {
@@ -367,6 +626,31 @@ impl SplitMix {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn l2_norm_backward_matches_finite_difference() {
+        let x = [0.3f32, -0.7, 0.2];
+        let (y, n) = l2_normalize(&x);
+        let g = [0.5f32, -0.2, 0.8];
+        let dx = l2_norm_backward(&g, n, &y);
+        let h = 1e-4;
+        for i in 0..3 {
+            let mut xp = x;
+            let mut xm = x;
+            xp[i] += h;
+            xm[i] -= h;
+            let (yp, _) = l2_normalize(&xp);
+            let (ym, _) = l2_normalize(&xm);
+            let lp: f32 = g.iter().zip(&yp).map(|(&g, &v)| g * v).sum();
+            let lm: f32 = g.iter().zip(&ym).map(|(&g, &v)| g * v).sum();
+            let numeric = (lp - lm) / (2.0 * h);
+            assert!(
+                (dx[i] - numeric).abs() < 1e-3,
+                "i={i} dx={} num={numeric}",
+                dx[i]
+            );
+        }
+    }
 
     #[test]
     fn ternary_linear_matches_manual_quantized_forward() {

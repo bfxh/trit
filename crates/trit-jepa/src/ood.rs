@@ -1,6 +1,8 @@
 //! 分布外（OOD）测试集：train/val 与归一化统计保持分布内，只替换 test。
 
-use crate::dynamics::{simulate_lorenz_from, simulate_oscillator_from, simulate_sir_from};
+use crate::dynamics::{
+    simulate_duffing_from, simulate_lorenz_from, simulate_oscillator_from, simulate_sir_from,
+};
 use crate::model::SplitMix;
 use crate::sim::{Dataset, Sample, System, TEST_TRAJ, build_dataset, normalize};
 
@@ -10,7 +12,7 @@ use crate::sim::{Dataset, Sample, System, TEST_TRAJ, build_dataset, normalize};
 /// OOD 初值定义：
 /// - SIR：初始感染比例 25%–40%（训练分布约 5%–14%），仍满足 `S+I+R=1`；
 /// - 振子：初始相位参数 `t=p/q` 取分布外值（p=-36/-30/24/36，q=12）；
-/// - Lorenz：x,y∈[-25,25]、z∈\[10,55\]（训练 x,y∈\[-8,8\]、z∈\[8,32\]）。
+/// - Lorenz：x,y∈[-25,25]、z∈[10,55]（训练 x,y∈[-8,8]、z∈[8,32]）。
 #[must_use]
 pub fn build_ood_dataset(system: System) -> Dataset {
     let mut base = build_dataset(system);
@@ -54,6 +56,10 @@ fn generate_ood_trajectories(system: System) -> Vec<Vec<Vec<f64>>> {
                 simulate_oscillator_from(p, 12)
             }
             System::Lorenz => simulate_lorenz_ood(k),
+            System::Duffing => {
+                let state = [[-3.2, 2.4], [2.8, -2.6], [-2.4, -3.0], [3.1, 1.8]][k];
+                simulate_duffing_from(state)
+            }
         })
         .collect()
 }
@@ -76,7 +82,12 @@ mod tests {
 
     #[test]
     fn ood_dataset_keeps_train_stats_and_has_four_new_groups() {
-        for system in [System::Sir, System::Oscillator, System::Lorenz] {
+        for system in [
+            System::Sir,
+            System::Oscillator,
+            System::Lorenz,
+            System::Duffing,
+        ] {
             let id = build_dataset(system);
             let ood = build_ood_dataset(system);
             assert_eq!(ood.train.len(), id.train.len());

@@ -4,8 +4,9 @@
 //! 这一步专门回答上一轮报告留下的问题：Lorenz 单步 R² 赢基线，是否只是
 //! 一步拟合的侥幸？递归多步后误差如何累积？方差/误差来自潜空间还是读出？
 
-use crate::eval::{Preds, fit_ridge, r2_multi};
-use crate::model::Jepa;
+use crate::eval::{Preds, Ridge, fit_ridge, r2_multi};
+use crate::model::{Jepa, Mlp};
+use crate::rollout_calibrated::rollout_horizon_readout;
 use crate::sim::{Dataset, Sample};
 use std::collections::BTreeMap;
 
@@ -19,6 +20,17 @@ pub struct RolloutReport {
     pub horizons: Vec<usize>,
     /// JEPA 递归潜空间 rollout：`z_h = g^h(e(x_t))`，用一步读出解码。
     pub jepa: Vec<f64>,
+    /// JEPA 正式分支 rollout：h=16/32 在 validation 上比较主 predictor
+    /// 与 jump16/jump32，赢者进入正式分支；其余 horizon 走主 predictor。
+    /// 全部用同一个一步读出解码。
+    pub jepa_branch: Vec<f64>,
+    /// JEPA 主 rollout 的逐 horizon calibrated 读出：每个 horizon 在 train/val
+    /// 上单独拟合岭读出（val 只用于选正则），test 评估；不使用测试集拟合。
+    pub jepa_calibrated: Vec<f64>,
+    /// validation 是否选择了 jump16 作为 h16 分支。
+    pub branch_jump16: bool,
+    /// validation 是否选择了 jump32 作为 h32 分支。
+    pub branch_jump32: bool,
     /// JEPA 单步但有真实状态输入（teacher forcing），用于多步误差归因。
     pub jepa_teacher: Vec<f64>,
     /// 状态空间线性岭回归自回归：`x_{t+h} = A^h x_t`（A 在 train 拟合）。
@@ -41,14 +53,73 @@ fn groups_of(samples: &[Sample]) -> Vec<Vec<&Sample>> {
     map.into_values().collect()
 }
 
-fn predicted_latents(model: &mut Jepa, samples: &[Sample]) -> Vec<Vec<f32>> {
+pub(crate) fn predicted_latents(model: &mut Jepa, samples: &[Sample]) -> Vec<Vec<f32>> {
     samples
         .iter()
         .map(|s| {
-            let z = model.encoder.forward(&to_f32(&s.x_norm));
-            model.predictor.forward(&z)
+            let z = model.encode(&to_f32(&s.x_norm));
+            model.predict(&z)
         })
         .collect()
+}
+
+/// 在给定样本上计算某条候选路径（kind: 0=主 predictor，1=jump16，2=jump32）
+/// 的 h 步 R²，用于 validation 选分支。
+fn branch_candidate_score(
+    model: &mut Jepa,
+    samples: &[Sample],
+    h: usize,
+    kind: u8,
+    readout: &Ridge,
+    jump16: &mut Option<Mlp>,
+    jump32: &mut Option<Mlp>,
+) -> f64 {
+    let groups = groups_of(samples);
+    let mut truth = Vec::new();
+    let mut pred = Vec::new();
+    for group in &groups {
+        if group.len() < h {
+            continue;
+        }
+        for i in 0..=(group.len() - h) {
+            let start = group[i];
+            truth.push(group[i + h - 1].y_norm.clone());
+            let z0 = model.encode(&to_f32(&start.x_norm));
+            let z = match kind {
+                1 => {
+                    if let Some(j) = jump16.as_mut() {
+                        j.forward(&z0)
+                    } else {
+                        let mut z = z0;
+                        for _ in 0..h {
+                            z = model.predict(&z);
+                        }
+                        z
+                    }
+                }
+                2 => {
+                    if let Some(j) = jump32.as_mut() {
+                        j.forward(&z0)
+                    } else {
+                        let mut z = z0;
+                        for _ in 0..h {
+                            z = model.predict(&z);
+                        }
+                        z
+                    }
+                }
+                _ => {
+                    let mut z = z0;
+                    for _ in 0..h {
+                        z = model.predict(&z);
+                    }
+                    z
+                }
+            };
+            pred.push(readout.predict(&z.iter().map(|&v| f64::from(v)).collect::<Vec<_>>()));
+        }
+    }
+    r2_multi(&truth, &pred)
 }
 
 /// 运行多步 rollout 审计。要求 `dataset.train/val` 是训练分布，`test` 是待评分布。
@@ -73,10 +144,61 @@ pub fn rollout_eval(model: &mut Jepa, dataset: &Dataset) -> RolloutReport {
     let jepa_readout = fit_ridge(&train_zf, &train_y, &val_zf, &val_y);
     // 状态空间岭自回归（一步 x_t -> x_{t+1}，递归 h 次）。
     let ridge_ar = fit_ridge(&train_x, &train_y, &val_x, &val_y);
+    let mut jump16 = model.jump16.clone();
+    let mut jump32 = model.jump32.clone();
+    // 用 validation 决定 h16/h32 是否走跳跃旁路，避免旁路在某个系统上反而更差。
+    let branch_jump16 = if jump16.is_some() {
+        let main = branch_candidate_score(
+            model,
+            &dataset.val,
+            16,
+            0,
+            &jepa_readout,
+            &mut jump16,
+            &mut jump32,
+        );
+        let jump = branch_candidate_score(
+            model,
+            &dataset.val,
+            16,
+            1,
+            &jepa_readout,
+            &mut jump16,
+            &mut jump32,
+        );
+        jump > main
+    } else {
+        false
+    };
+    let calibrated = rollout_horizon_readout(model, dataset, &ROLLOUT_HORIZONS);
+    let branch_jump32 = if jump32.is_some() {
+        let main = branch_candidate_score(
+            model,
+            &dataset.val,
+            32,
+            0,
+            &jepa_readout,
+            &mut jump16,
+            &mut jump32,
+        );
+        let jump = branch_candidate_score(
+            model,
+            &dataset.val,
+            32,
+            2,
+            &jepa_readout,
+            &mut jump16,
+            &mut jump32,
+        );
+        jump > main
+    } else {
+        false
+    };
 
     let groups = groups_of(&dataset.test);
     let mut horizons = Vec::with_capacity(ROLLOUT_HORIZONS.len());
     let mut jepa_scores = Vec::with_capacity(ROLLOUT_HORIZONS.len());
+    let mut branch_scores = Vec::with_capacity(ROLLOUT_HORIZONS.len());
     let mut teacher_scores = Vec::with_capacity(ROLLOUT_HORIZONS.len());
     let mut ridge_scores = Vec::with_capacity(ROLLOUT_HORIZONS.len());
     let mut persist_scores = Vec::with_capacity(ROLLOUT_HORIZONS.len());
@@ -85,6 +207,7 @@ pub fn rollout_eval(model: &mut Jepa, dataset: &Dataset) -> RolloutReport {
     for &h in &ROLLOUT_HORIZONS {
         let mut truth: Vec<Vec<f64>> = Vec::new();
         let mut jepa_pred: Preds = Vec::new();
+        let mut branch_pred: Preds = Vec::new();
         let mut teacher_pred: Preds = Vec::new();
         let mut ridge_pred: Preds = Vec::new();
         let mut persist_pred: Preds = Vec::new();
@@ -116,17 +239,37 @@ pub fn rollout_eval(model: &mut Jepa, dataset: &Dataset) -> RolloutReport {
                 }
                 ridge_pred.push(x_roll);
 
-                let mut z = model.encoder.forward(&to_f32(&start.x_norm));
+                let z0 = model.encode(&to_f32(&start.x_norm));
+                let mut z = z0.clone();
                 for _ in 0..h {
-                    z = model.predictor.forward(&z);
+                    z = model.predict(&z);
                 }
                 jepa_pred.push(
                     jepa_readout.predict(&z.iter().map(|&v| f64::from(v)).collect::<Vec<_>>()),
                 );
+                let z_branch = if h == 16 && branch_jump16 {
+                    if let Some(j) = jump16.as_mut() {
+                        j.forward(&z0)
+                    } else {
+                        z
+                    }
+                } else if h == 32 && branch_jump32 {
+                    if let Some(j) = jump32.as_mut() {
+                        j.forward(&z0)
+                    } else {
+                        z
+                    }
+                } else {
+                    z
+                };
+                branch_pred.push(
+                    jepa_readout
+                        .predict(&z_branch.iter().map(|&v| f64::from(v)).collect::<Vec<_>>()),
+                );
 
                 let true_current = &group[i + h - 1].x_norm;
-                let z0 = model.encoder.forward(&to_f32(true_current));
-                let z1 = model.predictor.forward(&z0);
+                let z0 = model.encode(&to_f32(true_current));
+                let z1 = model.predict(&z0);
                 teacher_pred.push(
                     jepa_readout.predict(&z1.iter().map(|&v| f64::from(v)).collect::<Vec<_>>()),
                 );
@@ -135,6 +278,7 @@ pub fn rollout_eval(model: &mut Jepa, dataset: &Dataset) -> RolloutReport {
 
         horizons.push(h);
         jepa_scores.push(r2_multi(&truth, &jepa_pred));
+        branch_scores.push(r2_multi(&truth, &branch_pred));
         teacher_scores.push(r2_multi(&truth, &teacher_pred));
         ridge_scores.push(r2_multi(&truth, &ridge_pred));
         persist_scores.push(r2_multi(&truth, &persist_pred));
@@ -144,6 +288,10 @@ pub fn rollout_eval(model: &mut Jepa, dataset: &Dataset) -> RolloutReport {
     RolloutReport {
         horizons,
         jepa: jepa_scores,
+        jepa_branch: branch_scores,
+        jepa_calibrated: calibrated.into_iter().map(|(_, r2)| r2).collect(),
+        branch_jump16,
+        branch_jump32,
         jepa_teacher: teacher_scores,
         ridge_rollout: ridge_scores,
         persist: persist_scores,
@@ -158,6 +306,27 @@ mod tests {
     use crate::model::TrainConfig;
     use crate::sim::{System, build_dataset};
     use crate::train::train_jepa;
+
+    #[test]
+    fn branch_without_jumps_equals_main() {
+        let data = build_dataset(System::Oscillator);
+        let cfg = TrainConfig {
+            epochs: 8,
+            hidden: 12,
+            latent: 4,
+            batch_size: 32,
+            ..TrainConfig::default_for(data.dim)
+        };
+        let (mut model, _) = train_jepa(&data, &cfg);
+        let roll = rollout_eval(&mut model, &data);
+        assert!(!roll.branch_jump16);
+        assert!(!roll.branch_jump32);
+        for (a, b) in roll.jepa.iter().zip(&roll.jepa_branch) {
+            assert!((a - b).abs() < 1e-12, "branch {b} vs main {a}");
+        }
+        assert_eq!(roll.jepa_calibrated.len(), roll.horizons.len());
+        assert!((roll.jepa_calibrated[0] - roll.jepa[0]).abs() < 1e-9);
+    }
 
     #[test]
     fn rollout_horizon_one_matches_audit_jepa_readout() {
@@ -186,7 +355,9 @@ mod tests {
             roll.jepa[0],
             jepa_one
         );
+        assert!((roll.jepa_branch[0] - roll.jepa[0]).abs() < 1e-9);
         assert!(roll.jepa.iter().all(|v| v.is_finite()));
+        assert!(roll.jepa_branch.iter().all(|v| v.is_finite()));
         assert!(roll.ridge_rollout.iter().all(|v| v.is_finite()));
     }
 }

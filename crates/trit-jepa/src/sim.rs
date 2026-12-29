@@ -3,7 +3,7 @@
 //! 所有数据都由固定种子 / 固定初值生成，按**轨迹**切分 train/val/test；
 //! 归一化统计只拟合 train，避免把 test 信息带进模型。
 
-use crate::dynamics::{simulate_lorenz, simulate_oscillator, simulate_sir};
+use crate::dynamics::{simulate_duffing, simulate_lorenz, simulate_oscillator, simulate_sir};
 
 /// 轨迹系统。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -14,6 +14,8 @@ pub enum System {
     Oscillator,
     /// Lorenz-63，RK4，混沌无非平凡多项式守恒量。
     Lorenz,
+    /// 无强迫阻尼 Duffing 振子：x'' + 0.2 x' + x + x³ = 0，非线性耗散系统。
+    Duffing,
 }
 
 impl System {
@@ -22,7 +24,7 @@ impl System {
     pub fn dim(self) -> usize {
         match self {
             Self::Sir | Self::Lorenz => 3,
-            Self::Oscillator => 2,
+            Self::Oscillator | Self::Duffing => 2,
         }
     }
 
@@ -33,6 +35,7 @@ impl System {
             Self::Sir => "sir",
             Self::Oscillator => "oscillator",
             Self::Lorenz => "lorenz",
+            Self::Duffing => "duffing",
         }
     }
 
@@ -43,6 +46,7 @@ impl System {
             "sir" => Some(Self::Sir),
             "oscillator" | "osc" => Some(Self::Oscillator),
             "lorenz" => Some(Self::Lorenz),
+            "duffing" | "duff" => Some(Self::Duffing),
             _ => None,
         }
     }
@@ -193,6 +197,7 @@ fn generate_trajectories(system: System, total: usize) -> Vec<Vec<Vec<f64>>> {
             System::Sir => simulate_sir(k),
             System::Oscillator => simulate_oscillator(k),
             System::Lorenz => simulate_lorenz(k),
+            System::Duffing => simulate_duffing(k),
         })
         .collect()
 }

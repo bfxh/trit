@@ -78,13 +78,13 @@ fn batch_step(
     // 逐样本前向/反向预测器；先不回传 encoder，等方差梯度一起回传。
     for &idx in chunk {
         let (x, y) = &pairs[idx];
-        let z = model.encoder.forward(x);
-        let z_hat = model.predictor.forward(&z);
-        let z_tgt = model.target.forward(y);
+        let z = model.encode(x);
+        let z_hat = model.predict(&z);
+        let z_tgt = model.target_latent(y);
         let (cos, g_hat) = cos_loss_grad(&z_hat, &z_tgt);
         cos_sum += cos;
         let g_hat_scaled: Vec<f32> = g_hat.iter().map(|&g| g / b).collect();
-        let g_z = model.predictor.backward(&g_hat_scaled);
+        let g_z = model.predictor_backward(&g_hat_scaled);
         zs.push(z);
         grad_zs.push(g_z);
     }
@@ -121,8 +121,8 @@ fn batch_step(
     // 回传 encoder（重新 forward 以恢复该样本缓存）。
     for (bi, &idx) in chunk.iter().enumerate() {
         let (x, _) = &pairs[idx];
-        model.encoder.forward(x);
-        model.encoder.backward(&grad_zs[bi]);
+        model.encode(x);
+        model.encode_backward(&grad_zs[bi]);
     }
     model.encoder.step(enc_opt);
     model.predictor.step(pred_opt);

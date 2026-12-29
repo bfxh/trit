@@ -70,14 +70,31 @@ pub(crate) fn print_report(
 }
 
 pub(crate) fn print_rollout(report: &RolloutReport) {
+    println!(
+        "branch policy: h16={} h32={}",
+        if report.branch_jump16 {
+            "jump16"
+        } else {
+            "main"
+        },
+        if report.branch_jump32 {
+            "jump32"
+        } else {
+            "main"
+        }
+    );
     println!("rollout R² by horizon (test windows):");
-    println!("| horizon | jepa | jepa-teacher | ridge-rollout | persist | linear-extrap |");
-    println!("|---:|---:|---:|---:|---:|---:|");
+    println!(
+        "| horizon | jepa | jepa-calibrated | jepa-branch | jepa-teacher | ridge-rollout | persist | linear-extrap |"
+    );
+    println!("|---:|---:|---:|---:|---:|---:|---:|---:|");
     for i in 0..report.horizons.len() {
         println!(
-            "| {} | {:.4} | {:.4} | {:.4} | {:.4} | {:.4} |",
+            "| {} | {:.4} | {:.4} | {:.4} | {:.4} | {:.4} | {:.4} | {:.4} |",
             report.horizons[i],
             report.jepa[i],
+            report.jepa_calibrated[i],
+            report.jepa_branch[i],
             report.jepa_teacher[i],
             report.ridge_rollout[i],
             report.persist[i],
