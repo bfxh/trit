@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """WSP 补丁/差分/编辑 DSL 的 choice-free 防回归门。
-
 口径：`WSPPatchTx.lean`、`WSPDiff.lean`、`WSPPatchDsl.lean` 的每条 `theorem`/`lemma` 经
 `#print axioms` 实测只依赖 `propext` / `Quot.sound`（或无公理），不得出现 `Classical.choice`；
 端到端 `BulkRefines.lean` 因 `BitVec.getLsbD` 允许继承 `Classical.choice`，仍禁止
 `Lean.ofReduceBool` 与自定义公理；`SimplifyRefines` / `IrEvalRefines` / `PackRowRefines` /
 `MaskLutRefines` / `Rail*Refines` / `TrytesRefines` / `BulkApiRefines` / `EvalEntryRefines` /
 `PipelineRefines` / `SkeletonRefines` / `ShapeRefines` / `PoolRefines` /
-`EncoderRefines` / `SymbolicRefines` / `FrameRefines` / `PoolInternalsRefines` 同样只继承 `Classical.choice`
+`EncoderRefines` / `SymbolicRefines` / `FrameRefines` / `PoolInternalsRefines` / `BlockCodesRefines` 同样只继承 `Classical.choice`
 （因 `IrCert.evalOp`、`Classical.choose`、列表/整数库引理或 if/decide 分支）；`QuantRefines`
 与 WSP 三文件严格只许 `{propext, Quot.sound}`。`lean_axioms.py` 只查 sorry/admit/axiom，
 这里补的是"证明确实可执行、没偷偷走选择公理"；需先 `lake build` 目标模块。
@@ -66,6 +65,7 @@ TARGETS = {
     "lean/TritFormal/SymbolicRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/FrameRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/PoolInternalsRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/BlockCodesRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
 }
 ALLOWED = STRICT_ALLOWED
 # 与 lean_axioms.py 同口径：剥掉注释与字符串，避免注释里的伪声明被扫到。

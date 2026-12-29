@@ -10215,6 +10215,82 @@
       "lines": 20
     },
     {
+      "file": "crates/trit-ui/examples/gpu_check.rs",
+      "lines": 135
+    },
+    {
+      "file": "crates/trit-ui/examples/headless.rs",
+      "lines": 77
+    },
+    {
+      "file": "crates/trit-ui/examples/inspector/mod.rs",
+      "lines": 213
+    },
+    {
+      "file": "crates/trit-ui/src/fixed.rs",
+      "lines": 90
+    },
+    {
+      "file": "crates/trit-ui/src/font.rs",
+      "lines": 76
+    },
+    {
+      "file": "crates/trit-ui/src/gpu.rs",
+      "lines": 214
+    },
+    {
+      "file": "crates/trit-ui/src/lib.rs",
+      "lines": 152
+    },
+    {
+      "file": "crates/trit-ui/src/number.rs",
+      "lines": 337
+    },
+    {
+      "file": "crates/trit-ui/src/raster.rs",
+      "lines": 103
+    },
+    {
+      "file": "crates/trit-ui/src/style.rs",
+      "lines": 244
+    },
+    {
+      "file": "crates/trit-ui/src/ui.rs",
+      "lines": 214
+    },
+    {
+      "file": "crates/trit-ui/src/ui.wgsl",
+      "lines": 53
+    },
+    {
+      "file": "crates/trit-ui/src/ui/input.rs",
+      "lines": 239
+    },
+    {
+      "file": "crates/trit-ui/src/ui/layout.rs",
+      "lines": 211
+    },
+    {
+      "file": "crates/trit-ui/src/ui/paint.rs",
+      "lines": 85
+    },
+    {
+      "file": "crates/trit-ui/tests/input.rs",
+      "lines": 170
+    },
+    {
+      "file": "crates/trit-ui/tests/layout.rs",
+      "lines": 192
+    },
+    {
+      "file": "crates/trit-ui/tests/numbers.rs",
+      "lines": 230
+    },
+    {
+      "file": "crates/trit-ui/tests/render.rs",
+      "lines": 214
+    },
+    {
       "file": "crates/trit-unsafe/src/lexer.rs",
       "lines": 208
     },
@@ -10976,11 +11052,15 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/block.rs",
-      "lines": 432
+      "lines": 329
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/block_args.rs",
       "lines": 106
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/block_tests.rs",
+      "lines": 19
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/cli.rs",
@@ -10992,7 +11072,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/data.rs",
-      "lines": 204
+      "lines": 203
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/data_extra.rs",
@@ -11024,7 +11104,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank.rs",
-      "lines": 382
+      "lines": 288
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank_args.rs",
@@ -11035,6 +11115,10 @@
       "lines": 4
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank_tests.rs",
+      "lines": 11
+    },
+    {
       "file": "crates/trit-wspace/examples/sts_beam_loop/math.rs",
       "lines": 16
     },
@@ -11043,12 +11127,24 @@
       "lines": 51
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/multi_layer.rs",
+      "lines": 84
+    },
+    {
       "file": "crates/trit-wspace/examples/sts_beam_loop/objective.rs",
       "lines": 36
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/pair_grads.rs",
+      "lines": 100
+    },
+    {
       "file": "crates/trit-wspace/examples/sts_beam_loop/policy.rs",
       "lines": 85
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/query_net.rs",
+      "lines": 78
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/report.rs",
@@ -11080,11 +11176,23 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_args.rs",
-      "lines": 49
+      "lines": 30
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_body.rs",
+      "lines": 184
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_common.rs",
+      "lines": 59
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_config.rs",
+      "lines": 47
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_report.rs",
-      "lines": 114
+      "lines": 4
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/threshold_args.rs",
@@ -13391,6 +13499,10 @@
       "lines": 140
     },
     {
+      "file": "lean/TritFormal/BlockCodesRefines.lean",
+      "lines": 596
+    },
+    {
       "file": "lean/TritFormal/BulkApiRefines.lean",
       "lines": 256
     },
@@ -13613,6 +13725,10 @@
     {
       "file": "lean/TritFormal/Spec/BenchSpec.lean",
       "lines": 162
+    },
+    {
+      "file": "lean/TritFormal/Spec/BlockCodesSpec.lean",
+      "lines": 603
     },
     {
       "file": "lean/TritFormal/Spec/BulkApiSpec.lean",
@@ -14013,6 +14129,18 @@
     {
       "file": "lean/TritFormal/TrytesRefines.lean",
       "lines": 481
+    },
+    {
+      "file": "lean/TritFormal/UiFixed.lean",
+      "lines": 102
+    },
+    {
+      "file": "lean/TritFormal/UiFlex.lean",
+      "lines": 118
+    },
+    {
+      "file": "lean/TritFormal/UiStream.lean",
+      "lines": 179
     },
     {
       "file": "lean/TritFormal/WSP.lean",
@@ -15615,6 +15743,10 @@
       "lines": 457
     },
     {
+      "file": "scripts/sts_class_balanced.py",
+      "lines": 239
+    },
+    {
       "file": "scripts/sts_cross_backbone.py",
       "lines": 196
     },
@@ -15627,12 +15759,36 @@
       "lines": 263
     },
     {
+      "file": "scripts/sts_followup_backtest.py",
+      "lines": 267
+    },
+    {
+      "file": "scripts/sts_layer_scan.py",
+      "lines": 190
+    },
+    {
+      "file": "scripts/sts_multi_layer.py",
+      "lines": 232
+    },
+    {
       "file": "scripts/sts_nested_cv.py",
       "lines": 328
     },
     {
+      "file": "scripts/sts_pairwise_audit.py",
+      "lines": 336
+    },
+    {
+      "file": "scripts/sts_pooling_ablation.py",
+      "lines": 298
+    },
+    {
       "file": "scripts/sts_prior_robust.py",
       "lines": 454
+    },
+    {
+      "file": "scripts/sts_residual_layer.py",
+      "lines": 227
     },
     {
       "file": "scripts/sts_threshold_fine.py",
@@ -15641,6 +15797,10 @@
     {
       "file": "scripts/sts_threshold_sweep.py",
       "lines": 239
+    },
+    {
+      "file": "scripts/sts_untouched_external.py",
+      "lines": 543
     },
     {
       "file": "scripts/sync_handoff_snapshot.py",

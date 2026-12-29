@@ -10,3 +10,4 @@
 # 两条都满足才会记成 DEVELOPER_AUTHORIZED_TOUCH 并放行；缺任一条照常按未授权触碰判红。
 # 往本清单加人本身也是触碰，同样需要已有白名单开发者显式授权。
 bfxh bfxh@users.noreply.github.com
+ljy87263621
