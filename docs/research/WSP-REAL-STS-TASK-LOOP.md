@@ -2467,3 +2467,87 @@ balanced 0.7950 / 0.7985）。
 STS14/STS15 回测，也未做多重比较校正。基于单数据集探索性负结果，不外推
 到所有预算或正则化方案；每方法 10 seeds 的精确符号检验最小可达
 p=0.00195。
+
+## 27. 真实 Transformer 中间隐藏态前向（预注册，探索性）
+
+§22 的 layer 3 层源仍把 384×384 query 矩阵当作单层三值学生套在最终句向量上；
+§25/§26 也明确未使用真实 attention/FFN 与中间隐藏态。本节把 layer 3 query 的
+结构编辑放回 `all-MiniLM-L6-v2` 的真实 Transformer 前向中：训练输入改用 layer 3
+真实 query 输入隐藏态，评估则真正替换 layer 3 query 权重后跑剩余 Transformer 层。
+
+- **训练输入（真实中间隐藏态）**：从真实模型前向抓取
+  `encoder.layer.3.attention.self.query` 的输入 token 隐藏态（layer 2 输出，即
+  layer 3 的真实输入），按 attention mask 做 mean pooling + L2 normalize，得到
+  与既有 JSON schema 相同的 384 维句向量；分别导出 STS16（1186 对）与官方
+  STS-B train（5749 对）。Rust 闭环仍只编辑
+  `encoder.layer.3.attention.self.query.weight`，沿用 §18–§22 冻结的 block
+  （G=4,r=8）/lowrank（rank 64）、100 步、lr 0.01、weight decay 1.0、10 seeds、
+  `--threshold 0.5` 与 61 点学生阈值网格（0.20–0.80），不重调超参。训练时把最终
+  384×384 三值矩阵落盘（`TRIT_DUMP_TRITS`），供真实前向评估与改动量审计。
+- **真实 Transformer 前向评估**：不改其余任何权重；只把 layer 3 query 权重替换成
+  384×384 三值矩阵（baseline = 原始 query 权重的逐行 absmean 三值化；final = 同
+  seed 编辑后的三值矩阵），scale 沿用原行 absmean，f32 bias 保持不变。从 STS16
+  每句在 layer 3 的真实输入 token 隐藏态出发顺序执行真实
+  `encoder.layer.3..5`（attention/softmax/LayerNorm/GELU/残差全部 f32；layer 0–2
+  未变，因此该尾段前向与完整 6 层逐位一致，导出时记录 `max_abs_diff` 自检），
+  再按 mask mean pooling + L2 normalize 得到真实句向量，算配对余弦。
+- **主读数与阈值**：主读数为真实前向 STS16 的 1186 对二值 wrong、balanced
+  accuracy 与预测 positive 率。主阈值 `T_real` 只使用官方 STS-B train 选取：
+  对「baseline 真实前向（layer 3 query 三值化）」在 0.50–0.95 step 0.01 的 46 点
+  网格上最小化 train wrong，平手取最接近 0.80 再取较低阈值；选定后冻结，不因
+  STS16 结果改阈值。次读数报告固定 0.5、46 点网格敏感性、真实句向量与人工分的
+  Pearson/Spearman、原始 f32 query（不三值化）真实前向 reference，以及同一编辑
+  在 Rust 学生前向里的 `fixed_0.5` wrong 作为桥梁。
+- **预注册统计**：方法分开 block / lowrank，各 10 seeds，同 seed 配对
+  `Δwrong = baseline_wrong − final_wrong`，95% bootstrap CI（seed 固定）、精确
+  符号检验 p 与 w/t/l；不做多重比较校正。假设：若结构编辑捕获了 query 权重的
+  可迁移信号，final 相对 baseline 的真实前向 wrong 应下降（Δwrong > 0），且
+  balanced accuracy 不劣于 baseline。STS16 已暴露，本节为探索性预注册复验。
+
+### 27.1 结果（L6，STS16，10 seeds）
+
+- **导出与自检**：STS16 共 1186 对 / 1867 句，STS-B train 共 5749 对 /
+  10566 句。layer 3 真实 query 输入隐藏态按 mask mean pooling + L2 normalize
+  导出；从 layer 3 输入跑 layer 3..5 与完整 6 层前向的最大绝对差为 `0.0`。
+  真实前向主阈值 `T_real` 由 STS-B train baseline 在 46 点网格（0.50–0.95）上
+  最小化 train wrong 选出，冻结为 **0.89**（train baseline wrong 1034/5749）。
+- **真实前向 baseline**：STS16 上 layer 3 query 逐行 absmean 三值化（其余权重
+  f32）在 `T_real=0.89` 下 wrong **237/1186**、balanced accuracy **0.7160**、
+  positive 率 0.1880、余弦 Pearson/Spearman 0.7772/0.7883；原始 f32 query
+  reference 同阈值 wrong 244、balanced 0.7040、Pearson/Spearman
+  0.7794/0.7899。固定 0.5 下 baseline wrong 477（balanced 0.6964）。
+- **block（10 seeds，改动 trits 均值 6143.7）**：真实前向 wrong 237.0→239.0，
+  `Δwrong = −2.0`，95% CI [−3.2, −0.8]，精确符号检验 p=0.0215，1/0/9
+  seeds 改善；balanced 0.7160→0.7132，positive 率 0.1880→0.1860；固定 0.5
+  wrong 477→476（6/2/2，p=0.289）；46 点网格均值最优在 0.83（baseline 203→
+  final 200.9）。学生端 `fixed_0.5` wrong 461.0→376.8（+84.2，10/0/0，
+  p=0.00195），balanced 0.6994→0.7236 — 学生大幅改善，但真实 attention/FFN
+  前向整体小幅退化。
+- **lowrank（10 seeds，改动 trits 均值 26846.2）**：真实前向 wrong
+  237.0→234.1，`Δwrong = +2.9`，95% CI [+1.0, +4.8]，p=0.0391，8/1/1 seeds
+  改善；balanced 0.7160→0.7192，positive 率 0.1880→0.1890；固定 0.5 wrong
+  477→472.9（+4.1，[+2.5, +5.6]，p=0.0039，9/1/0）；46 点网格均值最优在 0.83
+  （baseline 203→final 201.5；0.80 为 207→204，0.82 为 202→202.6）。真实句
+  向量 Pearson/Spearman 均值 0.7771/0.7878（baseline 0.7772/0.7883，基本不变）。
+  学生端 `fixed_0.5` wrong 461.0→300.3（+160.7，10/0/0，p=0.00195），balanced
+  0.6994→0.7445 — 真实前向只保留了学生 wrong 改善量的约 1.8%
+  （2.9/160.7），方向为正但幅度很小。
+- **综合**：真实中间隐藏态 + 真实 Transformer 尾段前向下，lowrank 结构编辑
+  首次给出方向为正、跨 8/10 seeds 的 held-out 小幅增益；同一协议下 block
+  对角编辑在学生端同样大幅改善却让真实前向小幅退化。说明学生 `fixed_0.5`
+  wrong 的改善不能当作真实模型收益的代理，且改动的结构参数化会改变可迁移性：
+  全局低秩（rank 64）比局部块对角（G=4,r=8）更能在真实 attention/FFN 中保留
+  收益。这是探索性单数据集结果，主效应仅约 0.24 个百分点，不能外推为强结论。
+
+### 27.2 边界
+
+本节只测 L6 / layer 3 query 权重 / STS16（已暴露）/ 10 seeds / 冻结的
+block 与 lowrank 超参；训练仍使用 mean-pooled layer 3 query 输入隐藏态经过
+单层三值学生，不是端到端反传真实 attention/FFN；真实前向只把 layer 3 query
+替换为三值矩阵（其余层保持 f32），未测全模型三值化、其他层或 Q/K/V/O 联合
+编辑、跨 backbone、STS14/STS15 回测、其他阈值或预算方案，也未做多重比较校正
+（lowrank 两项主/次读数 p<0.05，block 主读数反向 p=0.021，均未校正；每方法
+10 seeds 精确符号检验最小可达 p=0.00195）。`T_real=0.89` 由 STS-B train
+baseline 选出，真实模型在此阈值的 balanced accuracy 仅约 0.716；网格敏感性
+读数仅作参考，不替代预注册主阈值。基于单数据集探索性结果，不外推到所有
+结构参数化或真实模型部署。
