@@ -10087,6 +10087,82 @@
       "lines": 20
     },
     {
+      "file": "crates/trit-ui/examples/gpu_check.rs",
+      "lines": 135
+    },
+    {
+      "file": "crates/trit-ui/examples/headless.rs",
+      "lines": 77
+    },
+    {
+      "file": "crates/trit-ui/examples/inspector/mod.rs",
+      "lines": 213
+    },
+    {
+      "file": "crates/trit-ui/src/fixed.rs",
+      "lines": 90
+    },
+    {
+      "file": "crates/trit-ui/src/font.rs",
+      "lines": 76
+    },
+    {
+      "file": "crates/trit-ui/src/gpu.rs",
+      "lines": 214
+    },
+    {
+      "file": "crates/trit-ui/src/lib.rs",
+      "lines": 152
+    },
+    {
+      "file": "crates/trit-ui/src/number.rs",
+      "lines": 337
+    },
+    {
+      "file": "crates/trit-ui/src/raster.rs",
+      "lines": 103
+    },
+    {
+      "file": "crates/trit-ui/src/style.rs",
+      "lines": 244
+    },
+    {
+      "file": "crates/trit-ui/src/ui.rs",
+      "lines": 214
+    },
+    {
+      "file": "crates/trit-ui/src/ui.wgsl",
+      "lines": 53
+    },
+    {
+      "file": "crates/trit-ui/src/ui/input.rs",
+      "lines": 239
+    },
+    {
+      "file": "crates/trit-ui/src/ui/layout.rs",
+      "lines": 211
+    },
+    {
+      "file": "crates/trit-ui/src/ui/paint.rs",
+      "lines": 85
+    },
+    {
+      "file": "crates/trit-ui/tests/input.rs",
+      "lines": 170
+    },
+    {
+      "file": "crates/trit-ui/tests/layout.rs",
+      "lines": 192
+    },
+    {
+      "file": "crates/trit-ui/tests/numbers.rs",
+      "lines": 230
+    },
+    {
+      "file": "crates/trit-ui/tests/render.rs",
+      "lines": 214
+    },
+    {
       "file": "crates/trit-unsafe/src/lexer.rs",
       "lines": 208
     },
@@ -13925,6 +14001,18 @@
     {
       "file": "lean/TritFormal/TrytesRefines.lean",
       "lines": 481
+    },
+    {
+      "file": "lean/TritFormal/UiFixed.lean",
+      "lines": 102
+    },
+    {
+      "file": "lean/TritFormal/UiFlex.lean",
+      "lines": 118
+    },
+    {
+      "file": "lean/TritFormal/UiStream.lean",
+      "lines": 179
     },
     {
       "file": "lean/TritFormal/WSP.lean",

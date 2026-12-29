@@ -67,6 +67,7 @@ trit-splat none
 trit-tensor none
 trit-texture none
 trit-train none
+trit-ui proven
 trit-unsafe none
 trit-wasm none
 trit-wspace proven

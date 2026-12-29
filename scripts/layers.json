@@ -40,6 +40,7 @@
     "trit-graph": "algo",
     "trit-capacity": "algo",
     "trit-splat": "algo",
+    "trit-ui": "algo",
     "trit-tensor": "algo",
     "trit-gemm": "algo",
     "trit-learn": "learn",
