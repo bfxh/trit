@@ -1,7 +1,8 @@
 /- trit-ui/src/font.rs 的 3×5 点阵与尺寸模型。
    表值按八进制每行三位；reverse_bits() >> 1 将第 0 行放到低 3 位，
    maskFromRows 用同样的行主序展开。尺寸模型镜像 measure 的截断与饱和。 -/
-import Init.Data.List.Basic
+import Init.Data.List.Lemmas
+import Init.Data.Nat.Div.Lemmas
 import Init.Omega
 import Init.RCases
 
@@ -99,9 +100,9 @@ theorem maskFromRows_lt (rs : List Nat) (hb : ∀ r ∈ rs, r < 8) :
   induction rs with
   | nil => simp [maskFromRows]
   | cons r rs ih =>
-    have hr : rev3 r < 8 := rev3_lt r (hb r (by simp))
+    have hr : rev3 r < 8 := rev3_lt r (hb r List.mem_cons_self)
     have ht : maskFromRows rs < 8 ^ rs.length :=
-      ih (fun x hx => hb x (List.mem_cons_of_mem _ hx))
+      ih (fun x hx => hb x (List.mem_cons_of_mem r hx))
     simp only [maskFromRows, List.length_cons, Nat.pow_succ]
     have h8 : 8 ^ rs.length * 8 = 8 * 8 ^ rs.length := Nat.mul_comm _ _
     rw [h8]
@@ -115,7 +116,6 @@ theorem glyph_mask_15bit (c : Nat) : glyphMask c < 32768 := by
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> omega
   have h := maskFromRows_lt (rowDigits (rows c)) hb
   simpa [rowDigits] using h
-
 -- @proof-triple positive: glyph_lowercase_and_table
 theorem glyph_lowercase_and_table :
     glyphMask 97 = glyphMask 65 ∧

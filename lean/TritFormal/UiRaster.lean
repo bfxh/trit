@@ -2,6 +2,7 @@
    覆盖 Rect::contains / rounded 圆角判定、字形坐标求位、8 位 source-over
    与输出缓冲长度/上限检查；不建模 GPU 驱动行为。 -/
 import Init.Data.List.Basic
+import Init.Data.Nat.Div.Lemmas
 import Init.Omega
 import Init.RCases
 
@@ -118,7 +119,6 @@ theorem empty_frame_bytes (h : Nat) : frameBytes 0 h = 0 := by
 theorem size_check_rejects (w h outLen : Nat) (hneq : frameBytes w h ≠ outLen) :
     sizeOk w h outLen = false := by
   simp [sizeOk, hneq]
-
 -- @proof-triple positive: rounded_zero_radius_is_contains
 theorem rounded_zero_radius_is_contains (rx ry : Int) (w h : Nat) (x y : Int) :
     rounded rx ry w h 0 x y = contains rx ry w h x y :=
