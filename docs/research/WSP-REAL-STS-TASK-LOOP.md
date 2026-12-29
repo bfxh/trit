@@ -2334,3 +2334,66 @@ lowrank 分开评估、未组合；未做多重比较校正或未触碰确认。
 权重文件在复算前由 HuggingFace 官方仓库重新补齐，L12/BGE 的 layer 0 参照
 baseline wrong（916.0/833.0）与旧冻结汇总逐项一致。所有结论仍限单层 query、
 block/lowrank 参数化、冻结超参与 61 点阈值网格。
+
+## 25. 基线保持的残差多层编辑（探索性，负结果）
+
+§23 的顺序堆叠 `[Q0, Q3]` 改变了 baseline（fixed 0.5 baseline wrong 311.0 vs
+单层 207.0），无法区分“多层无收益”与“堆叠本身破坏模型”。本节在单层 Q0 后
+追加一个零初始化残差层：`residual_zero` 构造全零层并打开残差跳连
+`y = sign(x + W x)`；`W = 0` 时 `y = x`，因此 `[Q0, residual_zero]` 的初始
+前向逐对等于单层 layer 0（fixed 0.5 baseline wrong 207.0，`train_wrong` 223.0，
+`train_balanced` 233.0，`platt_train` 223.0，均与 §18 单层参照完全一致）。
+随后沿用 §23 的一轮逐层坐标下降：先编辑 layer 0，再计算残差层输入并在残差层
+训练 block/lowrank 增量、按行 absmean 三值化写回，最后用完整前向评估。实验为
+`all-MiniLM-L6-v2`、STS16（已暴露）、10 seeds、冻结超参与 61 点阈值网格；
+block（G=4,r=8）与 lowrank（rank 64）各 10 个新 run。注意这一参数化是
+“单层 Q0 + 可训练残差尾层”，不是 Transformer layer 3 的真实隐藏态前向。
+
+### 25.1 结果（L6，STS16，10 seeds）
+
+表 25.1 中 `Δwrong = baseline − final`，w/t/l 为改善/平/变差 seed 数；
+参照为同 seed 单层 layer 0 的 §18 结果（fixed 0.5 final 201.5 / 188.8，
+balanced 0.7950 / 0.7985）。
+
+| 方法 | baseline wrong | final wrong | Δwrong（95% CI, p, w/t/l） | baseline bal | final bal | final positive 率 |
+|---|---:|---:|---|---:|---:|---:|
+| 残差尾层 block | 207.0 | 239.2 | −32.2（[−36.2,−28.4], p=0.00195, 0/0/10） | 0.8027 | 0.7036 | 0.163 |
+| 单层 layer 0 block（参照） | 207.0 | 201.5 | +5.5（[+2.3,+8.2], p=0.1094, 8/0/2） | 0.8027 | 0.7950 | 0.296 |
+| 残差尾层 lowrank | 207.0 | 213.2 | −6.2（[−10.0,−2.3], p=0.0391, 1/1/8） | 0.8027 | 0.7476 | 0.209 |
+| 单层 layer 0 lowrank（参照） | 207.0 | 188.8 | — | 0.8027 | 0.7985 | — |
+
+- **基线保持已严格验证**：残差尾层在 fixed 0.5、`train_wrong`、
+  `train_balanced` 与 `platt_train` 上的 baseline wrong 分别为
+  207.0/223.0/233.0/223.0，与单层参照逐项一致；单元测试覆盖了零残差层在
+  三值输入上的恒等性和逐层前缀前向一致性。因此本节结果不再受 §23 的
+  baseline 失配混淆。
+- **主读数 fixed 0.5 变差**：block 相对自身 baseline 多 32.2 个 wrong
+  （0/0/10，p=0.00195），lowrank 多 6.2 个（1/1/8，p=0.0391）；相对同 seed
+  单层 layer 0，分别多 37.7 / 24.4 个 wrong（均 0/10 seeds 更好），balanced
+  accuracy 分别低 0.0914 / 0.0510（均 0/10 seeds 更好）。final positive 率
+  0.163 / 0.209 明显低于 baseline 的 0.296，说明残差层编辑把输出分数分布
+  推离固定阈值工作点。
+- **残差层改动很大且主要表现为训练集记忆**：layer 0 的改动与单层参照相同
+  （block 14,964.1、lowrank 55,172.2 trits）；残差层平均改动 34,004.2 trits
+  （23.1% of 147,456，block）与 101,859.1（69.1%，lowrank）。训练集 wrong
+  从 baseline 1300 降到 805.9（block）/ 137.8（lowrank），远低于单层参照的
+  996.0 / 352.3；held-out 反而变差，说明额外层容量在当前冻结超参下主要是在
+  记忆 train。
+- **换 train-only 阈值只能局部恢复**：block 的 `train_wrong` final wrong
+  205.3 略低于单层参照 206.3（6/10 seeds 更好），balanced 0.7838 vs 0.7734
+  （8/10 更好）；lowrank 的 `train_balanced` final wrong 204.0 低于单层参照
+  210.4（6/10 更好）但 balanced 0.8102 vs 0.8250（0/10 更好）。其余阈值规则
+  与主读数没有一致优势，不能把局部恢复写成稳定收益。
+- **结论**：基线保持的残差层仍未带来可复现的多层收益；§23 的负结果不能仅
+  归因于 baseline 失配。当前单层冻结 block/lowrank 仍优于该残差尾层，额外
+  深度需要正则化/改动预算或真实 Transformer 中间隐藏态，而不是继续
+  顺序堆叠 query 矩阵。
+
+### 25.2 边界
+
+本节只测 L6、STS16（已暴露）、`[Q0, residual_zero]`、一轮坐标下降、block
+与 lowrank 分开各 10 seeds；残差尾层是通用可训练变换，不含 layer 3 query
+或真实 attention/MLP 隐藏态；未做端到端联合反传、重复 pass、改动预算裁剪、
+学习率/步数搜索、跨 backbone 或 STS14/STS15 回测，也未做多重比较校正。
+每方法 10 seeds 的精确符号检验最小可达 p=0.00195，不能据单一数据集负结果
+否定所有残差参数化方向。

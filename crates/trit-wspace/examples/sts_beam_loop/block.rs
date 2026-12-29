@@ -2,6 +2,7 @@
 //! 再按整行 absmean 三值化回写 query 层。
 
 use crate::cli::Args;
+use crate::data::multi_layer::structural_common::{par_map, pre_base};
 use crate::policy::Rng;
 use crate::search::Ctx;
 #[path = "pair_grads.rs"]
@@ -17,27 +18,6 @@ const INIT_V: f32 = 0.5;
 const BETA1: f32 = 0.9;
 const BETA2: f32 = 0.999;
 const EPS: f32 = 1e-8;
-
-fn par_map<T: Send>(total: usize, f: impl Fn(usize, usize) -> T + Sync) -> Vec<T> {
-    let threads = std::thread::available_parallelism()
-        .map_or(1, |n| n.get())
-        .min(16);
-    let chunk = total.div_ceil(threads).max(1);
-    std::thread::scope(|scope| {
-        let mut handles = Vec::new();
-        let mut start = 0;
-        while start < total {
-            let end = (start + chunk).min(total);
-            let fref = &f;
-            handles.push(scope.spawn(move || fref(start, end)));
-            start = end;
-        }
-        handles
-            .into_iter()
-            .map(|h| h.join().expect("block worker"))
-            .collect()
-    })
-}
 
 fn normal(rng: &mut Rng) -> f32 {
     let u1 = ((rng.next() >> 11) as f64 + 0.5) / 9_007_199_254_740_992.0;
@@ -57,32 +37,6 @@ fn base_matrix(net: &Net, layer_idx: usize, d: usize) -> (Vec<i8>, Vec<i8>) {
     }
     (out, bias)
 }
-fn pre_base(ctx: &Ctx, w: &[i8], bias: &[i8], xi: &[Vec<i8>], d: usize) -> Vec<f32> {
-    let ns = ctx.tr_pairs.len() * 2;
-    let parts = par_map(ns, |s0, s1| {
-        let mut out = vec![0f32; (s1 - s0) * d];
-        for s in s0..s1 {
-            let pair = ctx.tr_pairs[s / 2];
-            let sent = if s % 2 == 0 { pair.0 } else { pair.1 };
-            let x = &xi[sent];
-            for row in 0..d {
-                let wr = &w[row * d..(row + 1) * d];
-                let mut acc = i32::from(bias[row]);
-                for col in 0..d {
-                    acc += i32::from(x[col]) * i32::from(wr[col]);
-                }
-                out[(s - s0) * d + row] = acc as f32;
-            }
-        }
-        out
-    });
-    let mut out = Vec::with_capacity(ns * d);
-    for part in parts {
-        out.extend_from_slice(&part);
-    }
-    out
-}
-
 #[allow(clippy::too_many_arguments)]
 fn forward(
     u: &[f32],
@@ -309,7 +263,8 @@ pub(crate) fn train(
     let n = ctx.tr_pairs.len();
     assert!(n > 0);
     let (w, bias) = base_matrix(base_net, layer_idx, d);
-    let pre = pre_base(ctx, &w, &bias, xi, d);
+    let residual = base_net.layers()[layer_idx].is_residual();
+    let pre = pre_base(ctx, &w, &bias, xi, d, residual);
     let sents: Vec<usize> = ctx.tr_pairs.iter().flat_map(|&(a, b, _)| [a, b]).collect();
     let signs: Vec<f32> = ctx
         .train_want
@@ -337,6 +292,7 @@ pub(crate) fn train(
             let (net, changed, per_block) = quantize(base_net, layer_idx, &u, &v, d, blocks, r);
             let summary = json!({
                 "phase": "block", "layer": layer_idx,
+                "residual": residual,
                 "blocks": blocks,
                 "block_size": b,
                 "rank": r,

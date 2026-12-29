@@ -205,6 +205,7 @@
  "script/sts_pairwise_audit.py": 0,
  "script/sts_pooling_ablation.py": 0,
  "script/sts_prior_robust.py": 0,
+ "script/sts_residual_layer.py": 0,
  "script/sts_threshold_fine.py": 0,
  "script/sts_threshold_sweep.py": 0,
  "script/sts_untouched_external.py": 0,
