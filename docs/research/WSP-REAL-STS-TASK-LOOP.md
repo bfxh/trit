@@ -826,11 +826,14 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
   +17.8，balanced 0.6026→0.6210），但顺序堆叠 query 已把 baseline wrong 拉到
   311.0（单层 layer 0 为 207.0），final 293.2 比单层 201.5 差 91.7 个且 balanced
   低 0.1740；该实现是负结果，不能替代真实 Transformer 多层语义（§23.2）。
-  第 24 节补了 STS14/STS15 探索性回测（L6、各 10 seeds）：layer 3 block 的 raw
-  wrong 改善复现（STS14 +110.4、STS15 +47.9，均 10/10），final 略优于 layer 0
-  （STS14 −23.3、STS15 −3.0）但 balanced 方向随数据集翻转；类别加权 lowrank
-  相对未加权两数据集均 10/10 改善（final wrong −44.4/−30.1，balanced
-  +0.0223/+0.0268），且两数据集 final balanced 均高于各自 baseline（§24.3）。
+  第 24 节补了 STS14/STS15 跨 backbone 探索性回测（L6/L12/BGE、各 10 seeds）：
+  layer 3 block 的 raw wrong 改善在 6/6 模型×数据集格子均 10/10 复现（L6
+  +110.4/+47.9、L12 +92.5/+40.7、BGE +139.4/+141.0），但相对 layer 0 的绝对
+  final 优势只在 L6 明显（−23.3/−3.0），L12/BGE 为混合或更差（BGE STS15
+  +19.7 个 wrong、0/10 更好），balanced 四组下降；类别加权 lowrank 相对未
+  加权在 6/6 格子 final wrong 少 23.9–49.7（5 格 10/10、L12 STS15 9/10）、
+  balanced +0.0196–0.0268（6/6 格 10/10），且六组 final balanced 均高于自身
+  baseline；仍限单层、已暴露标签与探索性证据（§24.5）。
 - 已把真实 `judge`/fallback `label_of` 与 fast 路径统一为精确平方阈值，SICK-R 三 seed
   `baseline_guard_regressions` 均为 0 且 combo+tz 可正常开走；但 SICK-R 自身切分仍以
   train 改善为主、test 混合（硬 margin +3/+5/+8、combo +4/-1/+1），外部审计仍带
@@ -2189,13 +2192,14 @@ attention/MLP 前向，也未做多重比较校正；`layer_inputs` 只覆盖非
 层。每层 10 seeds 的符号检验最小可达 p=0.00195，不能据单数据集负结果否定所有
 多层参数化方向。
 
-## 24. STS14/STS15 回测：layer 3 block 与类别加权 lowrank（探索性）
+## 24. STS14/STS15 回测：layer 3 block 与类别加权 lowrank 的跨 backbone 复核（探索性）
 
 §21 的 positive 加权 lowrank 与 §22 的 layer 3 block 都只在 STS16 上观察过。
-本节在 STS14/STS15（各 10 seeds）回测两者，沿用冻结超参、seed 与 61 点阈值
-网格；STS14/STS15 标签已在 §15 暴露，因此仍是探索性复核。layer 3 是单层替换，
+本节先对 L6 在 STS14/STS15（各 10 seeds）回测两者，再扩到 L12 与 BGE
+（`bge-small-en-v1.5`）共 80 个新 run；沿用冻结超参、seed 与 61 点阈值网格。
+STS14/STS15 标签已在 §15 暴露，因此全部仍是探索性复核。layer 3 是单层替换，
 每个 layer 源有自己的 baseline 网络，baseline wrong 与 layer 0 不同；加权
-lowrank 与未加权 lowrank 共享同一 layer 0 baseline，可与 §15 旧汇总配对。
+lowrank 与未加权 lowrank 共享同一 layer 0 baseline，可与旧冻结汇总配对。
 
 ### 24.1 layer 3 block 回测（L6，STS14/STS15）
 
@@ -2256,10 +2260,77 @@ lowrank 与未加权 lowrank 共享同一 layer 0 baseline，可与 §15 旧汇�
   最稳定的探索性工作点修补；layer 3 的 raw wrong 改善也复现，但绝对 final
   优势小且 balanced 方向随数据集翻转，仍不能替代 layer 0 或成为普适层优先级。
 
-### 24.3 边界
+### 24.3 跨 backbone：layer 3 block（L12/BGE，STS14/STS15）
 
-本回测只测 L6、STS14/STS15（已暴露）各 10 seeds，layer 3 与加权 lowrank 分开
-评估、未组合；未回测 L12/BGE 的 STS14/STS15 加权 lowrank 或 layer 3，未做
-多重比较校正或未触碰确认；layer 3 的 baseline 随层源改变，不能把不同层的
-`Δwrong` 直接当作同一 baseline 上的效应量。所有结论仍限单层 query、block/
-lowrank 参数化与 61 点阈值网格。
+表 24.3 的 layer 0 参照来自 `exp_cross_backbone`（L12）与
+`exp_cross_family_bge`（BGE）的旧冻结汇总；layer 3 为本次新 run。
+
+| 数据集 | 模型 | 配置 | baseline wrong | final wrong | Δwrong（95% CI, p, w/t/l） | baseline bal | final bal | final positive 率 |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| STS14 | L12 | layer 3 block | 862.0 | 769.5 | +92.5（[+81.8,+102.8], p=0.00195, 10/0/0） | 0.7302 | 0.7309 | 0.249 |
+| STS14 | L12 | layer 0 block（参照） | 916.0 | 767.2 | +148.8（[+140.1,+157.4], p=0.00195, 10/0/0） | 0.7242 | 0.7373 | — |
+| STS15 | L12 | layer 3 block | 442.0 | 401.3 | +40.7（[+34.8,+46.0], p=0.00195, 10/0/0） | 0.7968 | 0.7902 | 0.202 |
+| STS15 | L12 | layer 0 block（参照） | 452.0 | 405.1 | +46.9（[+44.2,+49.7], p=0.00195, 10/0/0） | 0.8004 | 0.7909 | — |
+| STS14 | BGE | layer 3 block | 856.0 | 716.6 | +139.4（[+132.7,+145.8], p=0.00195, 10/0/0） | 0.7836 | 0.7589 | 0.272 |
+| STS14 | BGE | layer 0 block（参照） | 833.0 | 715.8 | +117.2（[+110.5,+124.4], p=0.00195, 10/0/0） | 0.7817 | 0.7591 | — |
+| STS15 | BGE | layer 3 block | 521.0 | 380.0 | +141.0（[+136.7,+145.9], p=0.00195, 10/0/0） | 0.8332 | 0.8035 | 0.206 |
+| STS15 | BGE | layer 0 block（参照） | 470.0 | 360.3 | +109.7（[+104.0,+116.0], p=0.00195, 10/0/0） | 0.8292 | 0.8057 | — |
+
+- **raw wrong 改善方向跨 backbone 复现**：L12 为 +92.5/+40.7，BGE 为
+  +139.4/+141.0，四个格子均 10/10 seed 改善（p=0.00195），与 L6 的
+  +110.4/+47.9 同向。
+- **绝对 final 优势不跨 backbone 稳定**：相对各自 layer 0 参照，L12 STS14
+  final 769.5 比 767.2 多 2.3 个 wrong（4/10 seeds 更好），STS15 少 3.8 个
+  （6/10）；BGE STS14 final 716.6 比 715.8 多 0.8 个（5/10），STS15 380.0
+  比 360.3 多 19.7 个（0/10）。layer 3 的 baseline 也随层源改变（如 BGE
+  STS15 layer 3 baseline 521.0 高于 layer 0 的 470.0），因此不能把不同层的
+  `Δwrong` 当作同一 baseline 上的效应量，也不能宣称 layer 3 是跨 backbone 的
+  最优层源。
+- **balanced 方向也不稳**：layer 3 final balanced 相对自身 baseline 在 L6
+  STS14 仅 +0.0018、L12 STS14 +0.0007，其余四组为 L6 STS15 −0.0107、
+  L12 STS15 −0.0066、BGE STS14 −0.0247、BGE STS15 −0.0298；即除 L6/L12
+  STS14 微升外均下降。raw wrong 改善不是靠抬高预测 positive 率实现（BGE
+  STS14 final positive 率 0.272 仍低于目标 0.296，其余组见上表）。
+
+### 24.4 跨 backbone：类别加权 lowrank（L12/BGE，STS14/STS15）
+
+表 24.4 中未加权 lowrank 参照来自 `exp_cross_backbone` 与
+`exp_cross_family_bge`；加权 run 的 `positive_weight` 与 §21/§24.2 相同。
+
+| 数据集 | 模型 | 配置 | baseline wrong | final wrong | Δwrong（95% CI, p, w/t/l） | baseline bal | final bal | final positive 率 |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| STS14 | L12 | 加权 lowrank | 916.0 | 524.0 | +392.0（[+383.7,+402.0], p=0.00195, 10/0/0） | 0.7242 | 0.7913 | 0.212 |
+| STS14 | L12 | 未加权 lowrank（参照） | 916.0 | 565.6 | +350.4（[+340.9,+360.0], p=0.00195, 10/0/0） | 0.7242 | 0.7708 | — |
+| STS15 | L12 | 加权 lowrank | 452.0 | 296.6 | +155.4（[+147.7,+163.2], p=0.00195, 10/0/0） | 0.8004 | 0.8409 | 0.204 |
+| STS15 | L12 | 未加权 lowrank（参照） | 452.0 | 320.5 | +131.5（[+125.0,+137.7], p=0.00195, 10/0/0） | 0.8004 | 0.8209 | — |
+| STS14 | BGE | 加权 lowrank | 833.0 | 491.5 | +341.5（[+330.7,+351.3], p=0.00195, 10/0/0） | 0.7817 | 0.8092 | 0.227 |
+| STS14 | BGE | 未加权 lowrank（参照） | 833.0 | 541.2 | +291.8（[+284.5,+299.5], p=0.00195, 10/0/0） | 0.7817 | 0.7849 | — |
+| STS15 | BGE | 加权 lowrank | 470.0 | 278.5 | +191.5（[+185.4,+197.8], p=0.00195, 10/0/0） | 0.8292 | 0.8384 | 0.189 |
+| STS15 | BGE | 未加权 lowrank（参照） | 470.0 | 303.6 | +166.4（[+156.7,+174.2], p=0.00195, 10/0/0） | 0.8292 | 0.8188 | — |
+
+- **加权 lowrank 在三个 backbone 上方向一致且相对未加权有优势**：相对同 seed
+  未加权 lowrank，加权 final wrong 在 STS14 的 L6/L12/BGE 分别少
+  44.4/41.6/49.7，在 STS15 分别少 30.1/23.9/25.1；6/6 模型×数据集格子中 5 格
+  10/10 seeds 更好，L12 STS15 为 9/10。balanced accuracy 的对应差值为
+  STS14 +0.0223/+0.0205/+0.0243、STS15 +0.0268/+0.0200/+0.0196，6/6 格子均
+  10/10 seeds 更高。这是目前跨 L6/L12/BGE 最稳定的探索性结果。
+- **STS14/STS15 六组 final balanced 均高于自身 baseline**：加权后 L6 为
+  0.7214→0.7897 / 0.8094→0.8355，L12 为 0.7242→0.7913 /
+  0.8004→0.8409，BGE 为 0.7817→0.8092 / 0.8292→0.8384。但 §21 中 STS16
+  的 BGE 加权 lowrank balanced 仍低于 baseline，因此“加权 lowrank 能普遍修复
+  balanced”仍不能写成一般规律，只能确认在这两个已暴露回测集上六组一致改善。
+- **规则权衡仍在**：STS14 上 `train_balanced` 的 final wrong/balanced 在
+  L12 为 493.8/0.838、BGE 为 473.6/0.853，均优于各自 fixed 0.5；但 STS15 上
+  `train_balanced` 以更高 wrong 换 balanced（L12 296.6→308.7、balanced
+  0.8409→0.881；BGE 278.5→283.3、0.8384→0.882），与 §24.2 的 L6 现象一致。
+  final positive 率 0.212/0.204/0.227/0.189 均低于目标 positive 率
+  0.296/0.227，balanced 改善不是靠多预测正例。
+
+### 24.5 边界
+
+本回测覆盖 L6/L12/BGE、STS14/STS15（已暴露）各 10 seeds；layer 3 与加权
+lowrank 分开评估、未组合；未做多重比较校正或未触碰确认。layer 3 的 baseline
+随层源改变，不能把不同层的 `Δwrong` 直接当作同一 baseline 上的效应量。L12/BGE
+权重文件在复算前由 HuggingFace 官方仓库重新补齐，L12/BGE 的 layer 0 参照
+baseline wrong（916.0/833.0）与旧冻结汇总逐项一致。所有结论仍限单层 query、
+block/lowrank 参数化、冻结超参与 61 点阈值网格。
