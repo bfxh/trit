@@ -315,6 +315,10 @@ import TritFormal.BlockCodesRefines
 import TritFormal.UiStream
 import TritFormal.UiFlex
 import TritFormal.UiFixed
+import TritFormal.UiFont
+import TritFormal.UiRaster
+import TritFormal.UiStyle
+import TritFormal.UiInteraction
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
 与 `verus/`（trit-verified）同位：用 Lean 4 这套**独立证明系统**交叉核对
@@ -462,7 +466,6 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 `choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` 证 `kept` 在完整键语义下仍精确；
 存在版不需要预先给出 `best`。非归一化网的尾部随行置换变化，必须用
 `WSPGaugeFullKey.fullLayerKey_lt_iff` 的完整分解，不在这个模块的覆盖范围内。
-
 `TritFormal.WSPCanonicalSearch` 抽出 `search` 的控制骨架：`SearchTree` 的叶子带键，
 内部节点带子树全部叶子的下界 `lower`；`visit` 先看 incumbent 是否严格小于
 `lower`，是就剪掉整棵子树，否则先左后右访问，叶子处用 `keyLtBool` 更新 `best`。
@@ -483,7 +486,6 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 建模；累计扫描预算仍由 `WSPBudget` / `WSPBudgetPair` 单独建模，尚未与节点预算合成
 同一个状态机。本模块尚未把 `visit` 与真实 `Net`、`layer_choices` 状态逐步对应。
 主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
-
 `TritFormal.WSPCanonicalPrefix` 补 `search` 的两条早退：`PrefixOf` 与
 `KeyLt.append_right` 固定“前缀更小则拼任意后缀仍更小”；`Subtree` 把一个搜索
 节点下的全部叶子连同完成前缀 `pre`、本层候选表 `level`、保留分支候选
@@ -493,7 +495,6 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 严格小于本层下界时子树没有更优叶子；`PruneAt` 把两条早退写成证书，
 `PruneAt.all_above` 证任一证书都精确。主定理为 `[propext, Quot.sound]`，无
 `Classical.choice`。
-
 `TritFormal.WSPCanonicalLayerSearch` 把 `search` 的逐层状态转移变成一个可执行
 枚举：`keysAtMin` 先用 `keyMin?` 算最小值，再保留全部并列最小候选；
 `allPaths` 是每层任取一个候选的全部完整路径，`layerPaths` 是每层只从
@@ -503,7 +504,6 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 中任何完整路径严格击败；`exists_layerPaths` 与
 `exists_layerPaths_global_min` 证各层非空时路径表非空，并存在一条逐层 argmin 且
 全局最小的路径。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
-
 `TritFormal.WSPCanonicalStateSearch` 把“下一层候选依赖上一层选择”显式参数化：
 `pathsFrom step finish n s` 从状态 `s` 出发按 `step` 任选分支走 `n` 步，
 `minBranches step s` 只保留本步最小层键的分支，`layerPathsFrom` 是每步只走
