@@ -488,12 +488,6 @@
       "symbol": "folds_and_identities",
       "note": "空集单位元、Hardened 支配与 Unknown 传染的折叠 witness"
     },
-    "crates/trit-jepa/src/model.rs::struct:TernaryLinear": {
-      "kind": "witness",
-      "file": "crates/trit-jepa/src/model.rs",
-      "symbol": "ternary_linear_matches_manual_quantized_forward",
-      "note": "三值权重量化前向与手工逐项计算对拍，并验证 STE 反传形状"
-    },
     "crates/trit-symbolic/src/exact.rs::fn:binomial": {
       "kind": "witness",
       "file": "crates/trit-symbolic/src/exact.rs",
@@ -559,6 +553,18 @@
       "file": "crates/trit-symbolic/src/trit_int.rs",
       "symbol": "arithmetic_is_exact_in_balanced_ternary",
       "note": "平衡三进制整数加减乘、排序与编码对拍，含内联/堆边界"
+    },
+    "crates/trit-jepa/src/model/nn.rs::struct:TernaryLinear": {
+      "kind": "witness",
+      "file": "crates/trit-jepa/src/model/tests.rs",
+      "symbol": "ternary_linear_matches_manual_quantized_forward",
+      "note": "三值权重量化前向与手工逐项计算对拍，并验证 STE 反传形状"
+    },
+    "crates/trit-jepa/src/model.rs::use:35ef8c05": {
+      "kind": "witness",
+      "file": "crates/trit-jepa/src/model/tests.rs",
+      "symbol": "ternary_linear_matches_manual_quantized_forward",
+      "note": "model 根模块重导出三值线性层，证据指向同一量化前向对拍测试"
     }
   },
   "leak_allowlist": {
