@@ -2551,3 +2551,69 @@ block 与 lowrank 超参；训练仍使用 mean-pooled layer 3 query 输入隐�
 baseline 选出，真实模型在此阈值的 balanced accuracy 仅约 0.716；网格敏感性
 读数仅作参考，不替代预注册主阈值。基于单数据集探索性结果，不外推到所有
 结构参数化或真实模型部署。
+
+## 28. 真实 Transformer 前向的 STS14/STS15 外部回测（预注册，探索性）
+
+§27 的真实 Transformer 中间隐藏态前向只在 STS16（已暴露）上测得 lowrank
+小幅正效应（+2.9 wrong，8/1/1）与 block 小幅负效应（−2.0，1/0/9）。本节不改
+训练协议、不重新训练或选阈值，直接回测 §27 的 20 个已冻结三值矩阵在官方
+STS14 test 与 STS15 test 上的真实前向表现，检验小效应是否跨数据集复现。
+
+- **冻结矩阵**：直接读取 §27 在 `all-MiniLM-L6-v2` layer 3 query 上训练得到的
+  block / lowrank × 10 seeds 的 384×384 三值矩阵；baseline 仍为原始 query 权重
+  逐行 absmean 三值化，其余权重保持 f32，bias 保持原始 f32。
+- **外部输入**：用同一 MiniLM 模型导出 STS14 test（primary）与 STS15 test
+  （replication）每句在 `encoder.layer.3.attention.self.query` 的真实输入 token
+  隐藏态；从该隐藏态跑真实 layer 3..5，按 attention mask mean pooling + L2
+  normalize 得到真实句向量，算配对余弦。
+- **读数与阈值**：沿用 §27 冻结的 `T_real=0.89`（仅在官方 STS-B train baseline
+  选出，不再重选），主读数仍为二值 wrong、balanced accuracy、positive 率；
+  次读数为固定 0.5、0.50–0.95 网格敏感性、Pearson/Spearman 与原始 f32 query
+  reference。方法分开 block / lowrank，各 10 seeds 与同数据 baseline 配对比较
+  `Δwrong = baseline_wrong − final_wrong`，沿用 §27 的 95% bootstrap CI、精确
+  符号检验与 w/t/l；不做多重比较校正。STS14/STS15 标签在 §15/§16 已暴露，本节
+  仅为探索性跨数据集方向复验，不是未触碰确认。
+
+### 28.1 结果
+
+真实前向冻结读数（`T_real=0.89`；STS14 3750 对 / 6351 句；STS15 3000 对 / 5170 句）：
+
+| 数据集 | baseline wrong / balanced | block Δwrong（w/t/l，p） | lowrank Δwrong（w/t/l，p） |
+| --- | --- | --- | --- |
+| STS14（primary） | 896 / 0.6358 | **−9.1**（0/0/10，p=0.0020） | +1.1（5/0/5，p=1.0000） |
+| STS15（replication） | 442 / 0.7009 | +1.3（8/1/1，p=0.0391） | −0.1（4/1/5，p=1.0000） |
+
+- **lowrank 未跨数据集复现**：STS14 +1.1（95% CI [−1.9,+4.1]），STS15 −0.1
+  （[−2.4,+2.5]），两处符号检验均不显著；STS15 balanced 0.7009→0.7021
+  （仅阈值处 positive 率略升），STS14 0.6358→0.6374。STS16 的 +2.9 在外部集
+  没有同向稳定增益；三数据集合计 +3.9（STS16/STS14/STS15），相对总 wrong 规模近零。
+- **block 方向随数据集翻转且幅度更大**：STS14 10/10 退化，wrong 896→905.1
+  （Δ−9.1，95% CI [−10.9,−7.1]，p=0.0020），balanced 0.6358→0.6339；
+  STS15 反而 8/1/1 小幅改善，wrong 442→440.7（+1.3，[+0.5,+2.0]，p=0.0391），
+  balanced 0.7009→0.7021。STS14 的退化幅度超过 STS16(−2.0) 与 STS15(+1.3) 之和，
+  不能视为可迁移编辑。
+- **固定 0.5 工作点几乎不可用**：STS14 block −0.3（4/1/5）、lowrank +1.3
+  （6/0/4）；STS15 block −16.8（0/0/10，p=0.00195）、lowrank −13.4
+  （1/0/9，p=0.0215），且 baseline fixed 0.5 wrong（1190）本身高于 T_real 的
+  442，说明先验/校准漂移在真实前向下更严重。
+- **参考与网格**：原始 f32 query reference 在 T_real 下 STS14 wrong 898 /
+  balanced 0.6313，STS15 wrong 445 / balanced 0.6925，与三值 baseline 接近；
+  lowrank 真实句向量 Pearson/Spearman 均值 STS14 0.8045/0.7474、STS15
+  0.8418/0.8489（baseline 0.8064/0.7508、0.8439/0.8510），基本无变化。
+  0.50–0.95 网格均值最优处 STS14 block 853.0 / lowrank 854.3（baseline 最优
+  843），STS15 block 407.4 / lowrank 410.2（baseline 最优 406），网格上也没有
+  稳定优于 baseline 的工作点；仅作敏感性参考。
+- **结论**：§27 在 STS16 上观察到的 lowrank 真实前向 +2.9 未在 STS14/STS15
+  复现；block 在 STS14 10/10 显著退化、在 STS15 小幅正向，对数据集高度敏感。
+  真实前向下当前单层 layer 3 query 三值结构编辑没有稳定跨数据集收益，不能作为
+  可迁移结构改进；此前学生端 `fixed_0.5` 的大幅 wrong 改善再次被证明不能代理
+  真实 Transformer 收益。
+
+### 28.2 边界
+
+仍为 `all-MiniLM-L6-v2` layer 3 query、其余权重 f32、真实尾段前向 layer 3..5、
+mean pooling + L2 normalize、冻结 `T_real=0.89`、每方法 10 seeds；未重训矩阵、
+未换层/换 backbone、未做全模型三值化、端到端反传真实 attention/FFN、联合 Q/K/V/O
+编辑、其他阈值/预算或 STS12/STS13 真实前向回测，也未做多重比较校正。STS14/
+STS15 标签此前在学生协议中已暴露，本节与 STS16 一样属于已暴露数据集上的探索性
+复验，不是未触碰确认，不外推部署。
