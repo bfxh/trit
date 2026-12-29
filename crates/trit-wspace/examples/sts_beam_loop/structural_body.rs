@@ -5,12 +5,13 @@ use crate::search::{Ctx, State, initial_state};
 use crate::{external, report, significance};
 use serde_json::{Value, json};
 use std::time::Instant;
-use trit_wspace::Net;
-use trit_wspace::certify::Certificate;
+use trit_wspace::{Net, certify::Certificate};
 #[path = "block.rs"]
 mod block;
 #[path = "lowrank.rs"]
 mod lowrank;
+#[path = "structural_quant.rs"]
+mod structural_quant;
 #[path = "threshold_sweep.rs"]
 mod threshold_sweep;
 
@@ -39,7 +40,6 @@ fn train_multi(args: &Args, data: &Loaded, ctx: &Ctx, is_block: bool) -> (Net, V
     });
     (net, summary)
 }
-
 pub(crate) fn run(
     args: &Args,
     data: &Loaded,

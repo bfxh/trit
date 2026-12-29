@@ -10924,7 +10924,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/block.rs",
-      "lines": 329
+      "lines": 302
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/block_args.rs",
@@ -10976,7 +10976,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank.rs",
-      "lines": 288
+      "lines": 268
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank_args.rs",
@@ -11048,7 +11048,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_args.rs",
-      "lines": 30
+      "lines": 22
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_body.rs",
@@ -11061,6 +11061,14 @@
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_config.rs",
       "lines": 47
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_control_args.rs",
+      "lines": 28
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_quant.rs",
+      "lines": 203
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_report.rs",
@@ -15653,6 +15661,10 @@
     {
       "file": "scripts/sts_prior_robust.py",
       "lines": 454
+    },
+    {
+      "file": "scripts/sts_residual_budget.py",
+      "lines": 251
     },
     {
       "file": "scripts/sts_residual_layer.py",

@@ -9,7 +9,7 @@ use crate::search::Ctx;
 pub(crate) mod pair_grads;
 use pair_grads::pair_grads;
 use serde_json::{Value, json};
-use trit_wspace::{Edit, Net, Patch, Trit};
+use trit_wspace::Net;
 
 const TEMP: f32 = 10.0;
 const LOSS_SCALE: f64 = 20.0;
@@ -196,6 +196,7 @@ fn adamw(
     }
 }
 
+#[cfg(test)]
 fn quantize(
     base_net: &Net,
     layer_idx: usize,
@@ -205,45 +206,8 @@ fn quantize(
     blocks: usize,
     r: usize,
 ) -> (Net, usize, Vec<usize>) {
-    let b = d / blocks;
-    let layer = &base_net.layers()[layer_idx];
-    let mut edits = Vec::new();
-    let mut per_block = vec![0usize; blocks];
-    let mut eff = vec![0f32; d];
-    for row in 0..d {
-        let g = row / b;
-        for (col, slot) in eff.iter_mut().enumerate() {
-            *slot = f32::from(layer.trit(row, col).expect("trit").to_i8());
-        }
-        let ur = &u[row * r..(row + 1) * r];
-        for col in (g * b)..(g * b + b) {
-            let vr = &v[col * r..(col + 1) * r];
-            let mut delta = 0f32;
-            for k in 0..r {
-                delta += ur[k] * vr[k];
-            }
-            eff[col] += delta;
-        }
-        let absmean = eff.iter().map(|x| x.abs()).sum::<f32>() / d as f32;
-        let scale = absmean.max(f32::MIN_POSITIVE);
-        for (col, &value) in eff.iter().enumerate() {
-            let raw = value / scale + if value >= 0.0 { 0.5 } else { -0.5 };
-            let new = raw.clamp(-1.0, 1.0) as i8;
-            let old = layer.trit(row, col).expect("trit").to_i8();
-            if new != old {
-                edits.push(Edit::SetTrit {
-                    layer: layer_idx,
-                    row,
-                    col,
-                    to: Trit::from_i8(new).expect("trit"),
-                });
-                per_block[g] += 1;
-            }
-        }
-    }
-    let changed = edits.len();
-    let mut net = base_net.clone();
-    Patch::new(edits).apply(&mut net).expect("block apply");
+    let (net, changed, per_block, _, _) =
+        super::structural_quant::quantize_block(base_net, layer_idx, u, v, d, blocks, r, None);
     (net, changed, per_block)
 }
 
@@ -289,7 +253,13 @@ pub(crate) fn train(
             initial_loss = loss;
         }
         if step == steps {
-            let (net, changed, per_block) = quantize(base_net, layer_idx, &u, &v, d, blocks, r);
+            let ctl = &args.gen_opts.structural;
+            let budget =
+                super::structural_quant::residual_budget(ctl.residual_edit_budget, residual, d);
+            let (net, changed, per_block, before, dropped) =
+                super::structural_quant::quantize_block(
+                    base_net, layer_idx, &u, &v, d, blocks, r, budget,
+                );
             let summary = json!({
                 "phase": "block", "layer": layer_idx,
                 "residual": residual,
@@ -311,6 +281,9 @@ pub(crate) fn train(
                 "train_pairs": n,
                 "positive_weight": args.gen_opts.structural.positive_weight,
                 "changed_trits": changed,
+                "changed_trits_before_budget": before,
+                "budget_dropped": dropped,
+                "residual_edit_budget": ctl.residual_edit_budget,
                 "changed_trits_per_block": per_block,
             });
             return (net, summary);
