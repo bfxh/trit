@@ -6,7 +6,7 @@ use crate::data::multi_layer::structural_common::{par_map, pre_base};
 use crate::policy::Rng;
 use crate::search::Ctx;
 use serde_json::{Value, json};
-use trit_wspace::{Edit, Net, Patch, Trit};
+use trit_wspace::Net;
 
 const TEMP: f32 = 10.0;
 const LOSS_SCALE: f64 = 20.0;
@@ -173,6 +173,7 @@ fn adamw(
         param[i] = param[i] * decay - step;
     }
 }
+#[cfg(test)]
 fn quantize(
     base_net: &Net,
     layer_idx: usize,
@@ -181,40 +182,11 @@ fn quantize(
     d: usize,
     r: usize,
 ) -> (Net, usize) {
-    let layer = &base_net.layers()[layer_idx];
-    let mut edits = Vec::new();
-    let mut eff = vec![0f32; d];
-    for row in 0..d {
-        let ur = &u[row * r..(row + 1) * r];
-        for (col, slot) in eff.iter_mut().enumerate() {
-            let vr = &v[col * r..(col + 1) * r];
-            let mut delta = 0f32;
-            for k in 0..r {
-                delta += ur[k] * vr[k];
-            }
-            *slot = f32::from(layer.trit(row, col).expect("trit").to_i8()) + delta;
-        }
-        let absmean = eff.iter().map(|x| x.abs()).sum::<f32>() / d as f32;
-        let scale = absmean.max(f32::MIN_POSITIVE);
-        for (col, &value) in eff.iter().enumerate() {
-            let raw = value / scale + if value >= 0.0 { 0.5 } else { -0.5 };
-            let new = raw.clamp(-1.0, 1.0) as i8;
-            let old = layer.trit(row, col).expect("trit").to_i8();
-            if new != old {
-                edits.push(Edit::SetTrit {
-                    layer: layer_idx,
-                    row,
-                    col,
-                    to: Trit::from_i8(new).expect("trit"),
-                });
-            }
-        }
-    }
-    let changed = edits.len();
-    let mut net = base_net.clone();
-    Patch::new(edits).apply(&mut net).expect("lowrank apply");
+    let (net, changed, _, _) =
+        super::structural_quant::quantize_lowrank(base_net, layer_idx, u, v, d, r, None);
     (net, changed)
 }
+
 pub(crate) fn train(
     base_net: &Net,
     args: &Args,
@@ -253,7 +225,12 @@ pub(crate) fn train(
             initial_loss = loss;
         }
         if step == steps {
-            let (net, changed) = quantize(base_net, layer_idx, &u, &v, d, r);
+            let ctl = &args.gen_opts.structural;
+            let budget =
+                super::structural_quant::residual_budget(ctl.residual_edit_budget, residual, d);
+            let (net, changed, before, dropped) = super::structural_quant::quantize_lowrank(
+                base_net, layer_idx, &u, &v, d, r, budget,
+            );
             let summary = json!({
                 "phase": "lowrank", "layer": layer_idx,
                 "residual": residual,
@@ -271,6 +248,9 @@ pub(crate) fn train(
                 "train_pairs": n,
                 "positive_weight": args.gen_opts.structural.positive_weight,
                 "changed_trits": changed,
+                "changed_trits_before_budget": before,
+                "budget_dropped": dropped,
+                "residual_edit_budget": ctl.residual_edit_budget,
             });
             return (net, summary);
         }
