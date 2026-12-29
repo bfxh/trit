@@ -312,6 +312,9 @@ import TritFormal.EncoderRefines
 import TritFormal.SymbolicRefines
 import TritFormal.FrameRefines
 import TritFormal.BlockCodesRefines
+import TritFormal.UiStream
+import TritFormal.UiFlex
+import TritFormal.UiFixed
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
 与 `verus/`（trit-verified）同位：用 Lean 4 这套**独立证明系统**交叉核对
@@ -707,7 +710,6 @@ cell ↔ 展开式 `compile` 的固定桥从 3 步推到 4 步；`runCellVals_eq
 一般 DFA，`Unknown` 仍不等价（负结果 `nonSelfFalseDfa_unknown_ne` 给单步反例，
 `nonSelfFalseDfa_unknown_run_ne` 给任意 `n > 0` 个 `Unknown` 的整串族）。
 仍只覆盖两个 DFA。
-
 `TritFormal.WSPLogicCellAny` 把 `compile_cell` 的单步正确性从 parity/mod3 推广到**任意 DFA**：
 `cell_step_any` 对任意 d、`q < accept.length`、`a < 3` 证
 `Net.forward (compileCell d) (cellInput ...) = stateBits ... (d.step3 q a)`。证明链
@@ -735,7 +737,6 @@ Rust refinement。
 `d.start`，与 Rust 忽略 `Dfa.start` 一致。
 这条对齐 Rust `initial_state(k)` 固定状态 0。`runCellTrace` 已固定从状态 0 初始化，与 Rust `initial_state(k)` 一致；
 `n+1` 接受桥仍带 `d.start = 0`，因为显式 `Dfa.run` 从 `d.start` 起步。
-
 状态闭合已从假设抬成 `Dfa.WF`（`start` 界内 + 每个状态两个 `delta` 目标界内），
 `Dfa.step3_lt_of_wf` 直接把任意三符号的 `step3` 拉回界内，`parityDfa_wf` /
 `mod3Dfa_wf` 证明两个既有夹具确实良构。良构版接受桥
@@ -751,7 +752,6 @@ Rust refinement。
 三值一般 DFA 的 `False` 非自环情形有单步负结果
 `nonSelfFalseDfa_unknown_ne` 与任意 `n > 0` 的整串族
 `nonSelfFalseDfa_unknown_run_ne`（`nonSelfFalseDfa_unknown_run3_ne` 是 `n = 3` 特例）。
-
 `TritFormal.WSPLogicCellRefine` 新加一条**固定夹具的权重逐位锚点**：
 `genericDfa` 是 4 状态、每目标 2 源的手写 DFA，`cellWeights` 按
 `rows, cols, 行主序权重, 偏置` 平铺 `compileCell` 的两层；`genericCellWeights` 用

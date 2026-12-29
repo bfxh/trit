@@ -243,3 +243,9 @@ crates/trit-ops/src/gf3.rs
 crates/trit-ops/src/golay.rs
 crates/trit-ops/src/golay_syn.rs
 crates/trit-ops/src/ecc_packed.rs
+# trit-ui：七字实例流（UiStream）、Flex 余数分配（UiFlex）、Q16 定点舍入（UiFixed）
+# 覆盖 number.rs / gpu.rs / ui/layout.rs / fixed.rs；证明本体在 lean/TritFormal/Ui*.lean
+crates/trit-ui/src/number.rs
+crates/trit-ui/src/gpu.rs
+crates/trit-ui/src/ui/layout.rs
+crates/trit-ui/src/fixed.rs

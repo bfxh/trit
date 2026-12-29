@@ -55,6 +55,7 @@
  "crate/trit-tensor": 24,
  "crate/trit-texture": 153,
  "crate/trit-train": 40,
+ "crate/trit-ui": 25,
  "crate/trit-unsafe": 19,
  "crate/trit-wasm": 8,
  "crate/trit-wspace": 1000,

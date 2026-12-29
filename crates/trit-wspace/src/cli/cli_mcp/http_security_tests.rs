@@ -121,7 +121,7 @@ fn handled_streams_get_read_and_write_timeouts() {
     let addr = listener.local_addr().expect("addr");
     let _client = TcpStream::connect(addr).expect("connect");
     let (server, _) = listener.accept().expect("accept");
-    let wait = Duration::from_millis(1234);
+    let wait = Duration::from_millis(1500); // 对齐 100、250、1000 Hz 内核的时钟节拍。
     super::configure_stream(&server, wait).expect("set timeouts");
     assert_eq!(server.read_timeout().expect("read timeout"), Some(wait));
     assert_eq!(server.write_timeout().expect("write timeout"), Some(wait));
