@@ -12,6 +12,14 @@
       "source_sha256": "5a837ab3e8485f8fb78662fc3542a6aa66a4386234f46e0c5a446fd72446b4b8",
       "target_sha256": "14b37b7de6c2fc946ce4c9de7fe77901b03a8be96bc2269db4428f3caf893a3e"
     },
+    "crates/trit-jepa/README.md": {
+      "source_sha256": "71e36cbcbf6e665130d99c34f4840fc120ebafaf9b978f1bdd8772545fc2555b",
+      "target_sha256": "8856dbbaaa470739e30027be76ea5e4f178c345860999ac0f6ffd1d0a3cbea31"
+    },
+    "crates/trit-symbolic/README.md": {
+      "source_sha256": "d0db201dc187bd1cdf69fa33a190936bb67d43cb279ef1fbd3d5abfcd6ee31ba",
+      "target_sha256": "906fe0430e9b687b7dccab4347380d7e8defe76bb69281d02a0a4f856f93e368"
+    },
     "crates/trit-ui/README.md": {
       "source_sha256": "3b9f9c6e21966f84c7b1761ad05ac178745cdf3d6d76efc8e01728fa68326c62",
       "target_sha256": "16141e576992d911d9ce0f0dc6e063e0dd5d650780fe5922fd40330f2e9e9bd9"

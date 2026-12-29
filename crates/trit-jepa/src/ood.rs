@@ -10,7 +10,7 @@ use crate::sim::{Dataset, Sample, System, TEST_TRAJ, build_dataset, normalize};
 /// OOD 初值定义：
 /// - SIR：初始感染比例 25%–40%（训练分布约 5%–14%），仍满足 `S+I+R=1`；
 /// - 振子：初始相位参数 `t=p/q` 取分布外值（p=-36/-30/24/36，q=12）；
-/// - Lorenz：x,y∈[-25,25]、z∈[10,55]（训练 x,y∈[-8,8]、z∈[8,32]）。
+/// - Lorenz：x,y∈[-25,25]、z∈\[10,55\]（训练 x,y∈\[-8,8\]、z∈\[8,32\]）。
 #[must_use]
 pub fn build_ood_dataset(system: System) -> Dataset {
     let mut base = build_dataset(system);

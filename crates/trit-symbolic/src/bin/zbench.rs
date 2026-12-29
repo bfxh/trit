@@ -3,7 +3,7 @@
 //!
 //! 运行：`cargo run --release -p trit-symbolic --bin zbench`
 //!
-//! 注意：这是测量当前 Vec<digit> 实现的微基准，不是「三进制 vs 四进制」的物理上限；
+//! 注意：这是测量当前 `Vec<digit>` 实现的微基准，不是「三进制 vs 四进制」的物理上限；
 //! 四进制是 2 的幂，进位可直接用位运算，三进制实现仍有查表/定长打包等优化空间。
 
 use std::hint::black_box;
