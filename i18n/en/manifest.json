@@ -24,6 +24,14 @@
       "source_sha256": "9b835cda1cc6541637f76fe5e5bc9f05d31b4ea2f31c98d783a232c7038a8516",
       "target_sha256": "3a12a1f54e0add7309fa225edaad0b62ea6e56553b7531354f2e119749fb75cd"
     },
+    "docs/results/EXTRACT-RESULTS.md": {
+      "source_sha256": "c9d7ab4f47fd3dabcb6fca064f9ab1f6c1b7ffc63e75b45c9eb741e2c2d224f6",
+      "target_sha256": "2bb0e1b71774c600a7ebf1352a25df9e1d9c83949404041be63fa366750a3eb2"
+    },
+    "docs/results/LESSONS.md": {
+      "source_sha256": "959c3a8254515b267182bdcee0a6261012a50e3c92e3430636e9d6a2859daa6c",
+      "target_sha256": "a2add1bfd3d6d7c1296efccc7f9502db18bb04b4666ee89ff1548a1150910e87"
+    },
     "docs/results/PARTS-RESULTS.md": {
       "source_sha256": "150bfb0294a0bb7488de07e971c8018fb095ad22e3f5b38ab8f8dfff02a68ac7",
       "target_sha256": "1344693422039906fee1aea67ddb06d880990a7399ece55ca7b1054e14539f40"
