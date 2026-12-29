@@ -20,9 +20,53 @@
       "source_sha256": "89e764b147e5c07e7ceb5375e288b666599695f72bc0fb2adf2aa9102530e0fe",
       "target_sha256": "9b9982cecc3f2e80cfd32e38428e763f1c7b5302ef47b1ff539a561acfb89a2f"
     },
-    "docs/reference/GPU-DEVICE-ID-MULTIVALUE.md": {
+"docs/reference/GPU-DEVICE-ID-MULTIVALUE.md": {
       "source_sha256": "6c9c5680371a40889f6aa727fa6edf7aac1c7f8421aba7c2a18f7ea7dc9a9711",
       "target_sha256": "4da4c1ee869eb6a87dbc1a12f9db84adc9067304785132398fa76cfdc8c6e720"
+    },
+    "docs/results/DEPTH-RESULTS.md": {
+      "source_sha256": "9b835cda1cc6541637f76fe5e5bc9f05d31b4ea2f31c98d783a232c7038a8516",
+      "target_sha256": "3a12a1f54e0add7309fa225edaad0b62ea6e56553b7531354f2e119749fb75cd"
+    },
+    "docs/results/EXTRACT-RESULTS.md": {
+      "source_sha256": "c9d7ab4f47fd3dabcb6fca064f9ab1f6c1b7ffc63e75b45c9eb741e2c2d224f6",
+      "target_sha256": "2bb0e1b71774c600a7ebf1352a25df9e1d9c83949404041be63fa366750a3eb2"
+    },
+    "docs/results/LESSONS.md": {
+      "source_sha256": "959c3a8254515b267182bdcee0a6261012a50e3c92e3430636e9d6a2859daa6c",
+      "target_sha256": "a2add1bfd3d6d7c1296efccc7f9502db18bb04b4666ee89ff1548a1150910e87"
+    },
+    "docs/results/PARTS-RESULTS.md": {
+      "source_sha256": "150bfb0294a0bb7488de07e971c8018fb095ad22e3f5b38ab8f8dfff02a68ac7",
+      "target_sha256": "1344693422039906fee1aea67ddb06d880990a7399ece55ca7b1054e14539f40"
+    },
+    "docs/results/RESULTS.md": {
+      "source_sha256": "3e6daf4f60abf8b3a0583600b9857cd95ad5ea0ab799b14fb7e32f3c08a403e0",
+      "target_sha256": "85d0813adc0ac69316e077fc9547808422b0946736e06888e26de0307e8fe170"
+    },
+    "docs/results/TEXTURE-RESULTS.md": {
+      "source_sha256": "33763eae70365791efe713829b379c441ea93e7a341efb4fd50283cd61517865",
+      "target_sha256": "0ca183606ccd57f7813c5c5752effcaaff086cdc9afc1fe833390711e44bd428"
+    },
+    "docs/results/WSP-E2E-RESULTS.md": {
+      "source_sha256": "b31a23d4ab7498bc369efb04bcc34644155ef21c8c211ba47473ffc6440b902b",
+      "target_sha256": "1302ac755c31d8a2d7d6e7fa33aa1441739c3c4c6b6ac94a9c32a5b7c39b5e35"
+    },
+    "docs/results/WSP-STS-BENCH.md": {
+      "source_sha256": "de603cb985aede4919fcb9ccc1053954379ae78c41e963ecf54e32ec45f59e42",
+      "target_sha256": "4c2745634a5ac47b03233436a14d368f54216681dc897e1fba238bbc3f0c4c12"
+    },
+    "docs/results/WSP-STS-TUNED.md": {
+      "source_sha256": "ac88ddd42a92f7a4851ece845944a22afe236f67f9727859cb5c4b48777497a4",
+      "target_sha256": "f1fb6b6a50b543f0be7e719e47517e8d35850af7bd527f7e732d3a578f8bf837"
+    },
+    "docs/results/WSP-STS.md": {
+      "source_sha256": "ab9b02acf69c1d2ebb69b7eb4f061315de4587e86670288a71456e3e6ff6764e",
+      "target_sha256": "248e9d05520643d72933419cd3d984625b9b77cd388bd4904b1c49d4bd86f9fa"
+    },
+    "docs/results/WSP3-RESULTS.md": {
+      "source_sha256": "5d8572d03f88337bf8ed942f848bfb69c7324b146b9802c43bb0fd90c0f95a7d",
+      "target_sha256": "415f9b26fcf48553e2a88447be8aa820aa5289b4bf4da2950453d56f7427c03d"
     },
     "docs/specs/DOC-INDEX.md": {
       "source_sha256": "c509316d2ec0fb0289162a63a01bed22960af555eca529cb964370c1d52d7ea4",
