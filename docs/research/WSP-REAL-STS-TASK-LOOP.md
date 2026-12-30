@@ -2967,3 +2967,61 @@ Q/K/V/O 结构编辑训练目标换成**真实 layers 3..5 端到端最终句向
 并反传真实 layers 3..5，不等同于全 6 层或 FFN/全模型端到端训练；train 阈值
 校准是看到冻结阈值结果后追加的事后分析，未做多重比较校正，也未在未触碰
 数据集上确认；不外推部署。
+
+## 33. 未触碰 STS17/STS22 上的每模型 train 阈值校准预注册复验（L6，预注册，探索性）
+
+§32 的 post-hoc 分析显示：在 STS-B train 上为每个最终 seed 模型各自按
+「0.50–0.95 步长 0.01 网格最小 train wrong，平手取最接近 0.80 再取低」重选
+阈值后，layer 3 Q/K/V/O 端到端 lowrank 编辑在已暴露的 STS16/STS14/STS15 上
+10/10 改善（block 仅 STS14 10/10）。该规则是在看到冻结阈值 T=0.89 的负结果后
+追加的，从未在未触碰数据集上验证。本节在**运行任何新数据集推理之前**先写入
+并冻结协议，在项目从未使用过的三个数据集上做外部复验。
+
+- **未触碰数据集**（仓库 `*.py/*.md/*.json` 检索无引用，本项目均未下载过）：
+  - 主集 `sts17`：`mteb/sts17-crosslingual-sts` 的 `en-en` 配置 `test` split，
+    250 对（positive = `score >= 4.0` 共 41 对，16.4%）；
+  - 重复集 `sts22`：`mteb/sts22-crosslingual-sts` 的 `en` 配置 `test` split，
+    197 对（positive 73 对，37.1%；score 上限 4.0），新闻长文按既有
+    `max_length=128` 截断；
+  - 探索集 `biosses`：`mteb/biosses-sts` 的 `test` split，100 对（positive 仅
+    5 对，5.0%），样本量过小只作描述性读数，不进入结论。
+- **输入导出**：复用 §27 `sts_real_transformer._collect_split` 同一管线（原 f32
+  模型、`max_length=128`、`batch=64`、按句去重、`score>=4.0` 为 positive），
+  抓取 layer 3 `attention.self.query` 输入的真实 token 隐藏态（layer 2 输出），
+  存 `exp_real_untouched_calib/layer3_tokens_{dataset}.pt`。
+- **冻结模型**：直接读取 §32 的 20 个三值矩阵
+  `exp_real_fullmodel_e2e/e2e_qkvo_{method}_s{seed}.trits`（block/lowrank ×
+  10 seeds，各含 layer 3 的 Q/K/V/O 四矩阵）与 §32 的冻结校准阈值
+  `e2e_train_calib_{method}_s{seed}.json`（block 0.79–0.84 均值 0.821；
+  lowrank 0.82–0.85 均值 0.835）。**不重训、不重选超参、不重选 seed、不重选
+  阈值**。baseline 仍是 layer 3 Q/K/V/O 各自 row-absmean 三值化（其余权重
+  f32），reference 为原始 f32，主阈值 `T_base = 0.89`（§27/§32 在 STS-B train
+  上为 baseline 选出的冻结值）。
+- **被预注册的规则（每模型 train 阈值校准）**：对每个已训练好的模型实例 M
+  （method × seed 的最终权重），T(M) = 在官方 STS-B train（5,749 对）上使
+  wrong 最小的 0.50–0.95 46 点网格阈值，平手取最接近 0.80、再取较低者；阈值
+  只读 STS-B train 标签。评估时把 M 放在自己的 T(M) 上、baseline 放在 T_base
+  上比较。
+- **主终点（确认性）**：`sts17` 上 lowrank 的 10-seed 平均
+  `Δwrong = wrong(baseline@T_base) − wrong(final@T(M))`，报告 95% bootstrap
+  CI（沿用 §12 固定种子）、双侧精确符号检验 p、w/t/l。
+- **次要终点**：主集 block 同口径；重复集 `sts22` 的 lowrank 与 block；三数据集
+  的 balanced accuracy 与 positive rate（各自配对差的均值）。
+- **机制对照（预先声明，不作确认性主终点）**：
+  1. `same_threshold`：把 baseline 也放在同一 T(M) 上，
+     `wrong(baseline@T(M)) − wrong(final@T(M))`，区分权重编辑改变排序 vs 只是
+     把工作点左移；
+  2. `frozen_threshold`：`baseline@0.89 − final@0.89`（§32 原主协议口径）；
+  3. `fixed_0.5`：固定 0.5 口径；
+  4. 相关性：最终句向量与人工分的 Pearson/Spearman（final 均值 vs baseline）。
+- **预注册成功判据（描述性）**：主终点平均 Δwrong > 0 且其 95% bootstrap CI
+  下界 > 0，且双侧符号检验 p < 0.05。次要终点与重复集同口径展示，不做多重
+  比较校正宣称确认性；一切方向（含负结果）完整报告，不事后换主终点。
+- **复算命令**：
+  `python3 scripts/sts_real_untouched_calib.py export`、
+  `python3 scripts/sts_real_untouched_calib.py evaluate`、
+  `python3 scripts/sts_real_untouched_calib.py summarize`。
+- **边界预告**：STS17 `en-en` 250 对 / STS22 `en` 197 对 / BIOSSES 100 对，
+  样本量远小于 STS14/STS15，bootstrap CI 会明显更宽；只测 L6 layer 3
+  Q/K/V/O 的 §32 冻结三值矩阵与阈值，不重训、不换层、不换 backbone；无法审计
+  预训练语料是否见过这些文本；不外推部署。
