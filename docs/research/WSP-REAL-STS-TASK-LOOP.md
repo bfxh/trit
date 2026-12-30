@@ -3025,3 +3025,73 @@ Q/K/V/O 结构编辑训练目标换成**真实 layers 3..5 端到端最终句向
   样本量远小于 STS14/STS15，bootstrap CI 会明显更宽；只测 L6 layer 3
   Q/K/V/O 的 §32 冻结三值矩阵与阈值，不重训、不换层、不换 backbone；无法审计
   预训练语料是否见过这些文本；不外推部署。
+
+### 33.1 结果（L6，10 seeds）
+
+- **导出与基线读数**：三数据集均按 §27 管线由原 f32 模型导出（STS17 500 句 /
+  250 对，STS22 392 句 / 197 对，BIOSSES 182 句 / 100 对）。`T_base=0.89` 下
+  baseline（layer 3 Q/K/V/O 各自 row-absmean 三值化、其余 f32）的
+  wrong / balanced accuracy 为 STS17 18 / 0.8099（positive 率 0.116）、
+  STS22 63 / 0.5769（0.0812）、BIOSSES 5 / 0.6895（0.04）；原始 f32 reference
+  同阈值 wrong 为 22 / 67 / 4。新数据集上基线略优于 f32（STS17 18 vs 22、
+  STS22 63 vs 67），BIOSSES 上差 1 对。baseline 自己在 0.50–0.95 网格上的
+  oracle 最优为 STS17 13@0.83、STS22 41@0.65、BIOSSES 3@0.91（只作事后参考）。
+- **主终点（预注册，STS17 lowrank）**：10-seed 平均
+  `Δwrong = wrong(baseline@0.89) − wrong(final@T(M))` = **−0.7**
+  （18.0→18.7；95% CI [−1.7, 0.2]；双侧符号检验 p=0.7266；w/t/l=3/2/5）。
+  CI 下界 < 0，未达预注册成功判据：**§32 的 post-hoc 每模型 train 阈值校准
+  收益在未触碰主集上不复现**（逐 seed final wrong 17–22，baseline 恒为 18）。
+- **主集其他读数**：block 校准后 Δwrong −2.3（18.0→20.3，CI [−3.7, −0.9]，
+  2/1/7，p=0.1797）；lowrank 校准后 balanced accuracy 0.8099→0.8170、
+  positive 率 0.116→0.126（block 0.8099→0.8044、0.116→0.125）。final 相关性
+  低于 baseline / f32：lowrank Pearson 0.8575、Spearman 0.8497（baseline
+  0.8745 / 0.8749，f32 0.8802 / 0.8759）；block 0.8475 / 0.8369。
+- **重复集（STS22，预注册次要）**：lowrank 校准后 Δwrong **+0.7**
+  （63.0→62.3，CI [−0.2, 1.7]，5/2/3，p=0.7266）不显著；block −3.8
+  （63.0→66.8，CI [−4.4, −3.2]，0/0/10，p=0.0020）。lowrank balanced
+  0.5769→0.5857、positive 率 0.0812→0.0990；block balanced 0.5769→0.5518、
+  0.0812→0.0650。final Pearson 0.6508（lowrank）/ 0.6325（block）、
+  Spearman 0.6373 / 0.6243（baseline 0.6622 / 0.6499，f32 0.6721 / 0.6558）。
+- **机制对照 `same_threshold`（预注册）**：把 baseline 也放到同一 T(M) 上，
+  两个未触碰数据集上 final 全部显著更差——STS17 lowrank Δwrong −5.6
+  （13.1→18.7，0/0/10，p=0.0020）、block −6.2（14.1→20.3，1/0/9，p=0.0215）；
+  STS22 lowrank −9.8（52.5→62.3，0/0/10，p=0.0020）、block −17.5
+  （49.3→66.8，0/0/10，p=0.0020）。对未触碰数据集，把同一阈值也交给 baseline
+  后 baseline 反而更好：§32 观察到的「校准后改善」主要是工作点/阈值移动，
+  不是编辑在未触碰数据上改变了排序。
+- **`frozen_threshold` 与 `fixed_0.5`**：冻结 0.89 下两个数据集 6/6 组退化
+  （STS17 block −6.6、lowrank −8.0；STS22 block −10.0、lowrank −7.6，全部
+  0/0/10，p=0.0020），与 §32 冻结阈值负结果同向。fixed 0.5 下 wrong 数值下降
+  （STS17 117→64.6 block / 77.3 lowrank；STS22 58→52.6 / 55.8），但 0.5 的
+  工作点远离 0.89，balanced 也低于 0.89 读数，属工作点左移。
+- **探索集 BIOSSES（仅描述）**：100 对仅 5 个 positive，baseline@0.89 wrong 5
+  （balanced 0.6895）。校准后 lowrank Δwrong −0.1（5.0→5.1，1/7/2，p=1.0）、
+  block +0.3（5.0→4.7，6/2/2，p=0.2891），噪声主导，不构成证据。该集
+  `same_threshold` 为正（lowrank +2.4、block +4.0）只因 baseline 在 T≈0.82
+  时 wrong 升到 7.5–8.7，而 baseline@0.89 本身只有 5。
+- **事后 oracle 参考（读测试标签挑阈值，非协议终点）**：即便在测试集网格上
+  给 final 选最优阈值，final 也不优于 baseline 的 oracle 最优：STS17 14.4
+  （block）/ 15.1（lowrank）vs 13；STS22 47.2 / 44.4 vs 41；BIOSSES 3.7 / 3.7
+  vs 3（阈值见 `summary_untouched_calib.json`）。
+- **对已暴露三数据集的同阈值补充对照（事后诊断）**：用 §32 的 `grid_means`
+  把 baseline 也放到校准阈值均值上：STS16 lowrank baseline@0.835=197 vs
+  final 200.4、block 204 vs 204.2；STS14 lowrank 831 vs 815.5、block 842 vs
+  843.1；STS15 lowrank 406 vs 377、block 412 vs 415.9。即 §32 的 post-hoc
+  「校准后 10/10」在加入同阈值 baseline 对照后只剩 STS14/STS15 lowrank 尚有
+  余量，且该余量同样没有在未触碰 STS17/STS22 上复现。
+- **结论**：预注册主终点失败、重复集同向不显著、`same_threshold` 对照 4/4 组
+  0/0/10 退化；§32 的 post-hoc train 阈值校准收益不能外推到未触碰数据集，
+  更像是已暴露数据集上的阈值/工作点效应。未触碰数据上的新证据是**负结果**：
+  §32 冻结的 layer 3 Q/K/V/O 端到端编辑矩阵在 STS17/STS22 上没有可迁移判别
+  收益；不外推部署。
+
+### 33.2 边界
+
+仅测 `all-MiniLM-L6-v2` layer 3 Q/K/V/O 的 §32 冻结 20 个三值矩阵与其 20 个
+train 校准阈值，不重训、不换层、不换 backbone。STS17 `en-en`（250 对）、
+STS22 `en`（197 对）与 BIOSSES（100 对）样本量小、CI 宽（主终点 CI
+[−1.7, 0.2]），只能排除较大正向收益，不能排除极小正向收益；STS22 `en` 为
+新闻长文按 `max_length=128` 截断；BIOSSES 仅 5 个 positive 只作描述性读数；
+未做多重比较校正；无法审计预训练语料是否见过这些文本。「未触碰」仅指本项目
+历史未使用过、且协议写入前未跑过任何模型推理。所有结论局限在预注册口径，
+不外推。
