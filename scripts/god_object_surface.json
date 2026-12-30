@@ -3950,6 +3950,13 @@
     "crates/trit-viz/src/ext/advanced/plot3d/plane.rs::impl::Plot3D": 1,
     "crates/trit-viz/src/ext/advanced/plot3d/plane.rs::impl::SlicePlane": 2,
     "crates/trit-viz/src/ext/advanced/plot3d/plane.rs::impl::Volume": 2,
-    "crates/trit-viz/src/ext/advanced/plot3d/plane.rs::type::SlicePlane": 2
+    "crates/trit-viz/src/ext/advanced/plot3d/plane.rs::type::SlicePlane": 2,
+    "crates/trit-viz/src/ext/advanced/export/gif.rs::impl::BitWriter": 0,
+    "crates/trit-viz/src/ext/advanced/export/gif.rs::impl::Quantizer": 0,
+    "crates/trit-viz/src/ext/advanced/export/gif.rs::type::BitWriter": 0,
+    "crates/trit-viz/src/ext/advanced/export/gif.rs::type::ColorEntry": 0,
+    "crates/trit-viz/src/ext/advanced/export/gif.rs::type::Quantizer": 0,
+    "crates/trit-viz/tests/advanced_animation.rs::type::DecodedFrame": 0,
+    "crates/trit-viz/tests/advanced_animation.rs::type::DecodedGif": 0
   }
 }

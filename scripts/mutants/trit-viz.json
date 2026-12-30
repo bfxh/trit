@@ -709,5 +709,41 @@
     "pkg": "trit-viz",
     "target": "test:advanced_chart",
     "filter": "minor_ticks_change_axes_for_linear_and_log_scales"
+  },
+  {
+    "name": "viz: GIF 循环扩展次数写错",
+    "file": "crates/trit-viz/src/ext/advanced/export/gif.rs",
+    "old": "out.extend_from_slice(&[0x03, 0x01, 0x00, 0x00, 0x00]);",
+    "new": "out.extend_from_slice(&[0x03, 0x01, 0x01, 0x00, 0x00]);",
+    "pkg": "trit-viz",
+    "target": "test:advanced_animation",
+    "filter": "gif_encodes_frames_with_loop_delay_and_disposal"
+  },
+  {
+    "name": "viz: GIF 透明标记丢失",
+    "file": "crates/trit-viz/src/ext/advanced/export/gif.rs",
+    "old": "let packed = 0x08 | u8::from(transparent);",
+    "new": "let packed = 0x08;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_animation",
+    "filter": "gif_marks_alpha_below_half_as_transparent"
+  },
+  {
+    "name": "viz: GIF 透明阈值写错",
+    "file": "crates/trit-viz/src/ext/advanced/export/gif.rs",
+    "old": "if pixel[3] < 128 {\n            transparent = true;",
+    "new": "if pixel[3] < 32 {\n            transparent = true;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_animation",
+    "filter": "gif_marks_alpha_below_half_as_transparent"
+  },
+  {
+    "name": "viz: GIF LZW 码宽不增长",
+    "file": "crates/trit-viz/src/ext/advanced/export/gif.rs",
+    "old": "if next_code > (1_u16 << code_width) && code_width < 12 {",
+    "new": "if next_code > (1_u16 << code_width) && code_width < 9 {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_animation",
+    "filter": "gif_lzw_handles_long_gradients_and_resets_dictionary"
   }
 ]
