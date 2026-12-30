@@ -6175,6 +6175,10 @@
       "lines": 93
     },
     {
+      "file": "crates/trit-machines/tests/native_synth.rs",
+      "lines": 64
+    },
+    {
       "file": "crates/trit-machines/tests/native_synth_cli.rs",
       "lines": 44
     },
