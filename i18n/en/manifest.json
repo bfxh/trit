@@ -56,6 +56,10 @@
       "source_sha256": "cbb4a728bb2ee01a8ea99a5ad3b94d139d0dd8558c9650f91f46162670f8e27b",
       "target_sha256": "05b01921ee84365c3ec1420d8ffb9450afedf2a36a0b37734e9be5b8a5dc3159"
     },
+    "docs/YARA-EXPR/02-FRONTEND.md": {
+      "source_sha256": "1abd2f898eb9bfc5fa3775257eb92d4e26bee908f111db782ed2e578dddad757",
+      "target_sha256": "1da2a5d893aff599ad70cbb4ab12f8d5dcfffe541118ab64922525e89b2c9917"
+    },
     "docs/engineering/AGENT-ALIGNMENT.md": {
       "source_sha256": "f3c33a71ec2d8bc69e6cbc2eb2199270b5556761d343d48f2cb8c5922571c9e9",
       "target_sha256": "411c42d97d776324a19eb05f4da7c5efd3a0459e79b7f03b2bc724866bfb6916"

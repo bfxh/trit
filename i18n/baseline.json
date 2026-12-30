@@ -58,7 +58,6 @@
     "docs/TRACE-BACKENDS.md",
     "docs/YARA-EXPR/00-RULES.md",
     "docs/YARA-EXPR/01-SEMANTICS.md",
-    "docs/YARA-EXPR/02-FRONTEND.md",
     "docs/YARA-EXPR/03-PE-MODEL.md",
     "docs/YARA-EXPR/04-CODE-MAP.md",
     "docs/YARA-EXPR/05-TASKS.md",
