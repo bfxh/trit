@@ -1,5 +1,5 @@
 mod draw;
-
+mod vector;
 use super::Plot1D;
 use crate::ext::advanced::Plot3D;
 use crate::ext::advanced::npy::NpyArray;
@@ -7,7 +7,7 @@ use crate::ext::advanced::text::{TextAlign, TextStyle, draw_text};
 use crate::ext::advanced::ttf::Font;
 use crate::ext::{ColorMap, DataError};
 use crate::{Color, Image};
-
+pub use vector::{HeatmapLayer, QuiverLayer, StreamlineLayer};
 /// 输出到 [`Image`] 的二维标量热力图（矩阵伪彩色图）。
 ///
 /// 数据按 C 行主序存放，第 0 行画在顶部。默认坐标范围是列/行索引
@@ -41,8 +41,9 @@ pub struct Heatmap {
     pub extent: Option<(f64, f64, f64, f64)>,
     /// 是否绘制右侧色条。
     pub colorbar: bool,
+    /// 叠加在热力图上的向量场图层。
+    pub(crate) layers: Vec<HeatmapLayer>,
 }
-
 impl Heatmap {
     /// 创建热力图；`rows`、`cols` 必须非零且 `data` 长度匹配。
     pub fn new(
@@ -78,9 +79,9 @@ impl Heatmap {
             value_range: None,
             extent: None,
             colorbar: true,
+            layers: Vec::new(),
         })
     }
-
     /// 从二维 [`NpyArray`] 创建热力图；非二维数组返回错误。
     pub fn from_npy(array: &NpyArray, width: u16, height: u16) -> Result<Self, DataError> {
         let shape = array.shape();
@@ -112,14 +113,12 @@ impl Heatmap {
         self.color_map = color_map.into();
         self
     }
-
     /// 设置显式值域；要求有限且 `min < max`。
     pub fn with_range(mut self, min: f64, max: f64) -> Result<Self, DataError> {
         validate_range(min, max)?;
         self.value_range = Some((min, max));
         Ok(self)
     }
-
     /// 设置坐标范围 `(x_min, x_max, y_bottom, y_top)`。
     ///
     /// 要求所有值有限、`x_min < x_max` 且 `y_bottom != y_top`；`y_top < y_bottom`
@@ -167,6 +166,7 @@ impl Heatmap {
             .extent
             .unwrap_or((0.0, self.cols as f64, self.rows as f64, 0.0));
         validate_extent(extent.0, extent.1, extent.2, extent.3)?;
+        self.validate_layers(extent)?;
         draw::render_heatmap(self, font, style, low, high, extent)
     }
 

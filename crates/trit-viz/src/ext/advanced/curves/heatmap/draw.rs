@@ -7,7 +7,6 @@ use crate::ext::advanced::ttf::Font;
 use crate::ext::overlay::format_number;
 use crate::image::premultiply;
 use crate::{Color, Image};
-
 pub(super) fn render_heatmap(
     heatmap: &Heatmap,
     font: &Font,
@@ -118,6 +117,7 @@ pub(super) fn render_heatmap(
             image.rgba[offset..offset + 4].copy_from_slice(&color);
         }
     }
+    super::vector::draw_layers(&mut image, heatmap, left, top, plot_w, plot_h, extent);
     let light = is_light(heatmap.background);
     let axis = if light {
         [42, 48, 58, 255]

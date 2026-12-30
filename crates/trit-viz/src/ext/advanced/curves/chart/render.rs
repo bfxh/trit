@@ -9,7 +9,6 @@ use crate::ext::advanced::labels::draw_legend;
 use crate::ext::advanced::text::{TextAlign, TextStyle, draw_text, measure_text};
 use crate::ext::advanced::ttf::Font;
 use crate::{Color, Image};
-
 pub(super) struct AxesRanges {
     pub(super) x_lo: f64,
     pub(super) x_hi: f64,
@@ -17,9 +16,8 @@ pub(super) struct AxesRanges {
     pub(super) y_hi: f64,
     pub(super) secondary: Option<(f64, f64)>,
 }
-
 #[derive(Debug, Clone, Copy)]
-struct AxisWindow {
+pub(super) struct AxisWindow {
     x_scale: AxisScale,
     x_min: f64,
     x_max: f64,
@@ -29,11 +27,11 @@ struct AxisWindow {
 }
 
 impl AxisWindow {
-    fn x(self, layout: &Layout, value: f64) -> Option<f64> {
+    pub(super) fn x(self, layout: &Layout, value: f64) -> Option<f64> {
         layout.map_x(self.x_scale, self.x_min, self.x_max, value)
     }
 
-    fn y(self, layout: &Layout, value: f64) -> Option<f64> {
+    pub(super) fn y(self, layout: &Layout, value: f64) -> Option<f64> {
         layout.map_y(self.y_scale, self.y_min, self.y_max, value)
     }
 }
@@ -141,6 +139,7 @@ pub(super) fn render_chart(
     for band in &chart.bands {
         draw_band(&mut image, clip, &layout, primary, band);
     }
+    super::distribution::draw_distributions(&mut image, clip, &layout, primary, chart);
     for series in &base.series {
         draw_series(&mut image, clip, &layout, primary, series);
     }
@@ -287,6 +286,7 @@ pub(super) fn render_chart(
                 entries.push((band.color, band.label.as_str()));
             }
         }
+        super::distribution::push_legend(chart, &mut entries);
         for series in &base.series {
             if !series.label.is_empty() {
                 entries.push((series.color, series.label.as_str()));
@@ -319,15 +319,15 @@ pub(super) fn render_chart(
     Ok(image)
 }
 
-struct Layout {
-    left: i32,
-    top: i32,
-    right: i32,
-    bottom: i32,
+pub(super) struct Layout {
+    pub(super) left: i32,
+    pub(super) top: i32,
+    pub(super) right: i32,
+    pub(super) bottom: i32,
 }
 
 impl Layout {
-    fn new(
+    pub(super) fn new(
         chart: &Chart,
         style: &TextStyle,
         line_height: i32,

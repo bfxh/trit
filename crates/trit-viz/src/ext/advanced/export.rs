@@ -1,11 +1,11 @@
-use std::path::Path;
-use trit_fsguard::save;
-
 use crate::Image;
 use crate::ext::DataError;
-
+use std::path::Path;
+use trit_fsguard::save;
 mod mesh_export;
 pub use mesh_export::*;
+mod svg;
+pub use svg::*;
 
 /// 把预乘 RGBA8 图像编码为不压缩（stored deflate）的 PNG 文件。
 ///

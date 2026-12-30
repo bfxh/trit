@@ -5,8 +5,12 @@ use crate::ext::DataError;
 use crate::ext::advanced::text::TextStyle;
 use crate::ext::advanced::ttf::Font;
 use crate::{Color, Image};
-pub use chart::{BandSeries, BarSeries, Chart, ChartAnnotation, SecondaryAxis};
-pub use heatmap::{Figure, FigurePanel, Heatmap, PanelContent};
+pub use chart::{
+    BandSeries, BarSeries, BoxSeries, Chart, ChartAnnotation, SecondaryAxis, ViolinSeries,
+};
+pub use heatmap::{
+    Figure, FigurePanel, Heatmap, HeatmapLayer, PanelContent, QuiverLayer, StreamlineLayer,
+};
 /// 一维曲线图的坐标轴缩放方式。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AxisScale {
@@ -15,7 +19,6 @@ pub enum AxisScale {
     /// 以 10 为底的对数坐标；非正值会被跳过。
     Log10,
 }
-
 impl AxisScale {
     fn transform(self, value: f64) -> Option<f64> {
         if !value.is_finite() {
@@ -27,7 +30,6 @@ impl AxisScale {
         }
     }
 }
-
 /// 1D 曲线图中的一个数据系列（折线、散点，或带对称误差棒的组合）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct CurveSeries {
@@ -52,7 +54,6 @@ pub struct CurveSeries {
     /// 对称 y 误差；为空或与 `x` 等长，元素必须有限且非负。
     pub error_y: Vec<f64>,
 }
-
 impl CurveSeries {
     /// 构造折线系列；`x` 与 `y` 必须等长且非空。
     pub fn line(x: Vec<f64>, y: Vec<f64>, color: Color) -> Result<Self, DataError> {
@@ -70,7 +71,6 @@ impl CurveSeries {
             error_y: Vec::new(),
         })
     }
-
     /// 构造纯散点系列。
     pub fn scatter(
         x: Vec<f64>,

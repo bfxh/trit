@@ -298,7 +298,7 @@ impl Font {
         }))
     }
 
-    fn glyph_outline(&self, gid: u16, depth: u8) -> Result<Vec<Contour>, DataError> {
+    pub(crate) fn glyph_outline(&self, gid: u16, depth: u8) -> Result<Vec<Contour>, DataError> {
         if depth > 8 {
             return Err(DataError::new("composite glyph nesting is too deep"));
         }
@@ -521,7 +521,7 @@ pub(crate) struct Contour {
     points: Vec<Point>,
 }
 
-fn flatten_contour(contour: &Contour, scale: f64) -> Vec<(f64, f64)> {
+pub(crate) fn flatten_contour(contour: &Contour, scale: f64) -> Vec<(f64, f64)> {
     let points = &contour.points;
     if points.is_empty() {
         return Vec::new();

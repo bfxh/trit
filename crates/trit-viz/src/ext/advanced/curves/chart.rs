@@ -1,5 +1,9 @@
+mod distribution;
 mod primitives;
+mod range;
 mod render;
+mod svg;
+pub use distribution::{BoxSeries, ViolinSeries};
 
 use super::{AxisScale, CurveSeries, Plot1D, resolve_range, validate_range, validate_series};
 use crate::ext::DataError;
@@ -269,6 +273,10 @@ pub struct Chart {
     pub secondary: Option<SecondaryAxis>,
     /// 文本与箭头注释，绘制在数据与曲线之上。
     pub annotations: Vec<ChartAnnotation>,
+    /// 箱线图系列，绘制在阴影带之后、主曲线之前。
+    pub(crate) boxes: Vec<BoxSeries>,
+    /// 小提琴图系列，绘制在箱线图之后、主曲线之前。
+    pub(crate) violins: Vec<ViolinSeries>,
     /// 是否在主/次坐标轴外侧绘制次刻度。
     pub minor_ticks: bool,
 }
@@ -282,6 +290,8 @@ impl Chart {
             bands: Vec::new(),
             secondary: None,
             annotations: Vec::new(),
+            boxes: Vec::new(),
+            violins: Vec::new(),
             minor_ticks: false,
         }
     }
@@ -294,6 +304,8 @@ impl Chart {
             bands: Vec::new(),
             secondary: None,
             annotations: Vec::new(),
+            boxes: Vec::new(),
+            violins: Vec::new(),
             minor_ticks: false,
         }
     }
@@ -336,6 +348,11 @@ impl Chart {
 
     /// 渲染图表。
     pub fn render(&self, font: &Font, style: &TextStyle) -> Result<Image, DataError> {
+        let axes = self.resolve_axes(style)?;
+        render::render_chart(self, font, style, axes)
+    }
+
+    fn resolve_axes(&self, style: &TextStyle) -> Result<render::AxesRanges, DataError> {
         if self.base.width == 0 || self.base.height == 0 || style.size == 0 {
             return Err(DataError::new(
                 "plot needs a non-empty viewport and positive font size",
@@ -367,9 +384,15 @@ impl Chart {
                 }
             }
         }
-        if self.base.series.is_empty() && self.bars.is_empty() && self.bands.is_empty() {
+        distribution::validate_chart_layers(self)?;
+        if self.base.series.is_empty()
+            && self.bars.is_empty()
+            && self.bands.is_empty()
+            && self.boxes.is_empty()
+            && self.violins.is_empty()
+        {
             return Err(DataError::new(
-                "chart needs at least one series, bar set or band",
+                "chart needs at least one series, bar set, band or distribution",
             ));
         }
         if self.base.y_scale == AxisScale::Log10 && !self.bars.is_empty() {
@@ -404,139 +427,14 @@ impl Chart {
         } else {
             None
         };
-        let (x_lo, x_hi) = resolve_x_range(self)?;
-        let (y_lo, y_hi) = resolve_y_range(self)?;
-        render::render_chart(
-            self,
-            font,
-            style,
-            render::AxesRanges {
-                x_lo,
-                x_hi,
-                y_lo,
-                y_hi,
-                secondary: secondary_range,
-            },
-        )
+        let (x_lo, x_hi) = range::resolve_x_range(self)?;
+        let (y_lo, y_hi) = range::resolve_y_range(self)?;
+        Ok(render::AxesRanges {
+            x_lo,
+            x_hi,
+            y_lo,
+            y_hi,
+            secondary: secondary_range,
+        })
     }
-}
-
-fn resolve_x_range(chart: &Chart) -> Result<(f64, f64), DataError> {
-    if let Some((min, max)) = chart.base.x_range {
-        validate_range(min, max)?;
-        if chart.base.x_scale == AxisScale::Log10 && min <= 0.0 {
-            return Err(DataError::new("logarithmic plot range must be positive"));
-        }
-        return Ok((min, max));
-    }
-    let scale = chart.base.x_scale;
-    let mut low = f64::INFINITY;
-    let mut high = f64::NEG_INFINITY;
-    let mut consider = |value: f64| {
-        if !value.is_finite() || (scale == AxisScale::Log10 && value <= 0.0) {
-            return;
-        }
-        low = low.min(value);
-        high = high.max(value);
-    };
-    for series in &chart.base.series {
-        for (index, &value) in series.x.iter().enumerate() {
-            let error = series.error_x.get(index).copied().unwrap_or(0.0);
-            consider(value - error);
-            consider(value + error);
-        }
-    }
-    if let Some(secondary) = &chart.secondary {
-        for series in &secondary.series {
-            for (index, &value) in series.x.iter().enumerate() {
-                let error = series.error_x.get(index).copied().unwrap_or(0.0);
-                consider(value - error);
-                consider(value + error);
-            }
-        }
-    }
-    for bars in &chart.bars {
-        for &center in &bars.centers {
-            consider(center - bars.width * 0.5);
-            consider(center + bars.width * 0.5);
-        }
-    }
-    for band in &chart.bands {
-        for &value in &band.x {
-            consider(value);
-        }
-    }
-    if !low.is_finite() || !high.is_finite() {
-        return Err(DataError::new(
-            "chart has no finite value usable on the x axis",
-        ));
-    }
-    Ok(pad_range(low, high, scale))
-}
-
-fn resolve_y_range(chart: &Chart) -> Result<(f64, f64), DataError> {
-    if let Some((min, max)) = chart.base.y_range {
-        validate_range(min, max)?;
-        if chart.base.y_scale == AxisScale::Log10 && min <= 0.0 {
-            return Err(DataError::new("logarithmic plot range must be positive"));
-        }
-        return Ok((min, max));
-    }
-    let scale = chart.base.y_scale;
-    let mut low = f64::INFINITY;
-    let mut high = f64::NEG_INFINITY;
-    let mut consider = |value: f64| {
-        if !value.is_finite() || (scale == AxisScale::Log10 && value <= 0.0) {
-            return;
-        }
-        low = low.min(value);
-        high = high.max(value);
-    };
-    for series in &chart.base.series {
-        for (index, &value) in series.y.iter().enumerate() {
-            let error = series.error_y.get(index).copied().unwrap_or(0.0);
-            consider(value - error);
-            consider(value + error);
-        }
-    }
-    for bars in &chart.bars {
-        consider(bars.baseline);
-        for &height in &bars.heights {
-            consider(height);
-        }
-    }
-    for band in &chart.bands {
-        for &value in &band.lower {
-            consider(value);
-        }
-        for &value in &band.upper {
-            consider(value);
-        }
-    }
-    if !low.is_finite() || !high.is_finite() {
-        return Err(DataError::new(
-            "chart has no finite value usable on the y axis",
-        ));
-    }
-    Ok(pad_range(low, high, scale))
-}
-
-fn pad_range(low: f64, high: f64, scale: AxisScale) -> (f64, f64) {
-    if scale == AxisScale::Log10 {
-        let log_low = low.log10();
-        let log_high = high.log10();
-        let span = log_high - log_low;
-        let pad = if span <= 0.0 { 0.25 } else { span * 0.05 };
-        return (10_f64.powf(log_low - pad), 10_f64.powf(log_high + pad));
-    }
-    if high <= low {
-        let pad = if low == 0.0 {
-            1.0
-        } else {
-            (low.abs() * 0.1).max(0.5)
-        };
-        return (low - pad, high + pad);
-    }
-    let pad = (high - low) * 0.05;
-    (low - pad, high + pad)
 }

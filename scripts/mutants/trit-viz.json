@@ -709,5 +709,59 @@
     "pkg": "trit-viz",
     "target": "test:advanced_chart",
     "filter": "minor_ticks_change_axes_for_linear_and_log_scales"
+  },
+  {
+    "name": "viz: quiver 图层不绘制",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/vector.rs",
+    "old": "HeatmapLayer::Quiver(quiver) => draw_quiver(image, &area, quiver),",
+    "new": "HeatmapLayer::Quiver(_) => {},",
+    "pkg": "trit-viz",
+    "target": "test:advanced_plot_pack",
+    "filter": "heatmap_vector_layers_draw_and_validate"
+  },
+  {
+    "name": "viz: streamline 图层不绘制",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/vector.rs",
+    "old": "HeatmapLayer::Streamlines(streamlines) => draw_streamlines(image, &area, streamlines),",
+    "new": "HeatmapLayer::Streamlines(_) => {},",
+    "pkg": "trit-viz",
+    "target": "test:advanced_plot_pack",
+    "filter": "heatmap_vector_layers_draw_and_validate"
+  },
+  {
+    "name": "viz: 箱线图箱体不填充",
+    "file": "crates/trit-viz/src/ext/advanced/curves/chart/distribution.rs",
+    "old": "        fill_rect(\n            image,\n            clip,\n            left,\n            box_low.min(box_high),\n            right,\n            box_low.max(box_high),\n            series.color,\n        );",
+    "new": "        fill_rect(\n            image,\n            clip,\n            left,\n            box_low.min(box_high),\n            right,\n            box_low.max(box_high),\n            [0, 0, 0, 0],\n        );",
+    "pkg": "trit-viz",
+    "target": "test:advanced_plot_pack",
+    "filter": "chart_draws_box_and_violin_series"
+  },
+  {
+    "name": "viz: 小提琴图多边形不填充",
+    "file": "crates/trit-viz/src/ext/advanced/curves/chart/distribution.rs",
+    "old": "fill_polygon(image, clip, &polygon, series.color);",
+    "new": "fill_polygon(image, clip, &polygon, [0, 0, 0, 0]);",
+    "pkg": "trit-viz",
+    "target": "test:advanced_plot_pack",
+    "filter": "chart_draws_box_and_violin_series"
+  },
+  {
+    "name": "viz: SVG 背景未输出",
+    "file": "crates/trit-viz/src/ext/advanced/export/svg.rs",
+    "old": "if scene.background[3] > 0 {",
+    "new": "if false {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_plot_pack",
+    "filter": "svg_scene_encodes_primitives_alpha_and_text_outlines"
+  },
+  {
+    "name": "viz: SVG 文本路径填充规则错误",
+    "file": "crates/trit-viz/src/ext/advanced/export/svg.rs",
+    "old": "\"<path d=\\\"{}\\\" fill-rule=\\\"nonzero\\\"{}/>\"",
+    "new": "\"<path d=\\\"{}\\\" fill-rule=\\\"evenodd\\\"{}/>\"",
+    "pkg": "trit-viz",
+    "target": "test:advanced_plot_pack",
+    "filter": "svg_scene_encodes_primitives_alpha_and_text_outlines"
   }
 ]
