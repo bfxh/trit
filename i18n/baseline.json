@@ -64,7 +64,6 @@
     "docs/YARA-EXPR/05-TASKS.md",
     "docs/YARA-EXPR/README.md",
     "docs/consensus-noise-audit.md",
-    "docs/engineering/AGENT-ALIGNMENT.md",
     "docs/engineering/AUTO-UPDATE.md",
     "docs/engineering/BUILD-PERF.md",
     "docs/engineering/ENGINE-PROOF-MATRIX.md",
