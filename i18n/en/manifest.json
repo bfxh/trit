@@ -56,6 +56,18 @@
       "source_sha256": "cbb4a728bb2ee01a8ea99a5ad3b94d139d0dd8558c9650f91f46162670f8e27b",
       "target_sha256": "05b01921ee84365c3ec1420d8ffb9450afedf2a36a0b37734e9be5b8a5dc3159"
     },
+    "docs/YARA-EXPR/00-RULES.md": {
+      "source_sha256": "f97bcada04a2608bbbd686399e52b723ff914bf7341ec4e115288bd214c7815c",
+      "target_sha256": "8ea6f62be382470f8bc364362bf9c77d6739d8b275d13f02e621ab9ac32b77b3"
+    },
+    "docs/YARA-EXPR/01-SEMANTICS.md": {
+      "source_sha256": "4c4bdd03aefe00151dbf98a1fb06713592301e04aa6df707fb1b4cef725d90bd",
+      "target_sha256": "5fe71f840fcdf217784a495f07c3c035d502c00c3d66fd96964f3702f6dd1285"
+    },
+    "docs/YARA-EXPR/README.md": {
+      "source_sha256": "8cc18decb622c08fc2308fa4eace55be74e314d74db9fd25018fecea20127855",
+      "target_sha256": "ea0106603ad625def4cf78a85a7b0158ea8109ddc6169af900423c15f7306d6a"
+    },
     "docs/engineering/AGENT-ALIGNMENT.md": {
       "source_sha256": "f3c33a71ec2d8bc69e6cbc2eb2199270b5556761d343d48f2cb8c5922571c9e9",
       "target_sha256": "411c42d97d776324a19eb05f4da7c5efd3a0459e79b7f03b2bc724866bfb6916"
