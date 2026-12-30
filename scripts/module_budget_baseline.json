@@ -16115,6 +16115,10 @@
       "lines": 280
     },
     {
+      "file": "scripts/sts_real_fullmodel_e2e.py",
+      "lines": 472
+    },
+    {
       "file": "scripts/sts_real_joint_qkvo.py",
       "lines": 452
     },
