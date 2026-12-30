@@ -1,72 +1,85 @@
 {
- "round": 38,
- "date": "2026-12-30",
- "kind": "compiler-research-r38-receipt",
- "status": "observational state-level bridge landed for bb/p10/p01/p11 on both or_assign and and_assign plus whole-function observational bridge, bb empty-length bridge, double-zero or_assign empty-length bridges for p10/p01/p11 (33 dzero shape-chain modules + MirCharonSimOrHbrEmptyDzero), and single-zero (bitLen % 64 = 0) or_assign empty-length bridges for p10/p11 (17 single-zero shape-chain/bridge modules incl. MirCharonSimOrHbrEmptyZero); observational initShapeConclObsEvalFn interface promoted; literal hbr and full empty-length n1=0 remain open; state fields kept honest",
- "main_loop_w_invariant_proved": true,
- "main_loop_w_invariant_scope": "cEval-side only (did12 and did13)",
- "whole_function_evalfn_bridge_proved": false,
- "hbr_premise_instantiated": false,
- "observational_bridge_state_level_proved": true,
- "empty_length_n1_zero_bridge_proved": false,
- "new_lean_modules": 76,
- "new_theorem_declarations": 199,
- "distinct_theorem_names": 198,
- "sim_axiom_audit": {
-  "all_std3_only": true,
-  "audited": 198,
-  "sorryAx_present": false,
-  "non_std3_axioms": [],
-  "summary_file": "trit-parity-results/compiler-research-r38-sim-axiom-audit.json"
- },
- "clean_rebuild": {
-  "ok": true,
-  "clean_dir": "F:\\r38-staging-r38",
-  "module_count": 77,
-  "json": "trit-parity-results/compiler-research-r38-clean-rebuild.json"
- },
- "new_results_files": [
-  "trit-parity-results/compiler-research-r38-verification-summary.json",
-  "trit-parity-results/compiler-research-r38-receipt.json",
-  "trit-parity-results/compiler-research-r38-clean-rebuild.json",
-  "trit-parity-results/compiler-research-r38-sim-axiom-audit.json",
-  "trit-parity-results/compiler-research-r38-module-map.json"
- ],
- "updated_docs": [
-  "C:\\Users\\lbx13\\Doubao\\chats\\2026-12-28\\new-chat-23\\R38-hbr-observational-bridge.md"
- ],
- "new_lean_files_manifest_entry_count": 76,
- "modified_lean_files_manifest_entry_count": 1,
- "whole_function_evalfn_obs_bridge_proved": true,
- "whole_function_obs_bridge_theorems": [
-  "MirCharonSimHbrWhole.or_whole_function_evalfn_obs_bridge",
-  "MirCharonSimHbrWhole.and_whole_function_evalfn_obs_bridge"
- ],
- "empty_length_n1_zero_bb_bridge_proved": true,
- "obs_evalfn_interface_total_proved": true,
- "obs_evalfn_interface_theorems": [
-  "MirCharonSimOrEvalFnObsAlign.or_initShapeConclObsEvalFn_total",
-  "MirCharonSimAndEvalFnObsAlign.and_initShapeConclObsEvalFn_total",
-  "MirCharonSimHbrObsAlign.or_bb_empty_initShapeConclObsEvalFn",
-  "MirCharonSimHbrObsAlign.and_bb_empty_initShapeConclObsEvalFn"
- ],
- "final_interface_promoted": true,
- "final_interface": "MirCharonSimHbrFinal (observational)",
- "final_interface_theorems": [
-  "MirCharonSimHbrFinal.or_final_initShapeConclObsEvalFn_total",
-  "MirCharonSimHbrFinal.and_final_initShapeConclObsEvalFn_total"
- ],
- "empty_length_n1_zero_dzero_or_bridge_proved": true,
- "empty_length_n1_zero_dzero_or_bridge_scope": "or_assign p01 (ones1.length=0, ws2 arbitrary) and p10/p11 (ones1.length=0 and ws1.length=0 double-zero); standalone OutcomeLookupEq cEvalBody→evalFn theorems in MirCharonSimOrHbrEmptyDzero; full n1=0 remains open",
- "empty_length_n1_zero_dzero_or_bridge_theorems": [
-  "MirCharonSimOrHbrEmptyDzero.or_p10_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
-  "MirCharonSimOrHbrEmptyDzero.or_p01_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
-  "MirCharonSimOrHbrEmptyDzero.or_p11_empty_dzero_cEvalBody_outcomeLookupEq_evalFn"
- ],
- "empty_length_n1_zero_singlezero_or_bridge_proved": true,
- "empty_length_n1_zero_singlezero_or_bridge_scope": "or_assign p10/p11 under ones1.length=0 and ws1.length != 0 with bitLen % 64 = 0 (p11 accepts arbitrary ws2); standalone OutcomeLookupEq cEvalBody→evalFn theorems in MirCharonSimOrHbrEmptyZero; full n1=0 (bitLen % 64 != 0, and_assign, unified interface) remains open",
- "empty_length_n1_zero_singlezero_or_bridge_theorems": [
-  "MirCharonSimOrHbrEmptyZero.or_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn",
-  "MirCharonSimOrHbrEmptyZero.or_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn"
- ]
+  "round": 38,
+  "date": "2026-12-30",
+  "kind": "compiler-research-r38-receipt",
+  "status": "observational state-level bridge landed for bb/p10/p01/p11 on both or_assign and and_assign plus whole-function observational bridge, bb empty-length bridge, double-zero empty-length bridges for p10/p01/p11 on both or_assign and and_assign, and single-zero (bitLen % 64 = 0) empty-length bridges for p10/p11 on both or_assign and and_assign; observational initShapeConclObsEvalFn interface promoted; literal hbr, bitLen % 64 != 0 empty paths and full unified n1=0 remain open; state fields kept honest",
+  "main_loop_w_invariant_proved": true,
+  "main_loop_w_invariant_scope": "cEval-side only (did12 and did13)",
+  "whole_function_evalfn_bridge_proved": false,
+  "hbr_premise_instantiated": false,
+  "observational_bridge_state_level_proved": true,
+  "empty_length_n1_zero_bridge_proved": false,
+  "new_lean_modules": 123,
+  "new_theorem_declarations": 251,
+  "distinct_theorem_names": 250,
+  "sim_axiom_audit": {
+    "all_std3_only": true,
+    "audited": 250,
+    "sorryAx_present": false,
+    "non_std3_axioms": [],
+    "summary_file": "trit-parity-results/compiler-research-r38-sim-axiom-audit.json"
+  },
+  "clean_rebuild": {
+    "ok": true,
+    "clean_dir": "F:\\r38-staging-r38",
+    "module_count": 124,
+    "json": "trit-parity-results/compiler-research-r38-clean-rebuild.json"
+  },
+  "new_results_files": [
+    "trit-parity-results/compiler-research-r38-verification-summary.json",
+    "trit-parity-results/compiler-research-r38-receipt.json",
+    "trit-parity-results/compiler-research-r38-clean-rebuild.json",
+    "trit-parity-results/compiler-research-r38-sim-axiom-audit.json",
+    "trit-parity-results/compiler-research-r38-module-map.json"
+  ],
+  "updated_docs": [
+    "C:\\Users\\lbx13\\Doubao\\chats\\2026-12-28\\new-chat-23\\R38-hbr-observational-bridge.md"
+  ],
+  "new_lean_files_manifest_entry_count": 123,
+  "modified_lean_files_manifest_entry_count": 1,
+  "whole_function_evalfn_obs_bridge_proved": true,
+  "whole_function_obs_bridge_theorems": [
+    "MirCharonSimHbrWhole.or_whole_function_evalfn_obs_bridge",
+    "MirCharonSimHbrWhole.and_whole_function_evalfn_obs_bridge"
+  ],
+  "empty_length_n1_zero_bb_bridge_proved": true,
+  "obs_evalfn_interface_total_proved": true,
+  "obs_evalfn_interface_theorems": [
+    "MirCharonSimOrEvalFnObsAlign.or_initShapeConclObsEvalFn_total",
+    "MirCharonSimAndEvalFnObsAlign.and_initShapeConclObsEvalFn_total",
+    "MirCharonSimHbrObsAlign.or_bb_empty_initShapeConclObsEvalFn",
+    "MirCharonSimHbrObsAlign.and_bb_empty_initShapeConclObsEvalFn"
+  ],
+  "final_interface_promoted": true,
+  "final_interface": "MirCharonSimHbrFinal (observational)",
+  "final_interface_theorems": [
+    "MirCharonSimHbrFinal.or_final_initShapeConclObsEvalFn_total",
+    "MirCharonSimHbrFinal.and_final_initShapeConclObsEvalFn_total"
+  ],
+  "empty_length_n1_zero_dzero_or_bridge_proved": true,
+  "empty_length_n1_zero_dzero_or_bridge_scope": "or_assign p01 (ones1.length=0, ws2 arbitrary) and p10/p11 (ones1.length=0 and ws1.length=0 double-zero); standalone OutcomeLookupEq cEvalBody→evalFn theorems in MirCharonSimOrHbrEmptyDzero; full n1=0 remains open",
+  "empty_length_n1_zero_dzero_or_bridge_theorems": [
+    "MirCharonSimOrHbrEmptyDzero.or_p10_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+    "MirCharonSimOrHbrEmptyDzero.or_p01_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+    "MirCharonSimOrHbrEmptyDzero.or_p11_empty_dzero_cEvalBody_outcomeLookupEq_evalFn"
+  ],
+  "empty_length_n1_zero_singlezero_or_bridge_proved": true,
+  "empty_length_n1_zero_singlezero_or_bridge_scope": "or_assign p10/p11 under ones1.length=0 and ws1.length != 0 with bitLen % 64 = 0 (p11 accepts arbitrary ws2); standalone OutcomeLookupEq cEvalBody→evalFn theorems in MirCharonSimOrHbrEmptyZero; bitLen % 64 != 0 and unified n1=0 remain open",
+  "empty_length_n1_zero_singlezero_or_bridge_theorems": [
+    "MirCharonSimOrHbrEmptyZero.or_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn",
+    "MirCharonSimOrHbrEmptyZero.or_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn"
+  ],
+  "empty_length_n1_zero_dzero_and_bridge_proved": true,
+  "empty_length_n1_zero_dzero_and_bridge_scope": "and_assign p01 (ones1.length=0, ws2 arbitrary) and p10/p11 (ones1.length=0 and ws1.length=0 double-zero); standalone OutcomeLookupEq cEvalBody→evalFn theorems in MirCharonSimAndHbrEmptyDzero; full n1=0 remains open",
+  "empty_length_n1_zero_dzero_and_bridge_theorems": [
+    "MirCharonSimAndHbrEmptyDzero.and_p10_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+    "MirCharonSimAndHbrEmptyDzero.and_p01_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+    "MirCharonSimAndHbrEmptyDzero.and_p11_empty_dzero_cEvalBody_outcomeLookupEq_evalFn"
+  ],
+  "empty_length_n1_zero_singlezero_and_bridge_proved": true,
+  "empty_length_n1_zero_singlezero_and_bridge_scope": "and_assign p10/p11 under ones1.length=0 and ws1.length != 0 with bitLen % 64 = 0 (p11 accepts arbitrary ws2); standalone OutcomeLookupEq cEvalBody→evalFn theorems in MirCharonSimAndHbrEmptyZero; bitLen % 64 != 0 and unified n1=0 remain open",
+  "empty_length_n1_zero_singlezero_and_bridge_theorems": [
+    "MirCharonSimAndHbrEmptyZero.and_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn",
+    "MirCharonSimAndHbrEmptyZero.and_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn"
+  ]
 }

@@ -1,215 +1,291 @@
 {
- "date": "2026-12-30",
- "round": 38,
- "stage_label": "R38 observational hbr bridge: four-shape state-level OutcomeLookupEq bridges on both or_assign and and_assign sides plus double-zero or_assign empty-length bridges for p10/p01/p11 and single-zero (bitLen % 64 = 0) or_assign empty-length bridges for p10/p11; formalized under MirCharonSim* modules; clean compiled and axiom-audited; literal hbr and full empty-length n1=0 remain open",
- "title": "R38: state-level observational bridge from cEvalBody to evalFn across bb/p10/p01/p11 on both or_assign (did13) and and_assign (did12), plus whole-function observational bridge theorems, bb empty-length bridge, double-zero empty-length or_assign bridges for p10/p01/p11 (33 dzero shape-chain modules + MirCharonSimOrHbrEmptyDzero), and single-zero empty-length or_assign bridges for p10/p11 under bitLen % 64 = 0 (17 single-zero shape-chain/bridge modules incl. MirCharonSimOrHbrEmptyZero)",
- "new_lean_files": {
-  "count": 76,
-  "files": [
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrObs.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrValue.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrReplState.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrReplState.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrPre10.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrPre01.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrPre11.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrBranch.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrEval.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrObs.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrPre10.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrPre01.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrPre11.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrBranch.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrEval.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrObs.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrObsBb.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimReplxDrop.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimReplxTop.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrWhole.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrEmptyBb.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrEvalFnObsAlign.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndEvalFnObsAlign.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrObsAlign.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrFinal.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreMZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp01X.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepJoin01X.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreStatic01X.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrReplZeroNoneDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPostNDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTail01Dzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail01XDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller01XDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody01XDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst01XDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal01XDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge01XDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp11X.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrReplZeroSomeDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPostPDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTail11Dzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail11XDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller11XDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody11XDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst11XDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal11XDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge11XDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp10X.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTailPDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepJoinZZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTailZDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreStaticZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCallerZDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBodyZDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInstZDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotalDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridgePDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrEmptyDzero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrReplZeroSomeFull.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPostPZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTailPZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTailZZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCallerZZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBodyZZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInstZZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotalZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridgePZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTail11Zero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail11XZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller11XZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody11XZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst11XZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal11XZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge11XZero.lean",
-   "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrEmptyZero.lean"
-  ]
- },
- "modified_lean_files": [
-  "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndOrAll.lean"
- ],
- "theorem_audit": {
-  "new_theorem_declarations": 199,
-  "distinct_theorem_names": 198,
-  "total_theorems": 198,
-  "audited": 198,
-  "all_std3_only": true,
-  "non_std3_axioms": [],
-  "sorryAx_present": false,
-  "missing": []
- },
- "clean_rebuild": {
-  "clean_dir": "F:\\r38-staging-r38",
-  "module_count": 77,
-  "all_rc0": true,
-  "all_warns0": true
- },
- "observational_bridge_coverage": {
-  "or_assign": [
-   "bb",
-   "p10",
-   "p01",
-   "p11"
+  "date": "2026-12-30",
+  "round": 38,
+  "stage_label": "R38 observational hbr bridge: four-shape state-level OutcomeLookupEq bridges on both or_assign and and_assign sides plus double-zero and single-zero (bitLen % 64 = 0) empty-length bridges for p10/p01/p11 or p10/p11 on both sides; formalized under MirCharonSim* modules; clean compiled and axiom-audited; literal hbr, bitLen % 64 != 0 and full unified n1=0 remain open",
+  "title": "R38: state-level observational bridge from cEvalBody to evalFn across bb/p10/p01/p11 on both or_assign (did13) and and_assign (did12), plus whole-function observational bridge theorems, bb empty-length bridge, double-zero and single-zero (bitLen % 64 = 0) empty-length bridges on both or_assign and and_assign",
+  "new_lean_files": {
+    "count": 123,
+    "files": [
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrObs.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrValue.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrReplState.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrReplState.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrPre10.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrPre01.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrPre11.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrBranch.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrEval.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrObs.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrPre10.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrPre01.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrPre11.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrBranch.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrEval.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrObs.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrObsBb.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimReplxDrop.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimReplxTop.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrWhole.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrEmptyBb.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrEvalFnObsAlign.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndEvalFnObsAlign.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrObsAlign.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrFinal.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreMZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp01X.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepJoin01X.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreStatic01X.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrReplZeroNoneDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPostNDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTail01Dzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail01XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller01XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody01XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst01XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal01XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge01XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp11X.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrReplZeroSomeDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPostPDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTail11Dzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail11XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller11XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody11XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst11XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal11XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge11XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp10X.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTailPDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepJoinZZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTailZDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreStaticZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCallerZDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBodyZDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInstZDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotalDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridgePDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrEmptyDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrReplZeroSomeFull.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPostPZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTailPZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTailZZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCallerZZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBodyZZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInstZZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotalZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridgePZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTail11Zero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail11XZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller11XZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody11XZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst11XZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal11XZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge11XZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrEmptyZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftLp01X.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepJoin01X.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreStatic01X.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPostNDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndTail01Dzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTail01XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCaller01XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBody01XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInst01XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotal01XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridge01XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftLp10X.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftLp11X.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepJoinZZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreStaticZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPostPDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndTailPDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndTail11Dzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTailZDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTail11XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCallerZDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCaller11XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBodyZDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBody11XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInstZDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInst11XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotalDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotal11XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridgePDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridge11XDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPostPZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndTailPZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTailZZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCallerZZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBodyZZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInstZZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotalZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridgePZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndTail11Zero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTail11XZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCaller11XZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBody11XZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInst11XZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotal11XZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridge11XZero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrEmptyDzero.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrEmptyZero.lean"
+    ]
+  },
+  "modified_lean_files": [
+    "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndOrAll.lean"
   ],
-  "and_assign": [
-   "bb",
-   "p10",
-   "p01",
-   "p11"
+  "theorem_audit": {
+    "new_theorem_declarations": 251,
+    "distinct_theorem_names": 250,
+    "total_theorems": 250,
+    "audited": 250,
+    "all_std3_only": true,
+    "non_std3_axioms": [],
+    "sorryAx_present": false,
+    "missing": []
+  },
+  "clean_rebuild": {
+    "clean_dir": "F:\\r38-staging-r38",
+    "module_count": 124,
+    "all_rc0": true,
+    "all_warns0": true
+  },
+  "observational_bridge_coverage": {
+    "or_assign": [
+      "bb",
+      "p10",
+      "p01",
+      "p11"
+    ],
+    "and_assign": [
+      "bb",
+      "p10",
+      "p01",
+      "p11"
+    ],
+    "relation": "OutcomeLookupEq: same returned value, StateLookupEq on final states (live/nextPtr/allocLog/freeLog equal and every lookupL slot equal; duplicate shadowed setLocal bindings allowed).",
+    "theorems_or": [
+      "or_bb_cEvalBody_lookupEq_evalFn",
+      "or_p10_cEvalBody_lookupEq_evalFn",
+      "or_p01_cEvalBody_lookupEq_evalFn",
+      "or_p11_cEvalBody_lookupEq_evalFn"
+    ],
+    "theorems_and": [
+      "and_bb_cEvalBody_lookupEq_evalFn",
+      "and_p10_cEvalBody_lookupEq_evalFn",
+      "and_p01_cEvalBody_lookupEq_evalFn",
+      "and_p11_cEvalBody_lookupEq_evalFn"
+    ],
+    "whole_function_obs_bridge_theorems": [
+      "or_whole_function_evalfn_obs_bridge",
+      "and_whole_function_evalfn_obs_bridge"
+    ],
+    "whole_function_obs_bridge_scope": "all four shapes bb/p10/p01/p11 on both did13/did12, under InitStateSpec/InitFitOk and ones1.length != 0; returns exists f0 forall F>=f0 OutcomeLookupEq (cEvalBody ...) (evalFn ...)",
+    "empty_bb_obs_bridge_theorems": [
+      "or_bb_empty_cEvalBody_lookupEq_evalFn",
+      "and_bb_empty_cEvalBody_lookupEq_evalFn"
+    ],
+    "obs_evalfn_interface_theorems": [
+      "or_initShapeConclObsEvalFn_total",
+      "and_initShapeConclObsEvalFn_total",
+      "or_bb_empty_initShapeConclObsEvalFn",
+      "and_bb_empty_initShapeConclObsEvalFn"
+    ],
+    "obs_evalfn_interface_scope": "observational (OutcomeLookupEq) variant of initShapeConclEvalFn: 14 leaf evalFn conclusions relaxed to exists final state with StateLookupEq; total over all four shapes under ones1.length != 0, plus separate bb empty-length theorem",
+    "empty_dzero_or_obs_bridge_theorems": [
+      "or_p10_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+      "or_p01_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+      "or_p11_empty_dzero_cEvalBody_outcomeLookupEq_evalFn"
+    ],
+    "empty_dzero_or_obs_bridge_scope": "or_assign only: p01 under ones1.length=0 (ws2 arbitrary); p10 and p11 under double-zero ones1.length=0 and ws1.length=0; returns exists f0 forall F>=f0 OutcomeLookupEq (cEvalBody ...) (evalFn ...). Double-zero shape chains end at or_init_lp10z_all0_dzero / or_init_lp01z_all0_dzero / or_init_lp11z_all0_dzero in MirCharonSimOrInitBridgePDzero / 01XDzero / 11XDzero.",
+    "empty_dzero_shape_end_modules": [
+      "MirCharonSimOrInitBridgePDzero",
+      "MirCharonSimOrInitBridge01XDzero",
+      "MirCharonSimOrInitBridge11XDzero"
+    ],
+    "empty_singlezero_or_obs_bridge_theorems": [
+      "MirCharonSimOrHbrEmptyZero.or_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn",
+      "MirCharonSimOrHbrEmptyZero.or_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn"
+    ],
+    "empty_singlezero_or_obs_bridge_scope": "or_assign only: p10 and p11 under ones1.length=0, ws1.length != 0, bitLen % 64 = 0 (p11 accepts arbitrary ws2); returns exists f0 forall F>=f0 OutcomeLookupEq (cEvalBody ...) (evalFn ...). Single-zero shape chains end at or_init_lp10z_all0_zero / or_init_lp11z_all0_zero in MirCharonSimOrInitBridgePZero / MirCharonSimOrInitBridge11XZero.",
+    "empty_singlezero_shape_end_modules": [
+      "MirCharonSimOrInitBridgePZero",
+      "MirCharonSimOrInitBridge11XZero"
+    ],
+    "empty_dzero_and_obs_bridge_theorems": [
+      "MirCharonSimAndHbrEmptyDzero.and_p10_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+      "MirCharonSimAndHbrEmptyDzero.and_p01_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+      "MirCharonSimAndHbrEmptyDzero.and_p11_empty_dzero_cEvalBody_outcomeLookupEq_evalFn"
+    ],
+    "empty_dzero_and_obs_bridge_scope": "and_assign only: p01 under ones1.length=0 (ws2 arbitrary); p10 and p11 under double-zero ones1.length=0 and ws1.length=0; returns exists f0 forall F>=f0 OutcomeLookupEq (cEvalBody ...) (evalFn ...). Double-zero shape chains end at and_init_lp10z_all0_dzero / and_init_lp01z_all0_dzero / and_init_lp11z_all0_dzero in MirCharonSimAndInitBridgePDzero / 01XDzero / 11XDzero.",
+    "empty_dzero_and_shape_end_modules": [
+      "MirCharonSimAndInitBridgePDzero",
+      "MirCharonSimAndInitBridge01XDzero",
+      "MirCharonSimAndInitBridge11XDzero"
+    ],
+    "empty_singlezero_and_obs_bridge_theorems": [
+      "MirCharonSimAndHbrEmptyZero.and_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn",
+      "MirCharonSimAndHbrEmptyZero.and_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn"
+    ],
+    "empty_singlezero_and_obs_bridge_scope": "and_assign only: p10 and p11 under ones1.length=0, ws1.length != 0, bitLen % 64 = 0 (p11 accepts arbitrary ws2); returns exists f0 forall F>=f0 OutcomeLookupEq (cEvalBody ...) (evalFn ...). Single-zero shape chains end at and_init_lp10z_all0_zero / and_init_lp11z_all0_zero in MirCharonSimAndInitBridgePZero / MirCharonSimAndInitBridge11XZero.",
+    "empty_singlezero_and_shape_end_modules": [
+      "MirCharonSimAndInitBridgePZero",
+      "MirCharonSimAndInitBridge11XZero"
+    ]
+  },
+  "status_flags": {
+    "main_loop_w_invariant_proved": true,
+    "main_loop_w_invariant_scope": "cEval-side only (did12 and did13)",
+    "whole_function_evalfn_bridge_proved": false,
+    "hbr_premise_instantiated": false,
+    "observational_bridge_state_level_proved": true,
+    "empty_length_n1_zero_bridge_proved": false,
+    "whole_function_evalfn_obs_bridge_proved": true,
+    "empty_length_n1_zero_bb_bridge_proved": true,
+    "obs_evalfn_interface_total_proved": true,
+    "final_interface_promoted": true,
+    "final_interface": "observational (MirCharonSimHbrFinal)",
+    "empty_length_n1_zero_dzero_or_bridge_proved": true,
+    "empty_length_n1_zero_dzero_or_bridge_scope": "or_assign p01 (ones1.length=0, ws2 arbitrary) and p10/p11 (ones1.length=0 and ws1.length=0 double-zero); see MirCharonSimOrHbrEmptyDzero",
+    "empty_length_n1_zero_singlezero_or_bridge_proved": true,
+    "empty_length_n1_zero_singlezero_or_bridge_scope": "or_assign p10/p11 under ones1.length=0 and ws1.length != 0 with bitLen % 64 = 0 (p11 arbitrary ws2); see MirCharonSimOrHbrEmptyZero",
+    "empty_length_n1_zero_dzero_and_bridge_proved": true,
+    "empty_length_n1_zero_dzero_and_bridge_scope": "and_assign p01 (ones1.length=0, ws2 arbitrary) and p10/p11 (ones1.length=0 and ws1.length=0 double-zero); see MirCharonSimAndHbrEmptyDzero",
+    "empty_length_n1_zero_singlezero_and_bridge_proved": true,
+    "empty_length_n1_zero_singlezero_and_bridge_scope": "and_assign p10/p11 under ones1.length=0 and ws1.length != 0 with bitLen % 64 = 0 (p11 arbitrary ws2); see MirCharonSimAndHbrEmptyZero"
+  },
+  "open_items": [
+    "Literal MState equality hbr (cEvalBody = evalFn) is false on bb due to nested shadowed setLocal; only the state-level observational bridge and whole-function observational bridge are available.",
+    "n1=0 empty-length path: bb empty-length state-level OutcomeLookupEq bridge is closed (MirCharonSimHbrEmptyBb); double-zero bridges are closed for p01 (ones1=0, any ws2) and p10/p11 (ones1=0 and ws1=0) on both or_assign (MirCharonSimOrHbrEmptyDzero, 33 dzero modules) and and_assign (MirCharonSimAndHbrEmptyDzero, 45 and empty-chain modules with zero entries); single-zero bridges under bitLen % 64 = 0, ones1=0, ws1!=0 are closed for p10/p11 on both or_assign (MirCharonSimOrHbrEmptyZero) and and_assign (MirCharonSimAndHbrEmptyZero). Still open: bitLen % 64 != 0 empty-length paths; the unified observational initShapeConclEvalFn interface for n1=0 (currently total only for ones1.length != 0 plus bb empty); and any remaining shape coverage not covered by double-zero or single-zero.",
+    "The literal bridge fields whole_function_evalfn_bridge_proved and hbr_premise_instantiated remain false; empty_length_n1_zero_bridge_proved also remains false because full n1=0 coverage is not closed; standalone partial results are tracked separately as empty_length_n1_zero_dzero_{or,and}_bridge_proved=true and empty_length_n1_zero_singlezero_{or,and}_bridge_proved=true."
   ],
-  "relation": "OutcomeLookupEq: same returned value, StateLookupEq on final states (live/nextPtr/allocLog/freeLog equal and every lookupL slot equal; duplicate shadowed setLocal bindings allowed).",
-  "theorems_or": [
-   "or_bb_cEvalBody_lookupEq_evalFn",
-   "or_p10_cEvalBody_lookupEq_evalFn",
-   "or_p01_cEvalBody_lookupEq_evalFn",
-   "or_p11_cEvalBody_lookupEq_evalFn"
+  "key_theorems": [
+    "MirCharonSimOrHbrObs.or_bb_cEvalBody_lookupEq_evalFn",
+    "MirCharonSimOrHbrObs.or_p10_cEvalBody_lookupEq_evalFn",
+    "MirCharonSimOrHbrObs.or_p01_cEvalBody_lookupEq_evalFn",
+    "MirCharonSimOrHbrObs.or_p11_cEvalBody_lookupEq_evalFn",
+    "MirCharonSimAndHbrObs.and_bb_cEvalBody_lookupEq_evalFn",
+    "MirCharonSimAndHbrObs.and_p10_cEvalBody_lookupEq_evalFn",
+    "MirCharonSimAndHbrObs.and_p01_cEvalBody_lookupEq_evalFn",
+    "MirCharonSimAndHbrObs.and_p11_cEvalBody_lookupEq_evalFn",
+    "or_p10_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+    "or_p01_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+    "or_p11_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+    "MirCharonSimOrHbrEmptyZero.or_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn",
+    "MirCharonSimOrHbrEmptyZero.or_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn",
+    "MirCharonSimAndHbrEmptyDzero.and_p10_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+    "MirCharonSimAndHbrEmptyDzero.and_p01_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+    "MirCharonSimAndHbrEmptyDzero.and_p11_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+    "MirCharonSimAndHbrEmptyZero.and_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn",
+    "MirCharonSimAndHbrEmptyZero.and_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn"
   ],
-  "theorems_and": [
-   "and_bb_cEvalBody_lookupEq_evalFn",
-   "and_p10_cEvalBody_lookupEq_evalFn",
-   "and_p01_cEvalBody_lookupEq_evalFn",
-   "and_p11_cEvalBody_lookupEq_evalFn"
-  ],
-  "whole_function_obs_bridge_theorems": [
-   "or_whole_function_evalfn_obs_bridge",
-   "and_whole_function_evalfn_obs_bridge"
-  ],
-  "whole_function_obs_bridge_scope": "all four shapes bb/p10/p01/p11 on both did13/did12, under InitStateSpec/InitFitOk and ones1.length != 0; returns exists f0 forall F>=f0 OutcomeLookupEq (cEvalBody ...) (evalFn ...)",
-  "empty_bb_obs_bridge_theorems": [
-   "or_bb_empty_cEvalBody_lookupEq_evalFn",
-   "and_bb_empty_cEvalBody_lookupEq_evalFn"
-  ],
-  "obs_evalfn_interface_theorems": [
-   "or_initShapeConclObsEvalFn_total",
-   "and_initShapeConclObsEvalFn_total",
-   "or_bb_empty_initShapeConclObsEvalFn",
-   "and_bb_empty_initShapeConclObsEvalFn"
-  ],
-  "obs_evalfn_interface_scope": "observational (OutcomeLookupEq) variant of initShapeConclEvalFn: 14 leaf evalFn conclusions relaxed to exists final state with StateLookupEq; total over all four shapes under ones1.length != 0, plus separate bb empty-length theorem",
-  "empty_dzero_or_obs_bridge_theorems": [
-   "or_p10_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
-   "or_p01_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
-   "or_p11_empty_dzero_cEvalBody_outcomeLookupEq_evalFn"
-  ],
-  "empty_dzero_or_obs_bridge_scope": "or_assign only: p01 under ones1.length=0 (ws2 arbitrary); p10 and p11 under double-zero ones1.length=0 and ws1.length=0; returns exists f0 forall F>=f0 OutcomeLookupEq (cEvalBody ...) (evalFn ...). Double-zero shape chains end at or_init_lp10z_all0_dzero / or_init_lp01z_all0_dzero / or_init_lp11z_all0_dzero in MirCharonSimOrInitBridgePDzero / 01XDzero / 11XDzero.",
-  "empty_dzero_shape_end_modules": [
-   "MirCharonSimOrInitBridgePDzero",
-   "MirCharonSimOrInitBridge01XDzero",
-   "MirCharonSimOrInitBridge11XDzero"
-  ],
-  "empty_singlezero_or_obs_bridge_theorems": [
-   "MirCharonSimOrHbrEmptyZero.or_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn",
-   "MirCharonSimOrHbrEmptyZero.or_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn"
-  ],
-  "empty_singlezero_or_obs_bridge_scope": "or_assign only: p10 and p11 under ones1.length=0, ws1.length != 0, bitLen % 64 = 0 (p11 accepts arbitrary ws2); returns exists f0 forall F>=f0 OutcomeLookupEq (cEvalBody ...) (evalFn ...). Single-zero shape chains end at or_init_lp10z_all0_zero / or_init_lp11z_all0_zero in MirCharonSimOrInitBridgePZero / MirCharonSimOrInitBridge11XZero.",
-  "empty_singlezero_shape_end_modules": [
-   "MirCharonSimOrInitBridgePZero",
-   "MirCharonSimOrInitBridge11XZero"
-  ]
- },
- "status_flags": {
-  "main_loop_w_invariant_proved": true,
-  "main_loop_w_invariant_scope": "cEval-side only (did12 and did13)",
-  "whole_function_evalfn_bridge_proved": false,
-  "hbr_premise_instantiated": false,
-  "observational_bridge_state_level_proved": true,
-  "empty_length_n1_zero_bridge_proved": false,
-  "whole_function_evalfn_obs_bridge_proved": true,
-  "empty_length_n1_zero_bb_bridge_proved": true,
-  "obs_evalfn_interface_total_proved": true,
-  "final_interface_promoted": true,
-  "final_interface": "observational (MirCharonSimHbrFinal)",
-  "empty_length_n1_zero_dzero_or_bridge_proved": true,
-  "empty_length_n1_zero_dzero_or_bridge_scope": "or_assign p01 (ones1.length=0, ws2 arbitrary) and p10/p11 (ones1.length=0 and ws1.length=0 double-zero); see MirCharonSimOrHbrEmptyDzero",
-  "empty_length_n1_zero_singlezero_or_bridge_proved": true,
-  "empty_length_n1_zero_singlezero_or_bridge_scope": "or_assign p10/p11 under ones1.length=0 and ws1.length != 0 with bitLen % 64 = 0 (p11 arbitrary ws2); see MirCharonSimOrHbrEmptyZero"
- },
- "open_items": [
-  "Literal MState equality hbr (cEvalBody = evalFn) is false on bb due to nested shadowed setLocal; only the state-level observational bridge and whole-function observational bridge are available.",
-  "n1=0 empty-length path: bb empty-length state-level OutcomeLookupEq bridge is closed (MirCharonSimHbrEmptyBb); standalone or_assign double-zero bridges for p01 (ones1=0, any ws2) and p10/p11 (ones1=0 and ws1=0) are closed in MirCharonSimOrHbrEmptyDzero (33 dzero shape-chain modules); standalone or_assign single-zero bridges for p10/p11 (ones1=0, ws1!=0, bitLen % 64 = 0; p11 arbitrary ws2) are now closed in MirCharonSimOrHbrEmptyZero (17 single-zero shape-chain/bridge modules). Still open: bitLen % 64 != 0 empty-length paths; the unified observational initShapeConclEvalFn interface for n1=0 (currently total only for ones1.length != 0 plus bb empty); and_assign double-zero and single-zero empty-length chains/bridges; and any remaining non-double-zero/non-single-zero n1=0 shape coverage.",
-  "The literal bridge fields whole_function_evalfn_bridge_proved and hbr_premise_instantiated remain false; empty_length_n1_zero_bridge_proved also remains false because full n1=0 coverage is not closed; standalone partial results are tracked separately as empty_length_n1_zero_dzero_or_bridge_proved=true and empty_length_n1_zero_singlezero_or_bridge_proved=true."
- ],
- "key_theorems": [
-  "MirCharonSimOrHbrObs.or_bb_cEvalBody_lookupEq_evalFn",
-  "MirCharonSimOrHbrObs.or_p10_cEvalBody_lookupEq_evalFn",
-  "MirCharonSimOrHbrObs.or_p01_cEvalBody_lookupEq_evalFn",
-  "MirCharonSimOrHbrObs.or_p11_cEvalBody_lookupEq_evalFn",
-  "MirCharonSimAndHbrObs.and_bb_cEvalBody_lookupEq_evalFn",
-  "MirCharonSimAndHbrObs.and_p10_cEvalBody_lookupEq_evalFn",
-  "MirCharonSimAndHbrObs.and_p01_cEvalBody_lookupEq_evalFn",
-  "MirCharonSimAndHbrObs.and_p11_cEvalBody_lookupEq_evalFn",
-  "or_p10_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
-  "or_p01_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
-  "or_p11_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
-  "MirCharonSimOrHbrEmptyZero.or_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn",
-  "MirCharonSimOrHbrEmptyZero.or_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn"
- ],
- "final_interface": {
-  "module": "MirCharonSimHbrFinal",
-  "theorems": [
-   "or_final_initShapeConclObsEvalFn_total",
-   "and_final_initShapeConclObsEvalFn_total"
-  ],
-  "scope": "ones1.length != 0; bb empty-length available via MirCharonSimHbrObsAlign.or/and_bb_empty_initShapeConclObsEvalFn; p10/p01/p11 double-zero and p10/p11 single-zero (bitLen % 64 = 0) or_assign OutcomeLookupEq bridges exist standalone in MirCharonSimOrHbrEmptyDzero / MirCharonSimOrHbrEmptyZero but are not yet merged into the initShapeConclObsEvalFn interface; full n1=0 remains open",
-  "note": "Old literal MirCharonSimOrEvalFnAlign/And modules are retained unchanged as historical interfaces. MirCharonSimOrHbrEmptyDzero adds standalone double-zero empty-length or_assign bridge theorems; MirCharonSimOrHbrEmptyZero adds standalone single-zero (bitLen % 64 = 0) p10/p11 bridge theorems."
- }
+  "final_interface": {
+    "module": "MirCharonSimHbrFinal",
+    "theorems": [
+      "or_final_initShapeConclObsEvalFn_total",
+      "and_final_initShapeConclObsEvalFn_total"
+    ],
+    "scope": "ones1.length != 0; bb empty-length available via MirCharonSimHbrObsAlign.or/and_bb_empty_initShapeConclObsEvalFn; p10/p01/p11 double-zero and p10/p11 single-zero (bitLen % 64 = 0) or_assign OutcomeLookupEq bridges exist standalone in MirCharonSimOrHbrEmptyDzero / MirCharonSimOrHbrEmptyZero but are not yet merged into the initShapeConclObsEvalFn interface; full n1=0 remains open",
+    "note": "Old literal MirCharonSimOrEvalFnAlign/And modules are retained unchanged as historical interfaces. MirCharonSimOrHbrEmptyDzero adds standalone double-zero empty-length or_assign bridge theorems; MirCharonSimOrHbrEmptyZero adds standalone single-zero (bitLen % 64 = 0) p10/p11 bridge theorems."
+  }
 }
