@@ -1,0 +1,2 @@
+### Translation
+- Added English mirrors for 20 small docs: benchmarks/radix-tune, crates/trit-overtone, crates/trit-lsp, docs/research (WSP-GRADIENT-PROPOSER, WSP-BOUND, WSP-ADV-TRAIN, WSP-GPU-SCALE, WSP-LEARNED-PROPOSER, WSP-DGA-QAT, WSP-MODEL-PACK, WSP-BLOCK-INDEX, WSP-EVOLUTION, WSP-LIMITS, WSP-EDITSET, GAME-SCAN), crates/trit-doctor, crates/trit-unsafe, crates/trit-float, crates/trit-tensor, crates/trit-learn.
