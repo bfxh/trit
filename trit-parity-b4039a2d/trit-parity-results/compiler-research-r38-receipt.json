@@ -2,19 +2,19 @@
   "round": 38,
   "date": "2026-12-30",
   "kind": "compiler-research-r38-receipt",
-  "status": "observational state-level bridge landed for bb/p10/p01/p11 on both or_assign and and_assign plus whole-function observational bridge, bb empty-length bridge, double-zero empty-length bridges for p10/p01/p11 on both or_assign and and_assign, and single-zero (bitLen % 64 = 0) empty-length bridges for p10/p11 on both or_assign and and_assign; observational initShapeConclObsEvalFn interface promoted; literal hbr, bitLen % 64 != 0 empty paths and full unified n1=0 remain open; state fields kept honest",
+  "status": "observational state-level bridge landed for bb/p10/p01/p11 on both or_assign and and_assign; empty-length n1=0 closed for bb plus double-zero/single-zero for both bitLen % 64 = 0 and bitLen % 64 != 0 (nz modules), and assembled into dedicated zero-capacity total observational interfaces on both sides; 199 new formal Lean files staged and axiom-audited; literal hbr premise not instantiated",
   "main_loop_w_invariant_proved": true,
   "main_loop_w_invariant_scope": "cEval-side only (did12 and did13)",
   "whole_function_evalfn_bridge_proved": false,
   "hbr_premise_instantiated": false,
   "observational_bridge_state_level_proved": true,
-  "empty_length_n1_zero_bridge_proved": false,
-  "new_lean_modules": 123,
-  "new_theorem_declarations": 251,
-  "distinct_theorem_names": 250,
+  "empty_length_n1_zero_bridge_proved": true,
+  "new_lean_modules": 199,
+  "new_theorem_declarations": 349,
+  "distinct_theorem_names": 348,
   "sim_axiom_audit": {
     "all_std3_only": true,
-    "audited": 250,
+    "audited": 348,
     "sorryAx_present": false,
     "non_std3_axioms": [],
     "summary_file": "trit-parity-results/compiler-research-r38-sim-axiom-audit.json"
@@ -22,7 +22,7 @@
   "clean_rebuild": {
     "ok": true,
     "clean_dir": "F:\\r38-staging-r38",
-    "module_count": 124,
+    "module_count": 200,
     "json": "trit-parity-results/compiler-research-r38-clean-rebuild.json"
   },
   "new_results_files": [
@@ -35,7 +35,7 @@
   "updated_docs": [
     "C:\\Users\\lbx13\\Doubao\\chats\\2026-12-28\\new-chat-23\\R38-hbr-observational-bridge.md"
   ],
-  "new_lean_files_manifest_entry_count": 123,
+  "new_lean_files_manifest_entry_count": 199,
   "modified_lean_files_manifest_entry_count": 1,
   "whole_function_evalfn_obs_bridge_proved": true,
   "whole_function_obs_bridge_theorems": [
@@ -81,5 +81,27 @@
   "empty_length_n1_zero_singlezero_and_bridge_theorems": [
     "MirCharonSimAndHbrEmptyZero.and_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn",
     "MirCharonSimAndHbrEmptyZero.and_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn"
+  ],
+  "empty_length_n1_zero_bridge_scope": "all four shapes bb/p10/p01/p11 on both or_assign and and_assign under ones1.length=0, for both bitLen % 64 = 0 and bitLen % 64 != 0; state-level OutcomeLookupEq cEvalBody->evalFn bridges closed and assembled into dedicated zero-capacity total interfaces MirCharonSimOrHbrZeroObsTotal.or_initShapeConclZeroObsEvalFn_total / MirCharonSimAndHbrZeroObsTotal.and_initShapeConclZeroObsEvalFn_total; the old positive-capacity initShapeConclObsEvalFn n1=0 branch is not claimed (cModelWithCapacity_ok_zero semantic mismatch)",
+  "empty_length_n1_zero_zero_capacity_interface_proved": true,
+  "empty_length_n1_zero_zero_capacity_interface_theorems": [
+    "MirCharonSimOrHbrZeroObsTotal.or_initShapeConclZeroObsEvalFn_total",
+    "MirCharonSimAndHbrZeroObsTotal.and_initShapeConclZeroObsEvalFn_total"
+  ],
+  "empty_length_n1_zero_nz_or_bridge_proved": true,
+  "empty_length_n1_zero_nz_and_bridge_proved": true,
+  "empty_length_n1_zero_nz_or_bridge_theorems": [
+    "MirCharonSimOrHbrEmptyDzeroNz.or_p10_empty_dzero_cEvalBody_outcomeLookupEq_evalFn_nz",
+    "MirCharonSimOrHbrEmptyDzeroNz.or_p01_empty_dzero_cEvalBody_outcomeLookupEq_evalFn_nz",
+    "MirCharonSimOrHbrEmptyDzeroNz.or_p11_empty_dzero_cEvalBody_outcomeLookupEq_evalFn_nz",
+    "MirCharonSimOrHbrEmptyZeroNz.or_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn_nz",
+    "MirCharonSimOrHbrEmptyZeroNz.or_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn_nz"
+  ],
+  "empty_length_n1_zero_nz_and_bridge_theorems": [
+    "MirCharonSimAndHbrEmptyDzeroNz.and_p10_empty_dzero_cEvalBody_outcomeLookupEq_evalFn_nz",
+    "MirCharonSimAndHbrEmptyDzeroNz.and_p01_empty_dzero_cEvalBody_outcomeLookupEq_evalFn_nz",
+    "MirCharonSimAndHbrEmptyDzeroNz.and_p11_empty_dzero_cEvalBody_outcomeLookupEq_evalFn_nz",
+    "MirCharonSimAndHbrEmptyZeroNz.and_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn_nz",
+    "MirCharonSimAndHbrEmptyZeroNz.and_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn_nz"
   ]
 }
