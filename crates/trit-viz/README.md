@@ -32,12 +32,13 @@ cargo run -p trit-viz --example publication
 cargo run -p trit-viz --example font_sheet
 cargo run -p trit-viz --example curves -- curves.png curves-log.png
 cargo run -p trit-viz --example heatmap -- heatmap.png figure.png
+cargo run -p trit-viz --example volume -- volume.png
 cargo run -p trit-viz --example bench_viz
 cargo test -p trit-viz
 cargo clippy -p trit-viz --all-targets -- -D warnings
 ```
 
-`headless3d` 绘制三维散点、手工坐标轴和参数曲面；`plot3d` 演示坐标轴网格、标量色图、色条、图例与 2×2 超采样抗锯齿。两个示例不传输出路径时只打印尺寸、像素校验和与图元计数；传入 PPM 路径时要求文件尚不存在。`publication` 渲染带真实字体标注、法线与光照、plasma 色图、色条和图例的 640×480 曲面并输出 PNG/BMP；`font_sheet` 输出包含拉丁、重音、希腊字母、CJK、换行和对齐的字体样张；`curves` 演示 `Plot1D` 的多序列折线、散点误差棒、图例和对数轴并输出 PNG；`heatmap` 演示 `Heatmap` 热力图、色条与 `Figure` 多子图排版并输出 PNG；`bench_viz` 输出大网格、2× 超采样和 128³ 等值面的构建与渲染耗时。
+`headless3d` 绘制三维散点、手工坐标轴和参数曲面；`plot3d` 演示坐标轴网格、标量色图、色条、图例与 2×2 超采样抗锯齿。两个示例不传输出路径时只打印尺寸、像素校验和与图元计数；传入 PPM 路径时要求文件尚不存在。`publication` 渲染带真实字体标注、法线与光照、plasma 色图、色条和图例的 640×480 曲面并输出 PNG/BMP；`font_sheet` 输出包含拉丁、重音、希腊字母、CJK、换行和对齐的字体样张；`curves` 演示 `Plot1D` 的多序列折线、散点误差棒、图例和对数轴并输出 PNG；`heatmap` 演示 `Heatmap` 热力图、色条与 `Figure` 多子图排版并输出 PNG；`volume` 演示 `Plot3D` 直接体渲染、等值面叠加、体梯度光照、色条、图例与真实字体三维坐标轴并输出 PNG；`bench_viz` 输出大网格、2× 超采样和 128³ 等值面的构建与渲染耗时。
 
 ## 坐标与相机
 
@@ -113,6 +114,7 @@ let image = options.render(&scene)?;
 - **数据与导出**：`ColorMapPreset` 增加 `plasma`、`inferno`、`magma`、`turbo`（连同 `viridis`、`coolwarm`、`grayscale` 共七种），`color_map_from_name` 支持按名称查找；`contour_segments`、`contour_line_batch`、`quiver` 和 `streamlines` 生成等值线、向量杆和流线；`parse_csv_matrix` 读取数值 CSV；`parse_npy` / `read_npy` 零依赖读取 `.npy` 1.0/2.0/3.0（`f4/f8`、`i1/i2/i4/i8`、`u1/u2/u4/u8`、`b1`，支持大小端与 Fortran 转 C 行主序）；`parse_ply_binary` 与 `parse_stl` 支持小端二进制 PLY 和 ASCII/二进制 STL；`encode_png` / `write_png` 输出零依赖 RGBA8 PNG（stored deflate），`encode_bmp` / `write_bmp` 输出 24 位 BMP。
 - **1D 曲线图**：`CurveSeries` 与 `Plot1D` 支持多序列折线/散点、对称 x/y 误差棒、自动或显式坐标范围、线性与 Log10 坐标轴、自动刻度、网格、标题/轴标签、图例和 NaN/Inf 断线，输出预乘 RGBA8 `Image`。
 - **2D 热力图与子图**：`Heatmap` 从矩阵或二维 `.npy` 渲染伪彩色热力图，支持自动/显式值域、矩阵索引或物理 `extent` 坐标、自动刻度、七种色图、右侧色条、标题/轴标签与 NaN/Inf 缺测背景；`Figure` / `FigurePanel` 把 `Plot1D` 与 `Heatmap` 排成等尺寸多子图网格，支持整图标题、间距与 `(a)`/`(b)` 角标。
+- **直接体渲染与高层 3D 绘图**：`Volume::from_npy` / `from_npy_file` 读取三维 `.npy`，`parse_nrrd` / `read_nrrd` 读取三维 NRRD（`raw`/`ascii`、`uchar/int8/ushort/short/uint/int/float/double`、大小端、`origin`、`spacings` 与轴对齐 `space directions`）；`TransferFunction` / `TransferPoint` 定义分段线性颜色与不透明度，`VolumeRenderOptions` 组合 `VolumeRenderMode::Composite`（前向不透明度积分，按步长归一化保持透明积分稳定）或 `MaxIntensity`（MIP）、值域、步长、`Lighting` 体梯度光照、`IsosurfaceOverlay` 等值面叠加（12 次二分细化）与 `ClipPlane`，由 `Volume::render_dvr` 光线步进渲染并遵守相机近远裁剪面；`Plot3D` 把相机、`Axes3D`、体渲染、色图/色条、图例、光照、裁剪与 TrueType 排版合为一个入口，`Axes3D::draw_labels` 提供真实字体三维刻度/轴标题标注，`Figure` / `FigurePanel::plot3d` 支持 3D 面板。
 
 ## 与 2D HUD 合成
 
@@ -120,4 +122,4 @@ let image = options.render(&scene)?;
 
 ## 边界
 
-当前版本仍只实现 CPU 参考路径：没有纹理、阴影和原生 GPU 后端；可选 wgpu 3D 管线留待有原生 GPU 后端的场景，并且需要按真实 GPU 结果单独验证。TrueType 支持 `glyf` 轮廓的简单/复合字形，不支持 CFF/OTTO/TTC、彩色字体或位图字体；光照是 Lambert 漫反射加环境光，没有 PBR 材质或半球光。旧接口的 3×5 ASCII 文字层仍保留，新排版 API 使用真实字体位图；透明合成仍采用逐片元列表，适合正确性参考和小规模科学图，不是高性能透明引擎；等值面使用 marching tetrahedra 而非经典 Marching Cubes 查表；PLY 支持 ASCII 与小端二进制顶点色，OBJ 不导入材质和纹理。网格使用逐三角形 CPU 循环，定位是正确性参考和小规模科学图，不是高性能引擎；`.npy` 仅支持数值标量类型（不含复数、字符串、结构化/对象 dtype 或压缩 `.npz`）；1D 曲线图为静态 CPU 图，误差棒只支持对称误差，不含交互缩放或平移；2D 热力图为静态 CPU 图，非有限值作为缺测显示为背景，不参与自动值域计算；`Figure` 会把面板重新排版到等尺寸网格单元，不支持不等宽/跨行列子图。
+当前版本仍只实现 CPU 参考路径：没有纹理、阴影和原生 GPU 后端；可选 wgpu 3D 管线留待有原生 GPU 后端的场景，并且需要按真实 GPU 结果单独验证。TrueType 支持 `glyf` 轮廓的简单/复合字形，不支持 CFF/OTTO/TTC、彩色字体或位图字体；光照是 Lambert 漫反射加环境光，没有 PBR 材质或半球光。旧接口的 3×5 ASCII 文字层仍保留，新排版 API 使用真实字体位图；透明合成仍采用逐片元列表，适合正确性参考和小规模科学图，不是高性能透明引擎；等值面使用 marching tetrahedra 而非经典 Marching Cubes 查表；PLY 支持 ASCII 与小端二进制顶点色，OBJ 不导入材质和纹理。网格使用逐三角形 CPU 循环，定位是正确性参考和小规模科学图，不是高性能引擎；`.npy` 仅支持数值标量类型（不含复数、字符串、结构化/对象 dtype 或压缩 `.npz`）；1D 曲线图为静态 CPU 图，误差棒只支持对称误差，不含交互缩放或平移；2D 热力图为静态 CPU 图，非有限值作为缺测显示为背景，不参与自动值域计算；`Figure` 会把面板重新排版到等尺寸网格单元，不支持不等宽/跨行列子图。NRRD 仅支持三维标量、`raw`/`ascii` 编码与轴对齐 `space directions`，不支持 `gzip`/分块、四维或非对齐方向；直接体渲染是单线程 CPU 光线步进参考实现，适合中小体数据与科学制图，不是实时体渲染引擎；`Axes3D::overlay` 的旧 3×5 ASCII 标注仍保留，`Plot3D` 与 `Axes3D::draw_labels` 使用 TrueType 字体。
