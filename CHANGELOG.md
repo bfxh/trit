@@ -6,6 +6,8 @@
 
 - `trit-viz` 补齐科学绘图与数据能力：`ColorMap`、`Axes3D`（刻度/网格/标题叠加到 `trit-ui::Frame`）、`CameraRig`（轨道旋转/缩放/平移）、色条/图例/ASCII 文本绘制与 `render_with_frame`；渲染新增按像素排序的透明片元合成、可选 2×2 超采样抗锯齿和背面剔除；新增 `Volume` 轴向切片与 marching tetrahedra 等值面，以及 OBJ / ASCII PLY 网格读取。默认路径保持零第三方运行时依赖，并附 `plot3d` 示例。
 
+- `trit-viz` 发布级扩展：零依赖 TrueType 字体解析与 4×4 子像素排版（`Font`、`TextStyle`、`measure_text`、`wrap_text`、`draw_text`）、标题/刻度自动避让与色条图例（`axes_labels`、`draw_colorbar`、`draw_legend`）、法线与 Lambert/环境光着色（`Lighting`、`shade_mesh`、`shaded_isosurface`）、裁剪平面与交互相机/预设视角/`FeatureGate`、七种色图预设、等值线/向量场/流线、CSV 矩阵、小端二进制 PLY 与 ASCII/二进制 STL、零依赖 PNG/BMP 导出，并新增 `publication`/`font_sheet`/`bench_viz` 示例、跨平台像素回归与解析器 fuzz/变异覆盖。
+
 - `trit-ui` 新增保留式 UI、确定性 Flex 布局、多进制整数与 Q16.16、输入和无障碍树。CPU 与可选 wgpu 共用显示列表，支持可逆的七字实例流，附无头示例和实例往返、像素分配、定点舍入的 Lean 证明。
 
 - trit-gpu：新增 WF32 稀疏核、自适应调度与异步训练窗口，前反向和 Adam 共享驻留缓冲，每步只回读 loss；补充 FIFO 与槽位复用的 Lean 证明。

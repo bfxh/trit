@@ -3679,6 +3679,7 @@ dependencies = [
 name = "trit-viz"
 version = "0.12.0"
 dependencies = [
+ "trit-fsguard",
  "trit-ui",
 ]
 

@@ -53,8 +53,8 @@
       "target_sha256": "16141e576992d911d9ce0f0dc6e063e0dd5d650780fe5922fd40330f2e9e9bd9"
     },
     "crates/trit-viz/README.md": {
-      "source_sha256": "f2d5ee58ba7eb3e70988bc492fbdb760414f21d72230e9deb4bff8e57a3de3d5",
-      "target_sha256": "0263b53b36a0b6ae6116b9d9e70035fa992a7b92399a84677c1f94c185b71512"
+      "source_sha256": "9c98f8e0c6e508b0b311d8638b2893b0afe5a4c87c2b33b8b552f4dd8803736f",
+      "target_sha256": "cc2c5a1f893bbe166a10760bcbae857913c859e5f39afae13444b0450657af01"
     },
     "docs/engineering/AGENT-ALIGNMENT.md": {
       "source_sha256": "f3c33a71ec2d8bc69e6cbc2eb2199270b5556761d343d48f2cb8c5922571c9e9",
