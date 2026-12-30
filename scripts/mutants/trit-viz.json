@@ -295,5 +295,59 @@
     "pkg": "trit-viz",
     "target": "test:advanced_npy_curves",
     "filter": "handles_log_scale_gaps_and_fixed_checksum"
+  },
+  {
+    "name": "viz: heatmap 零行零列校验漏掉",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap.rs",
+    "old": "if rows == 0 || cols == 0 {\n            return Err(DataError::new(\"heatmap needs non-zero rows and cols\"));",
+    "new": "if rows == 0 && cols == 0 {\n            return Err(DataError::new(\"heatmap needs non-zero rows and cols\"));",
+    "pkg": "trit-viz",
+    "target": "test:advanced_heatmap",
+    "filter": "heatmap_constructors_validate_shapes_and_extent"
+  },
+  {
+    "name": "viz: heatmap 非二维 npy 校验放宽",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap.rs",
+    "old": "if shape.len() != 2 {",
+    "new": "if shape.len() > 2 {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_heatmap",
+    "filter": "heatmap_constructors_validate_shapes_and_extent"
+  },
+  {
+    "name": "viz: heatmap 显式值域允许 min == max",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap.rs",
+    "old": "if !min.is_finite() || !max.is_finite() || min >= max {",
+    "new": "if !min.is_finite() || !max.is_finite() || min > max {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_heatmap",
+    "filter": "heatmap_constructors_validate_shapes_and_extent"
+  },
+  {
+    "name": "viz: heatmap extent 允许 x_min == x_max",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap.rs",
+    "old": "|| x_min >= x_max",
+    "new": "|| x_min > x_max",
+    "pkg": "trit-viz",
+    "target": "test:advanced_heatmap",
+    "filter": "heatmap_constructors_validate_shapes_and_extent"
+  },
+  {
+    "name": "viz: heatmap 值到颜色映射反了",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/draw.rs",
+    "old": "heatmap.color_map.sample((value - low) / span)",
+    "new": "heatmap.color_map.sample((low - value) / span)",
+    "pkg": "trit-viz",
+    "target": "test:advanced_heatmap",
+    "filter": "preserves_matrix_orientation"
+  },
+  {
+    "name": "viz: heatmap 色条贴到绘图区里侧",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/draw.rs",
+    "old": "let bar_x = border_right + 10;",
+    "new": "let bar_x = border_right - 10;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_heatmap",
+    "filter": "heatmap_pixel_regression_checksum"
   }
 ]

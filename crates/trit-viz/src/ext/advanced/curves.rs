@@ -1,10 +1,12 @@
 mod draw;
+mod heatmap;
 
 use crate::ext::DataError;
 use crate::ext::advanced::text::TextStyle;
 use crate::ext::advanced::ttf::Font;
 use crate::{Color, Image};
 
+pub use heatmap::{Figure, FigurePanel, Heatmap, PanelContent};
 /// 一维曲线图的坐标轴缩放方式。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AxisScale {
@@ -250,7 +252,6 @@ impl Plot1D {
         draw::render_plot(self, font, style, x_lo, x_hi, y_lo, y_hi)
     }
 }
-
 fn validate_range(min: f64, max: f64) -> Result<(), DataError> {
     if !min.is_finite() || !max.is_finite() || min >= max {
         return Err(DataError::new("plot range must be finite with min < max"));
@@ -284,7 +285,6 @@ fn validate_errors(errors: &[f64], expected: usize, axis: &str) -> Result<(), Da
     }
     Ok(())
 }
-
 fn validate_series(series: &CurveSeries) -> Result<(), DataError> {
     validate_points(&series.x, &series.y)?;
     if !series.error_x.is_empty() {
