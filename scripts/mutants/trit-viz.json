@@ -421,5 +421,86 @@
     "pkg": "trit-viz",
     "target": "test:advanced_volume_plot3d",
     "filter": "axes_font_labels_and_plot3d_combine_everything"
+  },
+  {
+    "name": "viz: Surface3D 网格绕序朝下",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+    "old": "indices.extend_from_slice(&[a, c, b, b, c, d]);",
+    "new": "indices.extend_from_slice(&[a, b, c, b, d, c]);",
+    "pkg": "trit-viz",
+    "target": "test:advanced_surface3d",
+    "filter": "surface3d_mesh_uses_height_colors_and_upward_winding"
+  },
+  {
+    "name": "viz: Surface3D 常量高度不再扩展值域",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+    "old": "if high > low {",
+    "new": "if true {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_surface3d",
+    "filter": "surface3d_validates_grid_bounds_and_ranges"
+  },
+  {
+    "name": "viz: Surface3D 曲面高度色图全黑",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+    "old": "let t = (height - low) / (high - low);",
+    "new": "let t = (height - low) / (high - low) * 0.0;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_surface3d",
+    "filter": "surface3d_mesh_uses_height_colors_and_upward_winding"
+  },
+  {
+    "name": "viz: Surface3D 行主序采样转置",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+    "old": "height.push(f(column_x, row_y));",
+    "new": "height.push(f(row_y, column_x));",
+    "pkg": "trit-viz",
+    "target": "test:advanced_surface3d",
+    "filter": "surface3d_from_fn_and_npy_build_row_major_grids"
+  },
+  {
+    "name": "viz: Surface3D 相同坐标轴未拒绝",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+    "old": "if pair[0] >= pair[1] {",
+    "new": "if pair[0] > pair[1] {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_surface3d",
+    "filter": "surface3d_validates_grid_bounds_and_ranges"
+  },
+  {
+    "name": "viz: Surface3D 相同值域未拒绝",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+    "old": "range.0 >= range.1 {",
+    "new": "range.0 > range.1 {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_surface3d",
+    "filter": "surface3d_validates_grid_bounds_and_ranges"
+  },
+  {
+    "name": "viz: Plot3D 自动坐标轴丢掉边距",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+    "old": "min[axis] -= pad;",
+    "new": "min[axis] -= 0.0;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_surface3d",
+    "filter": "plot3d_surface_auto_axes_colorbar_and_lighting_render"
+  },
+  {
+    "name": "viz: Plot3D 自动坐标轴忽略体数据",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+    "old": "if let Some(volume) = volume {",
+    "new": "if let Some(volume) = volume.filter(|_| false) {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_surface3d",
+    "filter": "plot3d_auto_axes_include_volume_extent"
+  },
+  {
+    "name": "viz: Plot3D 散点半径 0 未拒绝",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+    "old": "if radius == 0 {",
+    "new": "if radius > u16::MAX {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_surface3d",
+    "filter": "plot3d_points_curves_and_auto_axes_validate_inputs"
   }
 ]
