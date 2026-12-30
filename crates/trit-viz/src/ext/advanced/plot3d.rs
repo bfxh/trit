@@ -6,6 +6,8 @@ use crate::ext::advanced::text::{TextAlign, TextStyle, draw_text};
 use crate::ext::advanced::ttf::Font;
 use crate::ext::advanced::volume_render::{TransferFunction, VolumeRenderOptions};
 use crate::{Axes3D, Camera, Color, ColorMap, DataError, Image, RenderOptions, Scene3D, Volume};
+mod series3d;
+pub use series3d::Surface3D;
 
 /// 高层 3D 科研绘图入口：组合相机、坐标轴、体渲染、色图/色条、图例、光照和裁剪。
 #[derive(Debug, Clone, PartialEq)]
@@ -68,7 +70,6 @@ impl Plot3D {
             options: RenderOptions::default(),
         })
     }
-
     /// 从标量体数据创建高层 3D 图，默认开启色条与体渲染。
     pub fn new_volume(
         volume: Volume,
@@ -84,7 +85,6 @@ impl Plot3D {
         plot.colorbar = true;
         Ok(plot)
     }
-
     /// 替换相机。
     pub fn with_camera(mut self, camera: Camera) -> Self {
         self.scene.camera = camera;

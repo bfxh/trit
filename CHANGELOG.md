@@ -12,6 +12,8 @@
 - `trit-viz` 新增 2D 热力图与多子图：`Heatmap` 从矩阵或二维 `.npy` 渲染伪彩色场（自动/显式值域、物理 `extent`、自动刻度、七种色图、色条与 NaN/Inf 缺测）；`Figure`/`FigurePanel` 将 `Plot1D`/`Heatmap` 排成等尺寸网格并支持整图标题、间距与面板角标，附 `heatmap` 示例、像素回归与变异覆盖。
 - `trit-viz` 新增直接体渲染与高层 3D 绘图：`Volume::from_npy`/`from_npy_file`（三维 `.npy`）与 `parse_nrrd`/`read_nrrd`（NRRD raw/ascii 及常见标量类型）；`TransferFunction`、`VolumeRenderOptions`、`VolumeRenderMode`、`IsosurfaceOverlay` 与 `Volume::render_dvr` 实现光线步进、步长无关的前向不透明度合成、MIP、等值面叠加与二分细化、体梯度光照、裁剪平面和相机近远裁剪；新增高层 `Plot3D` 统一相机、坐标轴、色图/色条、图例、光照、裁剪与 TrueType 标注，`Axes3D::draw_labels` 提供真实字体 3D 标注，`Figure` 支持 3D 面板，附 `volume` 示例、测试与变异覆盖。
 
+- `trit-viz` 新增 3D 曲面与数据系列：`Surface3D` 支持显式坐标/高度矩阵、闭包采样和二维 `.npy` 读取，生成朝上的高度着色三角网格并返回世界包围盒；`Plot3D::with_surface`/`with_points`/`with_curve` 添加三维曲面、散点和折线，`with_auto_axes` 按几何与体数据并集包围盒自动生成带边距的三维坐标轴，附 `surface3d` 示例与测试。
+
 - `trit-ui` 新增保留式 UI、确定性 Flex 布局、多进制整数与 Q16.16、输入和无障碍树。CPU 与可选 wgpu 共用显示列表，支持可逆的七字实例流，附无头示例和实例往返、像素分配、定点舍入的 Lean 证明。
 
 - trit-gpu：新增 WF32 稀疏核、自适应调度与异步训练窗口，前反向和 Adam 共享驻留缓冲，每步只回读 loss；补充 FIFO 与槽位复用的 Lean 证明。
