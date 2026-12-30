@@ -8,6 +8,8 @@
 
 - `trit-viz` 发布级扩展：零依赖 TrueType 字体解析与 4×4 子像素排版（`Font`、`TextStyle`、`measure_text`、`wrap_text`、`draw_text`）、标题/刻度自动避让与色条图例（`axes_labels`、`draw_colorbar`、`draw_legend`）、法线与 Lambert/环境光着色（`Lighting`、`shade_mesh`、`shaded_isosurface`）、裁剪平面与交互相机/预设视角/`FeatureGate`、七种色图预设、等值线/向量场/流线、CSV 矩阵、小端二进制 PLY 与 ASCII/二进制 STL、零依赖 PNG/BMP 导出，并新增 `publication`/`font_sheet`/`bench_viz` 示例、跨平台像素回归与解析器 fuzz/变异覆盖。
 
+- `trit-viz` 新增科学计算数据入口与 1D 曲线图：`parse_npy`/`read_npy` 零依赖读取 `.npy` 1.0/2.0/3.0（`f4/f8`、整数、`b1`，大小端与 Fortran 转 C 行主序），`CurveSeries`/`Plot1D` 支持多序列折线/散点、对称误差棒、线性/Log10 轴、自动刻度、网格、标题/轴标签与图例，并附 `curves` 示例、解析器 fuzz/回归测试与变异覆盖。
+
 - `trit-ui` 新增保留式 UI、确定性 Flex 布局、多进制整数与 Q16.16、输入和无障碍树。CPU 与可选 wgpu 共用显示列表，支持可逆的七字实例流，附无头示例和实例往返、像素分配、定点舍入的 Lean 证明。
 
 - trit-gpu：新增 WF32 稀疏核、自适应调度与异步训练窗口，前反向和 Adam 共享驻留缓冲，每步只回读 loss；补充 FIFO 与槽位复用的 Lean 证明。
