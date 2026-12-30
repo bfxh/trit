@@ -175,6 +175,7 @@ import TritFormal.WSPRepairCore
 import TritFormal.WSPAudit
 import TritFormal.WSPAuditVectors
 import TritFormal.WSPSkip
+import TritFormal.WSPSkipScale
 import TritFormal.WSPSkipVectors
 import TritFormal.WSPNegateBias
 import TritFormal.WSPDiffExact
@@ -727,8 +728,7 @@ cell ↔ 展开式 `compile` 的固定桥从 3 步推到 4 步；`runCellVals_eq
 状态可干预——重置为任意 `q` 的 one-hot 后，前缀不变、后缀 = 从 `q` 出发的 DFA 状态
 序列。轨迹长度与编码也钉住：`runCellTrace_length` = `maxLen`，
 `runCellSymbols_length` / `stepVals_length` / `runCellVals_length` = 符号数，
-`stateBits_inj` 证界内不同状态的 one-hot 不同。仍是 `compileCell` 模型层，不是 Rust refinement。仍不是无条件 L-C，也不是
-Rust refinement。
+`stateBits_inj` 证界内不同状态的 one-hot 不同。仍是 `compileCell` 模型层，不是无条件 L-C，也不是 Rust refinement。
 0 步已单独补桥：`runCellAccept_zero` 读 `stateBits d.accept.length 0`；
 `Dfa.WF` + `d.start = 0` 时 `runCellAccept_zero_eq_run` 给出
 `runCellAccept d w 0 = d.run (w.take 0)`，`acceptingStartDfa_zero` 是具体实例；

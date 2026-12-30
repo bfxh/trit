@@ -13040,7 +13040,7 @@
     },
     {
       "file": "crates/trit-wspace/tests/groups/wspace_diff.rs",
-      "lines": 26
+      "lines": 24
     },
     {
       "file": "crates/trit-wspace/tests/groups/wspace_format.rs",
@@ -13049,6 +13049,10 @@
     {
       "file": "crates/trit-wspace/tests/groups/wspace_plan.rs",
       "lines": 24
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_resid.rs",
+      "lines": 6
     },
     {
       "file": "crates/trit-wspace/tests/groups/wspace_weights.rs",
@@ -13429,6 +13433,10 @@
     {
       "file": "crates/trit-wspace/tests/resid_gauge.rs",
       "lines": 87
+    },
+    {
+      "file": "crates/trit-wspace/tests/resid_gauge_scale.rs",
+      "lines": 114
     },
     {
       "file": "crates/trit-wspace/tests/residual.rs",
@@ -15001,6 +15009,10 @@
     {
       "file": "lean/TritFormal/WSPSkip.lean",
       "lines": 272
+    },
+    {
+      "file": "lean/TritFormal/WSPSkipScale.lean",
+      "lines": 91
     },
     {
       "file": "lean/TritFormal/WSPSkipVectors.lean",

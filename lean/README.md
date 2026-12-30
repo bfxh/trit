@@ -865,6 +865,7 @@ decodeBE? cs =
 | WSPRefactor | `mergeLayer_resid` / `splitLayer_join` / `splitLayer_join_total` | merge_vote 的 resid 保真；split→join 取回原层与末行总数检查 | `merge/vote.rs` / `artifact_shard` |
 | WSPAudit | 追加不变量 / 单字节篡改拒绝 / `reseal_any` / `substitution_undetected` | 审计链正结果与两条负结果 | `audit.rs` |
 | WSPSkip | `zero_layer_skip_identity` / `addSign_neg_self` / `skip_single_row_abstains` / `plain_negate_row_invariant` / `skip_negate_row_breaks` | 零层残差跳连是恒等（`y = sign(act + x)`）；2 层 1×1 最小反例：无跳连时整行取反是 gauge 的，开跳连后把输出从 `0` 变成 `-1` | `skip` 语义；Rust 锚点 `crates/trit-wspace/tests/residual_gauge.rs` |
+| WSPSkipScale | `skip_act_scale_indep` / `skipNet_forward_scale_indep` / `resid2x2_setScale_anchor` | **跳连下改 scale 不改变三值前向**（与 `NegateRow` 在跳连下**会**改变前向相对）：`skip_act_scale_indep` 是层级定义等价（`rfl`，零公理）；`skipNet_forward_scale_indep` 是网络级一般定理（任意层、任意 scale、任意输入、任意层数），公理面 `[propext]`；`resid2x2_setScale_anchor` 是 2×2 跳连网的实跑锚点 | `net.rs::set_scale` / `net/residual.rs`；Rust 锚点 `crates/trit-wspace/tests/resid_gauge.rs::set_scale_on_residual_layer_still_allowed` 与 `tests/resid_gauge_scale.rs` |
 | WSPLogic | `atLeastTwoOnes_net_eq_dfa` / `atLeastTwoOnes_traces` | L-C/L-D 最小锚点（声明域 `allWords 3`，15 个串） | `cases.rs::at_least_two_ones` |
 | WSPLogic | `atLeastTwoOnes_hidden_not_injective` | 负结果：15 个串只有 8 类 hidden，L-D 是商映射 | `--trace` |
 | WSPLogicXor | `xor_net_eq_dfa` / `xor_net_eq_lang` / `xor_tailPre_eq_program` | 第二案例 2-bit parity 的 L-C/L-D，独立于 benchmark 编译网络 | `program_xor.rs` |
@@ -3538,6 +3539,41 @@ Rust 侧的锚点是新测 `crates/trit-wspace/tests/gauge_scale_check.rs`：同
 
 边界：`decode` 是“位模式 → 精确有理数值”的静态解码，不建模 f32 算术（round-to-nearest、
 溢出、NaN 传播、下溢）；`Patch` 的事务执行仍在 `edit/ops.rs`，这一层只对齐“接受 / 拒绝”。
+
+### 6.5.59 跳连下的 scale 行为无关性：`WSPSkipScale`（2026-12-30）
+
+6.5.45 钉住了「结构 gauge 规则在跳连下会改变前向」，所以 Rust
+`gauge::normalize_rules` 对残差层整网拒绝。但那条结论只覆盖**结构规则**
+（`NegateRow` / `SwapAdjacentRow`）。同属 gauge 规则的 `SetScale` 不在其中，而它
+此前只有 Rust 侧的一个单点例子
+（`tests/resid_gauge.rs::set_scale_on_residual_layer_still_allowed`），Lean 侧没有
+对应证明。
+
+新模块 `WSPSkipScale` 补这条缝：Rust `net.rs::set_scale` 只写 `Layer::scales`，而
+三值判决路径 `Layer::activate` 与 `residual::skip`（`net/residual.rs`）**都不读
+`scales`**，所以改 scale 在跳连下同样逐点保持前向。
+
+- `skip_act_scale_indep`：层级。`SkipLayer.act` 的定义里没有 `s`，所以是**定义
+  等价**（`rfl`），公理面**零**。对照 `WSPNetLayers.lean` 的 `Layer.act_scale_indep`
+  是**非跳连**版，跳连版此前缺失。
+- `skipNet_forward_scale_indep`：网络级的一般定理——任意层数、任意层、任意 scale
+  表、任意输入，只要 scale 表与层表等长，逐层改 scale 就不改变前向。这是
+  `normalize_rules` 里那条 `SetScale` 规则的正确性依据：把每层每行的 scale 归一到 1
+  并逐条施加，在三值 `forward` 上是**恒等**的——包括它拒绝的残差网上也一样
+  （`SetScale` 不受残差层限制，只有结构规则受）。
+  公理面 `[propext]`：证明里刻意**不用** `simp only [setScalesLayers, forwardLayers]`
+  （同时展开两个递归定义会让 simp 走方程匹配，从而引入 `Classical.choice`），改用
+  `show` 精确指定目标形状 + `cases hlen` 处理长度分支。
+- `resid2x2_setScale_anchor`：2×2 跳连网的实跑锚点，把第 1 层第 0 行的 scale 从 1
+  改成 2，前向不变。与 Rust 侧用同一张网、同一组输入、同一处 scale。
+
+Rust 侧新增 `crates/trit-wspace/tests/resid_gauge_scale.rs` 3 条：逐层改 scale
+（每层每行都改）后前向逐点不变、scale 确实改了（防空断言）、以及 scale 只进
+**输出层**的 f32 `readout`（隐藏层走三值 `activate`，幅值被 `sign_f32` 丢弃，所以
+隐藏层 scale 对读数无影响）。`resid_gauge.rs` 里的单点例子保留作对照。
+
+边界：这条只说**三值前向**不变；scale 仍会改变 f32 `readout` 的读数（输出层）。
+`bias_f32` 与 `resid` 仍不在 `Layer` 模型内。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
