@@ -3095,3 +3095,46 @@ STS22 `en`（197 对）与 BIOSSES（100 对）样本量小、CI 宽（主终点
 未做多重比较校正；无法审计预训练语料是否见过这些文本。「未触碰」仅指本项目
 历史未使用过、且协议写入前未跑过任何模型推理。所有结论局限在预注册口径，
 不外推。
+
+## 34. 未触碰 STS17/STS22/BIOSSES 上的全模型三值化零样本口径复验（L6，预注册，探索性）
+
+§32.1 的零样本全模型三值化（36 个 encoder Linear 行 absmean 三值化，f32 / attn /
+ffn / all 四组态，阈值由 STS-B train 0.50–0.95 网格最小 wrong 选出）只在已暴露的
+STS16/STS14/STS15 上测过。§33 引入了三个项目此前未用的数据集，但只测了 §32 冻结
+的 layer 3 Q/K/V/O 编辑矩阵；§32.1 的零样本组态从未在这三集上跑过。本节在运行
+任何新推理之前先写入并冻结协议，把 §32.1 的零样本口径原样搬到这三个数据集，
+**阈值冻结为 §32.1 的 train 选值**，不重选阈值、不重训、不换组态。
+
+- **冻结组态与阈值**（`exp_real_fullmodel_e2e/full_summary.json`）：`f32` 0.87
+  （STS-B train wrong 1031）、`attn` 0.89（1127）、`ffn` 0.90（1064）、`all` 0.93
+  （1159）。三值化规则与 §32.1 完全相同：每个 encoder `Linear` 按行 absmean
+  三值化（`w / row_absmean` 四舍五入取 −1/0/+1 再乘回 row absmean）；bias、
+  LayerNorm、embeddings、pooler 保持 f32；`attn` 只动 24 个 attention 矩阵，
+  `ffn` 只动 12 个 FFN 矩阵，`all` 动全部 36 个。
+- **数据集**（同 §33）：主集 `sts17`（`mteb/sts17-crosslingual-sts` `en-en` test，
+  250 对，41 正）、重复集 `sts22`（`mteb/sts22-crosslingual-sts` `en` test，197 对，
+  73 正）、探索集 `biosses`（`mteb/biosses-sts` test，100 对，5 正，仅描述）。
+  句对复用 §33 缓存的 `exp_real_untouched_calib/layer3_tokens_{dataset}.pt` 的
+  sentences / pairs（与 §33 同一批唯一句），先核对 pairs / positive 与 §33 一致。
+- **前向**：全 6 层真实前向（不是 §33 的 layer 3 缓存尾段），`max_length=128`、
+  batch 128、mask mean pooling、L2 normalize，句对余弦按 `score >= 4.0` 判正。
+- **主终点（确认性）**：`sts17` 上 `all` 相对 `f32` 的
+  `Δwrong = wrong(all@0.93) − wrong(f32@0.87)`；报告 20,000 次按 pair 重采样的
+  bootstrap 95% CI（seed 1902）与 discordant 对上的 exact McNemar p。
+- **次要终点**：`sts17` 的 `attn` / `ffn` 对 `f32`；`sts22` 的 `all` / `attn` /
+  `ffn` 对 `f32`；三数据集的 balanced accuracy、positive rate 与 Pearson /
+  Spearman，以及 `r(f32) − r(variant)` 的配对 bootstrap 95% CI（seed 1903）。
+- **预注册成功判据（描述性）**：主终点 `Δwrong > 0` 且 95% bootstrap CI 下界 > 0
+  且 exact McNemar p < 0.05，则视为 §32.1「`all` 相对 f32 退化」方向在未触碰主集
+  复现；否则记主终点未达。所有方向（含负结果）完整报告，不事后换主终点。
+- **一致性检查与事后诊断**：`f32` 在 0.89 下的 wrong 应与 §33 `calib_reference_*`
+  的 22 / 67 / 4 逐数据集一致（同一 f32 权重、同一句集的两种前向实现）；各变体在
+  0.50–0.95 网格上的 oracle 最优与 `fixed_0.5` 读数只作事后描述，不用于重选阈值。
+- **复算命令**：`python3 scripts/sts_real_untouched_zeroshot.py evaluate`、
+  `python3 scripts/sts_real_untouched_zeroshot.py summarize`。
+- **边界预告**：STS17 250 对 / STS22 197 对 / BIOSSES 100 对，样本量远小于
+  STS16/14/15，CI 会明显更宽；这三个数据集经 §33 已在本项目露过面（§33 测的是
+  另一组模型），但 §32.1 零样本全模型组态此前未在此三集上测过，且本节不含任何在
+  评估集上的训练或阈值选择；只测 `all-MiniLM-L6-v2`、row-absmean 零样本三值化、
+  不训练 row scale 或做全模型反传微调；无法审计预训练语料是否见过这些文本；
+  不外推部署。
