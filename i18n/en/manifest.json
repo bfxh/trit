@@ -56,6 +56,14 @@
       "source_sha256": "cbb4a728bb2ee01a8ea99a5ad3b94d139d0dd8558c9650f91f46162670f8e27b",
       "target_sha256": "05b01921ee84365c3ec1420d8ffb9450afedf2a36a0b37734e9be5b8a5dc3159"
     },
+    "docs/YARA-EXPR/04-CODE-MAP.md": {
+      "source_sha256": "62f355f46853fd9e35d2c0701d4731eb43dd29569b40ae09678d8e0950d44bb1",
+      "target_sha256": "22dacfedd8b89489b435a7590073c3e1e86ad2f9356735adf85d20dfeeee0e5e"
+    },
+    "docs/YARA-EXPR/05-TASKS.md": {
+      "source_sha256": "e3549c0d008696a5f7ab4b9984f8643e5d6fb187e7a2d615ef4dfb7d356c7e6e",
+      "target_sha256": "5c6a8ab0ff54bd6527f00c6acd942c1ddd8f8c9a2f13d339ef28b58e6a5e7d78"
+    },
     "docs/engineering/AGENT-ALIGNMENT.md": {
       "source_sha256": "f3c33a71ec2d8bc69e6cbc2eb2199270b5556761d343d48f2cb8c5922571c9e9",
       "target_sha256": "411c42d97d776324a19eb05f4da7c5efd3a0459e79b7f03b2bc724866bfb6916"
