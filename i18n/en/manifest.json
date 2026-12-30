@@ -56,6 +56,14 @@
       "source_sha256": "cbb4a728bb2ee01a8ea99a5ad3b94d139d0dd8558c9650f91f46162670f8e27b",
       "target_sha256": "05b01921ee84365c3ec1420d8ffb9450afedf2a36a0b37734e9be5b8a5dc3159"
     },
+    "docs/AGENT-TASK-GATE.md": {
+      "source_sha256": "7d72e34e35031d200e147a91006c4459044bf20d82069d85e84d7b9662677707",
+      "target_sha256": "14e88c811f12119938daa8d13d85bfaa64afce7a6523aff07f9e595dd4da9763"
+    },
+    "docs/COUNT-EVOLUTION.md": {
+      "source_sha256": "debb7916e9b31472e1b8ed3029e600637ad6fed209ab67289ce830dc6bfad5d5",
+      "target_sha256": "21ab737b49d1bb201029b3a5d7644a1356d4f917c3c7d7538ad1e61031dde3a2"
+    },
     "docs/DEVICE-ENV-MATRIX.md": {
       "source_sha256": "e3d0d63ed9769442daa9751664d6a0481e12415c740d249fe46ff4d9b495e96e",
       "target_sha256": "f6cfb874b206ff4959f9946fae5f48bedae18611b7fe4e1bcc2617cdc2de6eff"
