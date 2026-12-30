@@ -1619,6 +1619,59 @@
           "name": "hamming_packed_matches_scalar_on_errors"
         }
       ]
+    },
+    {
+      "id": "trit-mdd-mixed-radix-packing",
+      "component": "trit-mdd::domain::Packing 混合基数打包",
+      "source_paths": [
+        "crates/trit-mdd/src/domain/mod.rs",
+        "crates/trit-mdd/src/domain/global.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/TritMDDPackSpec.lean",
+      "proof": "lean/TritFormal/TritMDDPackRefines.lean",
+      "refinement": "levelRadix_all_ternary",
+      "triple": {
+        "positive": "levelRadix_all_ternary",
+        "negative": "levelRadix_binary_ne_pow",
+        "hardened": "levelRadix_binary_lt"
+      },
+      "mutants": [
+        "trit-mdd-spec-binary-unknown-allowed"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-mdd/tests/packing_domain.rs",
+          "name": "assignment_count_is_product_of_slot_rabases"
+        }
+      ]
+    },
+    {
+      "id": "trit-mv-finite-lukasiewicz-chain",
+      "component": "trit-mv::Chain 有限 Łukasiewicz 链的 t-norm 与 residuum",
+      "source_paths": [
+        "crates/trit-mv/src/lib.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/MvChainSpec.lean",
+      "proof": "lean/TritFormal/MvChainRefines.lean",
+      "refinement": "lukasiewicz_assoc",
+      "triple": {
+        "positive": "lukasiewicz_assoc",
+        "negative": "drastic_residuum_ne_some",
+        "hardened": "lukasiewicz_adjunction"
+      },
+      "mutants": [
+        "mv-spec-drastic-residuum-defined"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-mv/tests/mv_chain_anchor.rs",
+          "name": "lukasiewicz_is_associative_on_wide_chains"
+        }
+      ]
     }
   ],
   "pending": []

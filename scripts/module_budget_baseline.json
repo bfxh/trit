@@ -13996,7 +13996,7 @@
     },
     {
       "file": "lean/TritFormal/MvChainRefines.lean",
-      "lines": 248
+      "lines": 261
     },
     {
       "file": "lean/TritFormal/NativeCodec.lean",
@@ -14472,7 +14472,7 @@
     },
     {
       "file": "lean/TritFormal/TritMDDPackRefines.lean",
-      "lines": 159
+      "lines": 173
     },
     {
       "file": "lean/TritFormal/TritMod3.lean",
@@ -15052,7 +15052,7 @@
     },
     {
       "file": "lean/TritFormal/WSPSkipScale.lean",
-      "lines": 91
+      "lines": 90
     },
     {
       "file": "lean/TritFormal/WSPSkipVectors.lean",

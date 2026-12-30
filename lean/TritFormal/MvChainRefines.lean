@@ -244,5 +244,18 @@ theorem residuum_nonneg (k : TNorm) (n x y : Nat) :
     ∀ r, residuum k n x y = some r → 0 ≤ r := by
   cases k <;> simp [residuum] <;> omega
 
+/-- **反向证据**：Drastic 不是左连续，因此**没有** residuum。
+
+Rust 侧对 Drastic 返回结构化错误 `MvError::NoResiduum`（`Chain::residuum`），
+Lean 侧对应 `residuum .drastic n x y = none`。这条与 `drastic_no_residuum`
+（等式形式）配对，给出「Drastic 被排除在伴随律之外」这一事实。 -/
+theorem drastic_residuum_ne_some (n x y : Nat) (r : Nat) :
+    residuum .drastic n x y ≠ some r := by
+  simp [residuum]
+
 end MvChainRefines
 end TritFormal
+
+-- @proof-triple positive: lukasiewicz_assoc
+-- @proof-triple negative: drastic_residuum_ne_some
+-- @proof-triple hardened: lukasiewicz_adjunction

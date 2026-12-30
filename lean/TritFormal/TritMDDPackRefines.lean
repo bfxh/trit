@@ -155,5 +155,19 @@ theorem valueOf_ternary_mod_radix (d : Nat) :
   · rw [h1]; simp [SlotRadix.valueOf]
   · rw [h2]; simp [SlotRadix.valueOf]
 
+/-- **反向证据**：只要层里有二值位，层基数就**不等于** `3^(槽位数)`。
+
+这是 `Packing::assignment_count` 曾经算错的根因——它硬编码 `3^n`，二值槽位时
+真实域是 `2^b · 3^(n-b)`，证书点数因此虚高。 -/
+theorem levelRadix_binary_ne_pow (n : Nat) :
+    levelRadix (SlotRadix.binary :: List.replicate n SlotRadix.ternary) ≠ 3 ^ (n + 1) := by
+  have hlt : levelRadix (SlotRadix.binary :: List.replicate n SlotRadix.ternary) < 3 ^ (n + 1) :=
+    levelRadix_binary_lt n
+  exact Nat.ne_of_lt hlt
+
 end TritMDDPackRefines
 end TritFormal
+
+-- @proof-triple positive: levelRadix_all_ternary
+-- @proof-triple negative: levelRadix_binary_ne_pow
+-- @proof-triple hardened: levelRadix_binary_lt
