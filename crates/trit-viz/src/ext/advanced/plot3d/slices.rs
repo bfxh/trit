@@ -170,7 +170,7 @@ fn grid_value(volume: &Volume, grid: [usize; 3]) -> f64 {
     volume.values[index]
 }
 
-fn data_range(values: &[f64]) -> (f64, f64) {
+pub(super) fn data_range(values: &[f64]) -> (f64, f64) {
     let mut low = f64::INFINITY;
     let mut high = f64::NEG_INFINITY;
     for &value in values {
@@ -180,7 +180,7 @@ fn data_range(values: &[f64]) -> (f64, f64) {
     (low, high)
 }
 
-fn normalize(value: f64, low: f64, high: f64) -> f64 {
+pub(super) fn normalize(value: f64, low: f64, high: f64) -> f64 {
     if high <= low {
         0.5
     } else {
