@@ -60,6 +60,10 @@
       "source_sha256": "5e9d53d7ea095af5c1e0f1a486d534d75413806a920ed3c63e7b7f7283d6b5a1",
       "target_sha256": "ecfcb6f25ca53d75a8e7e6d2e08309d60bde16193b9bf9f4e27f76d2c03998e7"
     },
+    "docs/engineering/AGENT-CAPACITY.md": {
+      "source_sha256": "a197e94ada9abc94c7674ed57c21950713f8f533876b90602213be0c46dc8bfd",
+      "target_sha256": "4d65bd87020a6670292e9c607603f2d1d9bbc74af6525aec179c64819cf845e8"
+    },
     "docs/engineering/AGENT-COMPLETION-PROVENANCE.md": {
       "source_sha256": "394f05ecbbf0eecd5903c47f63cac538f20289db49a2e9eb03aa518931bd9d64",
       "target_sha256": "5b450fa27bbcfbb49acc9ef80cbbc3f17b6f80968dd6131ad12a78b2b7593084"
@@ -68,6 +72,10 @@
       "source_sha256": "00e47b12857dd4ab390c0bb9e3250a27f11dbfcef0fd26c5c5b24d2b03cad8c9",
       "target_sha256": "0253531d9c546bdfbb338c29b36ef50c4bcd85efb86de471e168fdaef0c579c5"
     },
+    "docs/engineering/AGENT-COORDINATION.md": {
+      "source_sha256": "35e70a3ee0d75c503c9559e438a2b6382351e4ac64b0ceec21a043ea08bf7e55",
+      "target_sha256": "a63acefc618e361e794bbb226a6a5e40c8c4f3b2f2f01b3debd5c67ec1f3229b"
+    },
     "docs/engineering/AGENT-DELIVERY.md": {
       "source_sha256": "23e477abe3f12a5bc58f33491d8486ccb551029121ae5a21c9190677c09a5603",
       "target_sha256": "9fc9e22e91b336320039716f66a76c41e1dd83064e932d39fc2abc1e0e78beb6"
@@ -75,6 +83,10 @@
     "docs/engineering/AGENT-METRICS.md": {
       "source_sha256": "0468930e536e2006c7dc004dce57761faf05d3a4d998bd6424cf49d21ac192f6",
       "target_sha256": "8c32cd3f7216f30f277bc39bf8dc24ffeee7a72fe3c5c54edc0ed88ad7059302"
+    },
+    "docs/engineering/AGENT-MODEL-MANIFEST.md": {
+      "source_sha256": "2996190db125afb0252a302f047ea9ac082c935b2ab2fa7a987172154c93d2bc",
+      "target_sha256": "0942f9ce5e85dd08577eadbd8171af78fe04c977d5bf11430b809ac61de84531"
     },
     "docs/engineering/CMD-DRIVER.md": {
       "source_sha256": "3f1b980b6303d56afa0db157f702c0662fb13b4214ef98ea448989f6a1536852",
@@ -111,6 +123,10 @@
     "docs/engineering/TERNARY-BIAS-AUDIT.md": {
       "source_sha256": "33ff21f2beba1778d67bbd33461db4c152c79494d8da3099be2590fd746496ac",
       "target_sha256": "4d446abc8f04a4fa47dd80114d726005ebd12120607943172f9e79dd3ad82b5e"
+    },
+    "docs/engineering/WORK-BENCH.md": {
+      "source_sha256": "14b69a9656d502b1d5b5247ec10d7c1dbc4a3e2849ccb43811b74d1d3b1a1c77",
+      "target_sha256": "af6e28efadc6dde5f698dcad591a908602c359e9d860e83d247f1e324545104c"
     },
     "docs/engineering/WORKTREES.md": {
       "source_sha256": "b2a29318f4e652d480601f9759e6d70d27f8b395b3531d0ac003b48dc7dd3ef3",
