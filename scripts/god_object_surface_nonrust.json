@@ -1206,6 +1206,7 @@
     "scripts/sts_prior_robust.py::module::public": 8,
     "scripts/sts_real_cross_backbone.py::module::public": 2,
     "scripts/sts_real_external.py::module::public": 2,
+    "scripts/sts_real_joint_qkvo.py::module::public": 2,
     "scripts/sts_real_layers.py::module::public": 2,
     "scripts/sts_real_transformer.py::module::public": 2,
     "scripts/sts_residual_budget.py::module::public": 4,
