@@ -83,6 +83,8 @@ pub enum VolumeRenderMode {
     Composite,
     /// 最大密度投影：取光线上标量最大值并查传递函数。
     MaxIntensity,
+    /// 不绘制体数据，仅返回背景图像；用于只显示切片或自定义几何的场景。
+    Disabled,
 }
 
 /// 等值面叠加参数。
@@ -124,7 +126,6 @@ pub struct VolumeRenderOptions {
     /// 背景直通 RGBA8 颜色。
     pub background: Color,
 }
-
 impl Default for VolumeRenderOptions {
     fn default() -> Self {
         Self {
@@ -139,7 +140,6 @@ impl Default for VolumeRenderOptions {
         }
     }
 }
-
 impl VolumeRenderOptions {
     /// 用给定传递函数构造默认配置。
     pub fn new(transfer: TransferFunction) -> Self {
@@ -148,20 +148,17 @@ impl VolumeRenderOptions {
             ..Self::default()
         }
     }
-
     /// 设置渲染模式。
     pub fn with_mode(mut self, mode: VolumeRenderMode) -> Self {
         self.mode = mode;
         self
     }
-
     /// 设置显式数据值域；要求有限且 `min < max`。
     pub fn with_range(mut self, min: f64, max: f64) -> Result<Self, DataError> {
         validate_range(min, max)?;
         self.value_range = Some((min, max));
         Ok(self)
     }
-
     /// 设置世界空间采样步长；要求有限正数。
     pub fn with_step(mut self, step: f64) -> Result<Self, DataError> {
         if !step.is_finite() || step <= 0.0 {
@@ -172,7 +169,6 @@ impl VolumeRenderOptions {
         self.step = Some(step);
         Ok(self)
     }
-
     /// 启用体梯度光照。
     pub fn with_lighting(mut self, lighting: Lighting) -> Self {
         self.lighting = Some(lighting);
@@ -211,6 +207,10 @@ impl Volume {
             return Err(DataError::new("volume render needs a non-empty viewport"));
         }
         self.validate()?;
+        if options.mode == VolumeRenderMode::Disabled {
+            return Image::new(width, height, options.background)
+                .map_err(|error| DataError::new(format!("cannot allocate volume image: {error}")));
+        }
         let (low, high) = resolve_range(self, options.value_range)?;
         let reference_step = self.spacing.iter().copied().fold(f64::INFINITY, f64::min) * 0.5;
         let step = options.step.unwrap_or(reference_step);

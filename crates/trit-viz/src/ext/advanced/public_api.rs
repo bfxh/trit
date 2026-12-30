@@ -10,7 +10,7 @@ pub use super::interaction::{CameraController, Modifiers, ViewPreset, controller
 pub use super::labels::{PlacedLabel, axes_labels, draw_axes_labels, draw_colorbar, draw_legend};
 pub use super::npy::{NpyArray, parse_npy, read_npy};
 pub use super::palettes::{ColorMapPreset, color_map_from_name};
-pub use super::plot3d::{Plot3D, Surface3D};
+pub use super::plot3d::{Plot3D, Surface3D, VolumeSlice};
 pub use super::ply_binary::{parse_ply_binary, read_ply_binary};
 pub use super::shading::{Lighting, VolumeShading, face_normals, shade_mesh, vertex_normals};
 pub use super::stl::{parse_stl, read_stl};

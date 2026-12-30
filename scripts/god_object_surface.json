@@ -3925,6 +3925,10 @@
     "crates/trit-viz/src/ext/advanced/volume_render.rs::type::TransferPoint": 2,
     "crates/trit-viz/src/ext/advanced/volume_render.rs::type::VolumeRenderMode": 0,
     "crates/trit-viz/src/ext/advanced/volume_render.rs::type::VolumeRenderOptions": 8,
-    "crates/trit-mdd/src/domain/global.rs::impl::Packing": 3
+    "crates/trit-mdd/src/domain/global.rs::impl::Packing": 3,
+    "crates/trit-viz/src/ext/advanced/plot3d/slices.rs::impl::Plot3D": 4,
+    "crates/trit-viz/src/ext/advanced/plot3d/slices.rs::impl::Volume": 3,
+    "crates/trit-viz/src/ext/advanced/plot3d/slices.rs::impl::VolumeSlice": 2,
+    "crates/trit-viz/src/ext/advanced/plot3d/slices.rs::type::VolumeSlice": 2
   }
 }

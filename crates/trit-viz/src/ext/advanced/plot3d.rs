@@ -7,7 +7,9 @@ use crate::ext::advanced::ttf::Font;
 use crate::ext::advanced::volume_render::{TransferFunction, VolumeRenderOptions};
 use crate::{Axes3D, Camera, Color, ColorMap, DataError, Image, RenderOptions, Scene3D, Volume};
 mod series3d;
+mod slices;
 pub use series3d::Surface3D;
+pub use slices::VolumeSlice;
 
 /// 高层 3D 科研绘图入口：组合相机、坐标轴、体渲染、色图/色条、图例、光照和裁剪。
 #[derive(Debug, Clone, PartialEq)]
@@ -90,40 +92,34 @@ impl Plot3D {
         self.scene.camera = camera;
         self
     }
-
     /// 设置标题。
     pub fn with_title(mut self, title: impl Into<String>) -> Self {
         self.title = title.into();
         self
     }
-
     /// 设置背景色。
     pub fn with_background(mut self, background: Color) -> Self {
         self.background = background;
         self.scene.background = background;
         self
     }
-
     /// 设置三维坐标轴。
     pub fn with_axes(mut self, axes: Axes3D) -> Self {
         self.axes = Some(axes);
         self
     }
-
     /// 设置体数据和体渲染配置。
     pub fn with_volume(mut self, volume: Volume, options: VolumeRenderOptions) -> Self {
         self.volume = Some(volume);
         self.volume_options = options;
         self
     }
-
     /// 设置色图，并把体渲染的传递函数同步为同色图。
     pub fn with_color_map(mut self, color_map: ColorMap) -> Self {
         self.volume_options.transfer = TransferFunction::from_color_map(&color_map, 200);
         self.color_map = color_map;
         self
     }
-
     /// 设置色条和体渲染的显式值域；要求有限且 `min < max`。
     pub fn with_color_range(mut self, min: f64, max: f64) -> Result<Self, DataError> {
         if !min.is_finite() || !max.is_finite() || min >= max {
@@ -135,33 +131,28 @@ impl Plot3D {
         self.volume_options.value_range = Some((min, max));
         Ok(self)
     }
-
     /// 设置是否显示右侧色条。
     pub fn with_colorbar(mut self, show: bool) -> Self {
         self.colorbar = show;
         self
     }
-
     /// 追加一条图例。
     pub fn with_legend_entry(mut self, color: Color, label: impl Into<String>) -> Self {
         self.legend.push((color, label.into()));
         self
     }
-
     /// 启用光照；同时作用于网格和体渲染。
     pub fn with_lighting(mut self, lighting: Lighting) -> Self {
         self.lighting = Some(lighting);
         self.volume_options.lighting = Some(lighting);
         self
     }
-
     /// 设置裁剪平面；同时作用于几何和体渲染。
     pub fn with_clip(mut self, clip: ClipPlane) -> Self {
         self.clip = Some(clip);
         self.volume_options.clip = Some(clip);
         self
     }
-
     /// 设置光栅化抗锯齿/背面剔除选项。
     pub fn with_options(mut self, options: RenderOptions) -> Self {
         self.options = options;
@@ -187,7 +178,7 @@ impl Plot3D {
                 options.background = self.background;
                 volume.render_dvr(self.width, self.height, &self.scene.camera, &options)?
             }
-            None => Image::new(self.width, self.height, self.background).map_err(|error| {
+            _ => Image::new(self.width, self.height, self.background).map_err(|error| {
                 DataError::new(format!("cannot allocate plot3d image: {error}"))
             })?,
         };

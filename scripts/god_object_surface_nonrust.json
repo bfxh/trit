@@ -1210,6 +1210,8 @@
     "scripts/sts_real_joint_qkvo.py::module::public": 2,
     "scripts/sts_real_layers.py::module::public": 2,
     "scripts/sts_real_transformer.py::module::public": 2,
+    "scripts/sts_real_untouched_calib.py::module::public": 2,
+    "scripts/sts_real_untouched_zeroshot.py::module::public": 2,
     "scripts/sts_residual_budget.py::module::public": 4,
     "scripts/sts_residual_layer.py::module::public": 4,
     "scripts/sts_threshold_fine.py::module::public": 13,

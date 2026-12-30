@@ -1,0 +1,2 @@
+### Translation
+- Added English mirrors for 20 small docs: docs/research (MCP-PERF, WSP-REPAIR, WSP-RL-PROPOSER, CRAM-3D-DRIFT-COND, TRIT-MOD3-DEGREE, WSP-ROW-GUARD, MDD-VS-BDD, TRIT-CPU, MCP-CLIENT, TRIT-FRAME, WSP-ADAPTIVE-DEFENSE), benchmarks/cutile-compare, crates/trit-redteam, verus, crates/trit-parts, crates/trit-orch (README, docs/COORDINATION), docs/positioning/LAYERS, interop/spec/v0, docs/consensus-noise-audit.
