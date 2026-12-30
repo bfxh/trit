@@ -56,6 +56,14 @@
       "source_sha256": "cbb4a728bb2ee01a8ea99a5ad3b94d139d0dd8558c9650f91f46162670f8e27b",
       "target_sha256": "05b01921ee84365c3ec1420d8ffb9450afedf2a36a0b37734e9be5b8a5dc3159"
     },
+    "docs/YARA-EXPR/02-FRONTEND.md": {
+      "source_sha256": "1abd2f898eb9bfc5fa3775257eb92d4e26bee908f111db782ed2e578dddad757",
+      "target_sha256": "1da2a5d893aff599ad70cbb4ab12f8d5dcfffe541118ab64922525e89b2c9917"
+    },
+    "docs/YARA-EXPR/03-PE-MODEL.md": {
+      "source_sha256": "fefba555805c0bf64ee907d43a40b7e2b5750e642caa431579144e9605c0453e",
+      "target_sha256": "6e5bdccb2f8f18b042588a7c6ede46ff7eb7674ed84da187979929225f89c8b5"
+    },
     "docs/YARA-EXPR/04-CODE-MAP.md": {
       "source_sha256": "62f355f46853fd9e35d2c0701d4731eb43dd29569b40ae09678d8e0950d44bb1",
       "target_sha256": "22dacfedd8b89489b435a7590073c3e1e86ad2f9356735adf85d20dfeeee0e5e"
@@ -215,6 +223,14 @@
     "docs/reference/CODEBASE-DATA.md": {
       "source_sha256": "a19a2d324287bed0537b49c2848f70c5217ca41b9112ede3185d25c08c52eb9c",
       "target_sha256": "6d121ce83ae4c51e1fb1d930eee6ed680461eb0c36124ba07269a5cff87b1c19"
+    },
+    "docs/reference/DATASETS.md": {
+      "source_sha256": "fb779257ae9ca8c3fb2ee865641070fb924c48ac740a0dd5a2820465d3786c75",
+      "target_sha256": "d181a654ec22dc348b425c20808586a32e78c8ee87304f68cd17879c9226e65c"
+    },
+    "docs/reference/PROVE-NORMALIZE.md": {
+      "source_sha256": "c7d0c3b35ac56730362a36b680f93a97c6152e2e14c3476ae4302f3e35c7f772",
+      "target_sha256": "c2d4ee3168dd847cb298b7f24bbd9632606b27aa76aecb67220512ff87df5e06"
     },
     "docs/reference/REPO-SCAN.md": {
       "source_sha256": "4828384763a2b8a9e7c07dea4c870e5222f3baf12c11200eb59adc676955a5b7",
