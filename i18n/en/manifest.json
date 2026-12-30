@@ -56,6 +56,18 @@
       "source_sha256": "cbb4a728bb2ee01a8ea99a5ad3b94d139d0dd8558c9650f91f46162670f8e27b",
       "target_sha256": "05b01921ee84365c3ec1420d8ffb9450afedf2a36a0b37734e9be5b8a5dc3159"
     },
+    "docs/DEVICE-ENV-MATRIX.md": {
+      "source_sha256": "e3d0d63ed9769442daa9751664d6a0481e12415c740d249fe46ff4d9b495e96e",
+      "target_sha256": "f6cfb874b206ff4959f9946fae5f48bedae18611b7fe4e1bcc2617cdc2de6eff"
+    },
+    "docs/FORK-FLUSH.md": {
+      "source_sha256": "6908a6298ec07c049e886befbfc12a7f2045c18517a52bc38ab21e3f7c7e056e",
+      "target_sha256": "a73adf937c9ae10f42b2cdbefb56c30efa9e2422a9cd332709b937da13d1cdde"
+    },
+    "docs/HANDOFF-YARA-EXPR.md": {
+      "source_sha256": "6770cbab66840ea87118ed8c278b33f9643b22fd68c2071639ad3c0e77764270",
+      "target_sha256": "21a929d1eaad7d3fc9356cd4eadbf0ac95057114fe7f607e45b69c87d01d70fa"
+    },
     "docs/engineering/AGENT-ALIGNMENT.md": {
       "source_sha256": "f3c33a71ec2d8bc69e6cbc2eb2199270b5556761d343d48f2cb8c5922571c9e9",
       "target_sha256": "411c42d97d776324a19eb05f4da7c5efd3a0459e79b7f03b2bc724866bfb6916"
