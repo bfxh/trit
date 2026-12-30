@@ -228,6 +228,14 @@
       "source_sha256": "5d8572d03f88337bf8ed942f848bfb69c7324b146b9802c43bb0fd90c0f95a7d",
       "target_sha256": "415f9b26fcf48553e2a88447be8aa820aa5289b4bf4da2950453d56f7427c03d"
     },
+    "docs/security/GUARD.md": {
+      "source_sha256": "745d277df8c7a48d7bc0ac6c0d860e70242f70e532716129a7cf79478e78dd38",
+      "target_sha256": "a36fc4e5a337bb605ea290fa2d8791c5cb13f38a6b8609fbe5a11bad96d60578"
+    },
+    "docs/security/WSP-REDTEAM-PROBE.md": {
+      "source_sha256": "002071fceb62292dd4a05a94b62586c2e5d066f665a5d811bab787c64e71342c",
+      "target_sha256": "de2a6d3677a3aceae21aeea5a0d48bffe2dea16f4ca509d4930c234e0e8797df"
+    },
     "docs/specs/DOC-INDEX.md": {
       "source_sha256": "c509316d2ec0fb0289162a63a01bed22960af555eca529cb964370c1d52d7ea4",
       "target_sha256": "fde23edcf7a0361e62fdd33a6783190a081436b7f1b06e58dce3b937fee36e37"
