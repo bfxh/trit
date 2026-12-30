@@ -9,7 +9,6 @@
     "cognition/SCHEMA.md",
     "crates/trit-gpu/MASK2.md",
     "crates/trit-gpu/README.md",
-    "crates/trit-gpu/RTX-4060TI-MULTISHAPE.md",
     "crates/trit-immune/README.md",
     "crates/trit-immune/docs/ROADMAP.md",
     "crates/trit-ops/README.md",
@@ -19,14 +18,10 @@
     "docs/ERRORS.md",
     "docs/HANDOFF-BITPLANE-BACKWARD-FRONTEND.md",
     "docs/README.md",
-    "docs/noise-model-register.md",
-    "docs/plans/DATA-CLEANING-PLAN.md",
     "docs/plans/GENERAL-PLAN.md",
     "docs/plans/MULTI-CHIP.md",
     "docs/plans/VISUAL-PLAN.md",
     "docs/positioning/DESIGN.md",
-    "docs/positioning/SCOPE.md",
-    "docs/positioning/STATUS.md",
     "docs/reference/AGENT-DATA.md",
     "docs/reference/CALIBRATION.md",
     "docs/reference/CAPACITY.md",
@@ -59,7 +54,6 @@
     "docs/security/WSP-REDTEAM-STACK.md",
     "lean/MODULES.md",
     "lean/README.md",
-    "scripts/ledger-snapshot/LEDGER.md",
-    "t3/README.md"
+    "scripts/ledger-snapshot/LEDGER.md"
   ]
 }
