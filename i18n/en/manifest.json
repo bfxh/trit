@@ -68,6 +68,10 @@
       "source_sha256": "31bfa49709dbd308e7b9f89780cc497e32fe0b79c5d9709c38875d8e345aad52",
       "target_sha256": "885b9383303a616e61538dd7d2ee0ff018edb1e72ab1e8bd03e26af7212ee971"
     },
+    "crates/trit-gpu/RTX-4060TI-MULTISHAPE.md": {
+      "source_sha256": "961688606529b437898875861e03e478fb5b9e578ad1fb659eb0e3c3877eefeb",
+      "target_sha256": "cec9d0a5c2ba955c35acf41920b70b9697618e2d41bfb7d07c8b12296f978d5f"
+    },
     "crates/trit-gpu/RTX-4060TI.md": {
       "source_sha256": "b88eb73f946211bb974576399672646da1111951f6165d68397da5c94f54bdcb",
       "target_sha256": "b2d902593dd94ef543539076537fe809ba5f1894aa48b72bd9b79dd430ba6727"
@@ -376,6 +380,14 @@
       "source_sha256": "b2a29318f4e652d480601f9759e6d70d27f8b395b3531d0ac003b48dc7dd3ef3",
       "target_sha256": "d6a8284aaf3f39f274bff838324ed0952fe0181ee05dc3f7a9d61293600f46ec"
     },
+    "docs/noise-model-register.md": {
+      "source_sha256": "bf5ffc9ca2faa2ca0463165e4545a66d1219347b786470cda412fdb4150e0a5a",
+      "target_sha256": "72fc929033ddc10533d48e71f80c60dec4b8bcc665c3c3036e4316316f0169f0"
+    },
+    "docs/plans/DATA-CLEANING-PLAN.md": {
+      "source_sha256": "03af421d1962fddb4b3d458c9fe2aa3b744c8b386785beb999d82882d9f5af95",
+      "target_sha256": "7152e746ca4ae810b04aaaa6193f8b5fe27b34ff53c5b40ccd222a304e4143b1"
+    },
     "docs/plans/PRIVACY-PLAN.md": {
       "source_sha256": "a2490a78b6a4633ef220ce18d518e4fea287eecf0f32bdf8bcdcbd75e5a7a724",
       "target_sha256": "81cdfe78fb236e9e8d4f1ca3d6dfdd698de9d914bb6d5e5b5cb756348a796220"
@@ -387,6 +399,14 @@
     "docs/positioning/ROADMAP.md": {
       "source_sha256": "616cebebc11aed951b898a834d25708e5acd936248c0d92eb8bef3d7fe6c0763",
       "target_sha256": "5b0e71ee2f74a9762e63908c0fdeee36eb236a4102191e3204cb246290d3807c"
+    },
+    "docs/positioning/SCOPE.md": {
+      "source_sha256": "d34dc39ed1fca2a1f2d888d29e17be9546e58b256316c5eaba89aa45e70df882",
+      "target_sha256": "7f4e9bf310f516c9e1d492af66247cf64d5b8bd3636145d6cd1797ca9ffc6145"
+    },
+    "docs/positioning/STATUS.md": {
+      "source_sha256": "52adcbd89d1225a465764364ffbb9bb77284ef84cdee640eedbb7a787cbfbdcb",
+      "target_sha256": "50b2de3e009aeedbd0980e83408d5753497a820ed3fbbb30c9cda413a4610e31"
     },
     "docs/positioning/TERNARY-BOUNDARIES.md": {
       "source_sha256": "89e764b147e5c07e7ceb5375e288b666599695f72bc0fb2adf2aa9102530e0fe",
@@ -767,6 +787,10 @@
     "scripts/perf/README.md": {
       "source_sha256": "1b9dabc35f21312905c81c7043512d3cc5dd9ec25bd1d62bfe8b58ab0f9fa482",
       "target_sha256": "86409299f3c0f8bbc70cc65357fbaf8c6b7f48c04b1e89c3aaef80b40c52255f"
+    },
+    "t3/README.md": {
+      "source_sha256": "3e43d7bc4fa7cc74003bf0c5a88983afb271e63a96e0730a934fe070b6a4dbf1",
+      "target_sha256": "9474c5ab0bf356773612c640ab2b44c251288995a75a9203fd8626ad4ca54d60"
     },
     "testdata/agent-bench/README.md": {
       "source_sha256": "7384b9dc7c254aba4b6a4f37ed85914c12a9062d2c6e79fdce058b49ea2e8479",
