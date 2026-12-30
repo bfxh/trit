@@ -36,6 +36,10 @@
       "source_sha256": "460462ae6fe3a647d944a1144dfe0de972cba05b17f90d5020f097fdb912fcda",
       "target_sha256": "b5deaf5461a532b83774dbcf570915691b2a4662a6c404c1ee07930d043405ec"
     },
+    "benchmarks/wsp-no-transformer/README.md": {
+      "source_sha256": "2660f4caec1f99e8617093988bd83f94098d558fe77ca02372d7da518347ddf7",
+      "target_sha256": "aab4c189d2f6906f7afc9954640ed9858c04a97fc4717ec15a3e4cbcbe6aeb0b"
+    },
     "cognition/README.md": {
       "source_sha256": "47203cf40207c3c790403c2e746739821d1fd876829e4beefdd1fd29c8b0abae",
       "target_sha256": "b286bc1dbfba8f3d2ff7f257aae260d3c900962cbdecfc223946cfa2fc81682d"
@@ -420,6 +424,10 @@
       "source_sha256": "d20f84b8e1fd9073cf75f6b00f11c56c0288c6d4a731bb9caaaf9dafb8b8fd23",
       "target_sha256": "3ed9020af09b0b42496096c0f4842e837371d67472feb1dec44e8865d6ce022e"
     },
+    "docs/research/CRAM-3D-DRIFT-CREATIVE.md": {
+      "source_sha256": "1a6a5f402a07879a9abfd81d3857f1ec574683fb64d46f2bb771c949c72bce0b",
+      "target_sha256": "277bd3461c626f9c1e4d1e0ef630b9951b2b9dfba48ea4c12564f565b56876d7"
+    },
     "docs/research/CRAM-3D-DRIFT.md": {
       "source_sha256": "32052c823096e914c11b6d062f61feff67222e754358d07f0d738ce4a8599a3f",
       "target_sha256": "c5b4f91af9e3acdcf0f83225b9efb1bf9a8dbcdf4906907ba0e10d28b300e409"
@@ -436,13 +444,25 @@
       "source_sha256": "83ddcfd5591e36de7d796712a86aa5a054695db6f1f1717eb3ac92fd09c11328",
       "target_sha256": "935f707bbd20ac1e8638892823833349e1285a4adc5a1ec568facc90a45e0235"
     },
+    "docs/research/MCP-HARDENING.md": {
+      "source_sha256": "eed6ddd64735aaf476720d873196112f32bf10793cd8831818e49cd1a10f6579",
+      "target_sha256": "5ed3337fab1e76e3e30a1a25bc8f221a7df90028e770d3aa184e91c0a754a33a"
+    },
     "docs/research/MCP-PERF.md": {
       "source_sha256": "24d0f236abd38e1a65fdbdab2563128bf152e1abb16c39d710a0e11a663268e9",
       "target_sha256": "a667d1b6c95ada14a937db80c73a641b4ae60cc6815ad94cd07e58f8620fe2c4"
     },
+    "docs/research/MDD-VS-BDD-ROUND2.md": {
+      "source_sha256": "fedb8374c416482efe4f850ea7277762e72318cff6c4d81b36762ccc5de6e547",
+      "target_sha256": "df889f410374345bdc0039e0cf01f426e2fe366f0bcece74da3453facea36f37"
+    },
     "docs/research/MDD-VS-BDD.md": {
       "source_sha256": "06269040d8e0ad9165a40286981980777bd3e1fbca7d5b50ddb2d449d9f84fa5",
       "target_sha256": "757110ce4ffc566aa48531ba4cf7ef8c3b4d5266160687a6c8ff122f454e03e8"
+    },
+    "docs/research/TERNARY-AUDIT.md": {
+      "source_sha256": "6856e5c1394ea2a7c256fa0ebca84be2eb956e9553a74bd11e3f38d0e34ce03a",
+      "target_sha256": "74a24da95054e759bba742a6d55f650c5b3840dbabe5e57ed8744255b7c42165"
     },
     "docs/research/TRIT-CPU.md": {
       "source_sha256": "e69df822979721c5493fef471fe19bef69ee4b5e1f69af20143543abe9e6b8c5",
@@ -471,6 +491,10 @@
     "docs/research/TRIT-PARITY.md": {
       "source_sha256": "b7a4431c49f260b31ead91cfea0b96a4de7dcdfb7f230d32d1d4504514bb663f",
       "target_sha256": "81985462ba2fc53fb37463eec0081d206b7eb203f7a7e30fd6b98806300208ef"
+    },
+    "docs/research/TRYTE-LUT-COMPARISON.md": {
+      "source_sha256": "7c3767657195607514a98a6e5cfa3d2e44823c69fd52e1fa89aafbd34367c69a",
+      "target_sha256": "e81f042e3f769861e6b9c36ad9019eabf1b71e287ad6f4ab90d8f40c1354fae5"
     },
     "docs/research/WSP-ADAPTIVE-DEFENSE.md": {
       "source_sha256": "4cce282ced9f1418bdd52a755ecf8887f2f34ccc28f958d9253792f73701bdba",
