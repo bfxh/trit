@@ -13,6 +13,7 @@ default = []
 
 [dependencies]
 trit-ui = { path = "../trit-ui" }
+trit-fsguard.workspace = true
 
 [[example]]
 name = "headless3d"

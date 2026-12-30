@@ -1,6 +1,6 @@
 # trit-viz
 
-`trit-viz` is an experimental 3D scientific visualization kernel built on `trit-ui` (an L2 algorithm library, `publish = false`). By default it uses only the Rust standard library and forbids unsafe; the CPU reference rasterizer outputs row-major premultiplied RGBA8 in the same format as `trit-ui`, so a 2D HUD can be composited directly on top, and it also provides scientific plotting, rendering quality options and volume/mesh-file capabilities.
+`trit-viz` is an experimental 3D scientific visualization kernel built on `trit-ui` (an L2 algorithm library, `publish = false`). By default it pulls in no third-party rendering/parsing dependencies, routes file output through the workspace `trit-fsguard` output gate and forbids unsafe; the CPU reference rasterizer outputs row-major premultiplied RGBA8 in the same format as `trit-ui`, so a 2D HUD can be composited directly on top, and it also provides scientific plotting, rendering quality options and volume/mesh-file capabilities.
 
 ## Minimal example
 
@@ -28,11 +28,14 @@ Run from the repository root:
 cargo run -p trit-viz --example headless3d
 cargo run -p trit-viz --example plot3d
 cargo run -p trit-viz --example plot3d -- plot3d.ppm
+cargo run -p trit-viz --example publication
+cargo run -p trit-viz --example font_sheet
+cargo run -p trit-viz --example bench_viz
 cargo test -p trit-viz
 cargo clippy -p trit-viz --all-targets -- -D warnings
 ```
 
-`headless3d` draws 3D scatter points, hand-built axis segments and a parametric surface; `plot3d` demonstrates axis grids, a scalar color map, a color bar, a legend and 2×2 supersampled anti-aliasing. Without an output path both examples only print dimensions, a pixel checksum and primitive counts; when a PPM path is passed, the file must not already exist.
+`headless3d` draws 3D scatter points, hand-built axis segments and a parametric surface; `plot3d` demonstrates axis grids, a scalar color map, a color bar, a legend and 2×2 supersampled anti-aliasing. Without an output path both examples only print dimensions, a pixel checksum and primitive counts; when a PPM path is passed, the file must not already exist. `publication` renders a 640×480 surface with real-font annotations, normals and lighting, a plasma color map, a color bar and a legend and writes PNG/BMP; `font_sheet` writes a font sheet covering Latin, accents, Greek, CJK, wrapping and alignment; `bench_viz` prints build and render timings for a large mesh, 2× supersampling and a 128³ isosurface.
 
 ## Coordinates and camera
 
@@ -98,10 +101,19 @@ Mesh file interfaces support text formats:
 
 Data parsing, volume and plotting parameter errors use `DataError`; inputs must be finite, a `Volume` needs at least 2 samples per axis, and an `Axes3D` tick interval count must be from 1 to 32.
 
+## Publication extensions
+
+`trit_viz::ext::advanced` provides publication-oriented capabilities for papers and reports while pulling in no external rendering/parsing dependencies by default (file output goes through the `trit-fsguard` gate):
+
+- **TrueType text and layout**: `Font::parse` reads zero-dependency TrueType (`glyf` simple/composite glyphs, `cmap` formats 4/12) and rejects OTTO/CFF/TTC; `TextStyle`, `measure_text`, `wrap_text` and `draw_text` support UTF-8, 4×4 subpixel coverage, wrapping and left/center/right alignment; `axes_labels`, `draw_axes_labels`, `draw_colorbar` and `draw_legend` lay out titles, collision-avoided ticks, color bars and legends.
+- **Normals and lighting**: `Lighting` provides directional light, ambient light, diffuse shading and two-sided lighting; `vertex_normals`, `face_normals` and `shade_mesh` support smooth or flat shading, and `VolumeShading::shaded_isosurface` lights volume isosurfaces.
+- **Clipping and interaction**: `ClipPlane` and `clip_scene` clip points, segments and triangles; `CameraController` maps pointer drags, scroll, preset views (`ViewPreset`), keyboard input and orthographic/perspective toggling onto `CameraRig`; `FeatureGate` combines camera, render options, clip plane and axis labels as a publication-level rendering entry point.
+- **Data and export**: `ColorMapPreset` adds `plasma`, `inferno`, `magma` and `turbo` (seven presets together with `viridis`, `coolwarm` and `grayscale`), and `color_map_from_name` looks maps up by name; `contour_segments`, `contour_line_batch`, `quiver` and `streamlines` generate contour lines, vector rods and streamlines; `parse_csv_matrix` reads numeric CSV; `parse_ply_binary` and `parse_stl` support little-endian binary PLY and ASCII/binary STL; `encode_png` / `write_png` write zero-dependency RGBA8 PNG (stored deflate), and `encode_bmp` / `write_bmp` write 24-bit BMP.
+
 ## Compositing with a 2D HUD
 
 `Scene3D::render_cpu_with_hud(&mut trit_ui::Ui)` first renders 3D, then obtains `Ui::frame()`, rasterizes it through `trit_ui::rasterize` into a premultiplied layer, and performs per-pixel source-over with `Image::composite_over`. The UI viewport dimensions must match the scene width and height. `Image::composite_over` also accepts any same-size premultiplied RGBA8 layer; `composite_frame` does the same for an independent `Frame`.
 
 ## Boundaries
 
-The current version still implements only the CPU reference path: there is no lighting, texturing, shadows, system-font text or full Unicode text; the text layer is a 3×5 ASCII bitmap. Transparency uses a per-fragment list, suitable for correctness reference and small scientific plots rather than a high-performance transparency engine; isosurfaces use marching tetrahedra rather than classic Marching Cubes lookup tables; PLY is ASCII-only and OBJ does not import materials or textures. The optional wgpu 3D pipeline is left to scenarios with a native GPU backend and must be validated separately against real GPU results. Meshes use a per-triangle CPU loop and target correctness reference and small scientific plots rather than a high-performance engine.
+The current version still implements only the CPU reference path: there is no texturing, shadows or native GPU backend; the optional wgpu 3D pipeline is left to scenarios with a native GPU backend and must be validated separately against real GPU results. TrueType supports simple/composite glyphs with `glyf` outlines and does not support CFF/OTTO/TTC, color fonts or bitmap fonts; lighting is Lambert diffuse plus ambient with no PBR materials or hemisphere light. The legacy 3×5 ASCII text layer remains available, while the new layout API uses real font bitmaps; transparency still uses a per-fragment list, suitable for correctness reference and small scientific plots rather than a high-performance transparency engine; isosurfaces use marching tetrahedra rather than classic Marching Cubes lookup tables; PLY supports ASCII and little-endian binary vertex colors, and OBJ does not import materials or textures. Meshes use a per-triangle CPU loop and target correctness reference and small scientific plots rather than a high-performance engine.
