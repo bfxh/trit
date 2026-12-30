@@ -867,6 +867,7 @@ decodeBE? cs =
 | WSPSkip | `zero_layer_skip_identity` / `addSign_neg_self` / `skip_single_row_abstains` / `plain_negate_row_invariant` / `skip_negate_row_breaks` | 零层残差跳连是恒等（`y = sign(act + x)`）；2 层 1×1 最小反例：无跳连时整行取反是 gauge 的，开跳连后把输出从 `0` 变成 `-1` | `skip` 语义；Rust 锚点 `crates/trit-wspace/tests/residual_gauge.rs` |
 | WSPSkipScale | `skip_act_scale_indep` / `skipNet_forward_scale_indep` / `resid2x2_setScale_anchor` | **跳连下改 scale 不改变三值前向**（与 `NegateRow` 在跳连下**会**改变前向相对）：`skip_act_scale_indep` 是层级定义等价（`rfl`，零公理）；`skipNet_forward_scale_indep` 是网络级一般定理（任意层、任意 scale、任意输入、任意层数），公理面 `[propext]`；`resid2x2_setScale_anchor` 是 2×2 跳连网的实跑锚点 | `net.rs::set_scale` / `net/residual.rs`；Rust 锚点 `crates/trit-wspace/tests/resid_gauge.rs::set_scale_on_residual_layer_still_allowed` 与 `tests/resid_gauge_scale.rs` |
 | TritMDDPackRefines | `binary_digit_unknown` / `exists_digit_of_legal` / `legal_of_digit` / `ternary_index_inj` / `digit_injective` / `valueOf_binary_not_unknown` / `valueOf_binary_mod_radix` / `valueOf_ternary_mod_radix` / `levelRadix_all_ternary` / `levelRadix_binary_lt` / `radix_binary_ne_ternary` | **混合基数打包的二值保护**：`Unknown` 装不进二值槽位（`binary_digit_unknown` / `legal_of_digit` / `valueOf_binary_not_unknown`）；槽位编号单射（`digit_injective` / `ternary_index_inj`）；**域大小是各槽位基数之积而非 `3^n`**（`levelRadix_all_ternary` 给全三值时的 `3^n`，`levelRadix_binary_lt` 给含二值位时严格小于 `3^n`） | `crates/trit-mdd/src/domain.rs`；Rust 锚点 `crates/trit-mdd/tests/packing_domain.rs` |
+| MvChainRefines | `luk_le` / `luk_gt` / `lukasiewicz_assoc` / `minimum_assoc` / `minimum_adjunction` / `lukasiewicz_adjunction` / `lukasiewicz_dual` / `drastic_no_residuum` / `residuum_le` / `residuum_nonneg` / `lukasiewicz_le` / `lukasiewicz_nonneg` / `lukasiewicz_top` / `lukasiewicz_comm` | **有限 Łukasiewicz 链的 t-norm 与伴随律**：Łukasiewicz／Minimum t-norm 在**任意 n** 上结合（`lukasiewicz_assoc` / `minimum_assoc`）；MV 蕴含的定义性性质——伴随律 `t(x,y) ≤ z ⟺ y ≤ R(x,z)`（`lukasiewicz_adjunction` / `minimum_adjunction`）；对偶律 `t_conorm = n - t(n-x, n-y)`；Drastic 无 residuum（零公理） | `crates/trit-mv/src/lib.rs`；Rust 锚点 `crates/trit-mv/tests/mv_chain_anchor.rs` |
 | WSPLogic | `atLeastTwoOnes_net_eq_dfa` / `atLeastTwoOnes_traces` | L-C/L-D 最小锚点（声明域 `allWords 3`，15 个串） | `cases.rs::at_least_two_ones` |
 | WSPLogic | `atLeastTwoOnes_hidden_not_injective` | 负结果：15 个串只有 8 类 hidden，L-D 是商映射 | `--trace` |
 | WSPLogicXor | `xor_net_eq_dfa` / `xor_net_eq_lang` / `xor_tailPre_eq_program` | 第二案例 2-bit parity 的 L-C/L-D，独立于 benchmark 编译网络 | `program_xor.rs` |
@@ -4610,3 +4611,48 @@ Rust 锚点：`crates/trit-mdd/tests/packing_domain.rs` 7 条——二值域大�
 `trit-mdd` 的 MDD 构造 / 约简（那是 `TritMDD` / `TritMDDApply` 的范围）。
 `Ternary.index` 与 `trit_eval::assignment_index` 是**两套编码**（`Unknown = 1` vs
 `Unknown = 2`），`Packing` 内部一律用前者，不能与后者混用。
+
+### 6.32 有限 Łukasiewicz 链的 t-norm 与伴随律（`MvChainSpec` / `MvChainRefines`，2026-12-30）
+
+对应 `crates/trit-mv/src/lib.rs` 的有限 MV-代数（Łukasiewicz 链 Ł_{n+1}）与 t-norm 族。
+这一块此前**完全没有 Lean 覆盖**——`trit-mv` 在 `.github/lean-crates.txt` 里标的是
+`none`。它是 63 个 crate 里少数「纯整数精确、无浮点、无副作用」的数学模块，很适合
+形式化。
+
+模型口径（`MvChainSpec`，规格层）：链取值是整数层 `0..=n`，全部运算整数精确；
+`t_norm` 只收链上精确成立的四类（Minimum / Łukasiewicz / Drastic /
+NilpotentMinimum——Product 不在其中：离散化后的乘法不满足结合律）；`residuum`
+只对左连续 t-norm 有定义（Drastic 不是左连续 ⇒ `none`）；`neg` 是链上的否定 `n - x`；
+`t_conorm` 是 `¬(¬x ⊗ ¬y)`。
+
+证明（`MvChainRefines`）：
+
+| 定理 | 内容 |
+|---|---|
+| `luk_le` / `luk_gt` | Łukasiewicz t-norm 的两支：`x+y ≤ n` 取 0，`n < x+y` 取 `x+y-n` |
+| `lukasiewicz_assoc` | **Łukasiewicz t-norm 在有限链上结合**（`x ≤ n` 与 `z ≤ n` 下，`y` 不受限） |
+| `minimum_assoc` | **Minimum t-norm 结合**（无前提，对任意 `x y z` 成立） |
+| `minimum_adjunction` | **Minimum 的伴随律** `t(x,y) ≤ z ⟺ y ≤ R(x,z)` |
+| `lukasiewicz_adjunction` | **Łukasiewicz 的伴随律**——MV 蕴含的定义性性质 |
+| `lukasiewicz_dual` | **对偶律** `t_conorm(x,y) = n - t(n-x, n-y)` |
+| `drastic_le` / `drastic_mid` / `drastic_low` | **Drastic 的三分支**：`y = n` 取 `x`；否则 `x = n` 取 `y`；否则取 0 |
+| `drastic_no_residuum` | **Drastic 没有 residuum**（零公理，`rfl`） |
+| `residuum_le` / `residuum_nonneg` | residuum 的取值落在链内且非负 |
+| `lukasiewicz_le` / `_nonneg` / `_top` / `_comm` | 取值在链内、非负、单位元是链顶、交换律 |
+
+写法：先把「取模类」收成两条引理（`luk_le` / `luk_gt`），主定理就只剩 `rw` + `omega`
+——`Nat` 减法的截断语义不直接喂给 `omega`。
+
+链内边界（Rust 的 `Chain::check`）：Lean 侧的定理带「输入在链内」的前提
+（`x ≤ n` 等），对应 Rust 侧链外输入被 `Err` 拒绝；`minimum_assoc` 是例外——
+`min` 的结合律对任意 `x y z` 成立，不需要边界。
+
+Rust 锚点：`crates/trit-mv/tests/mv_chain_anchor.rs` 8 条——结合律、伴随律、对偶律
+在 `n ≤ 20` 上的读数（仓库原有测试只穷举到 `n ≤ 6`）、Drastic 无 residuum、
+residuum 在链内、以及链外输入被拒。
+
+边界：Drastic 与 NilpotentMinimum 的**结合律**尚未证——两者数学上都成立（Rust 侧
+实测 n ≤ 12 零违例），但 Drastic 的分支要按「内层 tnorm 的三种取值」重组，Rust 侧
+`drastic_le` / `drastic_mid` / `drastic_low` 三条引理已经就位、结合律的分支组织留给
+后续切片；`MAX_LEVELS` 上限、`weak_and` / `weak_or` 与三值 Kleene 语义的一致性
+（`tests/kleene_parity.rs` 对拍）也不在本模块范围内。

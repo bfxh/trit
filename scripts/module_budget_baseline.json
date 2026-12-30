@@ -6311,6 +6311,10 @@
       "lines": 53
     },
     {
+      "file": "crates/trit-mv/tests/mv_chain_anchor.rs",
+      "lines": 179
+    },
+    {
       "file": "crates/trit-net/benches/net.rs",
       "lines": 70
     },
@@ -13800,7 +13804,7 @@
     },
     {
       "file": "lean/TritFormal.lean",
-      "lines": 764
+      "lines": 762
     },
     {
       "file": "lean/TritFormal/AssignmentMetaRefines.lean",
@@ -13979,6 +13983,10 @@
       "lines": 548
     },
     {
+      "file": "lean/TritFormal/MvChainRefines.lean",
+      "lines": 248
+    },
+    {
       "file": "lean/TritFormal/NativeCodec.lean",
       "lines": 436
     },
@@ -14153,6 +14161,10 @@
     {
       "file": "lean/TritFormal/Spec/MaskLutSpec.lean",
       "lines": 37
+    },
+    {
+      "file": "lean/TritFormal/Spec/MvChainSpec.lean",
+      "lines": 63
     },
     {
       "file": "lean/TritFormal/Spec/PackRowSpec.lean",

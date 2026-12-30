@@ -50,7 +50,7 @@ trit-lsp none
 trit-machines proven
 trit-mdd proven
 trit-mmap none
-trit-mv none
+trit-mv proven
 trit-net none
 trit-num none
 trit-ops proven

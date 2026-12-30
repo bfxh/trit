@@ -265,3 +265,8 @@ crates/trit-mdd/tests/packing_domain.rs
 # trit-mdd 决策图构造与运算：规范形唯一性 / 约简规则 / apply 语义
 # （TritMDD / TritMDDApply）。
 crates/trit-mdd/src/mdd.rs
+
+# trit-mv 有限 Łukasiewicz 链：t-norm 的结合律与 residuum 伴随律
+# （MvChainSpec / MvChainRefines）。Rust 锚点 crates/trit-mv/tests/mv_chain_anchor.rs。
+crates/trit-mv/src/lib.rs
+crates/trit-mv/tests/mv_chain_anchor.rs

@@ -252,6 +252,8 @@ import TritFormal.TritMDD
 import TritFormal.TritMDDApply
 import TritFormal.Spec.TritMDDPackSpec
 import TritFormal.TritMDDPackRefines
+import TritFormal.Spec.MvChainSpec
+import TritFormal.MvChainRefines
 import TritFormal.TritBDD
 import TritFormal.TritMod3Core
 import TritFormal.TritMod3
@@ -396,9 +398,7 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `candidate_layer_gather_matches_production_transform` 与 `signed_candidate_zero_is_the_identity_transform`：前者用 `perm` / `signs` 独立按
 “输出第 `r` 行取源第 `perm[r]` 行”物化，和生产 `signed_permutation_layer` 的
 逐步 swap + negate 逐位对拍；后者核对编号 0 的恒等变换。
-`TritFormal.WSPGaugePrefilter` 把 `choices_at_min_layer_key` 的两段过滤抬成集合
-语义：`FullKeyMin l i` 表示候选 `i` 的整条层键不被任何候选严格击败，
-`FirstRowMin l i` 表示其带符号首行键不被任何候选严格击败；
+`TritFormal.WSPGaugePrefilter` 把 `choices_at_min_layer_key` 的两段过滤抬成集合语义：`FullKeyMin l i` 表示候选 `i` 的整条层键不被任何候选严格击败，`FirstRowMin l i` 表示其带符号首行键不被任何候选严格击败；
 `fullKeyMin_implies_firstRowMin` 用 `candidate_first_row_filter` 证明首行预筛不会
 丢掉全键最小元，`keptByLayerFilter_iff_fullKeyMin` 把“首行预筛通过 ∧ 整键最小”
 精确化成 `FullKeyMin`。`candidateKeys` / `candidateKeys_equal_length` 把候选键表
@@ -461,9 +461,7 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 前缀相等且尾部更小；`fullLayerKey_eq_iff` 给出相等分解。也就是说，f32 尾部只在
 前缀完全相等的平局里参与；实际 `f32::to_bits`、`bias_f32` 与 `resid` 的取值仍由
 Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
-`TritFormal.WSPGaugeFullKeyScan` 把完整键接回 `choicesAtMinLayerKey`：若同层
-全部候选共享同一个 f32 尾部（`normalize` 之后的普通网），
-`FullKeyMinWithTail` 与三值前缀的 `FullKeyMin` 等价，
+`TritFormal.WSPGaugeFullKeyScan` 把完整键接回 `choicesAtMinLayerKey`：若同层全部候选共享同一个 f32 尾部（`normalize` 之后的普通网），`FullKeyMinWithTail` 与三值前缀的 `FullKeyMin` 等价，
 `choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` 证 `kept` 在完整键语义下仍精确；
 存在版不需要预先给出 `best`。非归一化网的尾部随行置换变化，必须用
 `WSPGaugeFullKey.fullLayerKey_lt_iff` 的完整分解，不在这个模块的覆盖范围内。
