@@ -321,8 +321,8 @@
       "target_sha256": "d31d770a43413a8dfa8bb907726d73e2ca20a1c322139d2b5f2875ddc160a4b3"
     },
     "docs/engineering/ENGINE-PROOF-MATRIX.md": {
-      "source_sha256": "a18a4574ffa4ad6a485d6055a5c1c39b52083fe5b3e25c4e2af4b6b4627f04af",
-      "target_sha256": "ff702f48e27eb8af677bcfc6653512c328629e926fb27125cc513595353b1d1c"
+      "source_sha256": "17ba474d6f7e9beb959d04fb7e55de1d707d420e8d845a6212ad499017b8f9c8",
+      "target_sha256": "5e8fa3d1465cec6a8839d81894f1a5fd8588be6f0a3c4e33a4e5158e519f0f5a"
     },
     "docs/engineering/FRONTEND-VERIFICATION.md": {
       "source_sha256": "1b122eb0c745b0fe9d434fe175724c8690e1385bf3aa6a3ae86658e817d1ed77",

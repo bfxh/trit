@@ -16,12 +16,16 @@
 //!
 //! - **层内序号**（`digit`）按混合进制：第 0 个槽位权重 1，依次累乘；槽位取值顺序
 //!   用 [`Ternary::index`]（`False = 0, Unknown = 1, True = 2`）。
-//! - **全局赋值编号**沿用 [`trit_eval::assignment_index()`]（`False = 0, True = 1,
-//!   Unknown = 2`，基 3，第一个变量最低位）。两套编号通过 [`Packing::to_index`] /
-//!   [`Packing::from_index`] 转换，任何地方都不混用。
+//! - **全局赋值编号**（[`Packing::to_index`] / [`Packing::from_index`]）是**层 0
+//!   最低位**的混合基数：第 `k` 层的层内序号占 `∏_{j<k} radix(j)` 位起的一段。
+//!   槽位取值用 [`Ternary::index`]（`False = 0`、`Unknown = 1`、`True = 2`），与
+//!   层内序号同一套编码。**它与 [`trit_eval::assignment_index()`]（纯三进制、
+//!   `Unknown = 2`）是两套编码，不能混用**；有二值槽位时只有前者是对的——纯
+//!   三进制编号在二值位上会解出 `Unknown`，而那是该位装不进去的取值。
 
 use trit_core::value::Ternary;
-use trit_eval::{Assignment, assignment_index, decode_assignment};
+
+mod global;
 
 /// 单个槽位的基数。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -333,32 +337,6 @@ impl Packing {
             values.extend(level.decode(digit)?);
         }
         Ok(values)
-    }
-
-    /// 全局取值 → [`trit_eval::assignment_index`] 编号。
-    pub fn to_index(&self, values: &[Ternary]) -> Option<u64> {
-        if values.len() != self.vars.len() {
-            return None;
-        }
-        let mut assignment = Assignment::new();
-        for (name, value) in self.vars.iter().zip(values) {
-            assignment.set(name.clone(), *value);
-        }
-        assignment_index(&assignment, &self.vars)
-    }
-
-    /// [`trit_eval::assignment_index`] 编号 → 全局取值。
-    pub fn from_index(&self, index: u64) -> Vec<Ternary> {
-        let assignment = decode_assignment(index, &self.vars);
-        self.vars
-            .iter()
-            .map(|name| assignment.get(name).unwrap_or(Ternary::Unknown))
-            .collect()
-    }
-
-    /// 整个变量域的赋值个数 `3^n`；溢出 `u64` 时返回 `None`。
-    pub fn assignment_count(&self) -> Option<u64> {
-        3u64.checked_pow(u32::try_from(self.vars.len()).ok()?)
     }
 }
 

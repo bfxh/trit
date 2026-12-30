@@ -43,3 +43,5 @@ lean/TritFormal/Spec/SymbolicSpec.lean
 lean/TritFormal/Spec/FrameSpec.lean
 lean/TritFormal/Spec/PoolInternalsSpec.lean
 lean/TritFormal/Spec/BlockCodesSpec.lean
+lean/TritFormal/Spec/TritMDDPackSpec.lean
+lean/TritFormal/Spec/MvChainSpec.lean

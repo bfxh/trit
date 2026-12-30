@@ -791,6 +791,22 @@
       "old": "exact addBit_digit_proof a1 a2 b1 b2 h1 h2",
       "new": "exact addBit_valid_proof a1 a2 b1 b2 h1 h2",
       "expect": "reject"
+    },
+    {
+      "name": "trit-mdd-spec-binary-unknown-allowed",
+      "spec": "lean/TritFormal/Spec/TritMDDPackSpec.lean",
+      "proof": "lean/TritFormal/TritMDDPackRefines.lean",
+      "old": "  | .binary, .Unknown => none",
+      "new": "  | .binary, .Unknown => some 2",
+      "expect": "reject"
+    },
+    {
+      "name": "mv-spec-drastic-residuum-defined",
+      "spec": "lean/TritFormal/Spec/MvChainSpec.lean",
+      "proof": "lean/TritFormal/MvChainRefines.lean",
+      "old": "  | .drastic, _, _, _ => none",
+      "new": "  | .drastic, _, _, _ => some 0",
+      "expect": "reject"
     }
   ]
 }
