@@ -16147,6 +16147,10 @@
       "lines": 434
     },
     {
+      "file": "scripts/sts_real_untouched_zeroshot.py",
+      "lines": 404
+    },
+    {
       "file": "scripts/sts_residual_budget.py",
       "lines": 251
     },

@@ -3095,3 +3095,124 @@ STS22 `en`（197 对）与 BIOSSES（100 对）样本量小、CI 宽（主终点
 未做多重比较校正；无法审计预训练语料是否见过这些文本。「未触碰」仅指本项目
 历史未使用过、且协议写入前未跑过任何模型推理。所有结论局限在预注册口径，
 不外推。
+
+## 34. 未触碰 STS17/STS22/BIOSSES 上的全模型三值化零样本口径复验（L6，预注册，探索性）
+
+§32.1 的零样本全模型三值化（36 个 encoder Linear 行 absmean 三值化，f32 / attn /
+ffn / all 四组态，阈值由 STS-B train 0.50–0.95 网格最小 wrong 选出）只在已暴露的
+STS16/STS14/STS15 上测过。§33 引入了三个项目此前未用的数据集，但只测了 §32 冻结
+的 layer 3 Q/K/V/O 编辑矩阵；§32.1 的零样本组态从未在这三集上跑过。本节在运行
+任何新推理之前先写入并冻结协议，把 §32.1 的零样本口径原样搬到这三个数据集，
+**阈值冻结为 §32.1 的 train 选值**，不重选阈值、不重训、不换组态。
+
+- **冻结组态与阈值**（`exp_real_fullmodel_e2e/full_summary.json`）：`f32` 0.87
+  （STS-B train wrong 1031）、`attn` 0.89（1127）、`ffn` 0.90（1064）、`all` 0.93
+  （1159）。三值化规则与 §32.1 完全相同：每个 encoder `Linear` 按行 absmean
+  三值化（`w / row_absmean` 四舍五入取 −1/0/+1 再乘回 row absmean）；bias、
+  LayerNorm、embeddings、pooler 保持 f32；`attn` 只动 24 个 attention 矩阵，
+  `ffn` 只动 12 个 FFN 矩阵，`all` 动全部 36 个。
+- **数据集**（同 §33）：主集 `sts17`（`mteb/sts17-crosslingual-sts` `en-en` test，
+  250 对，41 正）、重复集 `sts22`（`mteb/sts22-crosslingual-sts` `en` test，197 对，
+  73 正）、探索集 `biosses`（`mteb/biosses-sts` test，100 对，5 正，仅描述）。
+  句对复用 §33 缓存的 `exp_real_untouched_calib/layer3_tokens_{dataset}.pt` 的
+  sentences / pairs（与 §33 同一批唯一句），先核对 pairs / positive 与 §33 一致。
+- **前向**：全 6 层真实前向（不是 §33 的 layer 3 缓存尾段），`max_length=128`、
+  batch 128、mask mean pooling、L2 normalize，句对余弦按 `score >= 4.0` 判正。
+- **主终点（确认性）**：`sts17` 上 `all` 相对 `f32` 的
+  `Δwrong = wrong(all@0.93) − wrong(f32@0.87)`；报告 20,000 次按 pair 重采样的
+  bootstrap 95% CI（seed 1902）与 discordant 对上的 exact McNemar p。
+- **次要终点**：`sts17` 的 `attn` / `ffn` 对 `f32`；`sts22` 的 `all` / `attn` /
+  `ffn` 对 `f32`；三数据集的 balanced accuracy、positive rate 与 Pearson /
+  Spearman，以及 `r(f32) − r(variant)` 的配对 bootstrap 95% CI（seed 1903）。
+- **预注册成功判据（描述性）**：主终点 `Δwrong > 0` 且 95% bootstrap CI 下界 > 0
+  且 exact McNemar p < 0.05，则视为 §32.1「`all` 相对 f32 退化」方向在未触碰主集
+  复现；否则记主终点未达。所有方向（含负结果）完整报告，不事后换主终点。
+- **一致性检查与事后诊断**：`f32` 在 0.89 下的 wrong 应与 §33 `calib_reference_*`
+  的 22 / 67 / 4 逐数据集一致（同一 f32 权重、同一句集的两种前向实现）；各变体在
+  0.50–0.95 网格上的 oracle 最优与 `fixed_0.5` 读数只作事后描述，不用于重选阈值。
+- **复算命令**：`python3 scripts/sts_real_untouched_zeroshot.py evaluate`、
+  `python3 scripts/sts_real_untouched_zeroshot.py summarize`。
+- **边界预告**：STS17 250 对 / STS22 197 对 / BIOSSES 100 对，样本量远小于
+  STS16/14/15，CI 会明显更宽；这三个数据集经 §33 已在本项目露过面（§33 测的是
+  另一组模型），但 §32.1 零样本全模型组态此前未在此三集上测过，且本节不含任何在
+  评估集上的训练或阈值选择；只测 `all-MiniLM-L6-v2`、row-absmean 零样本三值化、
+  不训练 row scale 或做全模型反传微调；无法审计预训练语料是否见过这些文本；
+  不外推部署。
+
+### 34.1 结果（L6，零样本冻结阈值）
+
+- **一致性检查**：`f32` 在 0.89 下的 wrong 为 STS17 22、STS22 67、BIOSSES 4，
+  与 §33 `calib_reference_*` 完全一致——同一 f32 权重、同一句集的两种前向实现
+  （全 6 层 vs layer 3 缓存尾段）对齐。
+- **主终点（预注册，STS17 all vs f32）**：
+  `Δwrong = wrong(all@0.93) − wrong(f32@0.87)` = **+7**（18→25，95% CI
+  [−3.0, 17.0]，discordant 17/10，exact McNemar p=0.2478）。方向与 §32.1 一致
+  （`all` 更差）但 CI 含 0、p≥0.05：**未达预注册成功判据**（250 对样本下不显著）。
+- **主集三组态（STS17，250 对 41 正）**：
+
+| 组态 | 阈值 | wrong | balanced | positive rate | Pearson | Spearman |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| f32 | 0.87 | 18 | 0.8099 | 0.116 | 0.8802 | 0.8759 |
+| attn | 0.89 | 24 | 0.8446 | 0.180 | 0.8358 | 0.8556 |
+| ffn | 0.90 | 17 | 0.8613 | 0.152 | 0.8482 | 0.8514 |
+| all | 0.93 | 25 | 0.7931 | 0.144 | 0.7795 | 0.8182 |
+
+  对 f32 的配对差：attn Δwrong +6（CI [−4, 16]，McNemar p=0.3269）、ffn −1
+  （[−9, 7]，p=1.0）、all +7（[−3, 17]，p=0.2478）；balanced 差 attn +0.0347、
+  ffn +0.0514、all −0.0167。相关性则一致更低：Pearson 差（f32−variant）attn
+  +0.0445（CI [0.0199, 0.0696]）、ffn +0.0320（[0.0072, 0.0580]）、all +0.1007
+  （[0.0644, 0.1355]）；Spearman 差 all +0.0577（[0.0224, 0.0956]）显著，attn
+  +0.0203（[−0.0068, 0.0489]）、ffn +0.0245（[−0.0032, 0.0537]）CI 含 0。
+- **重复集（STS22，197 对 73 正）**：
+
+| 组态 | 阈值 | wrong | balanced | positive rate | Pearson | Spearman |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| f32 | 0.87 | 65 | 0.5689 | 0.091 | 0.6721 | 0.6558 |
+| attn | 0.89 | 54 | 0.6442 | 0.147 | 0.5649 | 0.6016 |
+| ffn | 0.90 | 61 | 0.5935 | 0.102 | 0.5565 | 0.6116 |
+| all | 0.93 | 51 | 0.6958 | 0.274 | 0.3975 | 0.5671 |
+
+  冻结阈值下三值化组态 wrong 反而显著更低：attn −11（CI [−19, −4]，
+  p=0.0074）、ffn −4（[−12, 4]，p=0.4545）、all −14（[−26, −2]，p=0.0288）；
+  balanced attn +0.0753、ffn +0.0246、all +0.1269；positive rate attn +0.0558、
+  ffn +0.0102、all +0.1827。但相关性仍一致更低：Pearson 差 attn +0.1072
+  （[0.0672, 0.1483]）、ffn +0.1156（[0.0642, 0.1687]）、all +0.2746
+  （[0.1946, 0.3483]）；Spearman 差 attn +0.0542（[0.0200, 0.0853]）、ffn
+  +0.0442（[0.0115, 0.0744]）、all +0.0887（[0.0451, 0.1280]）。
+- **工作点诊断（事后）**：STS22 真实正类率 37.1%，f32 在冻结 0.87 下 positive
+  rate 仅 0.091；三值化把余弦整体推高（cos 均值 f32 0.474 → attn 0.645 /
+  ffn 0.711 / all 0.857），all@0.93 的 positive rate 0.274 更接近真实基率，
+  wrong / balanced 因此更好——不是排序更好。证据：(a) 把各变体放到自身 oracle
+  阈值，f32 在三集全部仍最优（STS17 f32 12@0.81 vs attn 21@0.90 / ffn 17@0.90 /
+  all 25@0.93；STS22 f32 39@0.69 vs 46@0.80 / 46@0.85 / 50@0.91；BIOSSES f32
+  3@0.91 vs 4@0.88 / 4@0.90 / 5@0.92）；(b) f32 在 STS22 的冻结阈值本身就远离
+  其 oracle（65@0.87 vs 39@0.69）；(c) fixed 0.5 下三值化组态全面崩掉（STS17
+  wrong f32 92 / attn 181 / ffn 196 / all 208，balanced 0.7799 / 0.5670 /
+  0.5311 / 0.5024；STS22 58 / 88 / 108 / 123；BIOSSES 62 / 76 / 94 / 95）。
+- **探索集 BIOSSES（100 对 5 正，仅描述）**：wrong f32 4、attn 4、ffn 4、all 5
+  （all Δwrong +1，CI [−2, 5]，p=1.0）；balanced f32 0.6947、attn 0.6000、
+  ffn 0.6000、all 0.5000；Pearson f32 0.8442、attn 0.7632、ffn 0.7637、
+  all 0.6227。仅 5 个 positive，噪声主导。
+- **相关性总览**：`all` 在三个数据集 Pearson/Spearman 全部显著下降（差值 CI
+  全 > 0）：Pearson 0.8802→0.7795、0.6721→0.3975、0.8442→0.6227；Spearman
+  0.8759→0.8182、0.6558→0.5671、0.8164→0.5872。`attn` / `ffn` 的 Pearson 在
+  三数据集也一致降低（差 0.032–0.116，CI 下界全部 > 0；Spearman 的 STS17
+  attn/ffn CI 含 0，其余 > 0）。
+- **结论**：预注册主终点（STS17 `all` vs `f32` Δwrong）未达显著，但方向与
+  §32.1 一致；零样本口径下 §32.1「全模型 `all` 三值化存在一致排序损失」在
+  §33 的三个数据集上以相关性差的形式复现（三集 Pearson/Spearman 全部显著下降），
+  `attn` / `ffn` 的 wrong 与 f32 无显著差（STS22 冻结阈值下反而更低）但相关性同样
+  显著更低；阈值下的 wrong 对比被工作点主导，oracle 阈值下 f32 在三集全部仍最优。
+  零样本口径没有给出「三值化无损」的正面证据，与 §33 的教训一致：判断三值化
+  收益/损失必须同时看相关性与工作点。
+
+### 34.2 边界
+
+仅测 `all-MiniLM-L6-v2` 的 row-absmean 零样本全模型三值化，阈值冻结为 §32.1 的
+STS-B train 选值（f32 0.87 / attn 0.89 / ffn 0.90 / all 0.93），不重选阈值、不
+重训 row scale、不做全模型端到端微调；STS17 250 对、STS22 197 对、BIOSSES 100 对
+样本量小，CI 宽（主终点 [−3, 17]），只能排除较大效应，不能排除小效应；三数据集
+已在 §33 露过面（当时测的是另一组模型），「未触碰」只表示 §34 协议写入前 §32.1
+的零样本全模型组态从未在这三集上跑过；bootstrap 为按 pair 重采样（20,000 次），
+未做多重比较校正；STS22 新闻长文按 `max_length=128` 截断；BIOSSES 仅 5 个
+positive，只作描述性读数；无法审计预训练语料是否见过这些文本；不外推部署。
