@@ -104,6 +104,10 @@
       "source_sha256": "3bd686ff29e37aa233632f5aed01f99be9c5c9cd1f708cbdd78865f9335bea76",
       "target_sha256": "1790150b9f2dc04ef9bef40ee7ca061abedd067233b93f8f5b844f779394f58d"
     },
+    "docs/engineering/CI-CD.md": {
+      "source_sha256": "bbeb4db5928309e2c18373d58cc2fc5319f9db393da8f014a24460eefa631fe2",
+      "target_sha256": "59a5969fc67832a17a488321d938e95904ca143483609aa84ce681b6b4811ddc"
+    },
     "docs/engineering/CMD-DRIVER.md": {
       "source_sha256": "3f1b980b6303d56afa0db157f702c0662fb13b4214ef98ea448989f6a1536852",
       "target_sha256": "b6bd3e5ded70804e92e89d3b324c1411384ab9784d391a0ca1c9c9b17c24f23a"
@@ -123,6 +127,10 @@
     "docs/engineering/HARDWARE-H2.md": {
       "source_sha256": "15139b9242356edc32e7e4b6e971826d9aee03c8532717bcdb8b231cad664eaa",
       "target_sha256": "8ab8f5082831b78a9b1e2bf6d988a5af0037dcffe13cb39d9bce56d522c258e2"
+    },
+    "docs/engineering/LEAN.md": {
+      "source_sha256": "765addceede4f26eb3343e1e610496a7e83d27527ba92583a2236aa96789aab7",
+      "target_sha256": "3bb7733fbe1e697246463637a981289127f1786cab0ed4e3204a56c2610e8bd7"
     },
     "docs/engineering/LOGGING.md": {
       "source_sha256": "eefc479831c2a528dfc71366e97490ddae95e651d8abe55543aba43488d52103",
