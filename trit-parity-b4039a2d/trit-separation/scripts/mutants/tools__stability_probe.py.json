@@ -1,0 +1,14 @@
+[
+ {
+  "name": "stability_probe: 区间下界比较丢等号",
+  "file": "tools/stability_probe.py",
+  "old": "    if isinstance(value, bool) or not isinstance(value, int) or not (low <= value <= high):",
+  "new": "    if isinstance(value, bool) or not isinstance(value, int) or not (low < value <= high):",
+  "pkg": "tools/stability_probe.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "self-test"
+  ]
+ }
+]

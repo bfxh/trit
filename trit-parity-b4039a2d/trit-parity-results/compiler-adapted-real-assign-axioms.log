@@ -1,0 +1,6 @@
+=== AuditAdaptedRealAssign typecheck ===
+'ExtractAdaptedRealFromAssign.and_assign_refines_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealFromAssign.and_assign_shape_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealFromAssign.or_assign_refines_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealFromAssign.or_assign_shape_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

@@ -1,0 +1,33 @@
+[[92mInfo[39m ] Imported: trit_core.llbc
+[[91mError[39m] Could not match the contexts
+Source: 'crates/trit-core/src/bulk.rs', lines 341:25-352:17
+[[91mError[39m] Could not match the contexts
+Source: 'crates/trit-core/src/bulk.rs', lines 382:25-393:17
+[[93mWarn[39m ] Could not translate the body of function 'trit_core::bulk::{trit_core::bulk::TriVec}::and_assign because of previous error
+Name pattern: 'trit_core::bulk::{trit_core::bulk::TriVec}::and_assign'
+Definition span: 'crates/trit-core/src/bulk.rs', lines 326:4-364:5
+Source: 'crates/trit-core/src/bulk.rs', lines 341:25-352:17
+Compiler source: interp/Interp.ml, line 684
+
+[[93mWarn[39m ] Could not translate the body of function 'trit_core::bulk::{trit_core::bulk::TriVec}::or_assign because of previous error
+Name pattern: 'trit_core::bulk::{trit_core::bulk::TriVec}::or_assign'
+Definition span: 'crates/trit-core/src/bulk.rs', lines 367:4-405:5
+Source: 'crates/trit-core/src/bulk.rs', lines 382:25-393:17
+Compiler source: interp/Interp.ml, line 684
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'all'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Generated the partial file (because of 2 errors, including 1 unique errors): ./Types.lean
+[[92mInfo[39m ] Generated the partial file (because of 2 errors, including 1 unique errors): ./FunsExternal_Template.lean
+[[92mInfo[39m ] Generated the partial file (because of 2 errors, including 1 unique errors): ./Funs.lean
+[[92mInfo[39m ] Total execution time: 0.456673 seconds

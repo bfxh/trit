@@ -1,0 +1,7 @@
+COMMAND: rustc --edition=2024 --crate-type=rlib -C opt-level=3 -C target-cpu=native --emit=link=C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-parity-results\libCompiledCarry.rlib,asm=C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-parity-results\CompiledCarry.s,obj=C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-parity-results\CompiledCarry.o C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-parity-results\CompiledCarry.rs
+EXIT: 0
+COMMAND: rustc --edition=2024 -C opt-level=3 -C target-cpu=native --extern compiled=C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-parity-results\libCompiledCarry.rlib C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-parity-results\CompiledCarryRunner.rs -o C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-parity-results\CompiledCarryRunner.exe
+EXIT: 0
+COMMAND: C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-parity-results\CompiledCarryRunner.exe
+native_cases=10008 output_size=16 output_align=8 word_offset=0 carry_offset=8
+EXIT: 0

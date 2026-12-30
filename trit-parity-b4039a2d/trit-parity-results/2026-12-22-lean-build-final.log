@@ -1,0 +1,427 @@
+COMMAND: lake build
+✔ [5/447] Built TritFormal.B4 (888ms)
+✔ [6/447] Built TritFormal.WspCore (883ms)
+✔ [7/447] Built TritFormal.WSPF32Bits (945ms)
+✔ [8/447] Built TritFormal.WSPProgram (1.1s)
+✔ [9/447] Built TritFormal.SyncMerge (840ms)
+✔ [10/447] Built TritFormal.ProveCert (1.2s)
+✔ [11/447] Built TritFormal.KeyRotation (908ms)
+✔ [12/447] Built TritFormal.HybridTranscript (849ms)
+✔ [13/447] Built TritFormal.WgslWord (835ms)
+✔ [14/447] Built TritFormal.WgslTiledSource (757ms)
+✔ [15/447] Built TritFormal.WgslTiled24Source (718ms)
+✔ [16/447] Built TritFormal.WgslO23Source (712ms)
+✔ [17/447] Built TritFormal.WgslSplitKSource (693ms)
+✔ [18/447] Built TritFormal.WgslTiled2VW16Source (686ms)
+✔ [19/447] Built TritFormal.WgslPackSource (628ms)
+✔ [20/447] Built TritFormal.WgslMask2Source (664ms)
+✔ [21/447] Built TritFormal.WgslTernarySource (627ms)
+✔ [22/447] Built TritFormal.WgslDp4aSource (649ms)
+✔ [23/447] Built TritFormal.WgslMask2VariantsSource (673ms)
+✔ [24/447] Built TritFormal.WgslFloatSource (677ms)
+✔ [25/447] Built TritFormal.WgslWf32Source (644ms)
+✔ [34/447] Built TritFormal.WgslTextureSource (656ms)
+✔ [35/447] Built TritFormal.WgslMatmulFSource (773ms)
+✔ [36/447] Built TritFormal.TritMDD (895ms)
+✔ [37/447] Built TritFormal.Balanced (887ms)
+✔ [38/447] Built TritFormal.WSP (717ms)
+✔ [59/447] Built TritFormal.K3 (704ms)
+✔ [60/447] Built TritFormal.WspPatch (712ms)
+✔ [61/447] Built TritFormal.WspTile (855ms)
+✔ [62/447] Built TritFormal.WspSwap (981ms)
+✔ [63/447] Built TritFormal.WspRow (712ms)
+✔ [64/447] Built TritFormal.ModNCert (929ms)
+✔ [65/447] Built TritFormal.WgslTiled (791ms)
+⚠ [71/447] Built TritFormal.WgslWf32 (896ms)
+warning: TritFormal/WgslWf32.lean:74:24: Variable name `hw` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hw
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: TritFormal/WgslWf32.lean:74:43: Variable name `hi` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hi
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: TritFormal/WgslWf32.lean:75:5: Variable name `hkk` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hkk
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: TritFormal/WgslWf32.lean:128:5: Variable name `hstride` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hstride
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: TritFormal/WgslWf32.lean:159:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: TritFormal/WgslWf32.lean:241:38: Variable name `hn` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hn
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [73/447] Built TritFormal.WgslTexture (906ms)
+warning: TritFormal/WgslTexture.lean:160:41: Variable name `hfit` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hfit
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: TritFormal/WgslTexture.lean:289:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: TritFormal/WgslTexture.lean:291:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: TritFormal/WgslTexture.lean:298:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: TritFormal/WgslTexture.lean:300:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: TritFormal/WgslTexture.lean:300:21: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: TritFormal/WgslTexture.lean:301:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: TritFormal/WgslTexture.lean:301:21: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+✔ [74/447] Built TritFormal.BalancedCodec (842ms)
+✔ [75/447] Built TritFormal.WSPRefactor (963ms)
+✔ [76/447] Built TritFormal.WSPLogic (1.0s)
+✔ [77/447] Built TritFormal.WSPDiffExact (723ms)
+✔ [78/447] Built TritFormal.WSPNegateBias (764ms)
+✔ [79/447] Built TritFormal.WSPBudget (909ms)
+✔ [80/447] Built TritFormal.WSPVerify (636ms)
+✔ [81/447] Built TritFormal.WSPPatchTx (1.3s)
+✔ [82/447] Built TritFormal.WSPVectorsGen (677ms)
+✔ [83/447] Built TritFormal.WSPBudgetPair (815ms)
+✔ [84/447] Built TritFormal.WSPGauge (671ms)
+✔ [85/447] Built TritFormal.WSPNetF32 (819ms)
+✔ [86/447] Built TritFormal.WSPPack (868ms)
+✔ [105/447] Built TritFormal.WSPSkip (734ms)
+✔ [106/447] Built TritFormal.B3 (713ms)
+✔ [107/447] Built TritFormal.L3 (689ms)
+✔ [108/447] Built TritFormal.WspNet (753ms)
+✔ [109/447] Built TritFormal.WspTileLoop (726ms)
+✔ [110/447] Built TritFormal.WspF32Negate (664ms)
+✔ [111/447] Built TritFormal.WitnessCert (799ms)
+✔ [112/447] Built TritFormal.WgslDp4a (831ms)
+✔ [113/447] Built TritFormal.WgslTernary (769ms)
+✔ [114/447] Built TritFormal.WgslMask2 (1.0s)
+✔ [121/447] Built TritFormal.WgslTiled24 (797ms)
+✔ [122/447] Built TritFormal.WgslMatmulF (945ms)
+✔ [123/447] Built TritFormal.BalancedString (768ms)
+✔ [124/447] Built TritFormal.WSPLogicXor (774ms)
+✔ [125/447] Built TritFormal.WSPDiffExactRow (662ms)
+✔ [126/447] Built TritFormal.WSPDiffExactLayer (744ms)
+✔ [127/447] Built TritFormal.WSPRepair (815ms)
+✔ [128/447] Built TritFormal.WSPDiff (751ms)
+✔ [129/447] Built TritFormal.WSPGaugeRow (710ms)
+✔ [130/447] Built TritFormal.WSPRepairSearch (958ms)
+⚠ [131/447] Built TritFormal.WSPWire (1.2s)
+warning: TritFormal/WSPWire.lean:319:8: This simp argument is unused:
+  List.headD_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:328:12: This simp argument is unused:
+  hbf
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hscalesOk, biasFOk, allChunks]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:328:17: This simp argument is unused:
+  hscalesOk
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hbf, biasFOk, allChunks]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:353:12: This simp argument is unused:
+  hbf
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hscalesOk]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:353:17: This simp argument is unused:
+  hscalesOk
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hbf]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:499:39: This simp argument is unused:
+  Bool.false_eq_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ne_eq, not_true_eq_false, ite_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:505:13: This simp argument is unused:
+  ne_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [not_true_eq_false, ite_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:509:67: This simp argument is unused:
+  Bool.false_eq_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [List.headD_cons, Nat.reduceEqDiff, not_true_eq_false, and_false, ite_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:548:39: This simp argument is unused:
+  Bool.false_eq_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ne_eq, not_true_eq_false, ite_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:570:39: This simp argument is unused:
+  Bool.false_eq_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ne_eq, not_true_eq_false, ite_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:574:13: This simp argument is unused:
+  ne_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [not_true_eq_false, ite_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:577:8: This simp argument is unused:
+  List.headD_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hver.1, hver.2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✔ [133/447] Built TritFormal.WSP2Geom (904ms)
+✔ [151/447] Built TritFormal.WSPNetRest (772ms)
+✔ [152/447] Built TritFormal.WSPSkipVectors (620ms)
+✔ [153/447] Built TritFormal.WSPPlanVerify (806ms)
+✔ [154/447] Built TritFormal.TriBit (675ms)
+✔ [155/447] Built TritFormal.IrCert (790ms)
+✔ [156/447] Built TritFormal.GeneratedTables (600ms)
+✔ [157/447] Built TritFormal.TriVec (604ms)
+✔ [158/447] Built TritFormal.WspJournal (904ms)
+⚠ [159/447] Built TritFormal.WgslFloat (666ms)
+warning: TritFormal/WgslFloat.lean:56:18: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: TritFormal/WgslFloat.lean:61:18: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+✔ [160/447] Built TritFormal.WgslMask2Variants (1.3s)
+✔ [161/447] Built TritFormal.WgslTiled2VW16 (816ms)
+✔ [168/447] Built TritFormal.WSPLogicCompile (16s)
+✔ [170/447] Built TritFormal.WgslO23 (855ms)
+✔ [171/447] Built TritFormal.WSPPatchDsl (807ms)
+✔ [172/447] Built TritFormal.WSPDiffExactRowLayer (823ms)
+✔ [173/447] Built TritFormal.WSPGaugeNeg (764ms)
+✔ [174/447] Built TritFormal.WSPGaugePerm (782ms)
+✔ [175/447] Built TritFormal.WSPRepairCore (752ms)
+✔ [180/447] Built TritFormal.WSPChecksum (782ms)
+✔ [189/447] Built TritFormal.WSP2Scan (866ms)
+✔ [190/447] Built TritFormal.WSPPlanCandidates (871ms)
+✔ [191/447] Built TritFormal.WSPPlanRow (1.0s)
+✔ [192/447] Built TritFormal.WSPPlanGauge (1.3s)
+✔ [193/447] Built TritFormal.IrSemantics (726ms)
+✔ [194/447] Built TritFormal.TriPlane (887ms)
+✔ [195/447] Built TritFormal.WspPatchAll (768ms)
+✔ [196/447] Built TritFormal.WspNetJournal (772ms)
+✔ [201/447] Built TritFormal.WSPLogicCompileReadout (830ms)
+✔ [203/447] Built TritFormal.WgslSplitK (959ms)
+✔ [204/447] Built TritFormal.WSPGaugeDsl (832ms)
+✔ [205/447] Built TritFormal.WSPGaugeIndex (861ms)
+✔ [211/447] Built TritFormal.WSPAudit (932ms)
+✔ [215/447] Built TritFormal.WSP2IndexRead (1.2s)
+✔ [216/447] Built TritFormal.WSP2IndexJson (1.3s)
+✔ [217/447] Built TritFormal.WSPPlanLift (993ms)
+✔ [218/447] Built TritFormal.WSPPlanErrors (1.0s)
+✔ [219/447] Built TritFormal.WSPPlanRowSearch (1.2s)
+✔ [220/447] Built TritFormal.IrFold (766ms)
+✔ [221/447] Built TritFormal.TriPlaneShape (924ms)
+✔ [222/447] Built TritFormal.TriPlaneSet (792ms)
+✔ [223/447] Built TritFormal.WspUsize (969ms)
+✔ [224/447] Built TritFormal.WspNetEdit (1.0s)
+✔ [227/447] Built TritFormal.WSPWeightProgram (1.7s)
+✔ [232/447] Built TritFormal.WgslConcurrency (1.1s)
+✔ [233/447] Built TritFormal.WgslPack (1.1s)
+✔ [234/447] Built TritFormal.WSPCanonicalKey (1.2s)
+✔ [241/447] Built TritFormal.WSPAuditVectors (1.3s)
+✔ [245/447] Built TritFormal.WSP2IndexIO (1.1s)
+✔ [246/447] Built TritFormal.WSPPlanSearch (1.5s)
+✔ [247/447] Built TritFormal.IrCse (1.0s)
+✔ [248/447] Built TritFormal.TriPlaneAssign (966ms)
+✔ [249/447] Built TritFormal.TriPlaneBool (945ms)
+✔ [250/447] Built TritFormal.TriPlaneBinary (925ms)
+✔ [251/447] Built TritFormal.WspTileChecked (876ms)
+✔ [259/447] Built TritFormal.WSPGaugeCandidate (1.0s)
+✔ [261/447] Built TritFormal.WSPPlanTypes (941ms)
+✔ [262/447] Built TritFormal.TriPlaneAccess (971ms)
+✔ [263/447] Built TritFormal.WspNetEditChecked (973ms)
+⚠ [265/447] Built TritFormal.WSPGaugeRule (1.1s)
+warning: TritFormal/WSPGaugeRule.lean:537:18: This simp argument is unused:
+  hrn
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hlt, hlt']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPGaugeRule.lean:539:18: This simp argument is unused:
+  hrn
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hlt, hge']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✔ [268/447] Built TritFormal.WSPGaugePrefilter (959ms)
+✔ [271/447] Built TritFormal.TriPlaneWord (1.4s)
+✔ [272/447] Built TritFormal.WSPGaugeRuleAlg (983ms)
+✔ [274/447] Built TritFormal.WSPGaugeChoice (945ms)
+✔ [277/447] Built TritFormal.TriPlaneLastMask (926ms)
+✔ [278/447] Built TritFormal.TriPlaneHeap (883ms)
+✔ [279/447] Built TritFormal.TriPlaneWordCount (1.3s)
+✔ [280/447] Built TritFormal.TriPlaneWordAlgebra (1.4s)
+✔ [281/447] Built TritFormal.WSPGaugeRuleNet (886ms)
+✔ [282/447] Built TritFormal.WSPCanonicalSearch (980ms)
+✔ [289/447] Built TritFormal.WSPLogicCell (45s)
+✔ [291/447] Built TritFormal.WSPGaugeScan (943ms)
+✔ [292/447] Built TritFormal.TriPlaneHeapReplaceUnknowns (938ms)
+✔ [293/447] Built TritFormal.TriPlaneSetAt (1.0s)
+✔ [294/447] Built TritFormal.TriPlaneHeapCount (963ms)
+✔ [295/447] Built TritFormal.WSPCanonicalPrefix (931ms)
+✔ [301/447] Built TritFormal.WSPLogicCellWords (1.0s)
+✔ [303/447] Built TritFormal.WSPLogicCellRefine (1.1s)
+✔ [304/447] Built TritFormal.TriPlaneTrySetApi (908ms)
+✔ [305/447] Built TritFormal.WSPGaugeFilterScan (971ms)
+✔ [306/447] Built TritFormal.TriPlaneSetFrame (984ms)
+✔ [307/447] Built TritFormal.WSPCanonicalLayerSearch (995ms)
+✔ [308/447] Built TritFormal.TriPlaneHeapNot (1.0s)
+✔ [310/447] Built TritFormal.TriPlaneHeapAssignBinary (1.1s)
+✔ [317/447] Built TritFormal.TriPlaneTrySetBind (979ms)
+✔ [318/447] Built TritFormal.WSPLogicCellAccept (1.2s)
+✔ [319/447] Built TritFormal.TriPlaneHeapTail (924ms)
+✔ [320/447] Built TritFormal.WSPGaugeRowTable (1.0s)
+✔ [321/447] Built TritFormal.TriPlaneSetUpdate (939ms)
+✔ [322/447] Built TritFormal.TriPlaneTrySetFrame (950ms)
+✔ [323/447] Built TritFormal.TriPlaneSetComm (982ms)
+✔ [330/447] Built TritFormal.WSPCanonicalStateSearch (1.9s)
+✔ [333/447] Built TritFormal.TriPlaneHeapAssignK (1.0s)
+✔ [334/447] Built TritFormal.WSPGaugeInlineScan (1.1s)
+✔ [335/447] Built TritFormal.WSPLogicCellAny (1.5s)
+✔ [336/447] Built TritFormal.WSPGaugeRuleSafe (1.3s)
+✔ [337/447] Built TritFormal.TriPlaneSetStruct (2.5s)
+✔ [341/447] Built TritFormal.WSPCanonicalNetKey (1.1s)
+✔ [345/447] Built TritFormal.WSPCanonicalStatePath (1.0s)
+✔ [346/447] Built TritFormal.TriPlaneHeapAssignB (1.1s)
+✔ [347/447] Built TritFormal.TriPlaneHeapAssignKBridge (1.0s)
+⚠ [348/447] Built TritFormal.WSPGaugeChoiceFast (943ms)
+warning: TritFormal/WSPGaugeChoiceFast.lean:87:14: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+✔ [349/447] Built TritFormal.WSPGaugeRuleCheck (984ms)
+✔ [350/447] Built TritFormal.WSPLogicCompileAny (2.1s)
+✔ [351/447] Built TritFormal.TriPlaneSetBridge (1.3s)
+✔ [357/447] Built TritFormal.WSPGaugeRowSort (1.1s)
+✔ [361/447] Built TritFormal.WSPGaugeFullKey (1.0s)
+✔ [362/447] Built TritFormal.WSPCanonicalNetZipper (1.1s)
+✔ [363/447] Built TritFormal.TriPlaneHeapAssignDispatch (907ms)
+✔ [364/447] Built TritFormal.WSPGaugeRuleCandidateCheck (1.0s)
+✔ [365/447] Built TritFormal.WSPGaugeScaleCheck (1.1s)
+✔ [366/447] Built TritFormal.WSPLogicCompileExtract (1.2s)
+✔ [368/447] Built TritFormal.TriPlaneCountBridge (1.5s)
+✔ [375/447] Built TritFormal.WSPGaugeBubble (1.1s)
+✔ [376/447] Built TritFormal.WSPGaugeFullKeyScan (1.1s)
+✔ [377/447] Built TritFormal.WSPCanonicalNormalizeSearch (1.1s)
+✔ [378/447] Built TritFormal.TriPlaneHeapAssignDispatchEq (1.4s)
+✔ [380/447] Built TritFormal.TriPlaneSetCommPacked (1.3s)
+✔ [385/447] Built TritFormal.TriPlaneCountDelta (1.3s)
+✔ [386/447] Built TritFormal.WSPCanonicalWriteback (1.1s)
+✔ [387/447] Built TritFormal.WSPCanonicalBestSearch (1.1s)
+✔ [391/447] Built TritFormal.WSPGaugeBubbleRust (3.7s)
+✔ [393/447] Built TritFormal.TriPlaneSetCommHeapBinary (1.3s)
+✔ [394/447] Built TritFormal.TriPlaneCountTryDelta (1.3s)
+✔ [395/447] Built TritFormal.TriPlaneCountTwoMixed (1.3s)
+✔ [396/447] Built TritFormal.TriPlaneCountTwoKnown (1.3s)
+✔ [397/447] Built TritFormal.TriPlaneCountTwoUnknown (1.4s)
+✔ [398/447] Built TritFormal.WSPCanonicalWritebackPath (1.1s)
+✔ [405/447] Built TritFormal.WSPCanonicalDedupSearch (1.1s)
+✔ [407/447] Built TritFormal.WSPCanonicalPrunedSearch (1.2s)
+✔ [408/447] Built TritFormal.TriPlaneSetCommHeapUnknown (1.4s)
+✔ [411/447] Built TritFormal.WSPCanonicalWritebackChecked (1.1s)
+✔ [413/447] Built TritFormal.WSPCanonicalRuleTrace (1.1s)
+✔ [414/447] Built TritFormal.WSPCanonicalCostTree (975ms)
+✔ [415/447] Built TritFormal.WSPCanonicalBoundedSearch (1.2s)
+✔ [417/447] Built TritFormal.WSPCanonicalFuelSearch (1.5s)
+✔ [421/447] Built TritFormal.TriPlaneSetCommHeapKnown (1.4s)
+✔ [422/447] Built TritFormal.WSPCanonicalComposeRules (1.0s)
+✔ [425/447] Built TritFormal.WSPCanonicalBoundedStats (1.1s)
+⚠ [427/447] Built TritFormal.WSPCanonicalCostSearch (1.7s)
+warning: TritFormal/WSPCanonicalCostSearch.lean:1270:8: This simp argument is unused:
+  mkStats_best
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [searchBestStatsCost, mkStats_nodes, mkStats_scanned, mkStats_pruned, mkStats_leaves] at hN hS
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPCanonicalCostSearch.lean:1270:22: This simp argument is unused:
+  mkStats_pruned
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [searchBestStatsCost, mkStats_nodes, mkStats_scanned, mkStats_best, mkStats_leaves] at hN hS
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPCanonicalCostSearch.lean:1270:38: This simp argument is unused:
+  mkStats_leaves
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [searchBestStatsCost, mkStats_nodes, mkStats_scanned, mkStats_best, mkStats_pruned] at hN hS
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✔ [428/447] Built TritFormal.TriPlaneTrySetComm (1.4s)
+✔ [431/447] Built TritFormal.WSPCanonicalTrace (1.2s)
+✔ [433/447] Built TritFormal.WSPCanonicalCostBoundedStats (1.5s)
+✔ [435/447] Built TritFormal.WSPCanonicalTraceData (1.2s)
+⚠ [437/447] Built TritFormal.WSPCanonicalCostZipper (1.2s)
+warning: TritFormal/WSPCanonicalCostZipper.lean:82:42: Variable name `hshape` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hshape
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [439/447] Built TritFormal.WSPCanonicalSearchLoop (1.6s)
+✔ [441/447] Built TritFormal.WSPCanonicalEntry (1.0s)
+✔ [443/447] Built TritFormal.WspVectors (15s)
+✔ [445/447] Built TritFormal (1.4s)
+Build completed successfully (447 jobs).
+
+EXIT: 0

@@ -1,0 +1,14 @@
+[
+ {
+  "name": "context_guard: Cc 控制字符分类反转",
+  "file": "tools/context_guard.py",
+  "old": "        if cat == \"Cc\":",
+  "new": "        if cat != \"Cc\":",
+  "pkg": "tools/context_guard.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ }
+]

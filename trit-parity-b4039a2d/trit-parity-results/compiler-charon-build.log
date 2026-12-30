@@ -1,0 +1,30 @@
++ ROOT=/mnt/e/tmp/trit-parity-tools-20261222
++ export RUSTUP_HOME=/mnt/e/tmp/trit-parity-tools-20261222/rustup
++ RUSTUP_HOME=/mnt/e/tmp/trit-parity-tools-20261222/rustup
++ export CARGO_HOME=/mnt/e/tmp/trit-parity-tools-20261222/cargo
++ CARGO_HOME=/mnt/e/tmp/trit-parity-tools-20261222/cargo
++ export PATH=/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib
++ PATH=/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib
++ export RUSTC=/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/bin/rustc
++ RUSTC=/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/bin/rustc
++ export CARGO_TARGET_DIR=/tmp/trit-parity-tools-20261222/target-charon
++ CARGO_TARGET_DIR=/tmp/trit-parity-tools-20261222/target-charon
++ export CARGO_HTTP_TIMEOUT=60
++ CARGO_HTTP_TIMEOUT=60
++ export CARGO_NET_RETRY=5
++ CARGO_NET_RETRY=5
++ export CARGO_BUILD_JOBS=6
++ CARGO_BUILD_JOBS=6
++ mkdir -p /tmp/trit-parity-tools-20261222/target-charon /mnt/e/tmp/trit-parity-tools-20261222/cargo
++ rustc --version
+rustc 1.102.0-nightly (739adecd4 2026-11-24)
++ cargo --version
+cargo 1.102.0-nightly (ae8f06eb4 2026-11-21)
++ cd /mnt/e/tmp/trit-parity-tools-20261222/charon-src/charon
++ cargo build --release --no-default-features --features rustc,jemalloc
+    Finished `release` profile [optimized] target(s) in 22.32s
++ ls -l /tmp/trit-parity-tools-20261222/target-charon/release/charon /tmp/trit-parity-tools-20261222/target-charon/release/charon-driver
+-rwxr-xr-x 2 lbx13 lbx13 16543952 Dec 22 15:09 /tmp/trit-parity-tools-20261222/target-charon/release/charon
+-rwxr-xr-x 2 lbx13 lbx13 23124200 Dec 22 15:10 /tmp/trit-parity-tools-20261222/target-charon/release/charon-driver
++ /tmp/trit-parity-tools-20261222/target-charon/release/charon version
+0.1.343 (bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9)

@@ -1,0 +1,14 @@
+[
+ {
+  "name": "handoff: 非 dict 校验反转",
+  "file": "tools/handoff.py",
+  "old": "    if not isinstance(packet, dict):",
+  "new": "    if isinstance(packet, dict):",
+  "pkg": "tools/handoff.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ }
+]

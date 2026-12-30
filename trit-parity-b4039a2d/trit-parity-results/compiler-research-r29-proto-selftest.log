@@ -1,0 +1,10 @@
+Parsed and: fid=6000 params=[1, 2, 3] entry=0 blocks=66 stmts=179
+Parsed or: fid=6001 params=[1, 2, 3] entry=0 blocks=66 stmts=179
+Parsed repl: fid=6002 params=[1, 2] entry=0 blocks=15 stmts=37
+Shape error checks PASSED: 42 cases (Result::Err(ShapeError), state 100% unchanged).
+NORMAL END-TO-END MIR RUNS PASSED: 2032 cases (and_assign & or_assign on real parsed MIR, exact ones words, exact unknowns Some/None & words, other untouched, live set exact leak-free, alloc/free logs consistent)!
+NEGATIVE HEAP SAFETY CHECKS PASSED (invalid free rejected, drop-after-drop rejected, freed heap words .undef & not live).
+DIRECT grow_one MODEL CHECKS PASSED on all 13 native-measured capacities (cap formula max(2*cap,4), elements preserved, len preserved, old freed, new live).
+
+PROTO_EXIT=0
+WALL_SEC=1.17

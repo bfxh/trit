@@ -1,0 +1,6 @@
+=== AuditPackedRealOps typecheck ===
+'ExtractPackedRealOpsProof.real_len_eq_local' depends on axioms: [propext, Quot.sound]
+'ExtractPackedRealOpsProof.real_len_val' depends on axioms: [propext, Quot.sound]
+'ExtractPackedRealOpsProof.real_is_empty_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractPackedRealOpsProof.real_words_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

@@ -1,0 +1,42 @@
+{
+  "workdir": "E:\\tmp\\trit-parity-mutants-q306ndzz",
+  "partial_scope": "four migrated or rewritten mutants only",
+  "results": [
+    {
+      "name": "codec-mutants",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "scripts/mutation_check.py",
+        "--pkg",
+        "trit-core",
+        "--only",
+        "codec:"
+      ]
+    },
+    {
+      "name": "not-mutant",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "scripts/mutation_check.py",
+        "--pkg",
+        "trit-core",
+        "--only",
+        "\u53d6\u53cd\u628a X"
+      ]
+    },
+    {
+      "name": "signature-mutant",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "scripts/mutation_check.py",
+        "--pkg",
+        "scripts/release.py",
+        "--only",
+        "\u9ed8\u8ba4\u6253\u7684\u662f\u9644\u6ce8"
+      ]
+    }
+  ]
+}

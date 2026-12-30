@@ -1,0 +1,538 @@
+WORKDIR: E:\tmp\trit-parity-20261222.B0tOpE
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe scripts/privacy_scan.py --json
+{
+  "details": [
+    {
+      "rule": "drive-path",
+      "path": "AGENTS.md",
+      "line": 9,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "AGENTS.md",
+      "line": 43,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "CHANGELOG.md",
+      "line": 7791,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "benchmarks/gpulib-vulkan-compare/Cargo.toml",
+      "line": 15,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "benchmarks/gpulib-vulkan-compare/Cargo.toml",
+      "line": 16,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "benchmarks/gpulib-vulkan-compare/README.md",
+      "line": 81,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "crates/trit-gpu/examples/device_calibrate.rs",
+      "line": 22,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "data-file",
+      "path": "crates/trit-immune/upstream/patches/0001-lib-compat.patch",
+      "line": 0,
+      "why": "数据/二进制产物不进公开树"
+    },
+    {
+      "rule": "data-file",
+      "path": "crates/trit-immune/upstream/patches/0002-cargo-trit-core.patch",
+      "line": 0,
+      "why": "数据/二进制产物不进公开树"
+    },
+    {
+      "rule": "data-file",
+      "path": "crates/trit-immune/upstream/patches/0003-compat-file.patch",
+      "line": 0,
+      "why": "数据/二进制产物不进公开树"
+    },
+    {
+      "rule": "drive-path",
+      "path": "crates/trit-parts/README.md",
+      "line": 5,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "crates/trit-parts/README.md",
+      "line": 40,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "crates/trit-parts/README.md",
+      "line": 47,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "crates/trit-parts/README.md",
+      "line": 58,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "crates/trit-parts/README.md",
+      "line": 62,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "data-file",
+      "path": "crates/trit-parts/models/parts_id8118.tpm",
+      "line": 0,
+      "why": "数据/二进制产物不进公开树"
+    },
+    {
+      "rule": "drive-path",
+      "path": "crates/trit-parts/src/bin/parts_train.rs",
+      "line": 8,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "crates/trit-wspace/examples/adaptive_defense/main.rs",
+      "line": 309,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "crates/trit-wspace/examples/adversarial_train/main.rs",
+      "line": 321,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "crates/trit-wspace/examples/creative_priming/main.rs",
+      "line": 36,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "crates/trit-wspace/examples/evolution/main.rs",
+      "line": 107,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "crates/trit-wspace/examples/redteam_probe/main.rs",
+      "line": 28,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "crates/trit-wspace/examples/spam_redteam/main.rs",
+      "line": 32,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/AGENT-TASKS/S-YARA-FULL.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "drive-path",
+      "path": "docs/ERRORS.md",
+      "line": 40,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/plans/DATA-CLEANING-PLAN.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/plans/GENERAL-PLAN.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "drive-path",
+      "path": "docs/plans/GENERAL-PLAN.md",
+      "line": 1026,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "docs/plans/GENERAL-PLAN.md",
+      "line": 3062,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/plans/MULTI-CHIP.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/plans/PRIVACY-PLAN.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/plans/VISUAL-PLAN.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "drive-path",
+      "path": "docs/plans/VISUAL-PLAN.md",
+      "line": 40,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "docs/plans/VISUAL-PLAN.md",
+      "line": 46,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "docs/plans/VISUAL-PLAN.md",
+      "line": 83,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/positioning/DESIGN.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/positioning/LAYERS.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/positioning/ROADMAP.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/positioning/SCOPE.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/positioning/STATUS.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/positioning/TERNARY-BOUNDARIES.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "drive-path",
+      "path": "docs/reference/DATASETS.md",
+      "line": 5,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/results/DEPTH-RESULTS.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/results/EXTRACT-RESULTS.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/results/LESSONS.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/results/PARTS-RESULTS.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/results/RESULTS.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/results/TEXTURE-RESULTS.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/results/WSP-E2E-RESULTS.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/results/WSP-STS-BENCH.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/results/WSP-STS-TUNED.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/results/WSP-STS.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/results/WSP3-RESULTS.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/review/gpu-unlock-2026-10-26.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/review/mimosa-deep-scan-2026-10-28.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/review/self-audit-2026-10-28.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "drive-path",
+      "path": "docs/review/self-audit-2026-10-28.md",
+      "line": 29,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "docs/review/self-audit-2026-10-28.md",
+      "line": 38,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "docs/review/self-audit-2026-10-28.md",
+      "line": 75,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/review/tensor-core-path-audit-2026-10-26.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "task-doc",
+      "path": "docs/review/trit-audit-2026-10-25.md",
+      "line": 0,
+      "why": "任务/计划/定位/评审文档不进公开树"
+    },
+    {
+      "rule": "drive-path",
+      "path": "docs/security/GUARD.md",
+      "line": 44,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/agent_claims.py",
+      "line": 25,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/agent_claims.py",
+      "line": 53,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/blender_gt.py",
+      "line": 5,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/claims_audit.py",
+      "line": 9,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/docs_hygiene.py",
+      "line": 229,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/fetch_objaverse.py",
+      "line": 4,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/fetch_objaverse.py",
+      "line": 49,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/fetch_textures.py",
+      "line": 4,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/fetch_textures.py",
+      "line": 175,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/hooks.py",
+      "line": 13,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/hooks.py",
+      "line": 22,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/hooks.py",
+      "line": 46,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/prep_textures.py",
+      "line": 4,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/prep_textures.py",
+      "line": 5,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/prep_textures.py",
+      "line": 18,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/prep_textures.py",
+      "line": 19,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/quilt_class_sweep.py",
+      "line": 48,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/train_guarded.sh",
+      "line": 28,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/worktree_guard.py",
+      "line": 6,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "scripts/worktree_guard.py",
+      "line": 46,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "tools/seed-memory-trit.ps1",
+      "line": 7,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "tools/seed-memory-trit.ps1",
+      "line": 8,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "tools/seed-memory-trit.ps1",
+      "line": 130,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "tools/seed-memory-trit.ps1",
+      "line": 136,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "tools/selftest.ps1",
+      "line": 440,
+      "why": "出现本机工作根盘符"
+    },
+    {
+      "rule": "drive-path",
+      "path": "tools/selftest.ps1",
+      "line": 777,
+      "why": "出现本机工作根盘符"
+    }
+  ],
+  "new": [],
+  "stale": []
+}
+
+EXIT: 0

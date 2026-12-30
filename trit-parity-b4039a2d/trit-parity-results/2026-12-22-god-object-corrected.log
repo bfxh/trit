@@ -1,0 +1,65 @@
+COMMAND: cargo test --offline --locked -p trit-policy --test god_object_surface
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+   Compiling trit-core v0.12.0 (E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-core)
+   Compiling trit-eval v0.12.0 (E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-eval)
+   Compiling trit-bdd v0.12.0 (E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-bdd)
+   Compiling trit-sat v0.12.0 (E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-sat)
+   Compiling trit-policy v0.12.0 (E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-policy)
+    Finished `test` profile [unoptimized] target(s) in 2.34s
+     Running tests\god_object_surface.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-policy/f52cbc85209d86dc\out\god_object_surface-f52cbc85209d86dc.exe)
+
+running 6 tests
+test dump_surface_json ... ignored, 台账生成器，人工运行
+test scan_handles_generics_traits_and_neutral_names ... ok
+test scan_counts_only_first_level_pub_members ... ok
+test nested_pub_items_do_not_count_toward_the_outer_type ... ok
+test manifest::nested_object_is_rejected ... ok
+test surface_never_grows_past_ratchet ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+
+EXIT: 0

@@ -1,0 +1,12 @@
+[[92mInfo[39m ] Imported: extract_packed.llbc
+[?25lApplied prepasses:  [--------------------------------------------------]  0/50 ⠋Applied prepasses:  [#-------------------------------------------------]  1/50 ⠋Applied prepasses:  [#####################-----------------------------] 21/50 ⠋Applied prepasses:  [##################################################] 50/50 ✔️
+[?25h[?25lTranslated globals:  [---------------------------------------------------] 0/1 ⠋Translated globals:  [###################################################] 1/1 ✔️
+[?25h[?25lTranslated opaque functions:  [----------------------------------------]  0/14 ⠋Translated opaque functions:  [########################################] 14/14 ✔️
+[?25h[?25lTranslated transparent functions:  [-------------------------------------] 0/7 ⠋Translated transparent functions:  [#####--------------------------------] 1/7 ⠋Translated transparent functions:  [##########################-----------] 5/7 ⠋Translated transparent functions:  [###############################------] 6/7 ⠙Translated transparent functions:  [#####################################] 7/7 ⠹Translated transparent functions:  [#####################################] 7/7 ✔️
+[?25h[?25lTranslated trait declarations:  [--------------------------------------]  0/11 ⠋Translated trait declarations:  [######--------------------------------]  2/11 ✔️
+[?25h[?25lTranslated trait impls:  [---------------------------------------------]  0/20 ⠋Translated trait impls:  [#########------------------------------------]  4/20 ✔️
+[?25h[?25lPost-processed translated opaque functions:  [-------------------------]  0/14 ⠋Post-processed translated opaque functions:  [#------------------------]  1/14 ⠋Post-processed translated opaque functions:  [#########################] 14/14 ✔️
+[?25h[?25lPost-processed translated transparent functions:  [----------------------] 0/7 ⠋Post-processed translated transparent functions:  [###-------------------] 1/7 ⠋Post-processed translated transparent functions:  [######################] 7/7 ✔️
+[?25h[[92mInfo[39m ] Generated: ./ExtractPacked.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.419923 seconds

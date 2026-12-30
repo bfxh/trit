@@ -1,0 +1,43 @@
+{
+  "rust_example_sha256": "20792796062011571588f9290e9dcac25029c326a0fd70110c5031df10f4fea5",
+  "rust_executable_sha256": "5897c32de1facf6f9fecfcc0f4a37bc5fd9c81b13f0338e20959bdc8fb506ce3",
+  "lean_model_sha256": "96b845ff979a48a2ba164899e0a2b32ea72ac375c06b550eee44834a2afece3e",
+  "vector_sha256": "65551acdfa9d81bb23740a0715cb423c4928cc6bf2d71cd89a0910426b7f1e9a",
+  "vector_obligations": 80,
+  "results": [
+    {
+      "name": "research-lean-final-build",
+      "exit": 0,
+      "seconds": 3.11,
+      "command": [
+        "lake",
+        "build"
+      ]
+    },
+    {
+      "name": "research-lean-final-replay",
+      "exit": 0,
+      "seconds": 32.86,
+      "command": [
+        "lake",
+        "env",
+        "leanchecker",
+        "-v",
+        "--fresh",
+        "TritFormal.TritSketch"
+      ]
+    },
+    {
+      "name": "research-rust-lean-vector-check",
+      "exit": 0,
+      "seconds": 1.89,
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "C:\\Users\\lbx13\\Doubao\\chats\\2026-12-17\\new-chat-1\\trit-parity-b4039a2d\\trit-parity-results\\RustCarryVectors.lean"
+      ]
+    }
+  ],
+  "trust_boundary": "kernel-checked word vectors and proven semantic implementation model; not rustc/LLVM or pointer-memory refinement"
+}

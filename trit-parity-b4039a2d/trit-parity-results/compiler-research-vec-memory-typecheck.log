@@ -1,0 +1,15 @@
+=== ResearchVecMemoryProbe typecheck ===
+ResearchVecMemoryProbe.lean:50:15: warning: Variable name `hi` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hi
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+ResearchVecMemoryProbe.lean:112:45: warning: This simp argument is unused:
+  Nat.min_comm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Vec.view, hget, List.take_take]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+EXIT=0

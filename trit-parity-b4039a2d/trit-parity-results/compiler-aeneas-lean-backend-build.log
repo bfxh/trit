@@ -1,0 +1,15 @@
+modules=272 roots=0
+built 20/272 elapsed=19.1s
+built 40/272 elapsed=39.6s
+built 60/272 elapsed=64.0s
+built 80/272 elapsed=84.5s
+built 100/272 elapsed=146.4s
+built 120/272 elapsed=191.5s
+built 140/272 elapsed=246.6s
+built 160/272 elapsed=309.5s
+built 180/272 elapsed=379.3s
+built 200/272 elapsed=448.0s
+built 220/272 elapsed=517.8s
+built 240/272 elapsed=593.0s
+built 260/272 elapsed=676.1s
+done=272 failed=0 elapsed=727.6s

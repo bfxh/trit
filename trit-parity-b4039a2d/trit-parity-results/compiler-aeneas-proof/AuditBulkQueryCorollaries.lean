@@ -1,0 +1,13 @@
+import ExtractBulkQueryCorollaries
+#print axioms ExtractBulkFromQuery.read_local_inv_of_invHeap
+#print axioms ExtractBulkFromQuery.try_get_refines_of_invHeap
+#print axioms ExtractBulkFromQuery.try_word_refines_of_invHeap
+#print axioms ExtractBulkFromQuery.is_binary_refines_of_invHeap
+#print axioms ExtractBulkFromQuery.to_bools_refines_of_invHeap
+#print axioms ExtractBulkFromQuery.try_get_refines_of_conv_invHeap
+#print axioms ExtractBulkFromQuery.invHeap_setAt
+#print axioms ExtractBulkFromQuery.invHeap_not
+#print axioms ExtractBulkFromQuery.invHeap_andAssign
+#print axioms ExtractBulkFromQuery.invHeap_orAssign
+#print axioms ExtractBulkFromQuery.try_get_refines_after_setAt
+#print axioms ExtractBulkFromQuery.try_get_refines_after_heapFromBinary

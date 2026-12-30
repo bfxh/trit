@@ -1,0 +1,55 @@
+TritFormal/TritSketch.lean:525:12: error: Tactic `rfl` failed: The left-hand side
+  mass (unitW 0) fun y => f (shift x y)
+is not definitionally equal to the right-hand side
+  mass (unitW 0) f
+
+case zero
+x : Row 0
+f : Row 0 → Int
+⊢ (mass (unitW 0) fun y => f (shift x y)) = mass (unitW 0) f
+TritFormal/TritSketch.lean:534:47: error: omega could not prove the goal:
+No usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.
+TritFormal/TritSketch.lean:536:4: error: Type mismatch
+  cycle (x 0) ?m.198
+has type
+  ?m.198 (x 0 + 0) + ?m.198 (x 0 + 1) + ?m.198 (x 0 + 2) = ?m.198 0 + ?m.198 1 + ?m.198 2
+but is expected to have type
+  (((mass (unitW n) fun x_1 => f (shift x fun i => Fin.cases 0 x_1 i)) +
+        mass (unitW n) fun x_1 => f (shift x fun i => Fin.cases 1 x_1 i)) +
+      mass (unitW n) fun x_1 => f (shift x fun i => Fin.cases 2 x_1 i)) =
+    ((mass (unitW n) fun x => f fun i => Fin.cases 0 x i) + mass (unitW n) fun x => f fun i => Fin.cases 1 x i) +
+      mass (unitW n) fun x => f fun i => Fin.cases 2 x i
+TritFormal/TritSketch.lean:532:6: warning: This simp argument is unused:
+  eq 0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [mass, show rest (unitW (n + 1)) = unitW n from rfl, unitW, Int.one_mul, eq 1, eq 2, ih]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+TritFormal/TritSketch.lean:532:12: warning: This simp argument is unused:
+  eq 1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [mass, show rest (unitW (n + 1)) = unitW n from rfl, unitW, Int.one_mul, eq 0, eq 2, ih]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+TritFormal/TritSketch.lean:532:18: warning: This simp argument is unused:
+  eq 2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [mass, show rest (unitW (n + 1)) = unitW n from rfl, unitW, Int.one_mul, eq 0, eq 1, ih]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+TritFormal/TritSketch.lean:532:24: warning: This simp argument is unused:
+  ih
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [mass, show rest (unitW (n + 1)) = unitW n from rfl, unitW, Int.one_mul, eq 0, eq 1, eq 2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+TritFormal/TritSketch.lean:571:2: error: Type mismatch
+  mass_shift x ?m.54
+has type
+  (@mass n (unitW n) fun y => ?m.54 (shift x y)) = mass (unitW n) ?m.54
+but is expected to have type
+  (@mass n (unitW n) fun y => if Tree.run (shift x y) t = total (shift x y) then 1 else 0) = hits t

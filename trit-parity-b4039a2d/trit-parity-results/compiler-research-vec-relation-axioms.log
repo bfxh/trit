@@ -1,0 +1,12 @@
+=== AuditResearchVecRelation typecheck ===
+'ResearchVecRelation.repr_deref' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ResearchVecRelation.repr_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ResearchVecRelation.repr_push_within_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ResearchVecRelation.repr_growth_alloc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ResearchVecRelation.repr_slice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ResearchVecRelation.repr_index_mut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ResearchVecRelation.repr_truncate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ResearchVecRelation.getLast_bv_eq_getD' depends on axioms: [propext]
+'ResearchVecRelation.repr_last_mut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ResearchVecRelation.repr_deref_mut' depends on axioms: [propext]
+EXIT=0

@@ -1,0 +1,63 @@
+TritFormal/TritSketch.lean:243:99: error: unsolved goals
+x : Row 64
+i : Fin 64
+⊢ (!(pack (rail 1 x))[↑i] && ((pack (rail 2 x))[↑i] ^^ odd[↑i])) = (!x i == 1 && (x i == 2 ^^ phase (↑i) false))
+TritFormal/TritSketch.lean:244:22: warning: This simp argument is unused:
+  rail
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [genWord, gen, BitVec.getLsbD_xor, BitVec.getLsbD_and, BitVec.getLsbD_not, i.isLt, pack_getLsbD,
+    odd_spec i]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+TritFormal/TritSketch.lean:244:28: warning: This simp argument is unused:
+  BitVec.getLsbD_xor
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [genWord, gen, rail, BitVec.getLsbD_and, BitVec.getLsbD_not, i.isLt, pack_getLsbD, odd_spec i]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+TritFormal/TritSketch.lean:244:48: warning: This simp argument is unused:
+  BitVec.getLsbD_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [genWord, gen, rail, BitVec.getLsbD_xor, BitVec.getLsbD_not, i.isLt, pack_getLsbD, odd_spec i]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+TritFormal/TritSketch.lean:244:68: warning: This simp argument is unused:
+  BitVec.getLsbD_not
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [genWord, gen, rail, BitVec.getLsbD_xor, BitVec.getLsbD_and, i.isLt, pack_getLsbD, odd_spec i]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+TritFormal/TritSketch.lean:245:12: warning: This simp argument is unused:
+  pack_getLsbD
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [genWord, gen, rail, BitVec.getLsbD_xor, BitVec.getLsbD_and, BitVec.getLsbD_not, i.isLt, odd_spec i]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+TritFormal/TritSketch.lean:245:26: warning: This simp argument is unused:
+  odd_spec i
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [genWord, gen, rail, BitVec.getLsbD_xor, BitVec.getLsbD_and, BitVec.getLsbD_not, i.isLt, pack_getLsbD]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+TritFormal/TritSketch.lean:255:37: error: Invalid argument name `b` for function `Nat.pow_le_pow_right`
+
+Hint: Perhaps you meant one of the following parameter names:
+  • `n`: b̵n̲
+  • `hx`: b̵h̲x̲
+  • `i`: b̵i̲
+  • `j`: b̵j̲
+TritFormal/TritSketch.lean:255:50: error: Expected type must not contain metavariables
+  ?m.62 > 0
+TritFormal/TritSketch.lean:262:12: error: Expected type must not contain free variables
+  encode f x p < 2 ^ 0
+
+Hint: Use the `+revert` option to automatically clean up and revert free variables
+TritFormal/TritSketch.lean:287:2: error: maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information

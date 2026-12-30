@@ -1,0 +1,121 @@
+{
+  "date": "2026-12-24",
+  "stage": "Bounded count/trivial-read pilot: count_unknowns, len, is_empty, words concrete std models and refinement against HeapVec.countUnknowns / Packed.countUnknowns",
+  "scope": {
+    "operations": [
+      "TriVec::len",
+      "TriVec::is_empty",
+      "TriVec::words",
+      "TriVec::count_unknowns"
+    ],
+    "fixture": "trit-parity-results/compiler-bulk-count-aeneas-probe.rs",
+    "extracted_raw_model": "trit-parity-results/compiler-bulk-count-aeneas-probe.lean",
+    "raw_extract_log": "trit-parity-results/compiler-bulk-count-aeneas-probe.log",
+    "raw_typecheck_log": "trit-parity-results/compiler-bulk-count-raw-typecheck.log",
+    "concrete_model": "trit-parity-results/compiler-aeneas-proof/ExtractBulkCountConcrete.lean",
+    "bounds": [
+      "Only len/is_empty/words/count_unknowns are covered by this pilot; the fixture is a simplified copy of bulk.rs logic. The original count_unknowns iterator map/sum chain was rewritten into an equivalent explicit index loop over the unknown-plane words so Aeneas does not emit unsupported Iterator::map/Map::next/Sum axioms; this fixture adaptation is not a translation-semantics proof.",
+      "The raw Aeneas model declares two external axioms: core.num.U64.count_ones and core.option.Option.as_ref. The concrete copy replaces them with popcount64/U32.ofNatCore and optionAsRef; no axiom declarations remain.",
+      "count_unknowns_refines requires the explicit overflow bound (convCountTriVec self).countUnknowns <= Usize.max because Aeneas models usize addition as checked/Result while the formal HeapVec.countUnknowns is a Nat sum. len/is_empty/words refinements have no precondition.",
+      "is_empty_refines targets decide ((convCountTriVec self).len = 0); count_unknowns_refines targets HeapVec.countUnknowns; count_unknowns_refines_packed additionally requires WellFormed and TailZero and invokes the existing HeapVec.countUnknowns_toPacked bridge to target Packed.countUnknowns.",
+      "The bit-level popcount64 model is not proved equivalent to a hardware u64::count_ones intrinsic; Option.as_ref, Vec indexing/len and the fixture loop are not proved equivalent to real Rust core/alloc implementations; Aeneas/Charon translation soundness and full compilation-chain refinement remain unproved.",
+      "These read-only methods have no error/panic branches and need no &mut self/borrow model; Vec capacity/allocation is abstracted by Aeneas lists/Vec wrappers. Package-dependency extraction TriVec axioms remain untouched.",
+      "The explicit overflow precondition countUnknowns <= Usize.max is derived in count_unknowns_refines_of_wellFormed / count_unknowns_refines_packed_of_wellFormed from WellFormed plus len.val + 63 <= Usize.max via sumCountOnes_le and wordCount_mul_le_add; the old direct-bound versions remain available."
+    ]
+  },
+  "proof_files": {
+    "concrete_model": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkCountConcrete.lean",
+      "sha256": "1ab8bcc32cbbc4a9fe1bfca24ccc02c16546e80c9b6fe8f9ee132c498fb1b2e4",
+      "note": "Generated ExtractBulkCount model with popcount64/count_ones and optionAsRef replacing the two external axioms; no axiom declarations remain."
+    },
+    "helpers_module": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkCountHelpers.lean",
+      "sha256": "005e584ce1f80d36e2d1cabf7473ea91125504bdd34077ea0c555cb30e1fd679",
+      "note": "Conversions, usize zero decision, count_ones/cast helpers, suffix sum lemmas and count_unknowns_loop_correct induction with explicit overflow bound.",
+      "module": "ExtractBulkCountHelpers",
+      "no_sorry_or_admit": true
+    },
+    "proof": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkFromCount.lean",
+      "sha256": "6d038e0c08aa58cdae6f9a21b3dfae2e4a6317fc4bc23b4d71950415c3b66967",
+      "note": "len_refines, is_empty_refines, words_refines, count_unknowns_refines and count_unknowns_refines_packed.",
+      "module": "ExtractBulkFromCount",
+      "no_sorry_or_admit": true
+    },
+    "axiom_audit": {
+      "path": "trit-parity-results/compiler-aeneas-proof/AuditBulkCount.lean",
+      "sha256": "4663c16ac5ae9f0b65aa2997d3722e5b41331f5c39a4f89d8355c7c01160ba70",
+      "note": "Axiom audit file for the count pilot functions and theorems."
+    }
+  },
+  "replaced_std_axioms": [
+    {
+      "axiom": "core.num.U64.count_ones",
+      "concrete_model": "extract_bulk_count.popcount64 / core.num.U64.count_ones",
+      "description": "Bit-level count of set bits in a 64-bit word via List.range 64 countP getLsbD, cast to U32.",
+      "proof_theorems": [
+        "count_ones_ok",
+        "count_unknowns_loop_correct"
+      ]
+    },
+    {
+      "axiom": "core.option.Option.as_ref",
+      "concrete_model": "extract_bulk_count.optionAsRef",
+      "description": "Option values are immutable; returns ok o.",
+      "proof_theorems": [
+        "count_option_as_ref_eq",
+        "count_unknowns_refines"
+      ]
+    }
+  ],
+  "main_theorems": {
+    "len_refines": "For any local TriVec self, exists r with impl.len self = ok r and r.val = (convCountTriVec self).len.",
+    "is_empty_refines": "For any self, exists b with is_empty self = ok b and b = decide ((convCountTriVec self).len = 0).",
+    "words_refines": "For any self, exists r with words self = ok r and r.val = (convCountTriVec self).words.",
+    "count_unknowns_refines": "For any self and bound (convCountTriVec self).countUnknowns <= Usize.max, exists r with count_unknowns self = ok r and r.val = (convCountTriVec self).countUnknowns.",
+    "count_unknowns_refines_packed": "Under WellFormed, TailZero and the same overflow bound, count_unknowns returns r with r.val = (convCountTriVec self).toPacked.countUnknowns.",
+    "count_unknowns_refines_of_wellFormed": "For WellFormed (convCountTriVec self), len.val + 63 <= Usize.max, exists r with count_unknowns self = ok r and r.val = (convCountTriVec self).countUnknowns (overflow bound derived from WellFormed + len bound via sumCountOnes_le/wordCount_mul_le_add).",
+    "count_unknowns_refines_packed_of_wellFormed": "Under WellFormed, TailZero and len.val + 63 <= Usize.max, count_unknowns returns r with r.val = (convCountTriVec self).toPacked.countUnknowns."
+  },
+  "supporting_theorems": [
+    "count_option_as_ref_eq",
+    "usize_eq_zero_decide",
+    "count_ones_ok",
+    "suffixSum_ge",
+    "suffixSum_step",
+    "suffixSum_localWords_step",
+    "sumCountOnes_cons",
+    "sumCountOnes_eq_map_sum",
+    "sumCountOnes_localWords_eq_suffix_zero",
+    "count_unknowns_loop_correct",
+    "sumCountOnes_le",
+    "wordCount_mul_le_add",
+    "countUnknowns_le_of_wellFormed"
+  ],
+  "verification": {
+    "raw_typecheck_log": "trit-parity-results/compiler-bulk-count-raw-typecheck.log",
+    "raw_typecheck_exit": 0,
+    "concrete_typecheck_log": "trit-parity-results/compiler-bulk-count-concrete-typecheck.log",
+    "concrete_typecheck_exit": 0,
+    "helpers_typecheck_log": "trit-parity-results/compiler-bulk-count-helpers-typecheck.log",
+    "helpers_typecheck_exit": 0,
+    "proof_typecheck_log": "trit-parity-results/compiler-bulk-from-count-typecheck.log",
+    "proof_typecheck_exit": 0,
+    "axioms_log": "trit-parity-results/compiler-bulk-from-count-axioms.log",
+    "axioms_exit": 0,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "remaining_gaps": [
+    "No mechanized refinement for packed/entry or remaining TriVec methods and no full bulk.rs crate extraction.",
+    "No proof that popcount64/count_ones, Option.as_ref, Vec indexing or the fixture loop match actual Rust core/alloc implementations; the fixture adapts the original Iterator::map/sum chain to an index loop.",
+    "No proof of Aeneas/Charon translation semantics from Rust to Lean.",
+    "No Vec heap allocation/capacity/reallocation or Rust borrowing/aliasing model; these read-only ops use list wrappers.",
+    "No full rustc/LLVM/hardware compilation-chain refinement.",
+    "Package-dependency extraction TriVec axioms remain untouched."
+  ]
+}

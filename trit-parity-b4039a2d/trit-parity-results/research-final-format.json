@@ -1,0 +1,287 @@
+[
+  {
+    "package": "trit-log",
+    "roots": 1,
+    "exit": 0
+  },
+  {
+    "package": "trit-fsguard",
+    "roots": 2,
+    "exit": 0
+  },
+  {
+    "package": "trit-bench",
+    "roots": 2,
+    "exit": 0
+  },
+  {
+    "package": "trit-fuzz",
+    "roots": 3,
+    "exit": 0
+  },
+  {
+    "package": "trit-core",
+    "roots": 5,
+    "exit": 0
+  },
+  {
+    "package": "trit-learn",
+    "roots": 5,
+    "exit": 0
+  },
+  {
+    "package": "trit-graph",
+    "roots": 4,
+    "exit": 0
+  },
+  {
+    "package": "trit-gamescan",
+    "roots": 3,
+    "exit": 0
+  },
+  {
+    "package": "trit-train",
+    "roots": 6,
+    "exit": 0
+  },
+  {
+    "package": "trit-lsp",
+    "roots": 4,
+    "exit": 0
+  },
+  {
+    "package": "trit-eval",
+    "roots": 3,
+    "exit": 0
+  },
+  {
+    "package": "trit-sat",
+    "roots": 3,
+    "exit": 0
+  },
+  {
+    "package": "trit-count",
+    "roots": 12,
+    "exit": 0
+  },
+  {
+    "package": "trit-bdd",
+    "roots": 7,
+    "exit": 0
+  },
+  {
+    "package": "trit-mv",
+    "roots": 2,
+    "exit": 0
+  },
+  {
+    "package": "trit-mmap",
+    "roots": 2,
+    "exit": 0
+  },
+  {
+    "package": "trit-simd",
+    "roots": 2,
+    "exit": 0
+  },
+  {
+    "package": "trit-num",
+    "roots": 3,
+    "exit": 0
+  },
+  {
+    "package": "trit-export",
+    "roots": 6,
+    "exit": 0
+  },
+  {
+    "package": "trit-ir",
+    "roots": 10,
+    "exit": 0
+  },
+  {
+    "package": "trit-clean",
+    "roots": 5,
+    "exit": 0
+  },
+  {
+    "package": "trit-circuit",
+    "roots": 7,
+    "exit": 0
+  },
+  {
+    "package": "trit-cli",
+    "roots": 57,
+    "exit": 0
+  },
+  {
+    "package": "trit-belnap",
+    "roots": 1,
+    "exit": 0
+  },
+  {
+    "package": "trit-capacity",
+    "roots": 1,
+    "exit": 0
+  },
+  {
+    "package": "trit-mdd",
+    "roots": 14,
+    "exit": 0
+  },
+  {
+    "package": "trit-policy",
+    "roots": 5,
+    "exit": 0
+  },
+  {
+    "package": "trit-schedule",
+    "roots": 5,
+    "exit": 0
+  },
+  {
+    "package": "trit-build",
+    "roots": 34,
+    "exit": 0
+  },
+  {
+    "package": "trit-redteam",
+    "roots": 2,
+    "exit": 0
+  },
+  {
+    "package": "trit-fmt",
+    "roots": 15,
+    "exit": 0
+  },
+  {
+    "package": "trit-evidence",
+    "roots": 7,
+    "exit": 0
+  },
+  {
+    "package": "trit-wasm",
+    "roots": 1,
+    "exit": 0
+  },
+  {
+    "package": "sansheng",
+    "roots": 1,
+    "exit": 0
+  },
+  {
+    "package": "trit-net",
+    "roots": 18,
+    "exit": 0
+  },
+  {
+    "package": "trit-texture",
+    "roots": 34,
+    "exit": 0
+  },
+  {
+    "package": "trit-parts",
+    "roots": 79,
+    "exit": 0
+  },
+  {
+    "package": "trit-data",
+    "roots": 8,
+    "exit": 0
+  },
+  {
+    "package": "trit-machines",
+    "roots": 6,
+    "exit": 0
+  },
+  {
+    "package": "trit-codec",
+    "roots": 7,
+    "exit": 0
+  },
+  {
+    "package": "trit-attn",
+    "roots": 3,
+    "exit": 0
+  },
+  {
+    "package": "trit-float",
+    "roots": 6,
+    "exit": 0
+  },
+  {
+    "package": "trit-dot",
+    "roots": 6,
+    "exit": 0
+  },
+  {
+    "package": "trit-gemm",
+    "roots": 2,
+    "exit": 0
+  },
+  {
+    "package": "trit-gpu",
+    "roots": 23,
+    "exit": 0
+  },
+  {
+    "package": "trit-wspace",
+    "roots": 140,
+    "exit": 0
+  },
+  {
+    "package": "trit-unsafe",
+    "roots": 1,
+    "exit": 0
+  },
+  {
+    "package": "trit-procscan",
+    "roots": 1,
+    "exit": 0
+  },
+  {
+    "package": "trit-ops",
+    "roots": 22,
+    "exit": 0
+  },
+  {
+    "package": "trit-re",
+    "roots": 23,
+    "exit": 0
+  },
+  {
+    "package": "trit-immune",
+    "roots": 37,
+    "exit": 0
+  },
+  {
+    "package": "pwaudit",
+    "roots": 3,
+    "exit": 0
+  },
+  {
+    "package": "trit-orch",
+    "roots": 71,
+    "exit": 0
+  },
+  {
+    "package": "trit-doctor",
+    "roots": 5,
+    "exit": 0
+  },
+  {
+    "package": "trit-splat",
+    "roots": 10,
+    "exit": 0
+  },
+  {
+    "package": "trit-embedded",
+    "roots": 4,
+    "exit": 0
+  },
+  {
+    "package": "trit-tensor",
+    "roots": 3,
+    "exit": 0
+  }
+]

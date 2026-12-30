@@ -1,0 +1,18 @@
+=== root 1 ===
+n=5 depth=5 hits=232 depth_seconds=35.785 expanded=3127165 memo=3127165
+n=5 curve=232 total_seconds=35.786 expanded=3127165 memo=3127165
+=== root 5 ===
+n=5 depth=5 hits=239 depth_seconds=50.820 expanded=4232784 memo=4232784
+n=5 curve=239 total_seconds=50.821 expanded=4232784 memo=4232784
+=== root 21 ===
+n=5 depth=5 hits=239 depth_seconds=112.525 expanded=9197854 memo=9197854
+n=5 curve=239 total_seconds=112.527 expanded=9197854 memo=9197854
+=== root 85 ===
+n=5 depth=5 hits=238 depth_seconds=99.537 expanded=8066645 memo=8066645
+n=5 curve=238 total_seconds=99.542 expanded=8066645 memo=8066645
+=== root 341 ===
+n=5 depth=5 hits=236 depth_seconds=48.458 expanded=4082435 memo=4082435
+n=5 curve=236 total_seconds=48.460 expanded=4082435 memo=4082435
+=== root 342 ===
+n=5 depth=5 hits=238 depth_seconds=97.112 expanded=7956922 memo=7956922
+n=5 curve=238 total_seconds=97.117 expanded=7956922 memo=7956922

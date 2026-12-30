@@ -1,0 +1,5 @@
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe tools/terminology.py check
+terms: files=56 terms=17 anchors=35 drift=0
+terms: clean -- authorities still say what the registry cites
+
+EXIT: 0

@@ -1,0 +1,3 @@
+# Compile archived ExtractLenProof.lean against archived concrete/packed proofs
+# LEAN_PATH=E:/tmp/trit-parity-tools-20261222/aeneas-lean-cache/.lake/build/lib/lean;E:/tmp/trit-parity-tools-20261222/tritformal-out;E:/tmp/trit-parity-tools-20261222/proof-out
+# exit=0

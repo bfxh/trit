@@ -1,0 +1,38 @@
+[
+  {
+    "name": "pi: Machin 系数对调",
+    "file": "scripts/pwaudit_pi_tables.py",
+    "old": "    pi = 16 * arctan_inv(5, one) - 4 * arctan_inv(239, one)",
+    "new": "    pi = 4 * arctan_inv(5, one) - 16 * arctan_inv(239, one)",
+    "pkg": "scripts/pwaudit_pi_tables.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "pi: 级数分母少一阶",
+    "file": "scripts/pwaudit_pi_tables.py",
+    "old": "        part = term // (2 * k + 1)",
+    "new": "        part = term // (2 * k)",
+    "pkg": "scripts/pwaudit_pi_tables.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "pi: 对账比较反向",
+    "file": "scripts/pwaudit_pi_tables.py",
+    "old": "    return [i for i, (a, b) in enumerate(zip(table, expect)) if a != b]",
+    "new": "    return [i for i, (a, b) in enumerate(zip(table, expect)) if a == b]",
+    "pkg": "scripts/pwaudit_pi_tables.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "pi: 漏读 S3 表",
+    "file": "scripts/pwaudit_pi_tables.py",
+    "old": "    for name in (\"P\", \"S0\", \"S1\", \"S2\", \"S3\"):",
+    "new": "    for name in (\"P\", \"S0\", \"S1\", \"S2\"):",
+    "pkg": "scripts/pwaudit_pi_tables.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

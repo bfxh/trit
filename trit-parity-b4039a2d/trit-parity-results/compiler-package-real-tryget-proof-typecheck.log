@@ -1,0 +1,104 @@
+=== ExtractPackedRealTryGetProof typecheck ===
+ExtractPackedRealTryGetProof.lean:121:56: warning: This simp argument is unused:
+  Std.bind_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [toQueryInnerResult, toQueryTernary]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractPackedRealTryGetProof.lean:122:56: warning: This simp argument is unused:
+  Std.bind_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [toQueryInnerResult, toQueryTernary]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractPackedRealTryGetProof.lean:123:46: warning: This simp argument is unused:
+  Std.bind_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [toQueryInnerResult, toQueryTernary]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractPackedRealTryGetProof.lean:155:15: warning: This simp argument is unused:
+  Std.bind_tc_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Std.bind_assoc, Std.bind_ok]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractPackedRealTryGetProof.lean:155:47: warning: This simp argument is unused:
+  Std.bind_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Std.bind_tc_eq, Std.bind_assoc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractPackedRealTryGetProof.lean:171:15: warning: This simp argument is unused:
+  Std.bind_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractPackedRealTryGetProof.lean:173:15: warning: This simp argument is unused:
+  bind_dite_map
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Std.bind_ok, eq_ndrec_symm_const, toQueryInnerResult, toQueryTernary, toQueryError]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractPackedRealTryGetProof.lean:173:30: warning: This simp argument is unused:
+  Std.bind_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [bind_dite_map, eq_ndrec_symm_const, toQueryInnerResult, toQueryTernary, toQueryError]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractPackedRealTryGetProof.lean:173:43: warning: This simp argument is unused:
+  eq_ndrec_symm_const
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [bind_dite_map, Std.bind_ok, toQueryInnerResult, toQueryTernary, toQueryError]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractPackedRealTryGetProof.lean:176:10: warning: This simp argument is unused:
+  toQueryInnerResult
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [toQueryTernary, toQueryError]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractPackedRealTryGetProof.lean:176:30: warning: This simp argument is unused:
+  toQueryTernary
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [toQueryInnerResult, toQueryError]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractPackedRealTryGetProof.lean:176:46: warning: This simp argument is unused:
+  toQueryError
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [toQueryInnerResult, toQueryTernary]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractPackedRealTryGetProof.lean:165:11: warning: `extract_packed.trit_core.bulk.TriVec.try_get.match_1` refers to an auto-generated auxiliary declaration. These are not stable across refactors; consider using a different approach.
+
+Note: This linter can be disabled with `set_option linter.auxLemma false`
+ExtractPackedRealTryGetProof.lean:166:11: warning: `extract_packed.trit_core.bulk.TriVec.try_get.match_3` refers to an auto-generated auxiliary declaration. These are not stable across refactors; consider using a different approach.
+
+Note: This linter can be disabled with `set_option linter.auxLemma false`
+ExtractPackedRealTryGetProof.lean:167:11: warning: `extract_packed.trit_core.bulk.TriVec.try_get.match_5` refers to an auto-generated auxiliary declaration. These are not stable across refactors; consider using a different approach.
+
+Note: This linter can be disabled with `set_option linter.auxLemma false`
+ExtractPackedRealTryGetProof.lean:168:11: warning: `extract_bulk_query.TriVec.try_get.match_1` refers to an auto-generated auxiliary declaration. These are not stable across refactors; consider using a different approach.
+
+Note: This linter can be disabled with `set_option linter.auxLemma false`
+ExtractPackedRealTryGetProof.lean:169:11: warning: `extract_bulk_query.TriVec.try_get.match_3` refers to an auto-generated auxiliary declaration. These are not stable across refactors; consider using a different approach.
+
+Note: This linter can be disabled with `set_option linter.auxLemma false`
+ExtractPackedRealTryGetProof.lean:170:11: warning: `extract_bulk_query.TriVec.try_get.match_5` refers to an auto-generated auxiliary declaration. These are not stable across refactors; consider using a different approach.
+
+Note: This linter can be disabled with `set_option linter.auxLemma false`
+EXIT=0

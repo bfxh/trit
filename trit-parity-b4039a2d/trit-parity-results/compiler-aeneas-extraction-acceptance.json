@@ -1,0 +1,51 @@
+{
+  "source_body_checks": {
+    "ODD:package": true,
+    "carry_word:package": true,
+    "packed:package": true,
+    "carry_word:local": true,
+    "packed:local": true,
+    "TriVec.len": true,
+    "TriVec.ones": true,
+    "TriVec.unknowns": true,
+    "TriVec.fields": true
+  },
+  "all_source_checks_pass": true,
+  "source_sha256": {
+    "mod3_parity.rs": "af7f8830fe9727917d481721b9e56e5e8a0983e19f101d9aa048ccf1a9caf95b",
+    "bulk.rs": "0077cda3ff5ef6089475d0c5b72bffc3aa0eb7b417df8ee45a39b73f09bb4b73"
+  },
+  "package_extraction": {
+    "llbc_bytes": 566420,
+    "llbc_sha256": "bb98756f9860f27932d0932ef842714ada616dbb201ae23a57801f010b2fb873",
+    "lean_sha256": "700b62b7c3e14b64e5ed33761b7cff4d2905d7fbcb55fe14462e5562e92fed29",
+    "opaque_axioms": [
+      "core.num.U64.count_ones",
+      "core.option.Option.map_or",
+      "trit_core.bulk.TriVec",
+      "trit_core.bulk.TriVec.ones",
+      "trit_core.bulk.TriVec.unknowns"
+    ],
+    "TriVec_is_opaque_axiom": true,
+    "packed_loop_present": true
+  },
+  "local_exact_fixture": {
+    "llbc_bytes": 613958,
+    "llbc_sha256": "2b3a3eec34f6fbec5ced9da7808915660a3f68e7732689b4447e0e8cf02c6436",
+    "lean_sha256": "f2b520beb3802d52aa83f68ad12fbb15dc9169f7570b8d098eda09dd43ffd498",
+    "axioms": [
+      "core.num.U64.count_ones",
+      "core.option.Option.map_or",
+      "core.option.Option.as_deref"
+    ],
+    "TriVec_is_structure": true,
+    "vec_fields_present": true,
+    "packed_loop_present": true
+  },
+  "still_trusted_or_unproved": [
+    "Aeneas functional translation semantics and its Rust-to-Lean refinement theorem are not re-proved here",
+    "standard-library iterator, Option, slice indexing and count_ones models/axioms remain external assumptions",
+    "Aeneas does not expose a machine-level allocation, capacity, pointer provenance or borrow-stack refinement proof for Vec in these outputs",
+    "the local TriVec fixture copies exact field types and getter bodies; derives and the rest of trit-core are omitted"
+  ]
+}

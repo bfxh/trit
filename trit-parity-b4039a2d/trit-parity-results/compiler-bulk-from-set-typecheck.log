@@ -1,0 +1,63 @@
+=== ExtractBulkFromSet typecheck ===
+ExtractBulkFromSet.lean:33:6: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+ExtractBulkFromSet.lean:126:14: warning: This simp argument is unused:
+  HeapVec.normalizeUnknowns
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [convSetTriVec, convSetTernary, self1, hu, HeapVec.setAt, HeapVec.clearUnknowns, HeapVec.allZero, hset]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractBulkFromSet.lean:126:41: warning: This simp argument is unused:
+  HeapVec.allZero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [convSetTriVec, convSetTernary, self1, hu, HeapVec.setAt, HeapVec.clearUnknowns,
+    HeapVec.normalizeUnknowns, hset]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractBulkFromSet.lean:203:29: warning: This simp argument is unused:
+  hset_planes
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [convSetTriVec, convSetTernary, self1, hu, HeapVec.setAt, HeapVec.clearUnknowns,
+    HeapVec.normalizeUnknowns, HeapVec.allZero, hset_ones, hball_set]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractBulkFromSet.lean:338:32: warning: This simp argument is unused:
+  hset_planes
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [convSetTriVec, convSetTernary, self1, hu, HeapVec.setAt, HeapVec.clearUnknowns,
+    HeapVec.normalizeUnknowns, HeapVec.allZero, hset_ones_or, hball_set]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractBulkFromSet.lean:409:10: warning: Unused tactic linter: `change
+  ∃ self1 : extract_bulk_set.TriVec,
+    (do
+          let (v, o, cleared_last_unknown) := (ones1, some planes1, false)
+          if cleared_last_unknown then 
+            ok (core.result.Result.Ok (), { self with ones := v, unknowns := none })
+          else
+            ok (core.result.Result.Ok (), { self with ones := v, unknowns := o })) =
+        ok (core.result.Result.Ok (), self1) ∧
+      convSetTriVec self1 =
+        (convSetTriVec self).setAt i.val (convSetTernary extract_bulk_set.Ternary.Unknown)` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+ExtractBulkFromSet.lean:473:10: warning: Unused tactic linter: `change
+  ∃ self1 : extract_bulk_set.TriVec,
+    (do
+          let (v, o, cleared_last_unknown) := (ones1, some planes1, false)
+          if cleared_last_unknown then 
+            ok (core.result.Result.Ok (), { self with ones := v, unknowns := none })
+          else
+            ok (core.result.Result.Ok (), { self with ones := v, unknowns := o })) =
+        ok (core.result.Result.Ok (), self1) ∧
+      convSetTriVec self1 =
+        (convSetTriVec self).setAt i.val (convSetTernary extract_bulk_set.Ternary.Unknown)` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+EXIT=0

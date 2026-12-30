@@ -1,0 +1,4 @@
+COMMAND: lake env leanchecker -v --fresh TritFormal.TritParity
+replaying TritFormal.TritParity with --fresh
+
+EXIT: 0

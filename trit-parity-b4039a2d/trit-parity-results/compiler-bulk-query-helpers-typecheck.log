@@ -1,0 +1,40 @@
+=== ExtractBulkQueryHelpers typecheck ===
+ExtractBulkQueryHelpers.lean:70:2: warning: Unused tactic linter: `unfold Packed.WellFormed at h` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+ExtractBulkQueryHelpers.lean:89:19: warning: This simp argument is unused:
+  hu
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractBulkQueryHelpers.lean:167:12: warning: This simp argument is unused:
+  BitVec.getLsbD_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [BitVec.getLsbD_ushiftRight, hb]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractBulkQueryHelpers.lean:167:32: warning: This simp argument is unused:
+  BitVec.getLsbD_ushiftRight
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [BitVec.getLsbD_and, hb]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractBulkQueryHelpers.lean:190:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+ExtractBulkQueryHelpers.lean:194:8: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+ExtractBulkQueryHelpers.lean:205:32: warning: Variable name `hqv` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hqv
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+EXIT=0

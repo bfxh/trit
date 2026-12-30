@@ -1,0 +1,7 @@
+=== AuditPackedRealReplace typecheck ===
+'ExtractPackedRealReplaceProof.real_replace_unknowns_closure_call_mut' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ExtractPackedRealReplaceProof.real_replace_unknowns_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractPackedRealReplaceProof.real_replace_unknowns_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

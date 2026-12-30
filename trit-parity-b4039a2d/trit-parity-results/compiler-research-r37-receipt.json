@@ -1,0 +1,51 @@
+{
+  "round": 37,
+  "date": "2026-12-29",
+  "kind": "compiler-research-r37-receipt",
+  "status": "cEval-side did12/did13 main-loop w-invariant chains landed; whole-function evalFn hbr bridge premise open",
+  "main_loop_w_invariant_proved": true,
+  "main_loop_w_invariant_scope": "cEval-side only (did12 and did13)",
+  "whole_function_evalfn_bridge_proved": false,
+  "hbr_premise_instantiated": false,
+  "new_lean_modules": 133,
+  "new_theorem_declarations": 686,
+  "distinct_theorem_names": 641,
+  "sim_axiom_audit": {
+    "all_std3_only": true,
+    "audited": 641,
+    "sorryAx_present": false,
+    "non_std3_axioms": [],
+    "summary_file": "trit-parity-results/compiler-research-r37-sim-axiom-audit.json"
+  },
+  "clean_rebuild": {
+    "ok": true,
+    "clean_dir": "F:\\r37-clean-rebuild-20261229",
+    "module_count": 133,
+    "theorem_count": 641,
+    "sum_wall_s": 16614.77,
+    "json": "trit-parity-results/compiler-research-r37-clean-rebuild.json"
+  },
+  "baseline": {
+    "manifest_rel_path": "trit-parity-results/compiler-research-r37-r36-baseline-sha256sums.txt",
+    "manifest_entries": 6332,
+    "manifest_sha256": "8bd02b9d4d4cc0dbaee1977274d994337c45aee3554afa3f02fce72ae1ad5770"
+  },
+  "updated_docs": [
+    "00-README.md",
+    "trit-parity-results/VERIFICATION.md",
+    "trit-parity-results/compiler-research-roadmap.md",
+    "trit-parity-results/compiler-aeneas-refinement-interface.md",
+    "trit-parity-results/compiler-research-gap-matrix.json",
+    "trit-parity-results/compiler-research-real-dependency-bridge.json"
+  ],
+  "new_results_files": [
+    "trit-parity-results/compiler-research-r37-verification-summary.json",
+    "trit-parity-results/compiler-research-r37-receipt.json",
+    "trit-parity-results/compiler-research-r37-clean-rebuild.json",
+    "trit-parity-results/compiler-research-r37-sim-axiom-audit.json",
+    "trit-parity-results/compiler-research-r37-module-map.json",
+    "trit-parity-results/compiler-research-r37-r36-baseline-sha256sums.txt"
+  ],
+  "new_lean_files_manifest_entry_count": 133,
+  "new_files_manifest_entry_count": 139
+}

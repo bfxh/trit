@@ -1,0 +1,46 @@
+=== AuditBorrowTreeAllocLayout typecheck ===
+'BorrowAllocProof.BTreeWf_access' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.access_disabled_on_path_rejected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.access_disabled_target_rejected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.access_write_frozen_non_cell_target_rejected' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'BorrowAllocProof.access_ancestor_entry_unchanged' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.access_offpath_active_write_survives' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.access_offpath_frozen_non_cell_write_disabled' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'BorrowAllocProof.access_offpath_frozen_cell_write_stays_frozen' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'BorrowAllocProof.access_target_write_perm_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.retag_preserves_BTreeWf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.retag_eq_none_of_dup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.retag_findTag_other' depends on axioms: [propext]
+'BorrowAllocProof.scen_disjoint_active_siblings_coexist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.scen_shared_sibling_disabled_after_sibling_write' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'BorrowAllocProof.scen_parent_child_alternating_reactivation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.scen_two_phase_borrow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.scen_unsafe_cell_interior_mutability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.scen_retag_two_phase_insertion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.alignUp_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.alignUp_mod' depends on axioms: [propext]
+'BorrowAllocProof.dealloc_preserves_WfM' depends on axioms: [propext, Quot.sound]
+'BorrowAllocProof.use_after_free_ptrRead_none' depends on axioms: [propext, Quot.sound]
+'BorrowAllocProof.use_after_free_ptrWrite_none' depends on axioms: [propext, Quot.sound]
+'BorrowAllocProof.alloc_preserves_WfM' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.alloc_ptrRead_ok' depends on axioms: [propext, Quot.sound]
+'BorrowAllocProof.alloc_preserves_other_ptrRead' depends on axioms: [propext]
+'BorrowAllocProof.ptrWrite_preserves_WfM' depends on axioms: [propext, Quot.sound]
+'BorrowAllocProof.ptrWrite_ptrRead_same' depends on axioms: [propext, Quot.sound]
+'BorrowAllocProof.ptrWrite_bounds_rejected' depends on axioms: [propext, Quot.sound]
+'BorrowAllocProof.ptrRead_bounds_rejected' depends on axioms: [propext, Quot.sound]
+'BorrowAllocProof.reuseFreed_preserves_WfM' depends on axioms: [propext, Quot.sound]
+'BorrowAllocProof.address_reuse_provenance_separation' depends on axioms: [propext, Quot.sound]
+'BorrowAllocProof.cStructLayout_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BorrowAllocProof.layout_S1_u8_u64_u16' does not depend on any axioms
+'BorrowAllocProof.layout_S2_u64_u8_u64' does not depend on any axioms
+'BorrowAllocProof.layout_S3_u32_u128_u8' does not depend on any axioms
+EXIT=0

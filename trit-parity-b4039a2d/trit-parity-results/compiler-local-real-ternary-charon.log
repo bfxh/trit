@@ -1,0 +1,17 @@
+warning: `cargo miri setup` failed for target `x86_64-unknown-linux-gnu`; falling back to rustc's default sysroot: error: no such command: `miri`
+
+help: a command with a similar name exists: `fix`
+
+help: view all installed commands with `cargo --list`
+help: find a package to install `miri` with `cargo search cargo-miri`
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.230
+   Compiling thiserror v2.0.21
+   Compiling serde v1.0.230
+   Compiling syn v3.0.10
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.230
+   Compiling trit-core v0.12.0 (/mnt/e/tmp/trit-parity-tools-20261222/not-real-ws/crates/trit-core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.21s

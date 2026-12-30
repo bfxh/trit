@@ -1,0 +1,85 @@
+{
+  "date": "2026-12-23",
+  "stage": "Bounded single-operation pilot: replace two std axioms for try_from_binary and prove extracted result refines HeapVec model",
+  "scope": {
+    "operation": "TriVec::try_from_binary",
+    "fixture": "trit-parity-results/compiler-bulk-aeneas-probe.rs",
+    "extracted_raw_model": "trit-parity-results/compiler-bulk-aeneas-probe.lean",
+    "bounds": [
+      "Only try_from_binary; from_bools/from_ternary/set/not/assign/replace_unknowns and other TriVec operations are not mechanized in this pilot.",
+      "The fixture is a simplified copy of the relevant bulk.rs functions, not a full extraction of the trit-core crate.",
+      "The two concrete std models vecTruncate and sliceLastMut are hand-written replacements for Aeneas std axioms; they are not proved equivalent to the actual Rust core/alloc implementations.",
+      "try_from_binary is an associated constructor without a &mut self receiver, so the MutOutcome/mut* write-back wrappers do not apply to it; the pilot proves consistency with heapTryFromBinary and the ConstructOutcome/heapFromBinary wrapper instead.",
+      "Aeneas/Charon translation soundness, Vec allocation/capacity/borrowing/aliasing/pointer provenance, panic unwind/abort runtime, and full rustc/LLVM/hardware compilation refinement remain unproved.",
+      "Package-dependency extraction TriVec axioms remain untouched."
+    ]
+  },
+  "proof_files": {
+    "concrete_model": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkConcrete.lean",
+      "sha256": "691b1454273cab0283da400864783af724217f0d3bd371286b99fc1613792cd0",
+      "note": "Generated Lean extraction with two external axioms replaced by concrete definitions; no axiom declarations remain."
+    },
+    "refinement_proof": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkProof.lean",
+      "sha256": "b3bb53276b05529b060075091f806b00f14c7d2df06666b57d300c31e7215c34",
+      "module": "ExtractBulkProof",
+      "imports": ["ExtractBulkConcrete", "ExtractInvariants"],
+      "no_sorry_or_admit": true
+    }
+  },
+  "replaced_std_axioms": [
+    {
+      "axiom": "alloc.vec.Vec.truncate",
+      "concrete_model": "extract_bulk_test.vecTruncate",
+      "description": "Returns ok of alloc.vec.Vec.from (v.val.take n.val), preserving the slice bound.",
+      "proof_theorems": ["ExtractBulkProof.truncate_ok"]
+    },
+    {
+      "axiom": "core.slice.Slice.last_mut",
+      "concrete_model": "extract_bulk_test.sliceLastMut",
+      "description": "Empty slice returns none and an identity setter; nonempty slice returns its last element and a setter replacing the last element while preserving the slice bound.",
+      "proof_theorems": ["ExtractBulkProof.last_mut_nil", "ExtractBulkProof.last_mut_cons"]
+    }
+  ],
+  "interface_definitions": {
+    "conversion": [
+      "ExtractBulkProof.convError : extract_bulk_test.TriVecError -> TriVecError",
+      "ExtractBulkProof.convTriVec : extract_bulk_test.TriVec -> HeapVec",
+      "ExtractBulkProof.convResult : core.result.Result extract_bulk_test.TriVec extract_bulk_test.TriVecError -> Except TriVecError HeapVec"
+    ]
+  },
+  "theorems": {
+    "arithmetic_and_mask": {
+      "last_mask_refines": "For every Usize len, exists U64 z with extract_bulk_test.last_mask len = ok z and z.bv = TriPlane.lastMask len.val.",
+      "div_ceil64_eq": "For every Usize len, exists Usize need with core.num.Usize.div_ceil len 64#usize = ok need and need.val = wordCount len.val.",
+      "supporting": ["rem64_eq", "shift_one_eq", "shiftedOne_val", "sub_one_eq_ok"]
+    },
+    "word_list_construction": {
+      "truncateAndMask_eq_localWords_setLast": "Under wordCount len <= ones.length, z.bv = lastMask len, and ones.take (wordCount len) = x :: xs, truncateAndMask (localWords ones) len equals localWords ((x::xs).set (length-1) (getLast &&& z))."
+    },
+    "operation_refinement": {
+      "try_from_binary_refines": "For every Aeneas Vec U64 ones and Usize len, exists out such that extract_bulk_test.TriVec.try_from_binary ones len = ok out and convResult out = heapTryFromBinary (localWords ones.val) len.val.",
+      "try_from_binary_construct_wrapper": "For every ones and len, exists out with try_from_binary ones len = ok out and the ConstructOutcome/heapFromBinary wrapper agrees with convResult out (returned for ok, panicked for error)."
+    }
+  },
+  "verification": {
+    "concrete_typecheck_log": "trit-parity-results/compiler-bulk-refinement-concrete-typecheck.log",
+    "concrete_typecheck_exit": 0,
+    "proof_typecheck_log": "trit-parity-results/compiler-bulk-refinement-typecheck.log",
+    "proof_typecheck_exit": 0,
+    "axioms_log": "trit-parity-results/compiler-bulk-refinement-axioms.log",
+    "axioms_exit": 0,
+    "axioms": ["propext", "Classical.choice", "Quot.sound"]
+  },
+  "remaining_gaps": [
+    "No mechanized refinement for other TriVec operations or for the real bulk.rs crate; only the single-operation fixture pilot is covered.",
+    "No proof that vecTruncate/sliceLastMut match the actual Rust core/alloc implementations.",
+    "No proof of Aeneas/Charon translation semantics from Rust to Lean.",
+    "No Vec heap allocation/capacity/reallocation/borrowing/aliasing/pointer provenance model.",
+    "No Rust parser/borrow checker/Stacked Borrows semantics; no &mut wrapper applies to this constructor.",
+    "No from_binary panic runtime/unwind model; panic is represented by ConstructOutcome.panicked.",
+    "No full rustc/LLVM/hardware compilation-chain refinement.",
+    "Package-dependency extraction TriVec axioms remain untouched."
+  ]
+}

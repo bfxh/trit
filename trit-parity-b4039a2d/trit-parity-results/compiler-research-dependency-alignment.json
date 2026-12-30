@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-25",
+  "stage": "Textual source alignment plus subsequent selective real extraction and bridge",
+  "disclaimer": "Textual alignment checks remain textual only; they are not a semantics/ABI/layout/allocator proof. Subsequent selective Charon/Aeneas extraction of real bulk::TriVec and bridge are recorded in compiler-research-real-dependency-bridge.json, but translation soundness, std model equivalence, layout/allocator and machine semantics remain unproved.",
+  "files": {
+    "real_bulk_rs": {
+      "path": "trit-separation/crates/trit-core/src/bulk.rs",
+      "sha256": "0077cda3ff5ef6089475d0c5b72bffc3aa0eb7b417df8ee45a39b73f09bb4b73"
+    },
+    "extract_local_fixture": {
+      "path": "E:\\tmp\\trit-parity-tools-20261222\\extract-local\\src\\lib.rs",
+      "sha256": "3ad22cd9559caecf5f87d62f57bf30d015dfad176aadfeafa133631355cd1f6b"
+    },
+    "package_raw": {
+      "path": "trit-parity-results/compiler-aeneas-package.lean",
+      "sha256": "700b62b7c3e14b64e5ed33761b7cff4d2905d7fbcb55fe14462e5562e92fed29"
+    },
+    "package_concrete": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractPackedPackageConcrete.lean",
+      "sha256": "5b2c174625d013d06121a83448383b0d576a6b94a620ec570116d6125327e45e"
+    },
+    "package_proof": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractPackedPackageProof.lean",
+      "sha256": "a7368474bc3c93fffa9749656b19875e2122d7b4aca01d0abef8dab771dfe56f"
+    }
+  },
+  "checks": {
+    "tri_vec_fields_exact": true,
+    "ones_accessor_body_exact": true,
+    "unknowns_accessor_body_exact": true,
+    "carry_word_body_exact": true,
+    "local_fixture_has_ones_unknowns_len": true
+  },
+  "interpretation": "The fields len/ones/unknowns and accessors ones/unknowns in the real TriVec and extract_local fixture match textually. The earlier concrete copy aliases trit_core.bulk.TriVec to extract_local.TriVec as a structural proxy; the subsequent real extraction produces an actual trit_core.bulk.TriVec structure and ones/unknowns bodies and ExtractPackedRealProof bridges them to extract_local/packedFold. Translation soundness, std concrete model equivalence, layout/ABI/allocator and whole-crate semantics are still not proved.",
+  "next_steps": [
+    "Prove or certify Aeneas/Charon translation rules and real std operation model equivalence.",
+    "Extend selective real extraction to other trit-core bulk.rs operations and connect with borrow/provenance/allocator models."
+  ],
+  "real_extraction_bridge_file": "trit-parity-results/compiler-research-real-dependency-bridge.json",
+  "real_raw_model": {
+    "path": "trit-parity-results/compiler-aeneas-package-real-raw.lean",
+    "sha256": "d7570c0925188a8e2df8b1c27a367a358c65fdaae5886881284a441a4de9d1b0"
+  }
+}

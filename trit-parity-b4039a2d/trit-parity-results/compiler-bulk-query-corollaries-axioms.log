@@ -1,0 +1,14 @@
+=== ExtractBulkQueryCorollaries axioms ===
+'ExtractBulkFromQuery.read_local_inv_of_invHeap' depends on axioms: [propext, Quot.sound]
+'ExtractBulkFromQuery.try_get_refines_of_invHeap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.try_word_refines_of_invHeap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.is_binary_refines_of_invHeap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.to_bools_refines_of_invHeap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.try_get_refines_of_conv_invHeap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.invHeap_setAt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.invHeap_not' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.invHeap_andAssign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.invHeap_orAssign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.try_get_refines_after_setAt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.try_get_refines_after_heapFromBinary' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

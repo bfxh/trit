@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-23",
+  "stage": "len / tail-padding relation for the Aeneas local packed model",
+  "summary": "Adds ExtractLenProof.lean on top of the archived local model and packed proof. Under the TriVec word-count invariant, matching unknown/ones slice lengths, per-word disjointness and zero tail-padding bits, and assuming the logical length len, it proves that packed computes the mod-3 fold of bit weights over logical positions 0 .. len-1.",
+  "lean": {
+    "version": "Lean 4.36.0 (x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9)",
+    "isolated_toolchain": "E:/tmp/trit-parity-tools-20261222/lean-fixed",
+    "aeneas_backend_library": "E:/tmp/trit-parity-tools-20261222/aeneas-lean-cache/.lake/build/lib/lean",
+    "tritformal_library": "E:/tmp/trit-parity-tools-20261222/tritformal-out (TritFormal.Trit / TritMod3 / TritParity compiled from trit-separation/lean)"
+  },
+  "archived_file": {
+    "path": "trit-parity-results/compiler-aeneas-proof/ExtractLenProof.lean",
+    "sha256": "9682f02b46f140af5e8d72ed4b9c8c850a8cbfe3fe800cce2b9a2e6d5dd55715",
+    "module": "ExtractLenProof",
+    "imports": ["ExtractPackedProof"]
+  },
+  "definitions": {
+    "wordBit": "wordBit b p = (wordAt b (p / 64)).bv.getLsbD (p % 64)",
+    "sliceBit": "sliceBit s p = wordBit (some s) p",
+    "unknownBit": "unknownBit b p = wordBit b p",
+    "bitWeight": "bitWeight s b p = (if sliceBit s p then 1 else 0) + 2 * (if unknownBit b p then 1 else 0)",
+    "logicalFold": "logicalFold s b len = (List.range len).foldl (fun acc p => (acc + bitWeight s b p) % 3) 0"
+  },
+  "theorems": {
+    "ExtractLenProof.packedFold_eq_range_foldl": "packedFold s b i acc = foldl over k < s.val.length - i of (acc + popcount64 (wordAt (some s) (i+k)) + 2 * popcount64 (wordAt b (i+k))) % 3.",
+    "ExtractLenProof.packedFold_eq_logicalFold": "For s b len with len <= s.val.length*64 and tail bits false for sliceBit/unknownBit on [len, s.val.length*64), packedFold s b 0 0 = logicalFold s b len.",
+    "ExtractLenProof.packed_correct_logical": "For x : TriVec, assuming x.ones.val.length = (x.len.val + 63) / 64; matching unknowns length when present; per-word disjointness (ones[i] &&& wordAt (unknownsSlice x) i = 0#u64); and zero tail bits sliceBit/unknownBit on [x.len.val, (Vec.deref x.ones).val.length*64), there exists r : Usize with extract_local.packed x = ok r and r.val = logicalFold (Vec.deref x.ones) (unknownsSlice x) x.len.val."
+  },
+  "verification": {
+    "typecheck_log": "trit-parity-results/compiler-aeneas-len-proof-typecheck.log",
+    "typecheck_exit": 0,
+    "axiom_log": "trit-parity-results/compiler-aeneas-len-proof-axioms.log",
+    "axiom_exit": 0,
+    "axioms": ["propext", "Classical.choice", "Quot.sound"],
+    "no_sorry_or_admit": true
+  },
+  "remaining_gaps_explicit": [
+    "Aeneas Rust-to-Lean translation semantics (Charon/Aeneas soundness, Rust semantics) is not proved in this milestone.",
+    "Vec allocation, capacity, borrowing, aliasing and pointer provenance are not modeled/proved; the local Aeneas model represents Vec/Slice abstractly as lists.",
+    "Full rustc/LLVM/hardware compilation-chain refinement remains unproved; only the earlier leaf carry_word artifact certificate exists for a specific compiled function.",
+    "The len/tail-padding theorem assumes the well-formed word-count invariant and TailZero for both planes; it does not prove that all TriVec construction/mutation routines establish and preserve those invariants.",
+    "The package-dependency extraction model's TriVec axiom is untouched."
+  ]
+}

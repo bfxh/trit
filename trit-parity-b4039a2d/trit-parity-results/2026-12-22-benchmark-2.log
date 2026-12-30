@@ -1,0 +1,11 @@
+COMMAND: E:\cargo-target\trit-parity-20261222\release\examples\mod3_parity.exe
+n=1 optimal_hits_by_depth=[1, 2, 3] adaptive=2 fixed=2
+n=2 optimal_hits_by_depth=[3, 5, 8, 9] adaptive=3 fixed=4
+n=3 optimal_hits_by_depth=[9, 13, 19, 24, 27] adaptive=4 fixed=6
+verified=265720 legal words (n=0..11)
+n=64 residue=2 ns/trit planes=0.03199 packed=0.03525 adaptive=1.05734 planes/packed=0.907
+n=4096 residue=2 ns/trit planes=0.00315 packed=0.00476 adaptive=1.91135 planes/packed=0.663
+n=65537 residue=0 ns/trit planes=0.00287 packed=0.00378 adaptive=3.60906 planes/packed=0.759
+n=1048576 residue=2 ns/trit planes=0.00295 packed=0.00405 adaptive=3.91049 planes/packed=0.728
+
+EXIT: 0

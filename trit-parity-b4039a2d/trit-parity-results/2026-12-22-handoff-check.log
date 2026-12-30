@@ -1,0 +1,4 @@
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe scripts/sync_handoff_snapshot.py --check
+FAIL 快照已过期：账本现算 aca20684ecf7ee32，仓内快照 cfc3c35d51de3504 ⇒ 重跑同步
+
+EXIT: 1

@@ -1,0 +1,19 @@
+=== AuditMirFragment typecheck ===
+'MirFrag.getLocal_set_self' depends on axioms: [propext]
+'MirFrag.getLocal_set_ne' depends on axioms: [propext]
+'MirFrag.runLoopN_optRel' depends on axioms: [propext]
+'MirFrag.bodyAssign_optRel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirFrag.bodyAssignO_some_fields' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirFrag.assign_loop_optRel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirFrag.assign_loop_obs_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirFrag.bodyCount_optRel' depends on axioms: [propext, Quot.sound]
+'MirFrag.bodyCountO_acc_spec' depends on axioms: [propext, Quot.sound]
+'MirFrag.count_loop_optRel' depends on axioms: [propext, Quot.sound]
+'MirFrag.count_loop_obs_equiv' depends on axioms: [propext, Quot.sound]
+'MirFrag.origAssignCode' does not depend on any axioms
+'MirFrag.rewriteAssignCode' does not depend on any axioms
+'MirFrag.origCountCode' does not depend on any axioms
+'MirFrag.rewriteCountCode' does not depend on any axioms
+'MirFrag.evalCode' depends on axioms: [propext, Quot.sound]
+'MirFrag.stepStmt' depends on axioms: [propext, Quot.sound]
+EXIT=0

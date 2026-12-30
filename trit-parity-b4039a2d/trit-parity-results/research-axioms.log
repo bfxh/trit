@@ -1,0 +1,4 @@
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe scripts/lean_axioms.py
+Lean 完整性：229 个文件，sorry/admit 0，axiom 0，native_decide 22/22
+
+EXIT: 0

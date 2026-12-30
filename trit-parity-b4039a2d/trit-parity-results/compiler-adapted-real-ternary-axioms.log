@@ -1,0 +1,3 @@
+=== AuditAdaptedRealTernary typecheck ===
+'ExtractAdaptedRealFromTernary.from_ternary_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

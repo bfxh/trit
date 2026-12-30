@@ -1,0 +1,145 @@
+{
+  "date": "2026-12-24",
+  "stage": "Shared helper module consolidation across existing Aeneas bulk pilots and new query pilot",
+  "shared_module": {
+    "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkShared.lean",
+    "sha256": "158d7dc8815ac8ae300fbd83e70d419e9cf22b0ecf1f87e8727b89ad585cb31c",
+    "imports": [
+      "ExtractInvariants"
+    ],
+    "consolidated_helpers": [
+      "rem64_eq",
+      "shiftedOne",
+      "shift_one_eq",
+      "shiftedOne_val",
+      "shiftedOne_eq_twoPow",
+      "sub_one_eq_ok",
+      "div_ceil64_eq",
+      "div64_eq",
+      "vec_index_mut_eq",
+      "vec_index_ok",
+      "with_capacity_val",
+      "vec_push_ok",
+      "localWords_append",
+      "word_bv_eq_heapWordAt",
+      "localWords_replicate_zero",
+      "u64_decide_zero_iff_bv",
+      "range_lt_eq",
+      "range_lt_false",
+      "range_next_none",
+      "range_next_some",
+      "wordBv?",
+      "wordBv?_none_of_ge",
+      "wordBv?_eq_some_of_lt",
+      "wordBv?_set_eq",
+      "wordBv?_set_ne",
+      "wordBv?_append_lt",
+      "wordBv?_append_ge",
+      "localWords_eq_ofFn_of_wordBv?",
+      "vec_val_mk",
+      "shiftedOne_bv_withBit",
+      "mapM_with_length_CloneU64",
+      "list_clone_CloneU64",
+      "from_elem_ok",
+      "sliceIterAllAux_unit_zero_generic"
+    ],
+    "slice_iter_generic_lemma": "sliceIterAllAux_unit_zero_generic: parameterized over a recursively defined aux function and its nil/cons equations, proving aux inst l () returns b iff b = (localWords l).all (fun w => decide (w = 0#64)).",
+    "boundary": "Concrete-name-dependent Option/Result/closure wrappers remain module-local because each concrete Aeneas model uses its own helper names. ExtractBulkShared imports only ExtractInvariants (no TriVecError discriminant) and is safe to import with any concrete model."
+  },
+  "refactored_proof_files": {
+    "ExtractBulkProof": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkProof.lean",
+      "sha256": "b3bb53276b05529b060075091f806b00f14c7d2df06666b57d300c31e7215c34",
+      "note": "Imports/opens ExtractBulkShared; removed duplicate shared helper definitions/proofs; concrete-specific wrappers retained locally."
+    },
+    "ExtractBulkFromBools": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkFromBools.lean",
+      "sha256": "b2fad8b21920edd008eafcd3c8d630aebb9566a0581bb1cec29de868ed931e79",
+      "note": "Imports/opens ExtractBulkShared; removed duplicate shared helper definitions/proofs; concrete-specific wrappers retained locally."
+    },
+    "ExtractBulkFromTernary": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkFromTernary.lean",
+      "sha256": "f38c74b2af1d410dbc31908ae168bce37520abca44b37d091a42a5b9409764f1",
+      "note": "Imports/opens ExtractBulkShared; removed duplicate shared helper definitions/proofs; concrete-specific wrappers retained locally."
+    },
+    "ExtractBulkNotHelpers": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkNotHelpers.lean",
+      "sha256": "6a23bd4171841190dc742e9557b4f007366d028e51c2e653bb9bed95d53812cd",
+      "note": "Imports/opens ExtractBulkShared; removed duplicate shared helper definitions/proofs; concrete-specific wrappers retained locally."
+    },
+    "ExtractBulkFromNot": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkFromNot.lean",
+      "sha256": "a6a9d239ee06ff2642349ff166dff29a8f45d4a737a8d431e90fa078da9e9d41",
+      "note": "Imports/opens ExtractBulkShared; removed duplicate shared helper definitions/proofs; concrete-specific wrappers retained locally."
+    },
+    "ExtractBulkFromReplace": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkFromReplace.lean",
+      "sha256": "f4239cc5a809f2b361a5205a0ed6ae4e5a66e6df60df0d3dd6d6c87f1454da97",
+      "note": "Imports/opens ExtractBulkShared; removed duplicate shared helper definitions/proofs; concrete-specific wrappers retained locally."
+    },
+    "ExtractBulkSetHelpers": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkSetHelpers.lean",
+      "sha256": "fc03e55ce91b188112e1da0646df0d14c7786701de49c14d177f3b2912e0bdd5",
+      "note": "Imports/opens ExtractBulkShared; removed duplicate shared helper definitions/proofs; concrete-specific wrappers retained locally."
+    },
+    "ExtractBulkFromSet": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkFromSet.lean",
+      "sha256": "0cb23416bd222b416056346ab688fcdc5b7c391eed847cd3d4785fb21c4e3c87",
+      "note": "Imports/opens ExtractBulkShared; removed duplicate shared helper definitions/proofs; concrete-specific wrappers retained locally."
+    },
+    "ExtractBulkAssignHelpers": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkAssignHelpers.lean",
+      "sha256": "6804bbd5956b5a545a7b215754999c910bc6373e6f2b0f0afc7488f94f4eb7c1",
+      "note": "Imports/opens ExtractBulkShared; removed duplicate shared helper definitions/proofs; concrete-specific wrappers retained locally."
+    },
+    "ExtractBulkAssignAnd": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkAssignAnd.lean",
+      "sha256": "f3d256e4bf316538c926712340adf30dd30497b75aa555a0e01ee57457ab7b62",
+      "note": "Imports/opens ExtractBulkShared; removed duplicate shared helper definitions/proofs; concrete-specific wrappers retained locally."
+    },
+    "ExtractBulkAssignOr": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkAssignOr.lean",
+      "sha256": "a82defe81794d34e919c5fc1bcc580bf5fd4c8a27995c8b33b210341b7db568d",
+      "note": "Imports/opens ExtractBulkShared; removed duplicate shared helper definitions/proofs; concrete-specific wrappers retained locally."
+    },
+    "ExtractBulkFromAssign": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkFromAssign.lean",
+      "sha256": "2ddc114444768c1b3cf251b893137a66974cd68e2130887611a69b9baf621282",
+      "note": "Imports/opens ExtractBulkShared; removed duplicate shared helper definitions/proofs; concrete-specific wrappers retained locally."
+    }
+  },
+  "refactor_notes": [
+    "Removed duplicate rem64/shifted/sub/div/vec_index/with_capacity/vec_push/range/wordBv/u64_zero/from_elem/clone helper definitions and proofs from existing pilot modules.",
+    "Replaced per-module induction proofs of sliceIterAllAux_unit_zero with one-line instantiations of sliceIterAllAux_unit_zero_generic in Set, Assign, Replace and Query modules.",
+    "All old pilots and the new query pilot were rebuilt in isolated check directories; logs and milestone hashes updated."
+  ],
+  "verification": {
+    "shared_typecheck_log": "trit-parity-results/compiler-bulk-shared-typecheck.log",
+    "shared_typecheck_exit": 0,
+    "old_pilot_logs": [
+      "compiler-bulk-refinement-typecheck.log",
+      "compiler-bulk-from-bools-typecheck.log",
+      "compiler-bulk-from-ternary-typecheck.log",
+      "compiler-bulk-not-helpers-typecheck.log",
+      "compiler-bulk-from-not-typecheck.log",
+      "compiler-bulk-from-replace-typecheck.log",
+      "compiler-bulk-set-helpers-typecheck.log",
+      "compiler-bulk-from-set-typecheck.log",
+      "compiler-bulk-assign-helpers-typecheck.log",
+      "compiler-bulk-assign-and-typecheck.log",
+      "compiler-bulk-assign-or-typecheck.log",
+      "compiler-bulk-from-assign-typecheck.log"
+    ],
+    "old_pilot_axiom_logs": [
+      "compiler-bulk-refinement-axioms.log",
+      "compiler-bulk-from-bools-axioms.log",
+      "compiler-bulk-from-ternary-axioms.log",
+      "compiler-bulk-from-not-axioms.log",
+      "compiler-bulk-from-replace-axioms.log",
+      "compiler-bulk-from-set-axioms.log",
+      "compiler-bulk-from-assign-axioms.log"
+    ],
+    "query_typecheck_log": "compiler-bulk-from-query-typecheck.log",
+    "query_axioms_log": "compiler-bulk-from-query-axioms.log"
+  }
+}

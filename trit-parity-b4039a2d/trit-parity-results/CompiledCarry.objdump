@@ -1,0 +1,18 @@
+
+C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-parity-results\CompiledCarry.o:     file format pe-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000000 <_RNvCsa3EFqAPhccT_13CompiledCarry19compiled_carry_word>:
+   0:	48 89 c8             	mov    %rcx,%rax
+   3:	48 b9 aa aa aa aa aa 	movabs $0xaaaaaaaaaaaaaaaa,%rcx
+   a:	aa aa aa 
+   d:	49 31 c8             	xor    %rcx,%r8
+  10:	c4 42 e8 f2 c8       	andn   %r8,%rdx,%r9
+  15:	49 09 d0             	or     %rdx,%r8
+  18:	4d 01 c8             	add    %r9,%r8
+  1b:	0f 92 40 08          	setb   0x8(%rax)
+  1f:	49 31 c8             	xor    %rcx,%r8
+  22:	4c 89 00             	mov    %r8,(%rax)
+  25:	c3                   	ret

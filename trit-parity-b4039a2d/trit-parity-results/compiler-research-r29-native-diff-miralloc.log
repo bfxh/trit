@@ -1,0 +1,5 @@
+NATIVE DIFFERENTIAL VS MirAlloc PYTHON INTERPRETER: cases=744 ok_cases=720 shape_err_cases=24 checked=744 mismatches=0
+Compared native unmodified Rust TriVec::and_assign / TriVec::or_assign (nightly-2026-11-25, --release) against MirAlloc execution on real parsed unmodified th1000 MIR slices (and.mir/or.mir/repl.mir).
+Checked fields: Result Ok/Err + ShapeError left/right, self.len, full self.ones() word slice, self.unknowns() None/Some tag and full word slice.
+WSL cargo run rc=0; native stdout: ASSIGN_DUMP_OK cases=744
+NATIVE_DIFF_MIRALLOC_ALL_MATCH=1

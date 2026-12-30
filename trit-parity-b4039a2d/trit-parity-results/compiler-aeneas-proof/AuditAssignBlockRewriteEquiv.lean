@@ -1,0 +1,3 @@
+import AssignBlockRewriteEquiv
+#print axioms AssignBlockRewriteEquiv.and_block_rewrite_equiv
+#print axioms AssignBlockRewriteEquiv.or_block_rewrite_equiv

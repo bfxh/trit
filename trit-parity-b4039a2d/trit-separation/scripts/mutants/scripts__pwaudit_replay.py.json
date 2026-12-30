@@ -1,0 +1,65 @@
+[
+ {
+  "name": "pwaudit_replay: found_sha256 比对恒过",
+  "file": "scripts/pwaudit_replay.py",
+  "old": "            if got != row.get(\"found_sha256\"):",
+  "new": "            if False:",
+  "pkg": "scripts/pwaudit_replay.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "pwaudit_replay: length 比对恒过",
+  "file": "scripts/pwaudit_replay.py",
+  "old": "            if len(pw) != row.get(\"length\"):",
+  "new": "            if False:",
+  "pkg": "scripts/pwaudit_replay.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "pwaudit_replay: unknown 缺 reason 不判红",
+  "file": "scripts/pwaudit_replay.py",
+  "old": "            if not row.get(\"reason\"):",
+  "new": "            if False:",
+  "pkg": "scripts/pwaudit_replay.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "pwaudit_replay: 非法 verdict 静默放过",
+  "file": "scripts/pwaudit_replay.py",
+  "old": "        else:\n            lines.append(f\"[FAIL] {uid}: 非法 verdict {verdict!r}\")\n            bad += 1",
+  "new": "        else:\n            pass",
+  "pkg": "scripts/pwaudit_replay.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "pwaudit_replay: crypt7_num 位移错位",
+  "file": "scripts/pwaudit_replay.py",
+  "old": "        acc |= CRYPT7_ALPHABET.index(ch) << (6 * i)",
+  "new": "        acc |= CRYPT7_ALPHABET.index(ch) << i",
+  "pkg": "scripts/pwaudit_replay.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "pwaudit_replay: Django 的 sha256 分支按 sha1 重算",
+  "file": "scripts/pwaudit_replay.py",
+  "old": "        digest = {\"pbkdf2_sha1\": \"sha1\", \"pbkdf2_sha256\": \"sha256\"}[body[0]]",
+  "new": "        digest = {\"pbkdf2_sha1\": \"sha1\", \"pbkdf2_sha256\": \"sha1\"}[body[0]]",
+  "pkg": "scripts/pwaudit_replay.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "pwaudit_replay: LDAP 的 sha256 分支按 sha1 重算",
+  "file": "scripts/pwaudit_replay.py",
+  "old": "                \"{PBKDF2-SHA256\": \"sha256\",",
+  "new": "                \"{PBKDF2-SHA256\": \"sha1\",",
+  "pkg": "scripts/pwaudit_replay.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

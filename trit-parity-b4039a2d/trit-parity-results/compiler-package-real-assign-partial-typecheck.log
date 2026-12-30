@@ -1,0 +1,4 @@
+=== raw-assign-fresh ===
+Raw.lean:287:4: warning: declaration uses `sorry`
+Raw.lean:368:4: warning: declaration uses `sorry`
+EXIT=0

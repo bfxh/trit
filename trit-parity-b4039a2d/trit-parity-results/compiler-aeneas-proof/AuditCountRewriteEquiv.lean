@@ -1,0 +1,5 @@
+import CountRewriteEquiv
+#print axioms ExtractAdaptedRealCount.idxLoopSum_eq_total_add_map_sum
+#print axioms ExtractAdaptedRealCount.idxLoopSum_zero_eq_map_sum
+#print axioms ExtractAdaptedRealCount.count_unknowns_refines_map_sum
+#print axioms ExtractAdaptedRealCount.count_unknowns_refines_idx_loop_sum

@@ -1,0 +1,24 @@
+warning: `cargo miri setup` failed for target `x86_64-unknown-linux-gnu`; falling back to rustc's default sysroot: error: no such command: `miri`
+
+help: a command with a similar name exists: `fix`
+
+help: view all installed commands with `cargo --list`
+help: find a package to install `miri` with `cargo search cargo-miri`
+   Compiling extract_bulk_set v0.1.0 (/mnt/e/tmp/trit-parity-tools-20261222/extract-bulk-set)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.57s
+-rwxrwxrwx 1 lbx13 lbx13 809008 Dec 23 07:46 extract_bulk_set.llbc
+[[92mInfo[39m ] Imported: extract_bulk_set.llbc
+[?25lApplied prepasses:  [--------------------------------------------------]  0/62 ⠋Applied prepasses:  [--------------------------------------------------]  1/62 ⠋Applied prepasses:  [################----------------------------------] 21/62 ⠋Applied prepasses:  [##################################################] 62/62 ✔️
+[?25h[?25lTranslated globals:  [---------------------------------------------------] 0/7 ⠋Translated globals:  [---------------------------------------------------] 0/7 ✔️
+[?25h[?25lTranslated opaque functions:  [----------------------------------------]  0/24 ⠋Translated opaque functions:  [########################################] 24/24 ✔️
+[?25h[?25lTranslated transparent functions:  [-----------------------------------]  0/13 ⠋Translated transparent functions:  [##---------------------------------]  1/13 ⠋Translated transparent functions:  [#####################--------------]  8/13 ⠙Translated transparent functions:  [#############################------] 11/13 ⠙Translated transparent functions:  [################################---] 12/13 ⠙Translated transparent functions:  [###################################] 13/13 ⠹Translated transparent functions:  [###################################] 13/13 ✔️
+[?25h[?25lTranslated trait declarations:  [--------------------------------------]  0/33 ⠋Translated trait declarations:  [###########---------------------------] 10/33 ✔️
+[?25h[?25lTranslated trait impls:  [---------------------------------------------]  0/35 ⠋Translated trait impls:  [#######################----------------------] 18/35 ✔️
+[?25h[?25lPost-processed translated opaque functions:  [-------------------------]  0/24 ⠋Post-processed translated opaque functions:  [#------------------------]  1/24 ⠋Post-processed translated opaque functions:  [#########################] 24/24 ✔️
+[?25h[?25lPost-processed translated transparent functions:  [--------------------]  0/13 ⠋Post-processed translated transparent functions:  [#-------------------]  1/13 ⠋Post-processed translated transparent functions:  [####################] 13/13 ⠋Post-processed translated transparent functions:  [####################] 13/13 ✔️
+[?25h[[92mInfo[39m ] Generated: ./ExtractBulkSet.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.501265 seconds
+total 812
+-rw-r--r-- 1 lbx13 lbx13  19860 Dec 23 07:46 ExtractBulkSet.lean
+-rwxr-xr-x 1 lbx13 lbx13 809008 Dec 23 07:46 extract_bulk_set.llbc

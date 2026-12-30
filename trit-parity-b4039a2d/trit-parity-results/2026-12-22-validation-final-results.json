@@ -1,0 +1,223 @@
+[
+  {
+    "name": "rustfmt-final",
+    "command": [
+      "cargo",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    "exit": 1,
+    "seconds": 1.7,
+    "log": "2026-12-22-rustfmt-final.log"
+  },
+  {
+    "name": "core-final",
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-core"
+    ],
+    "exit": 0,
+    "seconds": 11.45,
+    "log": "2026-12-22-core-final.log"
+  },
+  {
+    "name": "core-noalloc-final",
+    "command": [
+      "cargo",
+      "check",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-core",
+      "--no-default-features"
+    ],
+    "exit": 0,
+    "seconds": 2.75,
+    "log": "2026-12-22-core-noalloc-final.log"
+  },
+  {
+    "name": "core-alloc-final",
+    "command": [
+      "cargo",
+      "check",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-core",
+      "--no-default-features",
+      "--features",
+      "alloc"
+    ],
+    "exit": 0,
+    "seconds": 3.02,
+    "log": "2026-12-22-core-alloc-final.log"
+  },
+  {
+    "name": "ops-final",
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-ops"
+    ],
+    "exit": 0,
+    "seconds": 12.86,
+    "log": "2026-12-22-ops-final.log"
+  },
+  {
+    "name": "example-tests-final",
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-mdd",
+      "--example",
+      "mod3_parity"
+    ],
+    "exit": 0,
+    "seconds": 3.05,
+    "log": "2026-12-22-example-tests-final.log"
+  },
+  {
+    "name": "workspace-tests-final",
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--workspace",
+      "--locked",
+      "--no-fail-fast"
+    ],
+    "exit": 101,
+    "seconds": 508.64,
+    "log": "2026-12-22-workspace-tests-final.log"
+  },
+  {
+    "name": "frontier-final",
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-policy",
+      "--test",
+      "frontier_design"
+    ],
+    "exit": 0,
+    "seconds": 7.1,
+    "log": "2026-12-22-frontier-final.log"
+  },
+  {
+    "name": "example-clippy-final",
+    "command": [
+      "cargo",
+      "clippy",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-mdd",
+      "--example",
+      "mod3_parity",
+      "--no-deps",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit": 0,
+    "seconds": 2.9,
+    "log": "2026-12-22-example-clippy-final.log"
+  },
+  {
+    "name": "core-ops-clippy-final",
+    "command": [
+      "cargo",
+      "clippy",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-core",
+      "-p",
+      "trit-ops",
+      "--all-targets",
+      "--no-deps",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit": 101,
+    "seconds": 1.41,
+    "log": "2026-12-22-core-ops-clippy-final.log"
+  },
+  {
+    "name": "lean-scope-final",
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/lean_scope.py",
+      "--verify"
+    ],
+    "exit": 0,
+    "seconds": 3.06,
+    "log": "2026-12-22-lean-scope-final.log"
+  },
+  {
+    "name": "privacy-final",
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/privacy_scan.py",
+      "--json"
+    ],
+    "exit": 0,
+    "seconds": 2.23,
+    "log": "2026-12-22-privacy-final.log"
+  },
+  {
+    "name": "module-budget-git-final",
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/module_budget.py"
+    ],
+    "exit": 0,
+    "seconds": 1.89,
+    "log": "2026-12-22-module-budget-git-final.log"
+  },
+  {
+    "name": "guard-tests-git-final",
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/tests",
+      "-p",
+      "test_refactor_guard.py",
+      "-v"
+    ],
+    "exit": 0,
+    "seconds": 1.47,
+    "log": "2026-12-22-guard-tests-git-final.log"
+  },
+  {
+    "name": "diff-check-final",
+    "command": [
+      "git",
+      "diff",
+      "HEAD",
+      "--check"
+    ],
+    "exit": 0,
+    "seconds": 0.19,
+    "log": "2026-12-22-diff-check-final.log"
+  }
+]

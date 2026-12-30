@@ -1,0 +1,129 @@
+===== AuditMirAllocR32Part1.log =====
+'MirAlloc.growOneCall_eq_g' depends on axioms: [propext, Quot.sound]
+'MirAlloc.deallocAcc_inv_of_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.scOpt_eq_freeBlock' depends on axioms: [propext, Quot.sound]
+'MirAlloc.afterAllocAcc_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.afterAlloc_to_callState_mbEq' depends on axioms: [propext]
+'MirAlloc.growOneAccG_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.evalNonFnCall_ctRustAlloc_eq_g' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.evalNonFnCall_ctGrowOne_eq_g' depends on axioms: [propext, Quot.sound]
+'MirAlloc.evalNonFnCall_eq_g' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.rustAllocAccG_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.other_evalNonFnCall_mBookEq' depends on axioms: [propext]
+'MirAlloc.nonFnCallAccG_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.dualEvalNonFnCall_sr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.dualEvalNonFnCall_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.dualEvalStmts_sr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.dualEvalStmts_inv_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.dualEvalStmts_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.evalFnDual_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.ss0Of_accInv' does not depend on any axioms
+'MirAlloc.stdDual_config_uses_stdOsFFI2' depends on axioms: [propext]
+'MirAlloc.stdDual_stdOsFFI2_satisfies_contracts' depends on axioms: [propext]
+'MirAlloc.and_assign_stdDual_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_assign_stdDual_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.and_assign_stdDual_normalOk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_assign_stdDual_normalOk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.srel_of_mBookEq' does not depend on any axioms
+'MirAlloc.applyStore_mBookEq' depends on axioms: [propext]
+'MirAlloc.storeAtRef_mBookEq' depends on axioms: [propext]
+'MirAlloc.allocAcc_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.deallocAcc_inv_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.mBookEq_refl' does not depend on any axioms
+'MirAlloc.deallocAcc_inv_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.freeOneAcc_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.dropResState_free_vec' depends on axioms: [propext]
+'MirAlloc.dualDoDrop_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+EXIT=0 WALL=10.44
+
+===== AuditMirAllocR32Part2.log =====
+'MirAlloc.dualEvalBlocks_sr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.dualEvalBlocks_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.evalFnDual_sr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.evalFnDual_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.shape_err_evalFn_general_s' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.and_shape_err_exact_evalFn_s' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_shape_err_exact_evalFn_s' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.and_shape_err_exact_evalFn_s0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_shape_err_exact_evalFn_s0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.and_shape_err_exact_parsed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_shape_err_exact_parsed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.and_fuel_zero_exact' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_fuel_zero_exact' depends on axioms: [propext, Quot.sound]
+'MirAlloc.and_shape_err_runGoodOn_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_shape_err_runGoodOn_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.sBookEq_refl' does not depend on any axioms
+'MirAlloc.sBookEq_symm' does not depend on any axioms
+'MirAlloc.sBookEq_trans' does not depend on any axioms
+'MirAlloc.stdOsConfig2_ffi_eq' depends on axioms: [propext]
+'MirAlloc.stdOsConfig2_dynCall_eq' depends on axioms: [propext]
+'MirAlloc.sevalStmts_book_calls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pureLeaf_book_eq' depends on axioms: [propext]
+'MirAlloc.ffiBook_nil_eq' depends on axioms: [propext]
+'MirAlloc.ffiBook_cons_eq' depends on axioms: [propext]
+'MirAlloc.ffiBook_left_congr' depends on axioms: [propext]
+'MirAlloc.FfiBook_append' depends on axioms: [propext]
+'MirAlloc.sevalBlocks_book_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.sevalFn_book_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.listAppendLeftCancel' depends on axioms: [propext]
+'MirAlloc.ffiBook_pair_cons_eq' depends on axioms: [propext]
+'MirAlloc.stdSProgAlloc_book' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.stdSProgDealloc_book' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+EXIT=0 WALL=10.41
+
+===== EnvFullNamesCheck.log =====
+ENV_NAME_CHECK_OK count=67
+
+EXIT=0
+
+===== MirAllocDualCallsA.log =====
+
+EXIT=0 WALL=11.79
+
+===== MirAllocDualStmtsB2.log =====
+
+EXIT=0 WALL=10.07
+
+===== MirAllocDualTopA.log =====
+
+EXIT=0 WALL=10.53
+
+===== MirAllocShapeExact.log =====
+
+EXIT=0 WALL=32.03
+
+===== MirAllocStdBookA.log =====
+
+EXIT=0 WALL=14.37
+
+===== MirAllocStdBridgeTopA.log =====
+
+EXIT=0 WALL=40.54
+
+===== MirAllocStdHookA.log =====
+
+EXIT=0 WALL=11.38
+
+===== MirAllocStdSRelA.log =====
+
+EXIT=0 WALL=11.89
+
+===== driver_run.log =====
+Dependency integrity verified: R29 .lean hash match = 71, R30 clean .olean/repo .lean match = 43, R31 clean .olean/repo .lean match = 18
+R32 sources copied and clean-checked: 8 modules, 67 theorems (all unique full names)
+R32 topological module order: ['MirAllocShapeExact', 'MirAllocStdBookA', 'MirAllocStdHookA', 'MirAllocStdSRelA', 'MirAllocDualCallsA', 'MirAllocDualStmtsB2', 'MirAllocDualTopA', 'MirAllocStdBridgeTopA']
+R32 audit split theorem counts: [35, 32]
+CLEAN MirAllocShapeExact: rc=0 warns=0 wall=32.03s peak=3802MB olean=True
+CLEAN MirAllocStdBookA: rc=0 warns=0 wall=14.37s peak=3834MB olean=True
+CLEAN MirAllocStdHookA: rc=0 warns=0 wall=11.38s peak=3816MB olean=True
+CLEAN MirAllocStdSRelA: rc=0 warns=0 wall=11.89s peak=3839MB olean=True
+CLEAN MirAllocDualCallsA: rc=0 warns=0 wall=11.79s peak=3862MB olean=True
+CLEAN MirAllocDualStmtsB2: rc=0 warns=0 wall=10.07s peak=3822MB olean=True
+CLEAN MirAllocDualTopA: rc=0 warns=0 wall=10.53s peak=3920MB olean=True
+CLEAN MirAllocStdBridgeTopA: rc=0 warns=0 wall=40.54s peak=3929MB olean=True
+EnvFullNamesCheck: rc=0 count=67 warns=0
+CLEAN AUDIT AuditMirAllocR32Part1: rc=0 warns=0 wall=10.44s peak=3905MB
+CLEAN AUDIT AuditMirAllocR32Part2: rc=0 warns=0 wall=10.41s peak=3800MB
+CLEAN R32 FINAL ok=True audited=67 missing=0 extra=0 nonSTD3=0 sorryAx=False dist={'Quot.sound,propext': 5, 'Classical.choice,Quot.sound,propext': 40, 'propext': 16, '(none)': 6}

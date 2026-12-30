@@ -1,0 +1,52 @@
+[
+  {
+    "name": "lean-build-final",
+    "command": [
+      "lake",
+      "build"
+    ],
+    "exit": 0,
+    "seconds": 162.86,
+    "log": "2026-12-22-lean-build-final.log"
+  },
+  {
+    "name": "leanchecker-parity-final",
+    "command": [
+      "lake",
+      "env",
+      "leanchecker",
+      "-v",
+      "--fresh",
+      "TritFormal.TritParity"
+    ],
+    "exit": 0,
+    "seconds": 49.74,
+    "log": "2026-12-22-leanchecker-parity-final.log"
+  },
+  {
+    "name": "leanchecker-sketch-final",
+    "command": [
+      "lake",
+      "env",
+      "leanchecker",
+      "-v",
+      "--fresh",
+      "TritFormal.TritSketch"
+    ],
+    "exit": 0,
+    "seconds": 46.26,
+    "log": "2026-12-22-leanchecker-sketch-final.log"
+  },
+  {
+    "name": "lean-axiom-audit-final",
+    "command": [
+      "lake",
+      "env",
+      "lean",
+      "--stdin"
+    ],
+    "exit": 0,
+    "seconds": 4.28,
+    "log": "2026-12-22-lean-axiom-audit-final.log"
+  }
+]

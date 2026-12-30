@@ -1,0 +1,2203 @@
+===== wsl-charon/r32-charon-extract-summary.log =====
+BULK_REPO_SHA256=0077cda3ff5ef6089475d0c5b72bffc3aa0eb7b417df8ee45a39b73f09bb4b73
+BULK_COPY_SHA256=0077cda3ff5ef6089475d0c5b72bffc3aa0eb7b417df8ee45a39b73f09bb4b73
+WS_HASH_BEFORE=e3b2f8900758ca02c45633e73d7486f972b9e8d1992889587006329288d78b5e
+CHARON_VERSION=0.1.343 (bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9)
+CHARON_TOOLCHAIN=nightly-2026-11-25
+AENEAS_MAIN_VERSION=aeneas nightly-2026.12.22-6aaefc2
+AENEAS_BIN_VERSION=aeneas nightly-2026.12.22-6aaefc2
+CHARON_JOB=llbc_preset_aeneas EXIT=0
+0aa24c1721d95b5252de8a881a75fe5cc33a7ae3c7dc832f5d1f1bde4866ceb1  /tmp/r32-d-extract/job-llbc_preset_aeneas/trit_core.llbc
+CHARON_JOB=ullbc_preset_aeneas EXIT=0
+b536b2066330a20277b269e6a6afe0f3d8bf2e4b332487b1b5024d053b136765  /tmp/r32-d-extract/job-ullbc_preset_aeneas/trit_core.llbc
+CHARON_JOB=llbc_mir_built EXIT=0
+0aa24c1721d95b5252de8a881a75fe5cc33a7ae3c7dc832f5d1f1bde4866ceb1  /tmp/r32-d-extract/job-llbc_mir_built/trit_core.llbc
+CHARON_JOB=llbc_mir_promoted EXIT=0
+0aa24c1721d95b5252de8a881a75fe5cc33a7ae3c7dc832f5d1f1bde4866ceb1  /tmp/r32-d-extract/job-llbc_mir_promoted/trit_core.llbc
+CHARON_JOB=llbc_old_defaults EXIT=0
+38a6662c79800e24392a65db087267bc5615c7183a2bcfb505322b099e81de41  /tmp/r32-d-extract/job-llbc_old_defaults/trit_core.llbc
+CHARON_JOB=llbc_raw_mir EXIT=0
+be89e31650b27714fb843265a101cac62157fddfc0dea72045f0ad6f6912044b  /tmp/r32-d-extract/job-llbc_raw_mir/trit_core.llbc
+WS_HASH_AFTER=e3b2f8900758ca02c45633e73d7486f972b9e8d1992889587006329288d78b5e
+BULK_COPY_AFTER_SHA256=0077cda3ff5ef6089475d0c5b72bffc3aa0eb7b417df8ee45a39b73f09bb4b73
+UNMODIFIED_SOURCE_VERIFIED_UNCHANGED=YES
+SCRIPT_DONE
+
+===== wsl-charon/charon-llbc_mir_built.log =====
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+   Compiling trit-core v0.12.0 (/tmp/r32-d-extract/ws/crates/trit-core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.60s
+
+===== wsl-charon/charon-llbc_mir_promoted.log =====
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+   Compiling trit-core v0.12.0 (/tmp/r32-d-extract/ws/crates/trit-core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.69s
+
+===== wsl-charon/charon-llbc_old_defaults.log =====
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+   Compiling trit-core v0.12.0 (/tmp/r32-d-extract/ws/crates/trit-core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.61s
+
+===== wsl-charon/charon-llbc_preset_aeneas.log =====
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling thiserror v2.0.21
+   Compiling syn v3.0.9
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling trit-core v0.12.0 (/tmp/r32-d-extract/ws/crates/trit-core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.22s
+
+===== wsl-charon/charon-llbc_raw_mir.log =====
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+   Compiling trit-core v0.12.0 (/tmp/r32-d-extract/ws/crates/trit-core)
+warning: `core::iter::range::{impl#4}::spec_next` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/range.rs:1185:9
+
+note: the error occurred when translating `core::iter::range::{impl core::iter::traits::iterator::Iterator for core::ops::range::Range<A>[TraitClause0]}::next`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+warning: `core::iter::range::{impl#4}::spec_next` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/range.rs:1185:9
+
+warning: `core::iter::traits::iterator::Iterator::advance_by::{impl#0}::spec_advance_by` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/traits/iterator.rs:343:9
+
+note: the error occurred when translating `core::iter::traits::iterator::Iterator::advance_by`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+warning: `core::iter::traits::iterator::Iterator::advance_by::{impl#0}::spec_advance_by` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/traits/iterator.rs:343:9
+
+warning: `core::iter::traits::iterator::{impl#0}::spec_iter_eq` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/traits/iterator.rs:3952:9
+
+note: the error occurred when translating `core::iter::traits::iterator::Iterator::eq_by`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+warning: `core::iter::traits::iterator::{impl#0}::spec_iter_eq` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/traits/iterator.rs:3952:9
+
+warning: `core::iter::range::{impl#4}::spec_advance_by` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/range.rs:1239:9
+
+note: the error occurred when translating `core::iter::range::{impl core::iter::traits::iterator::Iterator for core::ops::range::Range<A>[TraitClause0]}::advance_by`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+warning: `core::iter::range::{impl#4}::spec_advance_by` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/range.rs:1239:9
+
+warning: `core::iter::range::{impl#4}::spec_nth` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/range.rs:1208:9
+
+note: the error occurred when translating `core::iter::range::{impl core::iter::traits::iterator::Iterator for core::ops::range::Range<A>[TraitClause0]}::nth`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+warning: `core::iter::range::{impl#4}::spec_nth` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/range.rs:1208:9
+
+warning: `core::array::{impl#29}::spec_next_chunk` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/array/mod.rs:1046:5
+
+note: the error occurred when translating `core::array::iter_next_chunk`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+408 |         if planes.iter().all(|&w| w == 0) {
+    |            ------------------------------
+warning: `core::array::{impl#29}::spec_next_chunk` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/array/mod.rs:1046:5
+
+warning: `core::iter::adapters::step_by::{impl#7}::setup` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/step_by.rs:37:20
+
+note: the error occurred when translating `core::iter::adapters::step_by::{core::iter::adapters::step_by::StepBy<I>[TraitClause0]}::new`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+408 |         if planes.iter().all(|&w| w == 0) {
+    |            ------------------------------
+warning: `core::iter::adapters::step_by::{impl#7}::setup` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/step_by.rs:37:20
+
+warning: `core::iter::adapters::zip::{impl#3}::new` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:22:9
+
+note: the error occurred when translating `core::iter::adapters::zip::{core::iter::adapters::zip::Zip<A, B>[TraitClause0, TraitClause1]}::new`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+408 |         if planes.iter().all(|&w| w == 0) {
+    |            ------------------------------
+warning: `core::iter::adapters::zip::{impl#3}::new` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:22:9
+
+warning: `core::iter::traits::double_ended::DoubleEndedIterator::advance_back_by::{impl#0}::spec_advance_back_by` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/traits/double_ended.rs:222:9
+
+note: the error occurred when translating `core::iter::traits::double_ended::DoubleEndedIterator::advance_back_by`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+408 |         if planes.iter().all(|&w| w == 0) {
+    |            ------------------------------
+warning: `core::iter::traits::double_ended::DoubleEndedIterator::advance_back_by::{impl#0}::spec_advance_back_by` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/traits/double_ended.rs:222:9
+
+warning: `core::iter::range::{impl#4}::spec_next_back` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/range.rs:1316:9
+
+note: the error occurred when translating `core::iter::range::{impl core::iter::traits::double_ended::DoubleEndedIterator for core::ops::range::Range<A>[TraitClause0]}::next_back`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+408 |         if planes.iter().all(|&w| w == 0) {
+    |            ------------------------------
+warning: `core::iter::range::{impl#4}::spec_next_back` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/range.rs:1316:9
+
+warning: `core::array::{impl#31}::spec_next_chunk_back` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/array/mod.rs:1153:5
+
+note: the error occurred when translating `core::array::iter_next_chunk_back`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+408 |         if planes.iter().all(|&w| w == 0) {
+    |            ------------------------------
+warning: `core::array::{impl#31}::spec_next_chunk_back` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/array/mod.rs:1153:5
+
+warning: `core::iter::traits::collect::default_extend::{impl#0}::extend` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/traits/collect.rs:611:5
+
+note: the error occurred when translating `core::iter::traits::collect::default_extend`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+408 |         if planes.iter().all(|&w| w == 0) {
+    |            ------------------------------
+warning: `core::iter::traits::collect::default_extend::{impl#0}::extend` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/traits/collect.rs:611:5
+
+warning: `core::iter::range::{impl#4}::spec_advance_back_by` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/range.rs:1326:9
+
+note: the error occurred when translating `core::iter::range::{impl core::iter::traits::double_ended::DoubleEndedIterator for core::ops::range::Range<A>[TraitClause0]}::advance_back_by`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+408 |         if planes.iter().all(|&w| w == 0) {
+    |            ------------------------------
+warning: `core::iter::range::{impl#4}::spec_advance_back_by` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/range.rs:1326:9
+
+warning: `core::iter::range::{impl#4}::spec_nth_back` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/range.rs:1321:9
+
+note: the error occurred when translating `core::iter::range::{impl core::iter::traits::double_ended::DoubleEndedIterator for core::ops::range::Range<A>[TraitClause0]}::nth_back`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+408 |         if planes.iter().all(|&w| w == 0) {
+    |            ------------------------------
+warning: `core::iter::range::{impl#4}::spec_nth_back` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/range.rs:1321:9
+
+warning: `core::iter::adapters::zip::{impl#19}::spec_fold` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:244:9
+
+note: the error occurred when translating `core::iter::adapters::zip::{impl core::iter::adapters::zip::ZipImpl<A, B> for core::iter::adapters::zip::Zip<A, B>[TraitClause0, TraitClause1]}::fold`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+408 |         if planes.iter().all(|&w| w == 0) {
+    |            ------------------------------
+warning: `core::iter::adapters::zip::{impl#19}::spec_fold` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:244:9
+
+warning: `core::iter::traits::iterator::{impl#3}::spec_try_fold` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/traits/iterator.rs:4299:9
+
+note: the error occurred when translating `core::iter::traits::iterator::{impl core::iter::traits::iterator::Iterator for &'_0 mut I}::try_fold`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+408 |         if planes.iter().all(|&w| w == 0) {
+    |            ------------------------------
+warning: `core::iter::traits::iterator::{impl#3}::spec_try_fold` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/traits/iterator.rs:4299:9
+
+warning: `core::iter::traits::iterator::{impl#3}::spec_fold` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/traits/iterator.rs:4292:9
+
+note: the error occurred when translating `core::iter::traits::iterator::{impl core::iter::traits::iterator::Iterator for &'_0 mut I}::fold`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+408 |         if planes.iter().all(|&w| w == 0) {
+    |            ------------------------------
+warning: `core::iter::traits::iterator::{impl#3}::spec_fold` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/traits/iterator.rs:4292:9
+
+warning: `core::iter::adapters::zip::{impl#17}::try_get_unchecked` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:599:14
+
+note: the error occurred when translating `core::iter::adapters::zip::try_get_unchecked`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+408 |         if planes.iter().all(|&w| w == 0) {
+    |            ------------------------------
+warning: `core::iter::adapters::zip::{impl#17}::try_get_unchecked` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:599:14
+
+warning: `core::iter::adapters::zip::{impl#3}::next` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:638:29
+
+note: the error occurred when translating `core::iter::adapters::zip::{impl core::iter::adapters::zip::SpecFold for core::iter::adapters::zip::Zip<A, B>[TraitClause0, TraitClause1]}::spec_fold`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:335:18
+    |
+335 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+376 |         for w in 0..self.ones.len() {
+    |                  ------------------
+...
+408 |         if planes.iter().all(|&w| w == 0) {
+    |            ------------------------------
+warning: `core::iter::adapters::zip::{impl#3}::next` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:638:29
+
+warning: `core::fmt::Write::write_fmt::{impl#0}::spec_write_fmt` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/fmt/mod.rs:243:9
+
+note: the error occurred when translating `core::fmt::Write::write_fmt`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:71:5
+    |
+ 71 |       ones: Vec<u64>,
+    |       --------------
+ 72 |       unknowns: Option<Vec<u64>>,
+    |       --------------------------
+...
+329 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+330 |           let mut new_unknowns = if both_binary {
+331 |               None
+    |               ----
+332 |           } else {
+333 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+334 |           };
+335 |           for w in 0..self.ones.len() {
+    |                    ------------------
+336 |               let o1 = self.ones[w];
+    |                                 ---
+337 |               let o2 = other.ones[w];
+    |                                  ---
+338 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+339 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+354 |               self.ones[w] = o;
+    |                        ---
+355 |               if let Some(planes) = &mut new_unknowns {
+356 |                   planes.push(x);
+    |                   --------------
+...
+360 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+361 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+364 |       }
+    |       -
+...
+370 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+371 |           let mut new_unknowns = if both_binary {
+372 |               None
+    |               ----
+373 |           } else {
+374 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+375 |           };
+376 |           for w in 0..self.ones.len() {
+    |                    ------------------
+377 |               let o1 = self.ones[w];
+    |                                 ---
+378 |               let o2 = other.ones[w];
+    |                                  ---
+379 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+380 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+395 |               self.ones[w] = o;
+    |                        ---
+396 |               if let Some(planes) = &mut new_unknowns {
+397 |                   planes.push(x);
+    |                   --------------
+...
+401 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+402 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+405 |       }
+    |       -
+406 |
+407 | /     fn replace_unknowns(&mut self, planes: Vec<u64>) {
+408 | |         if planes.iter().all(|&w| w == 0) {
+    | |            ------------------------------
+409 | |             self.unknowns = None;
+    | |             -------------   ----
+410 | |         } else {
+411 | |             self.unknowns = Some(planes);
+    | |             -------------   ------------
+412 | |         }
+413 | |     }
+    | |_____-
+...
+428 |       match len % 64 {
+    |             --------
+429 |           0 => u64::MAX,
+430 |           r => (1u64 << r) - 1,
+    |                ---------------
+...
+435 |       let words = len.div_ceil(64);
+    |                   ----------------
+436 |       if word + 1 == words { last } else { u64::MAX }
+    |          --------
+warning: `core::fmt::Write::write_fmt::{impl#0}::spec_write_fmt` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/fmt/mod.rs:243:9
+
+warning: `core::array::{impl#22}::clone` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/array/mod.rs:459:9
+
+note: the error occurred when translating `core::array::{impl core::clone::Clone for [T; N]}::clone`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:71:5
+    |
+ 71 |       ones: Vec<u64>,
+    |       --------------
+ 72 |       unknowns: Option<Vec<u64>>,
+    |       --------------------------
+...
+329 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+330 |           let mut new_unknowns = if both_binary {
+331 |               None
+    |               ----
+332 |           } else {
+333 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+334 |           };
+335 |           for w in 0..self.ones.len() {
+    |                    ------------------
+336 |               let o1 = self.ones[w];
+    |                                 ---
+337 |               let o2 = other.ones[w];
+    |                                  ---
+338 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+339 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+354 |               self.ones[w] = o;
+    |                        ---
+355 |               if let Some(planes) = &mut new_unknowns {
+356 |                   planes.push(x);
+    |                   --------------
+...
+360 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+361 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+364 |       }
+    |       -
+...
+370 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+371 |           let mut new_unknowns = if both_binary {
+372 |               None
+    |               ----
+373 |           } else {
+374 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+375 |           };
+376 |           for w in 0..self.ones.len() {
+    |                    ------------------
+377 |               let o1 = self.ones[w];
+    |                                 ---
+378 |               let o2 = other.ones[w];
+    |                                  ---
+379 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+380 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+395 |               self.ones[w] = o;
+    |                        ---
+396 |               if let Some(planes) = &mut new_unknowns {
+397 |                   planes.push(x);
+    |                   --------------
+...
+401 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+402 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+405 |       }
+    |       -
+406 |
+407 | /     fn replace_unknowns(&mut self, planes: Vec<u64>) {
+408 | |         if planes.iter().all(|&w| w == 0) {
+    | |            ------------------------------
+409 | |             self.unknowns = None;
+    | |             -------------   ----
+410 | |         } else {
+411 | |             self.unknowns = Some(planes);
+    | |             -------------   ------------
+412 | |         }
+413 | |     }
+    | |_____-
+...
+428 |       match len % 64 {
+    |             --------
+429 |           0 => u64::MAX,
+430 |           r => (1u64 << r) - 1,
+    |                ---------------
+...
+435 |       let words = len.div_ceil(64);
+    |                   ----------------
+436 |       if word + 1 == words { last } else { u64::MAX }
+    |          --------
+warning: `core::array::{impl#22}::clone` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/array/mod.rs:459:9
+
+warning: `core::iter::adapters::zip::{impl#3}::next` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:83:9
+
+note: the error occurred when translating `core::iter::adapters::zip::{impl core::iter::traits::iterator::Iterator for core::iter::adapters::zip::Zip<A, B>[TraitClause0, TraitClause1]}::next`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:71:5
+    |
+ 71 |       ones: Vec<u64>,
+    |       --------------
+ 72 |       unknowns: Option<Vec<u64>>,
+    |       --------------------------
+...
+329 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+330 |           let mut new_unknowns = if both_binary {
+331 |               None
+    |               ----
+332 |           } else {
+333 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+334 |           };
+335 |           for w in 0..self.ones.len() {
+    |                    ------------------
+336 |               let o1 = self.ones[w];
+    |                                 ---
+337 |               let o2 = other.ones[w];
+    |                                  ---
+338 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+339 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+354 |               self.ones[w] = o;
+    |                        ---
+355 |               if let Some(planes) = &mut new_unknowns {
+356 |                   planes.push(x);
+    |                   --------------
+...
+360 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+361 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+364 |       }
+    |       -
+...
+370 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+371 |           let mut new_unknowns = if both_binary {
+372 |               None
+    |               ----
+373 |           } else {
+374 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+375 |           };
+376 |           for w in 0..self.ones.len() {
+    |                    ------------------
+377 |               let o1 = self.ones[w];
+    |                                 ---
+378 |               let o2 = other.ones[w];
+    |                                  ---
+379 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+380 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+395 |               self.ones[w] = o;
+    |                        ---
+396 |               if let Some(planes) = &mut new_unknowns {
+397 |                   planes.push(x);
+    |                   --------------
+...
+401 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+402 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+405 |       }
+    |       -
+406 |
+407 | /     fn replace_unknowns(&mut self, planes: Vec<u64>) {
+408 | |         if planes.iter().all(|&w| w == 0) {
+    | |            ------------------------------
+409 | |             self.unknowns = None;
+    | |             -------------   ----
+410 | |         } else {
+411 | |             self.unknowns = Some(planes);
+    | |             -------------   ------------
+412 | |         }
+413 | |     }
+    | |_____-
+...
+428 |       match len % 64 {
+    |             --------
+429 |           0 => u64::MAX,
+430 |           r => (1u64 << r) - 1,
+    |                ---------------
+...
+435 |       let words = len.div_ceil(64);
+    |                   ----------------
+436 |       if word + 1 == words { last } else { u64::MAX }
+    |          --------
+warning: `core::iter::adapters::zip::{impl#3}::next` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:83:9
+
+warning: `core::slice::cmp::{impl#17}::slice_contains` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/slice/mod.rs:2624:9
+
+note: the error occurred when translating `core::slice::{[T]}::contains`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:71:5
+    |
+ 71 |       ones: Vec<u64>,
+    |       --------------
+ 72 |       unknowns: Option<Vec<u64>>,
+    |       --------------------------
+...
+329 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+330 |           let mut new_unknowns = if both_binary {
+331 |               None
+    |               ----
+332 |           } else {
+333 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+334 |           };
+335 |           for w in 0..self.ones.len() {
+    |                    ------------------
+336 |               let o1 = self.ones[w];
+    |                                 ---
+337 |               let o2 = other.ones[w];
+    |                                  ---
+338 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+339 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+354 |               self.ones[w] = o;
+    |                        ---
+355 |               if let Some(planes) = &mut new_unknowns {
+356 |                   planes.push(x);
+    |                   --------------
+...
+360 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+361 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+364 |       }
+    |       -
+...
+370 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+371 |           let mut new_unknowns = if both_binary {
+372 |               None
+    |               ----
+373 |           } else {
+374 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+375 |           };
+376 |           for w in 0..self.ones.len() {
+    |                    ------------------
+377 |               let o1 = self.ones[w];
+    |                                 ---
+378 |               let o2 = other.ones[w];
+    |                                  ---
+379 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+380 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+395 |               self.ones[w] = o;
+    |                        ---
+396 |               if let Some(planes) = &mut new_unknowns {
+397 |                   planes.push(x);
+    |                   --------------
+...
+401 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+402 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+405 |       }
+    |       -
+406 |
+407 | /     fn replace_unknowns(&mut self, planes: Vec<u64>) {
+408 | |         if planes.iter().all(|&w| w == 0) {
+    | |            ------------------------------
+409 | |             self.unknowns = None;
+    | |             -------------   ----
+410 | |         } else {
+411 | |             self.unknowns = Some(planes);
+    | |             -------------   ------------
+412 | |         }
+413 | |     }
+    | |_____-
+...
+428 |       match len % 64 {
+    |             --------
+429 |           0 => u64::MAX,
+430 |           r => (1u64 << r) - 1,
+    |                ---------------
+...
+435 |       let words = len.div_ceil(64);
+    |                   ----------------
+436 |       if word + 1 == words { last } else { u64::MAX }
+    |          --------
+warning: `core::slice::cmp::{impl#17}::slice_contains` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/slice/mod.rs:2624:9
+
+warning: `core::slice::{impl#5}::spec_clone_from` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/slice/mod.rs:4293:9
+
+note: the error occurred when translating `core::slice::{[T]}::clone_from_slice`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:71:5
+    |
+ 71 |       ones: Vec<u64>,
+    |       --------------
+ 72 |       unknowns: Option<Vec<u64>>,
+    |       --------------------------
+...
+329 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+330 |           let mut new_unknowns = if both_binary {
+331 |               None
+    |               ----
+332 |           } else {
+333 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+334 |           };
+335 |           for w in 0..self.ones.len() {
+    |                    ------------------
+336 |               let o1 = self.ones[w];
+    |                                 ---
+337 |               let o2 = other.ones[w];
+    |                                  ---
+338 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+339 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+354 |               self.ones[w] = o;
+    |                        ---
+355 |               if let Some(planes) = &mut new_unknowns {
+356 |                   planes.push(x);
+    |                   --------------
+...
+360 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+361 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+364 |       }
+    |       -
+...
+370 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+371 |           let mut new_unknowns = if both_binary {
+372 |               None
+    |               ----
+373 |           } else {
+374 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+375 |           };
+376 |           for w in 0..self.ones.len() {
+    |                    ------------------
+377 |               let o1 = self.ones[w];
+    |                                 ---
+378 |               let o2 = other.ones[w];
+    |                                  ---
+379 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+380 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+395 |               self.ones[w] = o;
+    |                        ---
+396 |               if let Some(planes) = &mut new_unknowns {
+397 |                   planes.push(x);
+    |                   --------------
+...
+401 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+402 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+405 |       }
+    |       -
+406 |
+407 | /     fn replace_unknowns(&mut self, planes: Vec<u64>) {
+408 | |         if planes.iter().all(|&w| w == 0) {
+    | |            ------------------------------
+409 | |             self.unknowns = None;
+    | |             -------------   ----
+410 | |         } else {
+411 | |             self.unknowns = Some(planes);
+    | |             -------------   ------------
+412 | |         }
+413 | |     }
+    | |_____-
+...
+428 |       match len % 64 {
+    |             --------
+429 |           0 => u64::MAX,
+430 |           r => (1u64 << r) - 1,
+    |                ---------------
+...
+435 |       let words = len.div_ceil(64);
+    |                   ----------------
+436 |       if word + 1 == words { last } else { u64::MAX }
+    |          --------
+warning: `core::slice::{impl#5}::spec_clone_from` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/slice/mod.rs:4293:9
+
+warning: `core::iter::adapters::zip::{impl#3}::size_hint` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:88:9
+
+note: the error occurred when translating `core::iter::adapters::zip::{impl core::iter::traits::iterator::Iterator for core::iter::adapters::zip::Zip<A, B>[TraitClause0, TraitClause1]}::size_hint`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:71:5
+    |
+ 71 |       ones: Vec<u64>,
+    |       --------------
+ 72 |       unknowns: Option<Vec<u64>>,
+    |       --------------------------
+...
+329 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+330 |           let mut new_unknowns = if both_binary {
+331 |               None
+    |               ----
+332 |           } else {
+333 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+334 |           };
+335 |           for w in 0..self.ones.len() {
+    |                    ------------------
+336 |               let o1 = self.ones[w];
+    |                                 ---
+337 |               let o2 = other.ones[w];
+    |                                  ---
+338 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+339 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+354 |               self.ones[w] = o;
+    |                        ---
+355 |               if let Some(planes) = &mut new_unknowns {
+356 |                   planes.push(x);
+    |                   --------------
+...
+360 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+361 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+364 |       }
+    |       -
+...
+370 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+371 |           let mut new_unknowns = if both_binary {
+372 |               None
+    |               ----
+373 |           } else {
+374 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+375 |           };
+376 |           for w in 0..self.ones.len() {
+    |                    ------------------
+377 |               let o1 = self.ones[w];
+    |                                 ---
+378 |               let o2 = other.ones[w];
+    |                                  ---
+379 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+380 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+395 |               self.ones[w] = o;
+    |                        ---
+396 |               if let Some(planes) = &mut new_unknowns {
+397 |                   planes.push(x);
+    |                   --------------
+...
+401 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+402 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+405 |       }
+    |       -
+406 |
+407 | /     fn replace_unknowns(&mut self, planes: Vec<u64>) {
+408 | |         if planes.iter().all(|&w| w == 0) {
+    | |            ------------------------------
+409 | |             self.unknowns = None;
+    | |             -------------   ----
+410 | |         } else {
+411 | |             self.unknowns = Some(planes);
+    | |             -------------   ------------
+412 | |         }
+413 | |     }
+    | |_____-
+...
+428 |       match len % 64 {
+    |             --------
+429 |           0 => u64::MAX,
+430 |           r => (1u64 << r) - 1,
+    |                ---------------
+...
+435 |       let words = len.div_ceil(64);
+    |                   ----------------
+436 |       if word + 1 == words { last } else { u64::MAX }
+    |          --------
+warning: `core::iter::adapters::zip::{impl#3}::size_hint` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:88:9
+
+warning: `core::iter::adapters::zip::{impl#3}::nth` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:93:9
+
+note: the error occurred when translating `core::iter::adapters::zip::{impl core::iter::traits::iterator::Iterator for core::iter::adapters::zip::Zip<A, B>[TraitClause0, TraitClause1]}::nth`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:71:5
+    |
+ 71 |       ones: Vec<u64>,
+    |       --------------
+ 72 |       unknowns: Option<Vec<u64>>,
+    |       --------------------------
+...
+329 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+330 |           let mut new_unknowns = if both_binary {
+331 |               None
+    |               ----
+332 |           } else {
+333 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+334 |           };
+335 |           for w in 0..self.ones.len() {
+    |                    ------------------
+336 |               let o1 = self.ones[w];
+    |                                 ---
+337 |               let o2 = other.ones[w];
+    |                                  ---
+338 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+339 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+354 |               self.ones[w] = o;
+    |                        ---
+355 |               if let Some(planes) = &mut new_unknowns {
+356 |                   planes.push(x);
+    |                   --------------
+...
+360 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+361 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+364 |       }
+    |       -
+...
+370 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+371 |           let mut new_unknowns = if both_binary {
+372 |               None
+    |               ----
+373 |           } else {
+374 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+375 |           };
+376 |           for w in 0..self.ones.len() {
+    |                    ------------------
+377 |               let o1 = self.ones[w];
+    |                                 ---
+378 |               let o2 = other.ones[w];
+    |                                  ---
+379 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+380 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+395 |               self.ones[w] = o;
+    |                        ---
+396 |               if let Some(planes) = &mut new_unknowns {
+397 |                   planes.push(x);
+    |                   --------------
+...
+401 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+402 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+405 |       }
+    |       -
+406 |
+407 | /     fn replace_unknowns(&mut self, planes: Vec<u64>) {
+408 | |         if planes.iter().all(|&w| w == 0) {
+    | |            ------------------------------
+409 | |             self.unknowns = None;
+    | |             -------------   ----
+410 | |         } else {
+411 | |             self.unknowns = Some(planes);
+    | |             -------------   ------------
+412 | |         }
+413 | |     }
+    | |_____-
+...
+428 |       match len % 64 {
+    |             --------
+429 |           0 => u64::MAX,
+430 |           r => (1u64 << r) - 1,
+    |                ---------------
+...
+435 |       let words = len.div_ceil(64);
+    |                   ----------------
+436 |       if word + 1 == words { last } else { u64::MAX }
+    |          --------
+warning: `core::iter::adapters::zip::{impl#3}::nth` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:93:9
+
+warning: `core::iter::adapters::zip::{impl#3}::fold` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:101:9
+
+note: the error occurred when translating `core::iter::adapters::zip::{impl core::iter::traits::iterator::Iterator for core::iter::adapters::zip::Zip<A, B>[TraitClause0, TraitClause1]}::fold`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:71:5
+    |
+ 71 |       ones: Vec<u64>,
+    |       --------------
+ 72 |       unknowns: Option<Vec<u64>>,
+    |       --------------------------
+...
+329 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+330 |           let mut new_unknowns = if both_binary {
+331 |               None
+    |               ----
+332 |           } else {
+333 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+334 |           };
+335 |           for w in 0..self.ones.len() {
+    |                    ------------------
+336 |               let o1 = self.ones[w];
+    |                                 ---
+337 |               let o2 = other.ones[w];
+    |                                  ---
+338 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+339 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+354 |               self.ones[w] = o;
+    |                        ---
+355 |               if let Some(planes) = &mut new_unknowns {
+356 |                   planes.push(x);
+    |                   --------------
+...
+360 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+361 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+364 |       }
+    |       -
+...
+370 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+371 |           let mut new_unknowns = if both_binary {
+372 |               None
+    |               ----
+373 |           } else {
+374 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+375 |           };
+376 |           for w in 0..self.ones.len() {
+    |                    ------------------
+377 |               let o1 = self.ones[w];
+    |                                 ---
+378 |               let o2 = other.ones[w];
+    |                                  ---
+379 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+380 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+395 |               self.ones[w] = o;
+    |                        ---
+396 |               if let Some(planes) = &mut new_unknowns {
+397 |                   planes.push(x);
+    |                   --------------
+...
+401 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+402 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+405 |       }
+    |       -
+406 |
+407 | /     fn replace_unknowns(&mut self, planes: Vec<u64>) {
+408 | |         if planes.iter().all(|&w| w == 0) {
+    | |            ------------------------------
+409 | |             self.unknowns = None;
+    | |             -------------   ----
+410 | |         } else {
+411 | |             self.unknowns = Some(planes);
+    | |             -------------   ------------
+412 | |         }
+413 | |     }
+    | |_____-
+...
+428 |       match len % 64 {
+    |             --------
+429 |           0 => u64::MAX,
+430 |           r => (1u64 << r) - 1,
+    |                ---------------
+...
+435 |       let words = len.div_ceil(64);
+    |                   ----------------
+436 |       if word + 1 == words { last } else { u64::MAX }
+    |          --------
+warning: `core::iter::adapters::zip::{impl#3}::fold` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:101:9
+
+warning: `core::iter::adapters::zip::{impl#3}::get_unchecked` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:111:18
+
+note: the error occurred when translating `core::iter::adapters::zip::{impl core::iter::traits::iterator::Iterator for core::iter::adapters::zip::Zip<A, B>[TraitClause0, TraitClause1]}::__iterator_get_unchecked`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:71:5
+    |
+ 71 |       ones: Vec<u64>,
+    |       --------------
+ 72 |       unknowns: Option<Vec<u64>>,
+    |       --------------------------
+...
+329 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+330 |           let mut new_unknowns = if both_binary {
+331 |               None
+    |               ----
+332 |           } else {
+333 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+334 |           };
+335 |           for w in 0..self.ones.len() {
+    |                    ------------------
+336 |               let o1 = self.ones[w];
+    |                                 ---
+337 |               let o2 = other.ones[w];
+    |                                  ---
+338 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+339 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+354 |               self.ones[w] = o;
+    |                        ---
+355 |               if let Some(planes) = &mut new_unknowns {
+356 |                   planes.push(x);
+    |                   --------------
+...
+360 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+361 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+364 |       }
+    |       -
+...
+370 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+371 |           let mut new_unknowns = if both_binary {
+372 |               None
+    |               ----
+373 |           } else {
+374 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+375 |           };
+376 |           for w in 0..self.ones.len() {
+    |                    ------------------
+377 |               let o1 = self.ones[w];
+    |                                 ---
+378 |               let o2 = other.ones[w];
+    |                                  ---
+379 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+380 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+395 |               self.ones[w] = o;
+    |                        ---
+396 |               if let Some(planes) = &mut new_unknowns {
+397 |                   planes.push(x);
+    |                   --------------
+...
+401 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+402 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+405 |       }
+    |       -
+406 |
+407 | /     fn replace_unknowns(&mut self, planes: Vec<u64>) {
+408 | |         if planes.iter().all(|&w| w == 0) {
+    | |            ------------------------------
+409 | |             self.unknowns = None;
+    | |             -------------   ----
+410 | |         } else {
+411 | |             self.unknowns = Some(planes);
+    | |             -------------   ------------
+412 | |         }
+413 | |     }
+    | |_____-
+...
+428 |       match len % 64 {
+    |             --------
+429 |           0 => u64::MAX,
+430 |           r => (1u64 << r) - 1,
+    |                ---------------
+...
+435 |       let words = len.div_ceil(64);
+    |                   ----------------
+436 |       if word + 1 == words { last } else { u64::MAX }
+    |          --------
+warning: `core::iter::adapters::zip::{impl#3}::get_unchecked` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/zip.rs:111:18
+
+warning: `core::iter::adapters::filter::{impl#9}::assume_count_le_upper_bound` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/filter.rs:145:13
+
+note: the error occurred when translating `core::iter::adapters::filter::{impl core::iter::traits::iterator::Iterator for core::iter::adapters::filter::Filter<I, P>[TraitClause3, TraitClause0]}::count`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:71:5
+    |
+ 71 |       ones: Vec<u64>,
+    |       --------------
+ 72 |       unknowns: Option<Vec<u64>>,
+    |       --------------------------
+...
+329 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+330 |           let mut new_unknowns = if both_binary {
+331 |               None
+    |               ----
+332 |           } else {
+333 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+334 |           };
+335 |           for w in 0..self.ones.len() {
+    |                    ------------------
+336 |               let o1 = self.ones[w];
+    |                                 ---
+337 |               let o2 = other.ones[w];
+    |                                  ---
+338 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+339 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+354 |               self.ones[w] = o;
+    |                        ---
+355 |               if let Some(planes) = &mut new_unknowns {
+356 |                   planes.push(x);
+    |                   --------------
+...
+360 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+361 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+364 |       }
+    |       -
+...
+370 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+371 |           let mut new_unknowns = if both_binary {
+372 |               None
+    |               ----
+373 |           } else {
+374 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+375 |           };
+376 |           for w in 0..self.ones.len() {
+    |                    ------------------
+377 |               let o1 = self.ones[w];
+    |                                 ---
+378 |               let o2 = other.ones[w];
+    |                                  ---
+379 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+380 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+395 |               self.ones[w] = o;
+    |                        ---
+396 |               if let Some(planes) = &mut new_unknowns {
+397 |                   planes.push(x);
+    |                   --------------
+...
+401 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+402 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+405 |       }
+    |       -
+406 |
+407 | /     fn replace_unknowns(&mut self, planes: Vec<u64>) {
+408 | |         if planes.iter().all(|&w| w == 0) {
+    | |            ------------------------------
+409 | |             self.unknowns = None;
+    | |             -------------   ----
+410 | |         } else {
+411 | |             self.unknowns = Some(planes);
+    | |             -------------   ------------
+412 | |         }
+413 | |     }
+    | |_____-
+...
+428 |       match len % 64 {
+    |             --------
+429 |           0 => u64::MAX,
+430 |           r => (1u64 << r) - 1,
+    |                ---------------
+...
+435 |       let words = len.div_ceil(64);
+    |                   ----------------
+436 |       if word + 1 == words { last } else { u64::MAX }
+    |          --------
+warning: `core::iter::adapters::filter::{impl#9}::assume_count_le_upper_bound` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/iter/adapters/filter.rs:145:13
+
+warning: `core::slice::cmp::{impl#4}::equal_same_length` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/slice/cmp.rs:24:22
+
+note: the error occurred when translating `core::slice::cmp::{impl core::cmp::PartialEq<[U]> for [T]}::eq`, which is (transitively) used at the following location(s):
+   --> crates/trit-core/src/bulk.rs:71:5
+    |
+ 71 |       ones: Vec<u64>,
+    |       --------------
+ 72 |       unknowns: Option<Vec<u64>>,
+    |       --------------------------
+...
+329 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+330 |           let mut new_unknowns = if both_binary {
+331 |               None
+    |               ----
+332 |           } else {
+333 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+334 |           };
+335 |           for w in 0..self.ones.len() {
+    |                    ------------------
+336 |               let o1 = self.ones[w];
+    |                                 ---
+337 |               let o2 = other.ones[w];
+    |                                  ---
+338 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+339 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+354 |               self.ones[w] = o;
+    |                        ---
+355 |               if let Some(planes) = &mut new_unknowns {
+356 |                   planes.push(x);
+    |                   --------------
+...
+360 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+361 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+364 |       }
+    |       -
+...
+370 |           let both_binary = self.unknowns.is_none() && other.unknowns.is_none();
+    |                             -----------------------    ------------------------
+371 |           let mut new_unknowns = if both_binary {
+372 |               None
+    |               ----
+373 |           } else {
+374 |               Some(Vec::with_capacity(self.ones.len()))
+    |               -----------------------------------------
+375 |           };
+376 |           for w in 0..self.ones.len() {
+    |                    ------------------
+377 |               let o1 = self.ones[w];
+    |                                 ---
+378 |               let o2 = other.ones[w];
+    |                                  ---
+379 |               let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        ------------------------------------------
+380 |               let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+    |                        -------------------------------------------
+...
+395 |               self.ones[w] = o;
+    |                        ---
+396 |               if let Some(planes) = &mut new_unknowns {
+397 |                   planes.push(x);
+    |                   --------------
+...
+401 |               Some(planes) => self.replace_unknowns(planes),
+    |                                                           -
+402 |               None => self.unknowns = None,
+    |                       -------------   ----
+...
+405 |       }
+    |       -
+406 |
+407 | /     fn replace_unknowns(&mut self, planes: Vec<u64>) {
+408 | |         if planes.iter().all(|&w| w == 0) {
+    | |            ------------------------------
+409 | |             self.unknowns = None;
+    | |             -------------   ----
+410 | |         } else {
+411 | |             self.unknowns = Some(planes);
+    | |             -------------   ------------
+412 | |         }
+413 | |     }
+    | |_____-
+...
+428 |       match len % 64 {
+    |             --------
+429 |           0 => u64::MAX,
+430 |           r => (1u64 << r) - 1,
+    |                ---------------
+...
+435 |       let words = len.div_ceil(64);
+    |                   ----------------
+436 |       if word + 1 == words { last } else { u64::MAX }
+    |          --------
+warning: `core::slice::cmp::{impl#4}::equal_same_length` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+ --> /rustc/library/core/src/slice/cmp.rs:24:22
+
+warning: The extraction generated 60 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.02s
+
+===== wsl-charon/charon-ullbc_preset_aeneas.log =====
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+   Compiling trit-core v0.12.0 (/tmp/r32-d-extract/ws/crates/trit-core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.62s
+
+===== wsl-aeneas-matrix/llbc_old_defaults__base.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[91mError[39m] Invalid option detected: the serialized crate was generated by Charon without the `--preset=aeneas` option. Please regenerate the crate by calling Charon with `--preset=aeneas`.
+
+===== wsl-aeneas-matrix/llbc_old_defaults__eval_drops.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[91mError[39m] Invalid option detected: the serialized crate was generated by Charon without the `--preset=aeneas` option. Please regenerate the crate by calling Charon with `--preset=aeneas`.
+
+===== wsl-aeneas-matrix/llbc_old_defaults__no_loop_rec.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[91mError[39m] Invalid option detected: the serialized crate was generated by Charon without the `--preset=aeneas` option. Please regenerate the crate by calling Charon with `--preset=aeneas`.
+
+===== wsl-aeneas-matrix/llbc_old_defaults__splitfilter.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[91mError[39m] Invalid option detected: the serialized crate was generated by Charon without the `--preset=aeneas` option. Please regenerate the crate by calling Charon with `--preset=aeneas`.
+
+===== wsl-aeneas-matrix/llbc_old_defaults__strict_joins.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[91mError[39m] Invalid option detected: the serialized crate was generated by Charon without the `--preset=aeneas` option. Please regenerate the crate by calling Charon with `--preset=aeneas`.
+
+===== wsl-aeneas-matrix/llbc_preset_aeneas__base.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[91mError[39m] Could not match the contexts
+Source: 'crates/trit-core/src/bulk.rs', lines 382:25-393:17
+[[93mWarn[39m ] Could not translate the body of function 'trit_core::bulk::{trit_core::bulk::TriVec}::or_assign because of previous error
+Name pattern: 'trit_core::bulk::{trit_core::bulk::TriVec}::or_assign'
+Definition span: 'crates/trit-core/src/bulk.rs', lines 367:4-405:5
+Source: 'crates/trit-core/src/bulk.rs', lines 382:25-393:17
+Compiler source: interp/Interp.ml, line 684
+
+[[91mError[39m] Could not match the contexts
+Source: 'crates/trit-core/src/bulk.rs', lines 341:25-352:17
+[[93mWarn[39m ] Could not translate the body of function 'trit_core::bulk::{trit_core::bulk::TriVec}::and_assign because of previous error
+Name pattern: 'trit_core::bulk::{trit_core::bulk::TriVec}::and_assign'
+Definition span: 'crates/trit-core/src/bulk.rs', lines 326:4-364:5
+Source: 'crates/trit-core/src/bulk.rs', lines 341:25-352:17
+Compiler source: interp/Interp.ml, line 684
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'all'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Generated the partial file (because of 2 errors, including 1 unique errors): ./Input.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.502584 seconds
+
+===== wsl-aeneas-matrix/llbc_preset_aeneas__eval_drops.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[91mError[39m] Could not match the contexts
+Source: 'crates/trit-core/src/bulk.rs', lines 382:25-393:17
+[[93mWarn[39m ] Could not translate the body of function 'trit_core::bulk::{trit_core::bulk::TriVec}::or_assign because of previous error
+Name pattern: 'trit_core::bulk::{trit_core::bulk::TriVec}::or_assign'
+Definition span: 'crates/trit-core/src/bulk.rs', lines 367:4-405:5
+Source: 'crates/trit-core/src/bulk.rs', lines 382:25-393:17
+Compiler source: interp/Interp.ml, line 684
+
+[[91mError[39m] Could not match the contexts
+Source: 'crates/trit-core/src/bulk.rs', lines 341:25-352:17
+[[93mWarn[39m ] Could not translate the body of function 'trit_core::bulk::{trit_core::bulk::TriVec}::and_assign because of previous error
+Name pattern: 'trit_core::bulk::{trit_core::bulk::TriVec}::and_assign'
+Definition span: 'crates/trit-core/src/bulk.rs', lines 326:4-364:5
+Source: 'crates/trit-core/src/bulk.rs', lines 341:25-352:17
+Compiler source: interp/Interp.ml, line 684
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'all'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Generated the partial file (because of 2 errors, including 1 unique errors): ./Input.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.467288 seconds
+
+===== wsl-aeneas-matrix/llbc_preset_aeneas__no_loop_rec.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[91mError[39m] Could not match the contexts
+Source: 'crates/trit-core/src/bulk.rs', lines 341:25-352:17
+[[91mError[39m] Could not match the contexts
+Source: 'crates/trit-core/src/bulk.rs', lines 382:25-393:17
+[[93mWarn[39m ] Could not translate the body of function 'trit_core::bulk::{trit_core::bulk::TriVec}::or_assign because of previous error
+Name pattern: 'trit_core::bulk::{trit_core::bulk::TriVec}::or_assign'
+Definition span: 'crates/trit-core/src/bulk.rs', lines 367:4-405:5
+Source: 'crates/trit-core/src/bulk.rs', lines 382:25-393:17
+Compiler source: interp/Interp.ml, line 684
+
+[[93mWarn[39m ] Could not translate the body of function 'trit_core::bulk::{trit_core::bulk::TriVec}::and_assign because of previous error
+Name pattern: 'trit_core::bulk::{trit_core::bulk::TriVec}::and_assign'
+Definition span: 'crates/trit-core/src/bulk.rs', lines 326:4-364:5
+Source: 'crates/trit-core/src/bulk.rs', lines 341:25-352:17
+Compiler source: interp/Interp.ml, line 684
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'all'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Generated the partial file (because of 2 errors, including 1 unique errors): ./Input.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.472308 seconds
+
+===== wsl-aeneas-matrix/llbc_preset_aeneas__splitfilter.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[91mError[39m] Could not match the contexts
+Source: 'crates/trit-core/src/bulk.rs', lines 341:25-352:17
+[[93mWarn[39m ] Could not translate the body of function 'trit_core::bulk::{trit_core::bulk::TriVec}::and_assign because of previous error
+Name pattern: 'trit_core::bulk::{trit_core::bulk::TriVec}::and_assign'
+Definition span: 'crates/trit-core/src/bulk.rs', lines 326:4-364:5
+Source: 'crates/trit-core/src/bulk.rs', lines 341:25-352:17
+Compiler source: interp/Interp.ml, line 684
+
+[[91mError[39m] Could not match the contexts
+Source: 'crates/trit-core/src/bulk.rs', lines 382:25-393:17
+[[93mWarn[39m ] Could not translate the body of function 'trit_core::bulk::{trit_core::bulk::TriVec}::or_assign because of previous error
+Name pattern: 'trit_core::bulk::{trit_core::bulk::TriVec}::or_assign'
+Definition span: 'crates/trit-core/src/bulk.rs', lines 367:4-405:5
+Source: 'crates/trit-core/src/bulk.rs', lines 382:25-393:17
+Compiler source: interp/Interp.ml, line 684
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'all'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Generated the partial file (because of 2 errors, including 1 unique errors): ./Types.lean
+[[92mInfo[39m ] Generated the partial file (because of 2 errors, including 1 unique errors): ./FunsExternal_Template.lean
+[[92mInfo[39m ] Generated the partial file (because of 2 errors, including 1 unique errors): ./Funs.lean
+[[92mInfo[39m ] Total execution time: 0.475154 seconds
+
+===== wsl-aeneas-matrix/llbc_preset_aeneas__strict_joins.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[91mError[39m] Could not match the contexts
+Source: 'crates/trit-core/src/bulk.rs', lines 341:25-352:17
+[[93mWarn[39m ] Could not translate the body of function 'trit_core::bulk::{trit_core::bulk::TriVec}::and_assign because of previous error
+Name pattern: 'trit_core::bulk::{trit_core::bulk::TriVec}::and_assign'
+Definition span: 'crates/trit-core/src/bulk.rs', lines 326:4-364:5
+Source: 'crates/trit-core/src/bulk.rs', lines 341:25-352:17
+Compiler source: interp/Interp.ml, line 684
+
+[[91mError[39m] Could not match the contexts
+Source: 'crates/trit-core/src/bulk.rs', lines 382:25-393:17
+[[93mWarn[39m ] Could not translate the body of function 'trit_core::bulk::{trit_core::bulk::TriVec}::or_assign because of previous error
+Name pattern: 'trit_core::bulk::{trit_core::bulk::TriVec}::or_assign'
+Definition span: 'crates/trit-core/src/bulk.rs', lines 367:4-405:5
+Source: 'crates/trit-core/src/bulk.rs', lines 382:25-393:17
+Compiler source: interp/Interp.ml, line 684
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'all'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Generated the partial file (because of 2 errors, including 1 unique errors): ./Input.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.472215 seconds
+
+===== wsl-aeneas-matrix/llbc_raw_mir__base.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[91mError[39m] Invalid option detected: the serialized crate was generated by Charon without the `--preset=aeneas` option. Please regenerate the crate by calling Charon with `--preset=aeneas`.
+
+===== wsl-aeneas-matrix/llbc_raw_mir__eval_drops.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[91mError[39m] Invalid option detected: the serialized crate was generated by Charon without the `--preset=aeneas` option. Please regenerate the crate by calling Charon with `--preset=aeneas`.
+
+===== wsl-aeneas-matrix/llbc_raw_mir__no_loop_rec.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[91mError[39m] Invalid option detected: the serialized crate was generated by Charon without the `--preset=aeneas` option. Please regenerate the crate by calling Charon with `--preset=aeneas`.
+
+===== wsl-aeneas-matrix/llbc_raw_mir__splitfilter.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[91mError[39m] Invalid option detected: the serialized crate was generated by Charon without the `--preset=aeneas` option. Please regenerate the crate by calling Charon with `--preset=aeneas`.
+
+===== wsl-aeneas-matrix/llbc_raw_mir__strict_joins.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[91mError[39m] Invalid option detected: the serialized crate was generated by Charon without the `--preset=aeneas` option. Please regenerate the crate by calling Charon with `--preset=aeneas`.
+
+===== wsl-aeneas-matrix/matrix-summary.log =====
+TAG=llbc_preset_aeneas__base EXIT=1 ctx_err=2 fun_files=0 has_and_lean=0 untranslated_body_warn=2 FLAGS=
+TAG=llbc_preset_aeneas__no_loop_rec EXIT=1 ctx_err=2 fun_files=0 has_and_lean=0 untranslated_body_warn=2 FLAGS=-loops-no-rec
+TAG=llbc_preset_aeneas__eval_drops EXIT=1 ctx_err=2 fun_files=0 has_and_lean=0 untranslated_body_warn=2 FLAGS=-eval-drops
+TAG=llbc_preset_aeneas__strict_joins EXIT=1 ctx_err=2 fun_files=0 has_and_lean=0 untranslated_body_warn=2 FLAGS=-strict-joins
+TAG=llbc_preset_aeneas__splitfilter EXIT=1 ctx_err=2 fun_files=2 has_and_lean=0 untranslated_body_warn=2 FLAGS=-split-files -filter-trait-methods
+TAG=llbc_old_defaults__base EXIT=1 ctx_err=0 fun_files=0 has_and_lean=0 untranslated_body_warn=0 FLAGS=
+TAG=llbc_old_defaults__no_loop_rec EXIT=1 ctx_err=0 fun_files=0 has_and_lean=0 untranslated_body_warn=0 FLAGS=-loops-no-rec
+TAG=llbc_old_defaults__eval_drops EXIT=1 ctx_err=0 fun_files=0 has_and_lean=0 untranslated_body_warn=0 FLAGS=-eval-drops
+TAG=llbc_old_defaults__strict_joins EXIT=1 ctx_err=0 fun_files=0 has_and_lean=0 untranslated_body_warn=0 FLAGS=-strict-joins
+TAG=llbc_old_defaults__splitfilter EXIT=1 ctx_err=0 fun_files=0 has_and_lean=0 untranslated_body_warn=0 FLAGS=-split-files -filter-trait-methods
+TAG=llbc_raw_mir__base EXIT=1 ctx_err=0 fun_files=0 has_and_lean=0 untranslated_body_warn=0 FLAGS=
+TAG=llbc_raw_mir__no_loop_rec EXIT=1 ctx_err=0 fun_files=0 has_and_lean=0 untranslated_body_warn=0 FLAGS=-loops-no-rec
+TAG=llbc_raw_mir__eval_drops EXIT=1 ctx_err=0 fun_files=0 has_and_lean=0 untranslated_body_warn=0 FLAGS=-eval-drops
+TAG=llbc_raw_mir__strict_joins EXIT=1 ctx_err=0 fun_files=0 has_and_lean=0 untranslated_body_warn=0 FLAGS=-strict-joins
+TAG=llbc_raw_mir__splitfilter EXIT=1 ctx_err=0 fun_files=0 has_and_lean=0 untranslated_body_warn=0 FLAGS=-split-files -filter-trait-methods
+TAG=ullbc_preset_aeneas__base EXIT=0 ctx_err=0 fun_files=0 has_and_lean=0 untranslated_body_warn=0 FLAGS=
+TAG=ullbc_preset_aeneas__no_loop_rec EXIT=0 ctx_err=0 fun_files=0 has_and_lean=0 untranslated_body_warn=0 FLAGS=-loops-no-rec
+TAG=ullbc_preset_aeneas__eval_drops EXIT=0 ctx_err=0 fun_files=0 has_and_lean=0 untranslated_body_warn=0 FLAGS=-eval-drops
+TAG=ullbc_preset_aeneas__strict_joins EXIT=0 ctx_err=0 fun_files=0 has_and_lean=0 untranslated_body_warn=0 FLAGS=-strict-joins
+TAG=ullbc_preset_aeneas__splitfilter EXIT=0 ctx_err=0 fun_files=2 has_and_lean=0 untranslated_body_warn=0 FLAGS=-split-files -filter-trait-methods
+MATRIX_DONE
+
+===== wsl-aeneas-matrix/ullbc_preset_aeneas__base.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'all'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Generated: ./Input.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.153080 seconds
+
+===== wsl-aeneas-matrix/ullbc_preset_aeneas__eval_drops.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'all'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Generated: ./Input.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.149919 seconds
+
+===== wsl-aeneas-matrix/ullbc_preset_aeneas__no_loop_rec.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'all'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Generated: ./Input.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.155819 seconds
+
+===== wsl-aeneas-matrix/ullbc_preset_aeneas__splitfilter.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'all'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Generated: ./Types.lean
+[[92mInfo[39m ] Generated: ./FunsExternal_Template.lean
+[[92mInfo[39m ] Generated: ./Funs.lean
+[[92mInfo[39m ] Total execution time: 0.157980 seconds
+
+===== wsl-aeneas-matrix/ullbc_preset_aeneas__strict_joins.log =====
+[[92mInfo[39m ] Imported: input.llbc
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'all'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Generated: ./Input.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.143263 seconds
+
+===== wsl-aeneas-matrix/ullbc-axiom-stub-evidence.txt =====
+170:/-- [trit_core::bulk::{trit_core::bulk::TriVec}::and_assign]:
+173:axiom bulk.TriVec.and_assign
+223:/-- [trit_core::bulk::{trit_core::bulk::TriVec}::or_assign]:
+226:axiom bulk.TriVec.or_assign
+
+===== wsl-charon-nodedup/summary.log =====
+CHARON_NODEDUP_EXIT=0
+5f79621d8c3594722c81e9812fa750d9be24a9b6f84ab56e7ce1725fb156a020  /tmp/r32-d-extract/job-nodedup/trit_core.llbc
+AENEAS_NODEDUP_EXIT=1
+WS_HASH_AFTER_NODEDUP=e3b2f8900758ca02c45633e73d7486f972b9e8d1992889587006329288d78b5e
+DONE
+
+===== wsl-charon-nodedup/charon-nodedup.log =====
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling thiserror v2.0.21
+   Compiling syn v3.0.9
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.230
+   Compiling trit-core v0.12.0 (/tmp/r32-d-extract/ws/crates/trit-core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.68s
+
+===== wsl-charon-nodedup/aeneas-nodedup.log =====
+[[92mInfo[39m ] Imported: trit_core.llbc
+[[91mError[39m] Could not match the contexts
+Source: 'crates/trit-core/src/bulk.rs', lines 341:25-352:17
+[[93mWarn[39m ] Could not translate the body of function 'trit_core::bulk::{trit_core::bulk::TriVec}::and_assign because of previous error
+Name pattern: 'trit_core::bulk::{trit_core::bulk::TriVec}::and_assign'
+Definition span: 'crates/trit-core/src/bulk.rs', lines 326:4-364:5
+Source: 'crates/trit-core/src/bulk.rs', lines 341:25-352:17
+Compiler source: interp/Interp.ml, line 684
+
+[[91mError[39m] Could not match the contexts
+Source: 'crates/trit-core/src/bulk.rs', lines 382:25-393:17
+[[93mWarn[39m ] Could not translate the body of function 'trit_core::bulk::{trit_core::bulk::TriVec}::or_assign because of previous error
+Name pattern: 'trit_core::bulk::{trit_core::bulk::TriVec}::or_assign'
+Definition span: 'crates/trit-core/src/bulk.rs', lines 367:4-405:5
+Source: 'crates/trit-core/src/bulk.rs', lines 382:25-393:17
+Compiler source: interp/Interp.ml, line 684
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'all'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Generated the partial file (because of 2 errors, including 1 unique errors): ./TritCore.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.916612 seconds

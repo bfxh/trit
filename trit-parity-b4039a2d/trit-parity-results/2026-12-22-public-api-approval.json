@@ -1,0 +1,8 @@
+{
+  "rule": "public-api-change",
+  "grant": "per invocation only",
+  "user_authorization": "允许，本地完整收尾：增加必要的拆分模块，保留现有优化与全部测试，不抬预算",
+  "scope": "relocation of existing implementations in pack.rs and pack_alloc.rs; existing public paths and signatures retained through re-exports",
+  "unchanged_rules": "no test deletion, no raw deletion, no unsafe exemptions, no budget relaxation",
+  "default_refusal_log": "2026-12-22-agent-verify-final.log"
+}

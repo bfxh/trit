@@ -1,0 +1,56 @@
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+   Compiling trit-mdd v0.12.0 (C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-mdd)
+    Finished `release` profile [optimized] target(s) in 2.56s
+     Running `E:/cargo-target/trit-parity-20261222\release\examples\mod3_search.exe --n 5`
+n=5 optimal_hits_by_depth=[81, 97, 121, 149, 187, 226, 243] adaptive=6 fixed=10
+n=5 fixed_masks=[1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
+n=5 depth=0 hits=81 certificate=["leaf",2]
+n=5 depth=1 hits=97 certificate=["xor",341,["leaf",2],["leaf",1]]
+n=5 depth=2 hits=121 certificate=["xor",341,["xor",683,["leaf",1],["leaf",2]],["xor",682,["leaf",1],["leaf",0]]]
+n=5 depth=3 hits=149 certificate=["xor",5,["xor",336,["xor",682,["leaf",1],["leaf",0]],["xor",698,["leaf",1],["leaf",2]]],["xor",336,["xor",683,["leaf",1],["leaf",2]],["xor",699,["leaf",0],["leaf",1]]]]
+n=5 depth=4 hits=187 certificate=["xor",5,["xor",26,["xor",320,["xor",682,["leaf",2],["leaf",0]],["xor",746,["leaf",1],["leaf",2]]],["xor",320,["xor",672,["leaf",1],["leaf",2]],["xor",736,["leaf",0],["leaf",2]]]],["xor",80,["xor",416,["xor",683,["leaf",1],["leaf",2]],["xor",523,["leaf",0],["leaf",2]]],["xor",256,["xor",187,["leaf",1],["leaf",2]],["xor",699,["leaf",0],["leaf",1]]]]]
+n=5 depth=5 hits=226 certificate=["xor",5,["xor",26,["xor",106,["xor",384,["xor",640,["leaf",2],["leaf",1]],["xor",512,["leaf",2],["leaf",0]]],["xor",426,["xor",682,["leaf",1],["leaf",0]],["xor",512,["leaf",1],["leaf",2]]]],["xor",96,["xor",416,["xor",512,["leaf",2],["leaf",0]],["xor",672,["leaf",1],["leaf",2]]],["xor",384,["xor",640,["leaf",0],["leaf",2]],["xor",512,["leaf",0],["leaf",1]]]]],["xor",18,["xor",73,["xor",427,["xor",512,["leaf",2],["leaf",0]],["xor",683,["leaf",1],["leaf",2]]],["xor",290,["xor",640,["leaf",1],["leaf",2]],["xor",674,["leaf",0],["leaf",1]]]],["xor",73,["xor",288,["xor",681,["leaf",0],["leaf",2]],["xor",649,["leaf",2],["leaf",1]]],["xor",416,["xor",672,["leaf",2],["leaf",1]],["xor",512,["leaf",2],["leaf",0]]]]]]
+n=5 depth=6 hits=243 certificate=["xor",1,["xor",4,["xor",16,["xor",64,["xor",256,["leaf",2],["xor",512,["leaf",0],["leaf",1]]],["xor",384,["xor",640,["leaf",2],["leaf",1]],["xor",512,["leaf",2],["leaf",0]]]],["xor",96,["xor",416,["xor",512,["leaf",0],["leaf",1]],["xor",672,["leaf",2],["leaf",0]]],["xor",384,["xor",640,["leaf",1],["leaf",0]],["xor",512,["leaf",1],["leaf",2]]]]],["xor",24,["xor",104,["xor",384,["xor",640,["leaf",2],["leaf",1]],["xor",512,["leaf",2],["leaf",0]]],["xor",424,["xor",680,["leaf",1],["leaf",0]],["xor",512,["leaf",1],["leaf",2]]]],["xor",96,["xor",416,["xor",512,["leaf",2],["leaf",0]],["xor",672,["leaf",1],["leaf",2]]],["xor",384,["xor",640,["leaf",0],["leaf",2]],["xor",512,["leaf",0],["leaf",1]]]]]],["xor",6,["xor",26,["xor",96,["xor",416,["xor",512,["leaf",0],["leaf",1]],["xor",672,["leaf",2],["leaf",0]]],["xor",384,["xor",640,["leaf",1],["leaf",0]],["xor",512,["leaf",1],["leaf",2]]]],["xor",106,["xor",426,["xor",512,["leaf",2],["leaf",0]],["xor",682,["leaf",1],["leaf",2]]],["xor",384,["xor",640,["leaf",0],["leaf",2]],["xor",512,["leaf",0],["leaf",1]]]]],["xor",24,["xor",104,["xor",384,["xor",640,["leaf",1],["leaf",0]],["xor",512,["leaf",1],["leaf",2]]],["xor",424,["xor",680,["leaf",0],["leaf",2]],["xor",512,["leaf",0],["leaf",1]]]],["xor",96,["xor",416,["xor",512,["leaf",1],["leaf",2]],["xor",672,["leaf",0],["leaf",1]]],["xor",384,["xor",640,["leaf",2],["leaf",1]],["xor",512,["leaf",2],["leaf",0]]]]]]]

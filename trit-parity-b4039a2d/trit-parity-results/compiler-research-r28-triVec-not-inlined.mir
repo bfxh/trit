@@ -1,0 +1,473 @@
+fn bulk::<impl at crates/trit-orig/src/bulk.rs:93:1: 93:12>::not(_1: &mut TriVec) -> () {
+    debug self => _1;
+    let mut _0: ();
+    let _2: u64;
+    let mut _3: usize;
+    let mut _4: std::iter::Enumerate<std::slice::IterMut<'_, u64>>;
+    let mut _5: std::slice::IterMut<'_, u64>;
+    let mut _6: &mut [u64];
+    let mut _7: std::option::Option<(usize, &mut u64)>;
+    let mut _11: std::option::Option<&std::vec::Vec<u64>>;
+    let mut _12: u64;
+    let mut _13: u64;
+    let mut _14: u64;
+    let mut _15: usize;
+    let mut _16: u64;
+    scope 1 {
+        debug mask => _2;
+        scope 2 {
+            debug iter => _4;
+            let _8: usize;
+            let _9: &mut u64;
+            scope 3 {
+                debug w => _8;
+                debug ones => _9;
+                let _10: u64;
+                scope 4 {
+                    debug x => _10;
+                    scope 72 (inlined mask_of) {
+                        let _53: usize;
+                        let mut _54: bool;
+                        let mut _55: usize;
+                        scope 73 {
+                        }
+                        scope 74 (inlined #[track_caller] core::num::<impl usize>::div_ceil) {
+                            let _56: usize;
+                            let mut _58: bool;
+                            scope 75 {
+                                let _57: usize;
+                                scope 76 {
+                                }
+                            }
+                        }
+                    }
+                }
+                scope 55 (inlined std::option::Option::<Vec<u64>>::as_ref) {
+                    let mut _44: isize;
+                    let _45: &std::vec::Vec<u64>;
+                    scope 56 {
+                    }
+                }
+                scope 57 (inlined std::option::Option::<&Vec<u64>>::map_or::<u64, {closure@crates/trit-orig/src/bulk.rs:320:54: 320:62}>) {
+                    let _46: &std::vec::Vec<u64>;
+                    scope 58 {
+                        scope 59 (inlined TriVec::not::{closure#0}) {
+                            let mut _47: &u64;
+                            scope 60 (inlined #[track_caller] <Vec<u64> as Index<usize>>::index) {
+                                scope 61 (inlined <Vec<u64> as Deref>::deref) {
+                                    scope 62 (inlined Vec::<u64>::as_slice) {
+                                        let _48: *const [u64];
+                                        let mut _49: *const u64;
+                                        let mut _50: usize;
+                                        scope 63 (inlined Vec::<u64>::as_ptr) {
+                                            scope 64 (inlined alloc::raw_vec::RawVec::<u64>::ptr) {
+                                                scope 65 (inlined alloc::raw_vec::RawVecInner::ptr::<u64>) {
+                                                    scope 66 (inlined alloc::raw_vec::RawVecInner::non_null::<u64>) {
+                                                        let mut _51: std::ptr::NonNull<u8>;
+                                                        scope 67 (inlined NonNull::<u8>::cast::<u64>) {
+                                                            scope 68 (inlined NonNull::<u8>::as_ptr) {
+                                                            }
+                                                        }
+                                                    }
+                                                    scope 69 (inlined NonNull::<u64>::as_ptr) {
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                scope 70 (inlined #[track_caller] core::slice::index::<impl Index<usize> for [u64]>::index) {
+                                    scope 71 (inlined #[track_caller] <usize as SliceIndex<[u64]>>::index) {
+                                        let mut _52: bool;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            scope 30 (inlined <Enumerate<std::slice::IterMut<'_, u64>> as Iterator>::next) {
+                let mut _30: std::option::Option<&mut u64>;
+                let mut _32: (usize, bool);
+                let mut _33: (usize, &mut u64);
+                scope 31 {
+                    let _31: usize;
+                    scope 34 {
+                    }
+                }
+                scope 32 {
+                    scope 37 (inlined <std::option::Option<(usize, &mut u64)> as FromResidual<std::option::Option<!>>>::from_residual) {
+                    }
+                }
+                scope 33 {
+                }
+                scope 35 (inlined <std::option::Option<&mut u64> as Try>::branch) {
+                    let _34: &mut u64;
+                    scope 36 {
+                    }
+                }
+                scope 38 (inlined <std::slice::IterMut<'_, u64> as Iterator>::next) {
+                    let _35: std::ptr::NonNull<u64>;
+                    let mut _37: bool;
+                    let _38: std::ptr::NonNull<u64>;
+                    let mut _39: std::ptr::NonNull<u64>;
+                    let mut _40: &mut u64;
+                    scope 39 {
+                        let _36: *mut u64;
+                        scope 40 {
+                            scope 41 {
+                                scope 44 (inlined #[track_caller] core::num::<impl usize>::unchecked_sub) {
+                                    scope 45 (inlined ub_checks::check_language_ub) {
+                                        scope 46 (inlined ub_checks::check_language_ub::runtime) {
+                                        }
+                                    }
+                                }
+                                scope 47 (inlined std::ptr::without_provenance_mut::<u64>) {
+                                }
+                            }
+                            scope 42 (inlined std::ptr::mut_ptr::<impl *mut u64>::addr) {
+                                scope 43 (inlined std::ptr::mut_ptr::<impl *mut u64>::cast::<()>) {
+                                }
+                            }
+                            scope 48 (inlined <NonNull<u64> as PartialEq>::eq) {
+                                let mut _41: *mut u64;
+                                let mut _42: *mut u64;
+                                scope 49 (inlined NonNull::<u64>::as_ptr) {
+                                }
+                                scope 50 (inlined NonNull::<u64>::as_ptr) {
+                                }
+                            }
+                            scope 51 (inlined NonNull::<u64>::add) {
+                                let mut _43: *mut u64;
+                                scope 52 (inlined NonNull::<u64>::as_ptr) {
+                                }
+                            }
+                            scope 53 (inlined NonNull::<u64>::as_mut::<'_>) {
+                                scope 54 (inlined NonNull::<u64>::as_ptr) {
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        scope 7 (inlined <Vec<u64> as DerefMut>::deref_mut) {
+            scope 8 (inlined Vec::<u64>::as_mut_slice) {
+                let mut _19: *mut [u64];
+                let mut _20: *mut u64;
+                let mut _21: usize;
+                scope 9 (inlined Vec::<u64>::as_mut_ptr) {
+                    scope 10 (inlined alloc::raw_vec::RawVec::<u64>::ptr) {
+                        scope 11 (inlined alloc::raw_vec::RawVecInner::ptr::<u64>) {
+                            scope 12 (inlined alloc::raw_vec::RawVecInner::non_null::<u64>) {
+                                let mut _22: std::ptr::NonNull<u8>;
+                                scope 13 (inlined NonNull::<u8>::cast::<u64>) {
+                                    scope 14 (inlined NonNull::<u8>::as_ptr) {
+                                    }
+                                }
+                            }
+                            scope 15 (inlined NonNull::<u64>::as_ptr) {
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        scope 16 (inlined core::slice::<impl [u64]>::iter_mut) {
+            scope 17 (inlined std::slice::IterMut::<'_, u64>::new) {
+                let mut _24: std::ptr::NonNull<[u64]>;
+                let mut _26: *mut u64;
+                scope 18 {
+                    let _23: std::ptr::NonNull<u64>;
+                    scope 19 {
+                        let _25: *mut u64;
+                        scope 20 {
+                        }
+                        scope 24 (inlined std::ptr::without_provenance_mut::<u64>) {
+                        }
+                        scope 25 (inlined NonNull::<u64>::as_ptr) {
+                        }
+                        scope 26 (inlined #[track_caller] std::ptr::mut_ptr::<impl *mut u64>::add) {
+                        }
+                    }
+                    scope 21 (inlined NonNull::<[u64]>::from_mut) {
+                        let mut _27: *mut [u64];
+                    }
+                    scope 22 (inlined NonNull::<[u64]>::cast::<u64>) {
+                        let mut _28: *mut u64;
+                        let mut _29: *mut [u64];
+                        scope 23 (inlined NonNull::<[u64]>::as_ptr) {
+                        }
+                    }
+                }
+            }
+        }
+        scope 27 (inlined <std::slice::IterMut<'_, u64> as Iterator>::enumerate) {
+            scope 28 (inlined Enumerate::<std::slice::IterMut<'_, u64>>::new) {
+            }
+        }
+        scope 29 (inlined <Enumerate<std::slice::IterMut<'_, u64>> as IntoIterator>::into_iter) {
+        }
+    }
+    scope 5 (inlined last_mask) {
+        let mut _17: usize;
+        let mut _18: u64;
+        scope 6 {
+        }
+    }
+
+    bb0: {
+        StorageLive(_2);
+        StorageLive(_3);
+        _3 = copy ((*_1).0: usize);
+        StorageLive(_17);
+        _17 = Rem(copy _3, const 64_usize);
+        switchInt(copy _17) -> [0: bb4, otherwise: bb3];
+    }
+
+    bb1: {
+        StorageLive(_7);
+        StorageLive(_32);
+        StorageLive(_30);
+        StorageLive(_41);
+        StorageLive(_35);
+        _35 = copy ((_4.0: std::slice::IterMut<'_, u64>).0: std::ptr::NonNull<u64>);
+        StorageLive(_36);
+        _36 = copy ((_4.0: std::slice::IterMut<'_, u64>).1: *mut u64);
+        StorageLive(_37);
+        StorageLive(_38);
+        _38 = copy _36 as std::ptr::NonNull<u64> (Transmute);
+        _41 = copy _35 as *mut u64 (Transmute);
+        StorageLive(_42);
+        _42 = copy _38 as *mut u64 (Transmute);
+        _37 = Eq(copy _41, copy _42);
+        StorageDead(_42);
+        switchInt(move _37) -> [0: bb8, otherwise: bb7];
+    }
+
+    bb2: {
+        unreachable;
+    }
+
+    bb3: {
+        StorageLive(_18);
+        _18 = Shl(const 1_u64, copy _17);
+        _2 = Sub(move _18, const 1_u64);
+        StorageDead(_18);
+        goto -> bb5;
+    }
+
+    bb4: {
+        _2 = const u64::MAX;
+        goto -> bb5;
+    }
+
+    bb5: {
+        StorageDead(_17);
+        StorageDead(_3);
+        StorageLive(_5);
+        StorageLive(_6);
+        StorageLive(_19);
+        StorageLive(_20);
+        StorageLive(_22);
+        _22 = copy (((((*_1).1: std::vec::Vec<u64>).0: alloc::raw_vec::RawVec<u64>).0: alloc::raw_vec::RawVecInner).0: std::ptr::NonNull<u8>);
+        _20 = copy _22 as *mut u64 (Transmute);
+        StorageDead(_22);
+        _21 = copy (((*_1).1: std::vec::Vec<u64>).1: usize);
+        _19 = *mut [u64] from (copy _20, copy _21);
+        StorageDead(_20);
+        _6 = &mut (*_19);
+        StorageDead(_19);
+        StorageLive(_25);
+        StorageLive(_23);
+        StorageLive(_24);
+        StorageLive(_27);
+        _27 = &raw mut (*_6);
+        _24 = copy _27 as std::ptr::NonNull<[u64]> (Transmute);
+        StorageDead(_27);
+        StorageLive(_28);
+        StorageLive(_29);
+        _29 = copy _24 as *mut [u64] (Transmute);
+        _28 = copy _29 as *mut u64 (PtrToPtr);
+        StorageDead(_29);
+        _23 = copy _28 as std::ptr::NonNull<u64> (Transmute);
+        StorageDead(_28);
+        StorageDead(_24);
+        StorageLive(_26);
+        _26 = copy _23 as *mut u64 (Transmute);
+        _25 = Offset(copy _26, copy _21);
+        StorageDead(_26);
+        _5 = std::slice::IterMut::<'_, u64> { ptr: copy _23, end_or_len: copy _25, _marker: const PhantomData::<&mut u64> };
+        StorageDead(_23);
+        StorageDead(_25);
+        _4 = Enumerate::<std::slice::IterMut<'_, u64>> { iter: copy _5, count: const 0_usize };
+        StorageDead(_5);
+        goto -> bb1;
+    }
+
+    bb6: {
+        (_4.1: usize) = move (_32.0: usize);
+        StorageLive(_33);
+        _33 = (copy _31, copy _34);
+        _7 = std::option::Option::<(usize, &mut u64)>::Some(move _33);
+        StorageDead(_33);
+        StorageDead(_31);
+        StorageDead(_32);
+        StorageLive(_8);
+        _8 = copy (((_7 as Some).0: (usize, &mut u64)).0: usize);
+        StorageLive(_9);
+        _9 = copy (((_7 as Some).0: (usize, &mut u64)).1: &mut u64);
+        StorageLive(_11);
+        StorageLive(_44);
+        _44 = discriminant(((*_1).2: std::option::Option<std::vec::Vec<u64>>));
+        switchInt(move _44) -> [0: bb9, 1: bb10, otherwise: bb2];
+    }
+
+    bb7: {
+        StorageDead(_38);
+        StorageDead(_37);
+        StorageDead(_36);
+        StorageDead(_35);
+        StorageDead(_41);
+        StorageDead(_30);
+        StorageDead(_32);
+        _0 = const ();
+        StorageDead(_7);
+        StorageDead(_6);
+        StorageDead(_2);
+        return;
+    }
+
+    bb8: {
+        StorageDead(_38);
+        StorageDead(_37);
+        StorageLive(_39);
+        StorageLive(_43);
+        _43 = Offset(copy _41, const 1_usize);
+        _39 = copy _43 as std::ptr::NonNull<u64> (Transmute);
+        StorageDead(_43);
+        ((_4.0: std::slice::IterMut<'_, u64>).0: std::ptr::NonNull<u64>) = move _39;
+        StorageDead(_39);
+        StorageLive(_40);
+        _40 = &mut (*_41);
+        _30 = std::option::Option::<&mut u64>::Some(copy _40);
+        StorageDead(_40);
+        StorageDead(_36);
+        StorageDead(_35);
+        StorageDead(_41);
+        _34 = copy ((_30 as Some).0: &mut u64);
+        StorageDead(_30);
+        StorageLive(_31);
+        _31 = copy (_4.1: usize);
+        _32 = AddWithOverflow(copy (_4.1: usize), const 1_usize);
+        assert(!move (_32.1: bool), "attempt to compute `{} + {}`, which would overflow", copy (_4.1: usize), const 1_usize) -> [success: bb6, unwind continue];
+    }
+
+    bb9: {
+        StorageDead(_44);
+        _10 = const 0_u64;
+        goto -> bb11;
+    }
+
+    bb10: {
+        StorageLive(_45);
+        _45 = &((((*_1).2: std::option::Option<std::vec::Vec<u64>>) as Some).0: std::vec::Vec<u64>);
+        _11 = std::option::Option::<&Vec<u64>>::Some(copy _45);
+        StorageDead(_45);
+        StorageDead(_44);
+        StorageLive(_46);
+        _46 = copy ((_11 as Some).0: &std::vec::Vec<u64>);
+        StorageLive(_48);
+        StorageLive(_50);
+        StorageLive(_47);
+        StorageLive(_49);
+        StorageLive(_51);
+        _51 = copy ((((*_46).0: alloc::raw_vec::RawVec<u64>).0: alloc::raw_vec::RawVecInner).0: std::ptr::NonNull<u8>);
+        _49 = copy _51 as *const u64 (Transmute);
+        StorageDead(_51);
+        _50 = copy ((*_46).1: usize);
+        _48 = *const [u64] from (copy _49, copy _50);
+        StorageDead(_49);
+        StorageLive(_52);
+        _52 = Lt(copy _8, copy _50);
+        assert(move _52, "index out of bounds: the length is {} but the index is {}", copy _50, copy _8) -> [success: bb12, unwind continue];
+    }
+
+    bb11: {
+        StorageDead(_11);
+        StorageLive(_12);
+        StorageLive(_13);
+        StorageLive(_14);
+        _14 = copy (*_9);
+        _13 = BitOr(move _14, move _10);
+        StorageDead(_14);
+        _12 = Not(move _13);
+        StorageDead(_13);
+        StorageLive(_15);
+        _15 = copy ((*_1).0: usize);
+        _16 = copy _2;
+        StorageLive(_53);
+        StorageLive(_56);
+        _56 = Div(copy _15, const 64_usize);
+        StorageLive(_57);
+        _57 = Rem(copy _15, const 64_usize);
+        StorageLive(_58);
+        _58 = Gt(copy _57, const 0_usize);
+        switchInt(move _58) -> [0: bb17, otherwise: bb16];
+    }
+
+    bb12: {
+        _47 = &(*_48)[_8];
+        StorageDead(_52);
+        _10 = copy (*_47);
+        StorageDead(_47);
+        StorageDead(_50);
+        StorageDead(_48);
+        StorageDead(_46);
+        goto -> bb11;
+    }
+
+    bb13: {
+        StorageDead(_55);
+        goto -> bb15;
+    }
+
+    bb14: {
+        StorageDead(_55);
+        _16 = const u64::MAX;
+        goto -> bb15;
+    }
+
+    bb15: {
+        StorageDead(_54);
+        StorageDead(_53);
+        StorageDead(_15);
+        (*_9) = BitAnd(move _12, move _16);
+        StorageDead(_12);
+        StorageDead(_9);
+        StorageDead(_8);
+        StorageDead(_7);
+        goto -> bb1;
+    }
+
+    bb16: {
+        _53 = Add(copy _56, const 1_usize);
+        goto -> bb18;
+    }
+
+    bb17: {
+        _53 = copy _56;
+        goto -> bb18;
+    }
+
+    bb18: {
+        StorageDead(_58);
+        StorageDead(_57);
+        StorageDead(_56);
+        StorageLive(_54);
+        StorageLive(_55);
+        _55 = Add(copy _8, const 1_usize);
+        _54 = Eq(move _53, move _55);
+        switchInt(move _54) -> [0: bb14, otherwise: bb13];
+    }
+}

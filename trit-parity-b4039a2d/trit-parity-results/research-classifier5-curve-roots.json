@@ -1,0 +1,38 @@
+{
+  "n": 5,
+  "residue": 0,
+  "hits_by_depth": [
+    162,
+    162,
+    174,
+    192,
+    219,
+    239,
+    243
+  ],
+  "depth5_root_rep_hits": {
+    "1": 232,
+    "5": 239,
+    "21": 239,
+    "85": 238,
+    "341": 236,
+    "342": 238
+  },
+  "depth5_root_rep_seconds": {
+    "1": 35.785,
+    "5": 50.82,
+    "21": 112.525,
+    "85": 99.537,
+    "341": 48.458,
+    "342": 97.112
+  },
+  "depth5_root_rep_expanded": {
+    "1": 3127165,
+    "5": 4232784,
+    "21": 9197854,
+    "85": 8066645,
+    "341": 4082435,
+    "342": 7956922
+  },
+  "note": "depth5 max over six color-preserving root orbits is 239; depths0..4 from C++ curve solver shared memo; depth6 via classifier protocol/certificate; not yet integrated into Rust/tests"
+}

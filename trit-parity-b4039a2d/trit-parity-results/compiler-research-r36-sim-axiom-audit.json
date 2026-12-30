@@ -1,0 +1,37 @@
+{
+  "modules": [
+    "MirCharonCSimCore",
+    "MirCharonCSimModels",
+    "MirCharonCSimCallLemmas",
+    "MirCharonCSimExtraLemmas",
+    "MirCharonSimLastMask",
+    "MirCharonSimSmall3",
+    "MirCharonSkipValidation",
+    "MirCharonSimEarlyBridge",
+    "MirCharonSimClosures",
+    "MirCharonCSimIterAll",
+    "MirCharonSimReplaceUnknowns",
+    "MirCharonSimRUTotal",
+    "MirCharonSimLoopStep"
+  ],
+  "per_module_theorem_counts": {
+    "MirCharonCSimCore": 31,
+    "MirCharonCSimModels": 20,
+    "MirCharonCSimCallLemmas": 5,
+    "MirCharonCSimExtraLemmas": 15,
+    "MirCharonSimLastMask": 5,
+    "MirCharonSimSmall3": 23,
+    "MirCharonSkipValidation": 100,
+    "MirCharonSimEarlyBridge": 16,
+    "MirCharonSimClosures": 20,
+    "MirCharonCSimIterAll": 16,
+    "MirCharonSimReplaceUnknowns": 8,
+    "MirCharonSimRUTotal": 1,
+    "MirCharonSimLoopStep": 5
+  },
+  "total_theorems": 265,
+  "audited": 265,
+  "all_std3_only": true,
+  "non_std3_axioms": [],
+  "sorryAx_present": false
+}

@@ -1,0 +1,45 @@
+{
+  "depth6_certificate": {
+    "inputs": 243,
+    "correct": 243,
+    "depth": 6,
+    "verified": true,
+    "certificate_sha256": "ae7b9ebdd0bc80ef29a0d5e63ae09e4c3c8570984a066456885792f98bac393c"
+  },
+  "color_preserving_local_permutations": {
+    "total_tuples": 7776,
+    "accepted": 162,
+    "all_preserve_target": true
+  },
+  "root_mask_orbits": {
+    "group": "color-preserving local affine permutations (162) semidirect S5, order 19440",
+    "mask_count": 1023,
+    "orbit_count": 6,
+    "orbit_sizes": [
+      15,
+      90,
+      270,
+      405,
+      162,
+      81
+    ],
+    "representatives": [
+      1,
+      5,
+      21,
+      85,
+      341,
+      342
+    ],
+    "orbits_cover_all_nonzero_masks": true
+  },
+  "exact_depth5_root_refutations": {
+    "1": "n=5 depth=5 top=0 root_mask=1 result=NONE timeout=0 limit_hit=0 seconds=0.057 visited=155844 expanded=2634 memo_hits=210 failed=2419",
+    "5": "n=5 depth=5 top=0 root_mask=5 result=NONE timeout=0 limit_hit=0 seconds=0.654 visited=2254681 expanded=18307 memo_hits=4484 failed=18165",
+    "21": "n=5 depth=5 top=0 root_mask=21 result=NONE timeout=0 limit_hit=0 seconds=0.835 visited=2805011 expanded=22545 memo_hits=5917 failed=22246",
+    "85": "n=5 depth=5 top=0 root_mask=85 result=NONE timeout=0 limit_hit=0 seconds=0.640 visited=2047582 expanded=16541 memo_hits=3526 failed=16365",
+    "341": "n=5 depth=5 top=0 root_mask=341 result=NONE timeout=0 limit_hit=0 seconds=0.212 visited=700956 expanded=5871 memo_hits=670 failed=5813",
+    "342": "n=5 depth=5 top=0 root_mask=342 result=NONE timeout=0 limit_hit=0 seconds=0.647 visited=2070916 expanded=16818 memo_hits=3351 failed=16555"
+  },
+  "exact_depth5_conclusion": "every nonzero query mask is equivalent under the verified color-preserving group to one of six root representatives; exhaustive symmetry-reduced search reports no depth-5 tree for each representative with timeout=0 and limit_hit=0; therefore minimum exact classifier depth for n=5 residue 0 is 6"
+}

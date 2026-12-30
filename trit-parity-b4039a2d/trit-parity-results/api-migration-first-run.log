@@ -1,0 +1,42 @@
+test_alias_preserves_external_name (test_constraints_api.PublicApiMigrationTests.test_alias_preserves_external_name) ... ok
+test_changed_method_is_blocked (test_constraints_api.PublicApiMigrationTests.test_changed_method_is_blocked) ... FAIL
+test_changed_type_representation_is_blocked (test_constraints_api.PublicApiMigrationTests.test_changed_type_representation_is_blocked) ... ok
+test_comments_do_not_create_exports (test_constraints_api.PublicApiMigrationTests.test_comments_do_not_create_exports) ... ok
+test_conditional_export_cannot_replace_unconditional_api (test_constraints_api.PublicApiMigrationTests.test_conditional_export_cannot_replace_unconditional_api) ... ok
+test_deleted_function_is_blocked (test_constraints_api.PublicApiMigrationTests.test_deleted_function_is_blocked) ... ok
+test_direct_reexport_preserves_function (test_constraints_api.PublicApiMigrationTests.test_direct_reexport_preserves_function) ... ok
+test_dropped_item_is_not_hidden_by_other_reexport (test_constraints_api.PublicApiMigrationTests.test_dropped_item_is_not_hidden_by_other_reexport) ... ok
+test_glob_reexport_is_resolved (test_constraints_api.PublicApiMigrationTests.test_glob_reexport_is_resolved) ... ok
+test_grouped_reexports_preserve_all_items (test_constraints_api.PublicApiMigrationTests.test_grouped_reexports_preserve_all_items) ... ok
+test_import_binding_change_is_blocked (test_constraints_api.PublicApiMigrationTests.test_import_binding_change_is_blocked) ... ok
+test_missing_target_is_blocked (test_constraints_api.PublicApiMigrationTests.test_missing_target_is_blocked) ... ok
+test_multilevel_reexport_is_resolved (test_constraints_api.PublicApiMigrationTests.test_multilevel_reexport_is_resolved) ... ok
+test_private_definition_cannot_be_reexported (test_constraints_api.PublicApiMigrationTests.test_private_definition_cannot_be_reexported) ... ok
+test_raw_string_does_not_create_exports (test_constraints_api.PublicApiMigrationTests.test_raw_string_does_not_create_exports) ... ok
+test_reexport_cycle_is_blocked (test_constraints_api.PublicApiMigrationTests.test_reexport_cycle_is_blocked) ... ok
+test_restricted_reexport_is_blocked (test_constraints_api.PublicApiMigrationTests.test_restricted_reexport_is_blocked) ... ok
+test_same_condition_on_module_preserves_api (test_constraints_api.PublicApiMigrationTests.test_same_condition_on_module_preserves_api) ... ok
+test_signature_change_is_blocked (test_constraints_api.PublicApiMigrationTests.test_signature_change_is_blocked) ... ok
+test_tuple_type_and_methods_preserve_public_paths (test_constraints_api.PublicApiMigrationTests.test_tuple_type_and_methods_preserve_public_paths) ... ok
+test_whole_file_deletion_remains_blocked (test_constraints_api.PublicApiMigrationTests.test_whole_file_deletion_remains_blocked) ... ok
+test_wrong_alias_is_blocked (test_constraints_api.PublicApiMigrationTests.test_wrong_alias_is_blocked) ... ok
+
+======================================================================
+FAIL: test_changed_method_is_blocked (test_constraints_api.PublicApiMigrationTests.test_changed_method_is_blocked)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_constraints_api.py", line 156, in test_changed_method_is_blocked
+    self.check(1)
+    ~~~~~~~~~~^^^
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_constraints_api.py", line 53, in check
+    self.assertEqual(result, expected, output.getvalue())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1 : constraints: scope-matched 6/8 rule(s) (pruned 2 out-of-scope)
+constraints: PRESERVED-API [public-api-change] crates/sample/src/api.rs (1 line(s))
+constraints: pass (0 warning(s), 0 block)
+
+
+----------------------------------------------------------------------
+Ran 22 tests in 47.654s
+
+FAILED (failures=1)

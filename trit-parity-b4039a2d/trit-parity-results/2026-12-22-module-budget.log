@@ -1,0 +1,8 @@
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe scripts/module_budget.py
+module budget: limit=800 files=2689 capped=2689 debt=0
+FAIL GREW: crates/trit-core/src/pack.rs 384 > 台账上限 345（要腾地方就拆，别抬台账）
+FAIL GREW: crates/trit-core/src/pack/pack_alloc.rs 210 > 台账上限 130（要腾地方就拆，别抬台账）
+FAIL GREW: crates/trit-core/src/value.rs 297 > 台账上限 295（要腾地方就拆，别抬台账）
+FAIL GREW: crates/trit-ops/src/pack.rs 332 > 台账上限 325（要腾地方就拆，别抬台账）
+
+EXIT: 1

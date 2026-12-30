@@ -1,0 +1,15 @@
+{
+  "n": 5,
+  "residue": 0,
+  "command": [
+    "E:\\cargo-target\\trit-parity-research-20261222\\release\\examples\\mod3_classifier.exe",
+    "5",
+    "0"
+  ],
+  "search_exit": 3,
+  "status": "incomplete",
+  "seconds": 63.74,
+  "reason": "INCOMPLETE: classifier decision search exceeded 2000000 states",
+  "state_budget": 2000000,
+  "optimum_claimed": false
+}

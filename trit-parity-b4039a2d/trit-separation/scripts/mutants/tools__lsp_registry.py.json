@@ -1,0 +1,14 @@
+[
+ {
+  "name": "lsp_registry: filetype 别名匹配反转",
+  "file": "tools/lsp_registry.py",
+  "old": "    return any(ALIASES.get(ft.lower(), ft.lower()) == want for ft in entry.get(\"filetypes\", []))",
+  "new": "    return any(ALIASES.get(ft.lower(), ft.lower()) != want for ft in entry.get(\"filetypes\", []))",
+  "pkg": "tools/lsp_registry.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ }
+]

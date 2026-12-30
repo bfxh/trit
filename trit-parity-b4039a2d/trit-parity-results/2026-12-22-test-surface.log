@@ -1,0 +1,57 @@
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe scripts/test_surface.py
+单位 209 个｜测试 5395 条｜拦 0 条｜警告 52 条
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-build\src\egraph\tests\bench.rs:5 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-build\src\rail.rs:258 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-build\tests\artifact_matrix\heavy.rs:3 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-build\tests\artifact_matrix.rs:192 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-build\tests\direct_c_fanout.rs:74 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-build\tests\direct_random_diff.rs:138 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-build\tests\m2.rs:364 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-build\tests\m2.rs:370 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-build\tests\m2.rs:400 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-circuit\src\verilog\tests.rs:391 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-circuit\src\verilog\tests.rs:404 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-circuit\src\verilog\tests.rs:436 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-cli\tests\prove_cert_digest_scope_cmd.rs:32 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-cli\tests\prove_cert_digest_scope_cmd.rs:37 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-cli\tests\prove_cert_digest_scope_cmd.rs:42 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-core\tests\structure.rs:58 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-data\src\repo\imports_rust_tests.rs:5 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-data\src\repo\imports_rust_tests.rs:12 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-eval\tests\properties.rs:110 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-gpu\tests\dot_identity.rs:76 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-gpu\tests\dot_identity.rs:81 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-gpu\tests\texture_sample.rs:207 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-gpu\tests\texture_sample.rs:212 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-gpu\tests\texture_sample.rs:217 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-gpu\tests\wgsl_naga_all.rs:60 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-immune\src\sync\merge_tests.rs:98 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-immune\src\sync\tests.rs:15 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-immune\tests\fuzz_smoke.rs:49 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-immune\tests\fuzz_smoke.rs:60 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-immune\tests\fuzz_smoke.rs:70 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-immune\tests\fuzz_smoke.rs:79 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-immune\tests\fuzz_smoke.rs:97 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-immune\tests\fuzz_smoke.rs:107 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-immune\tests\fuzz_smoke.rs:115 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-immune\tests\fuzz_smoke.rs:123 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-immune\tests\fuzz_smoke.rs:132 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-immune\tests\polyglot.rs:179 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-lsp\src\semantics.rs:313 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-ops\src\bin\bench_tryte.rs:231 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-ops\src\bin\bench_tryte.rs:237 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-ops\src\pool\loom_tests.rs:8 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-ops\src\pool\poison_tests.rs:16 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-ops\src\pool\poison_tests.rs:25 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-parts\src\parts\digits.rs:32 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-policy\tests\fuzz_smoke.rs:18 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-re\src\functions\tests.rs:48 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-re\src\functions\tests.rs:137 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-re\tests\fuzz_sigscan.rs:111 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-re\tests\fuzz_sigscan.rs:122 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-re\tests\fuzz_sigscan.rs:133 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-re\tests\pe.rs:146 #[test] 体内没有任何 assert/expect/panic 痕迹
+  [警|无断言测试] C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-texture\tests\raster.rs:250 #[test] 体内没有任何 assert/expect/panic 痕迹
+结论：绿（每条测试都真的会判东西）
+
+EXIT: 0

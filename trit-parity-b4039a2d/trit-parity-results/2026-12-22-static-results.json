@@ -1,0 +1,102 @@
+[
+  {
+    "name": "module-budget",
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/module_budget.py"
+    ],
+    "exit": 1,
+    "seconds": 3.45,
+    "log": "2026-12-22-module-budget.log"
+  },
+  {
+    "name": "handoff-check",
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/sync_handoff_snapshot.py",
+      "--check"
+    ],
+    "exit": 1,
+    "seconds": 0.14,
+    "log": "2026-12-22-handoff-check.log"
+  },
+  {
+    "name": "lean-axioms",
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/lean_axioms.py"
+    ],
+    "exit": 0,
+    "seconds": 0.72,
+    "log": "2026-12-22-lean-axioms.log"
+  },
+  {
+    "name": "lean-proof-triple",
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/lean_proof_triple.py"
+    ],
+    "exit": 0,
+    "seconds": 0.16,
+    "log": "2026-12-22-lean-proof-triple.log"
+  },
+  {
+    "name": "lean-scope",
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/lean_scope.py",
+      "--verify"
+    ],
+    "exit": 1,
+    "seconds": 0.1,
+    "log": "2026-12-22-lean-scope.log"
+  },
+  {
+    "name": "test-surface",
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/test_surface.py"
+    ],
+    "exit": 0,
+    "seconds": 1.04,
+    "log": "2026-12-22-test-surface.log"
+  },
+  {
+    "name": "docs-hygiene",
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/docs_hygiene.py"
+    ],
+    "exit": 0,
+    "seconds": 0.82,
+    "log": "2026-12-22-docs-hygiene.log"
+  },
+  {
+    "name": "terminology",
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "tools/terminology.py",
+      "check"
+    ],
+    "exit": 0,
+    "seconds": 2.13,
+    "log": "2026-12-22-terminology.log"
+  },
+  {
+    "name": "policy-security-tests",
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/tests",
+      "-p",
+      "test_policy_security.py",
+      "-v"
+    ],
+    "exit": 0,
+    "seconds": 0.49,
+    "log": "2026-12-22-policy-security-tests.log"
+  }
+]

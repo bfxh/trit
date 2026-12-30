@@ -1,0 +1,14 @@
+=== rustc --version ===
+rustc 1.102.0-nightly (739adecd4 2026-11-24)
+=== rustc -O build ===
+BUILD_EXIT=0
+=== run ===
+R24_NATIVE_itermut_multi_loan PASS cases=100000
+R24_NATIVE_raw_cursor_disjoint PASS cases=100000
+R24_NATIVE_vec_truncate PASS cases=200000 in_place_push=198667 grow_push=1333
+R24_NATIVE_vec_push_seq PASS cases=20000 in_place_steps=702269 full_at_push_steps=87603
+R24_NATIVE_count_ones PASS cases=1000000
+R24_NATIVE_option_result_select_add PASS cases=1000000
+R24_NATIVE_slice_all PASS cases=1000000
+R24_NATIVE_ALL_PASS
+RUN_EXIT=0

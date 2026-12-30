@@ -1,0 +1,41 @@
+=== ExtractAdaptedRealCountHelpers typecheck ===
+D:\tmp\trit-parity-tools-20261222\adapted-real-count-check\ExtractAdaptedRealCountHelpers.lean:33:10: warning: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hu]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-count-check\ExtractAdaptedRealCountHelpers.lean:30:6: warning: Unused tactic linter: `change u.val = (0#usize).val` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-count-check\ExtractAdaptedRealCountHelpers.lean:90:8: warning: This simp argument is unused:
+  List.getD_cons_succ
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [List.map_map, Function.comp_def, List.sum_cons]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-count-check\ExtractAdaptedRealCountHelpers.lean:164:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-count-check\ExtractAdaptedRealCountHelpers.lean:225:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-count-check\ExtractAdaptedRealCountHelpers.lean:159:14: warning: This simp argument is unused:
+  alloc.vec.Vec.len_val
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hilen]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-count-check\ExtractAdaptedRealCountHelpers.lean:185:14: warning: This simp argument is unused:
+  alloc.vec.Vec.len_val
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hilen]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+EXIT=0

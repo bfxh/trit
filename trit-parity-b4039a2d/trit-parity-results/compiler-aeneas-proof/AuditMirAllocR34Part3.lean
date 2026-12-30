@@ -1,0 +1,107 @@
+import MirAllocAndArbInitBrP01
+import MirAllocAndArbPostP11
+import MirAllocAndExactBrP11
+import MirAllocArbInitCounterexC
+import MirAllocOrArbInitBrP10
+import MirAllocOrArbInitBrP11
+import MirAllocOrArbInitTopC
+import MirAllocOrArbPostP11
+
+#print axioms MirAlloc.and_arb_ok_full_evalFn_p01
+#print axioms MirAlloc.and_arb_ok_empty_evalFn_p01
+#print axioms MirAlloc.and_arb_oob43_evalFn_p01
+#print axioms MirAlloc.and_arb_oob50_evalFn_p01
+#print axioms MirAlloc.and_arb_ub55_evalFn_p01
+#print axioms MirAlloc.and_arb_ok_full_parsed_p01
+#print axioms MirAlloc.and_arb_ok_empty_parsed_p01
+#print axioms MirAlloc.and_arb_oob43_parsed_p01
+#print axioms MirAlloc.and_arb_oob50_parsed_p01
+#print axioms MirAlloc.and_arb_ub55_parsed_p01
+#print axioms MirAlloc.and_tag_arb_classify_evalFn_p01
+#print axioms MirAlloc.and_tag_arb_classify_parsed_p01
+#print axioms MirAlloc.and_pok_arb_allzero_p11_b42
+#print axioms MirAlloc.and_pok_arb_allzero_p11_b14
+#print axioms MirAlloc.and_pok_arb_allzero_p11_b15
+#print axioms MirAlloc.and_pok_arb_allzero_p11_b18
+#print axioms MirAlloc.and_pok_arb_allzero_p11_b19
+#print axioms MirAlloc.and_pok_arb_allzero0_p11_b42
+#print axioms MirAlloc.and_pok_arb_allzero0_p11_b14
+#print axioms MirAlloc.and_pok_arb_allzero0_p11_b15
+#print axioms MirAlloc.and_pok_arb_allzero0_p11_b18
+#print axioms MirAlloc.and_pok_arb_allzero0_p11_b19
+#print axioms MirAlloc.and_pok_arb_nz_p11_b42
+#print axioms MirAlloc.and_pok_arb_nz_p11_b14
+#print axioms MirAlloc.and_pok_arb_nz_p11_b15
+#print axioms MirAlloc.and_pok_arb_nz_p11_b18
+#print axioms MirAlloc.and_pok_arb_nz_p11_b19
+#print axioms MirAlloc.and_pok_arb_allzero_p11
+#print axioms MirAlloc.and_pok_arb_allzero0_p11
+#print axioms MirAlloc.and_pok_arb_nz_p11
+#print axioms MirAlloc.and_ex_ok_full_evalFn_p11
+#print axioms MirAlloc.and_ex_ok_empty_evalFn_p11
+#print axioms MirAlloc.and_ex_oob43_evalFn_p11
+#print axioms MirAlloc.and_ex_oob46_evalFn_p11
+#print axioms MirAlloc.and_ex_oob50_evalFn_p11
+#print axioms MirAlloc.and_ex_ub55_evalFn_p11
+#print axioms MirAlloc.and_ex_ok_full_parsed_p11
+#print axioms MirAlloc.and_ex_ok_empty_parsed_p11
+#print axioms MirAlloc.and_ex_oob43_parsed_p11
+#print axioms MirAlloc.and_ex_oob46_parsed_p11
+#print axioms MirAlloc.and_ex_oob50_parsed_p11
+#print axioms MirAlloc.and_ex_ub55_parsed_p11
+#print axioms MirAlloc.and_tag_exact_classify_evalFn_p11
+#print axioms MirAlloc.and_tag_exact_classify_parsed_p11
+#print axioms MirAlloc.and_badMemS_ub_step
+#print axioms MirAlloc.or_badMemS_ub_step
+#print axioms MirAlloc.and_badMemS_evalFn_ub
+#print axioms MirAlloc.or_badMemS_evalFn_ub
+#print axioms MirAlloc.and_no_uniform_ok_arb_init
+#print axioms MirAlloc.or_no_uniform_ok_arb_init
+#print axioms MirAlloc.or_arb_ok_full_evalFn_p10
+#print axioms MirAlloc.or_arb_ok_empty_evalFn_p10
+#print axioms MirAlloc.or_arb_oob43_evalFn_p10
+#print axioms MirAlloc.or_arb_oob46_evalFn_p10
+#print axioms MirAlloc.or_arb_ub55_evalFn_p10
+#print axioms MirAlloc.or_arb_ok_full_parsed_p10
+#print axioms MirAlloc.or_arb_ok_empty_parsed_p10
+#print axioms MirAlloc.or_arb_oob43_parsed_p10
+#print axioms MirAlloc.or_arb_oob46_parsed_p10
+#print axioms MirAlloc.or_arb_ub55_parsed_p10
+#print axioms MirAlloc.or_tag_arb_classify_evalFn_p10
+#print axioms MirAlloc.or_tag_arb_classify_parsed_p10
+#print axioms MirAlloc.or_arb_ok_full_evalFn_p11
+#print axioms MirAlloc.or_arb_ok_empty_evalFn_p11
+#print axioms MirAlloc.or_arb_oob43_evalFn_p11
+#print axioms MirAlloc.or_arb_oob46_evalFn_p11
+#print axioms MirAlloc.or_arb_oob50_evalFn_p11
+#print axioms MirAlloc.or_arb_ub55_evalFn_p11
+#print axioms MirAlloc.or_arb_ok_full_parsed_p11
+#print axioms MirAlloc.or_arb_ok_empty_parsed_p11
+#print axioms MirAlloc.or_arb_oob43_parsed_p11
+#print axioms MirAlloc.or_arb_oob46_parsed_p11
+#print axioms MirAlloc.or_arb_oob50_parsed_p11
+#print axioms MirAlloc.or_arb_ub55_parsed_p11
+#print axioms MirAlloc.or_tag_arb_classify_evalFn_p11
+#print axioms MirAlloc.or_tag_arb_classify_parsed_p11
+#print axioms MirAlloc.or_assign_arb_classify_shape_eq_evalFn
+#print axioms MirAlloc.or_assign_arb_classify_shape_eq_parsed
+#print axioms MirAlloc.or_assign_arb_total_classify_evalFn
+#print axioms MirAlloc.or_assign_arb_total_classify_parsed
+#print axioms MirAlloc.or_pok_arb_allzero_p11_b42
+#print axioms MirAlloc.or_pok_arb_allzero_p11_b14
+#print axioms MirAlloc.or_pok_arb_allzero_p11_b15
+#print axioms MirAlloc.or_pok_arb_allzero_p11_b18
+#print axioms MirAlloc.or_pok_arb_allzero_p11_b19
+#print axioms MirAlloc.or_pok_arb_allzero0_p11_b42
+#print axioms MirAlloc.or_pok_arb_allzero0_p11_b14
+#print axioms MirAlloc.or_pok_arb_allzero0_p11_b15
+#print axioms MirAlloc.or_pok_arb_allzero0_p11_b18
+#print axioms MirAlloc.or_pok_arb_allzero0_p11_b19
+#print axioms MirAlloc.or_pok_arb_nz_p11_b42
+#print axioms MirAlloc.or_pok_arb_nz_p11_b14
+#print axioms MirAlloc.or_pok_arb_nz_p11_b15
+#print axioms MirAlloc.or_pok_arb_nz_p11_b18
+#print axioms MirAlloc.or_pok_arb_nz_p11_b19
+#print axioms MirAlloc.or_pok_arb_allzero_p11
+#print axioms MirAlloc.or_pok_arb_allzero0_p11
+#print axioms MirAlloc.or_pok_arb_nz_p11

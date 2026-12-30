@@ -1,0 +1,6 @@
+# lake 构建产物
+.lake/
+
+# 本地 Lean 探针与临时输出（不提交）
+Probe*.lean
+print*.txt

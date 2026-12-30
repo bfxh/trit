@@ -1,0 +1,36 @@
+warning: `cargo miri setup` failed for target `x86_64-unknown-linux-gnu`; falling back to rustc's default sysroot: error: no such command: `miri`
+
+help: a command with a similar name exists: `fix`
+
+help: view all installed commands with `cargo --list`
+help: find a package to install `miri` with `cargo search cargo-miri`
+   Compiling extract_bulk_assign v0.1.0 (/mnt/e/tmp/trit-parity-tools-20261222/extract-bulk-assign)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.60s
+-rwxrwxrwx 1 lbx13 lbx13 1030577 Dec 23 11:03 extract_bulk_assign.llbc
+[[92mInfo[39m ] Imported: extract_bulk_assign.llbc
+[?25lApplied prepasses:  [--------------------------------------------------]  0/77 ⠋Applied prepasses:  [--------------------------------------------------]  1/77 ⠋Applied prepasses:  [#############-------------------------------------] 21/77 ⠋Applied prepasses:  [##################################################] 77/77 ✔️
+[?25h[?25lTranslated globals:  [---------------------------------------------------] 0/1 ⠋Translated globals:  [###################################################] 1/1 ✔️
+[?25h[?25lTranslated opaque functions:  [----------------------------------------]  0/33 ⠋Translated opaque functions:  [########################################] 33/33 ✔️
+[?25h[?25lTranslated transparent functions:  [-----------------------------------]  0/14 ⠋Translated transparent functions:  [##---------------------------------]  1/14 ⠙Translated transparent functions:  [###########################--------] 11/14 ⠙Translated transparent functions:  [################################---] 13/14 ⠹Translated transparent functions:  [###################################] 14/14 ✔️
+[?25h[?25lTranslated trait declarations:  [--------------------------------------]  0/34 ⠋Translated trait declarations:  [#############-------------------------] 12/34 ✔️
+[?25h[?25lTranslated trait impls:  [---------------------------------------------]  0/40 ⠋Translated trait impls:  [###################--------------------------] 17/40 ✔️
+[?25h[?25lPost-processed translated opaque functions:  [-------------------------]  0/33 ⠋Post-processed translated opaque functions:  [-------------------------]  1/33 ⠋Post-processed translated opaque functions:  [#########################] 33/33 ✔️
+[?25h[?25lPost-processed translated transparent functions:  [--------------------]  0/14 ⠋Post-processed translated transparent functions:  [#-------------------]  1/14 ⠋Post-processed translated transparent functions:  [##################--] 13/14 ⠙Post-processed translated transparent functions:  [####################] 14/14 ✔️
+[?25h[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'all'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Generated: ./ExtractBulkAssign.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 1.387001 seconds
+total 1036
+-rw-r--r-- 1 lbx13 lbx13   27825 Dec 23 11:04 ExtractBulkAssign.lean
+-rwxr-xr-x 1 lbx13 lbx13 1030577 Dec 23 11:03 extract_bulk_assign.llbc

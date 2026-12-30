@@ -1,0 +1,7 @@
+constraints: scope-matched 6/8 rule(s) (pruned 2 out-of-scope)
+constraints: PRESERVED-API [public-api-change] crates/trit-core/src/pack.rs (9 line(s))
+constraints: PRESERVED-API [public-api-change] crates/trit-core/src/pack/pack_alloc.rs (1 line(s))
+constraints: WARN [no-new-unwrap] crates/trit-core/src/pack.rs (3 line(s)): unpack_into(&bytes, values.len(), &mut out).unwrap();
+constraints: pass (1 warning(s), 0 block)
+
+EXIT: 0

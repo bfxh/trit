@@ -1,0 +1,8 @@
+import ExtractPackedRealTryGetProof
+#print axioms ExtractPackedRealTryGetProof.try_get_closure_call_once_eq
+#print axioms ExtractPackedRealTryGetProof.real_try_get_query_eq
+#print axioms ExtractPackedRealTryGetProof.exists_ok_of_map_ok
+#print axioms ExtractPackedRealTryGetProof.convRealTernary_eq
+#print axioms ExtractPackedRealTryGetProof.convRealError_eq
+#print axioms ExtractPackedRealTryGetProof.real_read_inv_to_query
+#print axioms ExtractPackedRealTryGetProof.real_try_get_refines

@@ -1,0 +1,35 @@
+=== ExtractAdaptedRealFromNot typecheck ===
+D:\tmp\trit-parity-tools-20261222\adapted-real-not-check\ExtractAdaptedRealFromNot.lean:232:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-not-check\ExtractAdaptedRealFromNot.lean:235:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-not-check\ExtractAdaptedRealFromNot.lean:209:15: warning: This simp argument is unused:
+  NotIterState
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [e, convNotTriVec, localWords, alloc.vec.Vec.val]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-not-check\ExtractAdaptedRealFromNot.lean:226:17: warning: This simp argument is unused:
+  NotIterState
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [e, alloc.vec.Vec.val]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-not-check\ExtractAdaptedRealFromNot.lean:238:21: warning: This simp argument is unused:
+  NotIterState
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [e, alloc.vec.Vec.val]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-not-check\ExtractAdaptedRealFromNot.lean:316:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+EXIT=0

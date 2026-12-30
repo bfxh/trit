@@ -1,0 +1,37 @@
+warning: `cargo miri setup` failed for target `x86_64-unknown-linux-gnu`; falling back to rustc's default sysroot: error: no such command: `miri`
+
+help: a command with a similar name exists: `fix`
+
+help: view all installed commands with `cargo --list`
+help: find a package to install `miri` with `cargo search cargo-miri`
+   Compiling extract_bulk_replace v0.1.0 (/mnt/e/tmp/trit-parity-tools-20261222/extract-bulk-replace)
+warning: fields `len` and `ones` are never read
+ --> src/lib.rs:4:5
+  |
+3 | pub struct TriVec {
+  |            ------ fields in this struct
+4 |     len: usize,
+  |     ^^^
+5 |     ones: Vec<u64>,
+  |     ^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `extract_bulk_replace` (lib) generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.60s
+-rwxrwxrwx 1 lbx13 lbx13 468013 Dec 23 11:43 extract_bulk_replace.llbc
+[[92mInfo[39m ] Imported: extract_bulk_replace.llbc
+[?25lApplied prepasses:  [--------------------------------------------------]  0/34 ⠋Applied prepasses:  [#-------------------------------------------------]  1/34 ⠋Applied prepasses:  [##############################--------------------] 21/34 ⠋Applied prepasses:  [##################################################] 34/34 ✔️
+[?25h[?25lTranslated globals:  [---------------------------------------------------] 0/0 ⠋Translated globals:  [---------------------------------------------------] 0/0 ✔️
+[?25h[?25lTranslated opaque functions:  [------------------------------------------] 0/4 ⠋Translated opaque functions:  [##########################################] 4/4 ✔️
+[?25h[?25lTranslated transparent functions:  [-------------------------------------] 0/3 ⠋Translated transparent functions:  [############-------------------------] 1/3 ⠋Translated transparent functions:  [#####################################] 3/3 ✔️
+[?25h[?25lTranslated trait declarations:  [--------------------------------------]  0/27 ⠋Translated trait declarations:  [##------------------------------------]  2/27 ✔️
+[?25h[?25lTranslated trait impls:  [---------------------------------------------]  0/17 ⠋Translated trait impls:  [#####----------------------------------------]  2/17 ✔️
+[?25h[?25lPost-processed translated opaque functions:  [---------------------------] 0/4 ⠋Post-processed translated opaque functions:  [######---------------------] 1/4 ⠋Post-processed translated opaque functions:  [###########################] 4/4 ✔️
+[?25h[?25lPost-processed translated transparent functions:  [----------------------] 0/3 ⠋Post-processed translated transparent functions:  [######################] 3/3 ✔️
+[?25h[[92mInfo[39m ] Generated: ./ExtractBulkReplace.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.264093 seconds
+total 468
+-rw-r--r-- 1 lbx13 lbx13   5087 Dec 23 11:43 ExtractBulkReplace.lean
+-rwxr-xr-x 1 lbx13 lbx13 468013 Dec 23 11:43 extract_bulk_replace.llbc

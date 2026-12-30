@@ -1,0 +1,16 @@
+=== ExtractBulkFromTernary axioms ===
+'extract_bulk_ternary.TriVec.from_ternary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_ternary.TriVec.from_ternary_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_ternary.TriVec.from_ternary_loop.body' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_ternary.core.option.Option.get_or_insert_with' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromTernary.from_ternary_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromTernary.from_ternary_loop_correct_aux' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromTernary.from_ternary_body_step_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromTernary.from_ternary_body_step_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromTernary.from_ternary_body_step_true' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromTernary.from_ternary_body_step_unknown' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromTernary.update_vec_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromTernary.localWords_ones_final' depends on axioms: [propext, Quot.sound]
+'ExtractBulkFromTernary.localWords_unknown_final' depends on axioms: [propext, Quot.sound]
+'ExtractBulkFromTernary.hasUnknownPrefix_length' depends on axioms: [propext, Quot.sound]
+EXIT=0

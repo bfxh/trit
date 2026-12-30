@@ -1,0 +1,11 @@
+# 冻结的欠账：这些门禁被 CI workflow 或 AGENTS.md 点名，但还没有自己的变异条目。
+# 这份清单**只许减少**：门的 `gate_scope_audit` 对新欠账直接判红，对这里多出来的行
+# 也判红（stale）—— 所以想加一行，等于要在 PR diff 里公开说「我又开了一道没人证的
+# 门」，而那一步是红的，加不进来。补齐一条变异就删一行，改清单就是缩小。
+scripts/agent_quality_gate.py
+scripts/lean_align.py
+scripts/mcp_smoke.py
+scripts/privacy_scan.py
+scripts/verify.py
+scripts/wsp_lean_align.py
+scripts/wsp_trace_align.py

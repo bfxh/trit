@@ -1,0 +1,11 @@
+WORKDIR: E:\tmp\trit-parity-mutants-q306ndzz
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe scripts/mutation_check.py --pkg trit-core --only codec:
+只跑所选包（trit-core=21/21）：21 个变异
+PARTIAL RUN --only 'codec:'：2/21 条 —— 这不是全量复跑，CI 仍按包跑全部
+caught    codec: 打包丢掉位权  [pack::tests::five_trits_fit_in_one_byte --- FAILED]
+caught    codec: 非法字节边界写成大于  [pack::tests::invalid_byte_is_rejected --- FAILED]
+收尾自证：2 个被改过的文件全部回到开工原样
+
+断言抓住 2，死循环抓住 0，崩溃抓住 0，编译红假杀 0，存活 0，超时 0，锁等待 0，无输出 0，未点名 0（共 2）
+
+EXIT: 0

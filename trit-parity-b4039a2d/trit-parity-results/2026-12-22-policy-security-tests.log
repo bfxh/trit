@@ -1,0 +1,16 @@
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe -m unittest discover -s tools/tests -p test_policy_security.py -v
+test_dotnet_delete_is_deletion (test_policy_security.PolicyBypassTests.test_dotnet_delete_is_deletion) ... ok
+test_explicit_network_grant_allows_inline_curl (test_policy_security.PolicyBypassTests.test_explicit_network_grant_allows_inline_curl) ... ok
+test_interpreter_does_not_hide_curl (test_policy_security.PolicyBypassTests.test_interpreter_does_not_hide_curl) ... ok
+test_newline_does_not_hide_rm (test_policy_security.PolicyBypassTests.test_newline_does_not_hide_rm) ... ok
+test_pathlib_unlink_is_deletion (test_policy_security.PolicyBypassTests.test_pathlib_unlink_is_deletion) ... ok
+test_powershell_command_does_not_hide_network (test_policy_security.PolicyBypassTests.test_powershell_command_does_not_hide_network) ... ok
+test_python_urllib_is_network (test_policy_security.PolicyBypassTests.test_python_urllib_is_network) ... ok
+test_safe_inline_echo_is_allowed (test_policy_security.PolicyBypassTests.test_safe_inline_echo_is_allowed) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.409s
+
+OK
+
+EXIT: 0

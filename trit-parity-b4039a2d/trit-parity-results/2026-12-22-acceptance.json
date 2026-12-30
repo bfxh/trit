@@ -1,0 +1,101 @@
+{
+  "engineering_validation": "passed within approved scope",
+  "workspace": {
+    "result_lines": 706,
+    "passed": 5069,
+    "failed": 0,
+    "ignored": 16
+  },
+  "tool_selftest": {
+    "passed": 724,
+    "failed": 0,
+    "skipped": 0
+  },
+  "guard_tests": 14,
+  "lean": {
+    "jobs": 447,
+    "fresh_replays": 2,
+    "axiom_audits": 14
+  },
+  "format": {
+    "packages": 57,
+    "root_files": 749,
+    "failed": 0
+  },
+  "migrated_mutants": {
+    "assertion_caught": 4,
+    "runtime_scope": "four affected mutants only; not the full 2630-entry suite",
+    "anchor_audit_entries": 2630
+  },
+  "benchmark": {
+    "runs": 5,
+    "rows": 20,
+    "verified_per_run": 265720,
+    "serial_session_builds": true,
+    "packed_slower_rows": 20,
+    "medians": [
+      {
+        "n": 64,
+        "planes": 0.03202,
+        "packed": 0.0351,
+        "adaptive": 1.05848,
+        "ratio": 0.913,
+        "ratio_min": 0.907,
+        "ratio_max": 0.916
+      },
+      {
+        "n": 4096,
+        "planes": 0.00315,
+        "packed": 0.00477,
+        "adaptive": 1.88627,
+        "ratio": 0.663,
+        "ratio_min": 0.648,
+        "ratio_max": 0.666
+      },
+      {
+        "n": 65537,
+        "planes": 0.00297,
+        "packed": 0.00378,
+        "adaptive": 3.66073,
+        "ratio": 0.771,
+        "ratio_min": 0.759,
+        "ratio_max": 0.791
+      },
+      {
+        "n": 1048576,
+        "planes": 0.00295,
+        "packed": 0.00405,
+        "adaptive": 3.91397,
+        "ratio": 0.729,
+        "ratio_min": 0.728,
+        "ratio_max": 0.758
+      }
+    ]
+  },
+  "preflight": {
+    "exit": 0,
+    "verdict": "dry-run",
+    "files": 24,
+    "per_invocation_allow": "public-api-change only, for explicitly approved module splitting",
+    "default_refusal_preserved": true
+  },
+  "delivery": {
+    "source_files": 4648,
+    "source_tree": "b6d7cd2c6ebc9bc6893066f7e14b40ace5e771a8",
+    "base": "b4039a2df19a9f297e69cdd2970dbbb61a4f570d",
+    "patch": "trit-parity-engineering-2026-12-22.patch",
+    "patch_files": 24,
+    "patch_sha256": "d1f24446ae1dd4a961a8b85ef99bd582a839ece160bc94236c71075e9b8bb3fb",
+    "manifest": "../SHA256SUMS",
+    "integrity_log": "2026-12-22-integrity-final.log"
+  },
+  "project_code_committed_or_pushed": false,
+  "real_git_signing_configuration_changed": false,
+  "unproven_research_items_solved": false,
+  "notes": [
+    "16 pre-existing Rust ignores unchanged",
+    "Windows format command batched over the complete local Cargo package set",
+    "Absent optional memory/stability initialization and historical due notices are preserved",
+    "Nonblocking dependency maintenance and title-overlap notices are preserved"
+  ]
+}

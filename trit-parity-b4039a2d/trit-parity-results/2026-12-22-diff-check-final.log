@@ -1,0 +1,4 @@
+WORKDIR: E:\tmp\trit-parity-20261222.B0tOpE
+COMMAND: git diff HEAD --check
+
+EXIT: 0

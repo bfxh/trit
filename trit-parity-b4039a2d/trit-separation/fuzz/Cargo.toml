@@ -1,0 +1,76 @@
+[package]
+name = "trit-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.trit-circuit]
+path = "../crates/trit-circuit"
+
+[dependencies.trit-core]
+path = "../crates/trit-core"
+
+[dependencies.trit-policy]
+path = "../crates/trit-policy"
+
+[[bin]]
+name = "parse_netlist"
+path = "fuzz_targets/parse_netlist.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_verilog"
+path = "fuzz_targets/parse_verilog.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "atpg"
+path = "fuzz_targets/atpg.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "blif"
+path = "fuzz_targets/blif.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "aiger"
+path = "fuzz_targets/aiger.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "expr"
+path = "fuzz_targets/expr.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "policy"
+path = "fuzz_targets/policy.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "netlist_json"
+path = "fuzz_targets/netlist_json.rs"
+test = false
+doc = false
+bench = false

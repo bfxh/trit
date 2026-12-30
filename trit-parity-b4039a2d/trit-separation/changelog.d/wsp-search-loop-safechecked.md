@@ -1,0 +1,6 @@
+### Added（wspace：`search` 循环体语句级模型 + `SafeChecked` 局部形状 / 残差掩码）
+
+- 新增 `lean/TritFormal/WSPCanonicalSearchLoop.lean`：`applySeq` / `loop` 按 Rust `search` 循环体顺序建模 `path.extend`、规则逐条 `apply`、可选 `seen.insert`、`branch` 事件、递归与 `path.truncate`；证明 `loop_apply_fail`、`loop_dedup_hit`、`loop_dedup_miss_ok`、`loop_dedup_miss_err`、`loop_no_dedup_ok`、`loop_no_dedup_err`、`loop_ok_path`（成功返回必恢复路径）、`loop_ok_events_close` 与 `initSeen_*`（1024 门槛），并以两个 `decide` 玩具例钉住重复分支去重 / 去重关闭时的事件表。
+- `lean/TritFormal/WSPGaugeRuleCheck.lean`：`SafeChecked` 不再要求整栈 `StackShaped`，改为结构规则只检查目标相邻两层 `Shape L0 L1`；新增 `not_stackShaped_netNonStack` / `safeChecked_nonStackShaped_swap` 证明非栈形网络仍可做局部检查。因主 `WSP.Layer` 不含 `resid` 字段，新增外部掩码 `ResidMask` / `PlainPair` / `PlainRule` / `SafeCheckedPlain`：结构规则要求第 `k`、`k+1` 层均非残差，`SetScale` / `Nop` 放行；补残差目标 / 下一层拒绝、`seq` 第二支拒绝与 `setScale` 残差放行正负例。
+- Rust 侧 `crates/trit-wspace/tests/gauge_check_construction.rs` 新增 `non_stacked_net_is_rejected_at_construction`，说明 Rust `Net::new` 在构造期保证整栈形状，`GaugeRule::check` 只观察局部；残差结构规则拒绝 / `setScale` 放行由既有 `tests/resid_gauge.rs` 锚定。`WSP-HANDOFF.md` 记录模型边界。
+- 根 `lean/TritFormal.lean` 补导入与模块地图；`lean/README.md` 更新 `WSPGaugeRuleCheck` 行并新增 `WSPCanonicalSearchLoop` 行；`WSP-HANDOFF.md` 更新 §5.3 / §5.4、`#10` 与任务板 `#70`；`WSPGaugeRuleCandidateCheck` / `WSPCanonicalWritebackChecked` 头注同步新边界。

@@ -1,0 +1,8 @@
+=== ExtractAdaptedRealSetHelpers typecheck ===
+D:\tmp\trit-parity-tools-20261222\adapted-real-set-check\ExtractAdaptedRealSetHelpers.lean:134:5: warning: Variable name `hx` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hx
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+EXIT=0

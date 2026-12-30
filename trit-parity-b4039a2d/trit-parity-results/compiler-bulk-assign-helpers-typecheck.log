@@ -1,0 +1,21 @@
+=== ExtractBulkAssignHelpers typecheck ===
+ExtractBulkAssignHelpers.lean:191:8: warning: This simp argument is unused:
+  core.convert.FromSame
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [core.convert.FromSame.from]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractBulkAssignHelpers.lean:305:15: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+ExtractBulkAssignHelpers.lean:307:15: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+EXIT=0

@@ -1,0 +1,8 @@
+[package]
+name = "r26-count-ubcheck"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+trit-orig = { package = "trit-core-orig", path = "/mnt/e/tmp/trit-parity-tools-20261222/native-diff-ws/crates/trit-orig" }
+trit-rw = { package = "trit-core", path = "/mnt/e/tmp/trit-parity-tools-20261222/count-real-ws/crates/trit-core" }

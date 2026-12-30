@@ -1,0 +1,53 @@
+# 供应链基线（cargo-deny 0.20 版配置）：advisories / bans / licenses / sources 四个面。
+#
+# 为什么现在才有：PQC 迁移把 ml-dsa、rustls-pq-rustcrypto 这些全新包带了进来，
+# 攻击面从「算法被破解」换成了「依赖被投毒」。crypto_scan.py 只管密码原语，
+# 这个文件管的是「这些包是谁、从哪来、什么许可、有没有已知洞」。
+#
+# 本地跑：cargo deny check
+# CI：.github/workflows/supply-chain.yml
+
+[advisories]
+version = 2
+# 已知漏洞一律失败。真需要豁免就写进 ignore，并在注释里写明原因与到期条件。
+ignore = [
+    # fxhash 0.2.1 不再维护（RUSTSEC-2025-0057）。它是 varisat 的传递依赖，本仓不直接用；
+    # 性质是「无维护者」而非「有洞」，换 SAT 后端时一起摘掉。
+    "RUSTSEC-2025-0057",
+]
+# 被 yank 的版本必须当场换掉：yank 意味着上游撤回过这个包，留着就是供应链风险。
+yanked = "deny"
+
+[bans]
+multiple-versions = "warn"
+# 工作区内部依赖一律写 `path = "../trit-x"`（不带版本），cargo-deny 会当成通配。
+# 全仓几十处，判 deny 只会整片漂红，所以这里降到 warn 让它可见但不拦；
+# 真有外部依赖写 `"1.*"` 这种通配，review 时按 warn 的输出抓。
+wildcards = "warn"
+
+[licenses]
+version = 2
+# 只放行 OSI 认可、且与本仓 Apache-2.0/MIT 双许可兼容的许可。
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "0BSD",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unlicense",
+    "CC0-1.0",
+    "BSL-1.0",
+]
+
+[sources]
+# 只认 crates.io：任何 git / 私有 registry 依赖都得先在这里显式开口子。
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# 唯一一个 git 依赖：自家的 trit-look，按 rev 钉死。除这里以外，别的 git 源一律拒。
+allow-git = ["https://github.com/bfxh/trit-look"]

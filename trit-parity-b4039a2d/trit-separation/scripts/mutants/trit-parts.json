@@ -1,0 +1,698 @@
+[
+  {
+    "name": "parts: 深度头丢掉外置 out_b（学不了全局 DC）",
+    "file": "crates/trit-parts/src/depthnet.rs",
+    "old": ".map(|m| m.iter().map(|v| v + self.out_b).collect())",
+    "new": ".map(|m| m.iter().map(|v| *v).collect())",
+    "pkg": "trit-parts",
+    "filter": "forward_includes_external_bias"
+  },
+  {
+    "name": "parts: scale 梯度不按有效像素归一（步长爆掉）",
+    "file": "crates/trit-parts/src/depthnet.rs",
+    "old": "let inv_gt = 1.0 / valid.max(1) as f32;",
+    "new": "let inv_gt = 1.0f32;",
+    "pkg": "trit-parts",
+    "filter": "learns_constant_offset"
+  },
+  {
+    "name": "parts: 多视角一致性去掉鲁棒权重（遮挡把预测拉走）",
+    "file": "crates/trit-parts/src/depthnet.rs",
+    "old": "                let wgt = if tau > 0.0 {\n                    1.0 / (1.0 + (d / tau) * (d / tau))\n                } else {\n                    1.0\n                };",
+    "new": "                let wgt = 1.0f32;",
+    "pkg": "trit-parts",
+    "filter": "mv_gate_skips_outliers"
+  },
+  {
+    "name": "parts: 复核不比评测协议（k 错位也 PASS）",
+    "file": "crates/trit-parts/src/bin/parts_verify.rs",
+    "old": "        .unwrap_or(true)\n        && res",
+    "new": "        .unwrap_or(true)\n        || res",
+    "pkg": "trit-parts",
+    "filter": "protocol_must_match_manifest_config"
+  },
+  {
+    "name": "parts: 复核指标解析成 0（格式漂了还 PASS）",
+    "file": "crates/trit-parts/src/bin/parts_verify.rs",
+    "old": "    rest[..end].parse().ok()",
+    "new": "    rest[..end].parse().ok().map(|v: f64| v * 0.0)",
+    "pkg": "trit-parts",
+    "filter": "parses_parts_inst_summary"
+  },
+  {
+    "name": "parts: 评测语料指纹不按 limit 截断（复核评的不是同一批帧）",
+    "file": "crates/trit-parts/src/partsrun.rs",
+    "old": "            if limit > 0 && i >= limit {",
+    "new": "            if false {",
+    "pkg": "trit-parts",
+    "filter": "eval_fingerprint_enumerates_used_files_and_limit"
+  },
+  {
+    "name": "parts: 弱边界并块失效（过分割不被压）",
+    "file": "crates/trit-parts/src/inst.rs",
+    "old": "        if (sum / n as f32) < tau {",
+    "new": "        if false {",
+    "pkg": "trit-parts",
+    "filter": "merge_weak_folds_low_margin_pairs"
+  },
+  {
+    "name": "scenefp: 指纹不覆盖相机 meta（换相机不换指纹）",
+    "file": "crates/trit-parts/src/scenefp.rs",
+    "old": "            for (sub, ext) in [(\"seg\", \"npy\"), (\"depth\", \"npy\"), (\"meta\", \"json\")] {",
+    "new": "            for (sub, ext) in [(\"seg\", \"npy\"), (\"depth\", \"npy\"), (\"seg\", \"npy\")] {",
+    "pkg": "trit-parts",
+    "filter": "scenefp::tests::fingerprint_is_order_insensitive_but_content_sensitive"
+  },
+  {
+    "name": "extract-verify: 列表字段解析忽略键名",
+    "file": "crates/trit-parts/src/bin/parts_extract_verify.rs",
+    "old": "fn list(j: &Json, key: &str) -> Vec<usize> {\n    j.get(key)",
+    "new": "fn list(j: &Json, _key: &str) -> Vec<usize> {\n    j.get(\"\")",
+    "pkg": "trit-parts",
+    "filter": "parses_manifest_fields"
+  },
+  {
+    "name": "occ: 偶数种子与下一个奇数撞车（seed|1 回归）",
+    "file": "crates/trit-parts/src/occ/mlp.rs",
+    "old": "        let mut r = if seed.is_multiple_of(2) {\n            seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1\n        } else {\n            seed\n        };",
+    "new": "        let mut r = seed | 1;",
+    "pkg": "trit-parts",
+    "filter": "even_and_odd_seeds_init_differently"
+  },
+  {
+    "name": "occ: lr 衰减失效（忽略 lr-final）",
+    "file": "crates/trit-parts/src/occ/mod.rs",
+    "old": "        Some(end) if steps > 1 => {\n            let frac = step as f32 / (steps - 1) as f32;\n            lr + (end - lr) * frac\n        }",
+    "new": "        Some(_end) if steps > 1 => lr,",
+    "pkg": "trit-parts",
+    "filter": "lr_decays_linearly_to_final"
+  },
+  {
+    "name": "asset-verify: 档位解析吞掉第一档",
+    "file": "crates/trit-parts/src/bin/parts_asset_verify.rs",
+    "old": "fn levels(v: Option<&Json>) -> Vec<Lv> {\n    let items = v.and_then(Json::as_array).unwrap_or(&[]);",
+    "new": "fn levels(v: Option<&Json>) -> Vec<Lv> {\n    let items = v.and_then(Json::as_array).map(|a| &a[1.min(a.len())..]).unwrap_or(&[]);",
+    "pkg": "trit-parts",
+    "filter": "levels_parse_all_metrics"
+  },
+  {
+    "name": "asset-verify: 无观测顶点数不比（丢一列几何计数）",
+    "file": "crates/trit-parts/src/bin/parts_asset_verify.rs",
+    "old": "        && w.nonmanifold == g.nonmanifold\n        && w.unseen == g.unseen\n}",
+    "new": "        && w.nonmanifold == g.nonmanifold\n        && w.unseen != g.unseen\n}",
+    "pkg": "trit-parts",
+    "filter": "levels_match_catches_every_field"
+  },
+  {
+    "name": "atlas: 自定义着色器返回 None 时不许改底色",
+    "file": "crates/trit-parts/src/atlas/bake.rs",
+    "old": "    let mean = fill;",
+    "new": "    let mean = [0.0f32; 3];",
+    "pkg": "trit-parts",
+    "filter": "custom_shade_controls_texels_and_none_keeps_fill"
+  },
+  {
+    "name": "asset-verify: 纹理 PNG 哈希解析错位到 OBJ 哈希",
+    "file": "crates/trit-parts/src/bin/parts_asset_verify.rs",
+    "old": "                png_sha: text(\"png_sha256\"),",
+    "new": "                png_sha: text(\"sha256\"),",
+    "pkg": "trit-parts",
+    "filter": "texture_entries_parse_and_catch_mismatch"
+  },
+  {
+    "name": "splat-io: SH 直流项不换算（颜色约定错）",
+    "file": "crates/trit-parts/src/splat/io/write.rs",
+    "old": "            put((c - 0.5) / SH_C0);",
+    "new": "            put(c);",
+    "pkg": "trit-parts",
+    "filter": "splat::io::tests::roundtrip_preserves_every_field"
+  },
+  {
+    "name": "splat-io: 导出前不排序（HashMap 顺序进文件）",
+    "file": "crates/trit-parts/src/splat/io.rs",
+    "old": "                .then(a.pos[k].total_cmp(&b.pos[k]))\n                .then(a.color[k].total_cmp(&b.color[k]));",
+    "new": "                .then(std::cmp::Ordering::Equal);",
+    "pkg": "trit-parts",
+    "filter": "splat::io::tests::sort_is_total_and_order_independent"
+  },
+  {
+    "name": "splat-verify: PSNR 容差放到 1e9（漂移也放行）",
+    "file": "crates/trit-parts/src/bin/parts_splat_verify.rs",
+    "old": "    want.is_finite() && got.is_finite() && (want - got).abs() <= 1e-3",
+    "new": "    want.is_finite() && got.is_finite() && (want - got).abs() <= 1e9",
+    "pkg": "trit-parts",
+    "filter": "psnr_tolerance_is_tight_and_finite_only"
+  },
+  {
+    "name": "scene-verify: 子清单哈希不比对（伪造也放行）",
+    "file": "crates/trit-parts/src/bin/parts_scene_verify.rs",
+    "old": "    !want.is_empty() && want == got",
+    "new": "    true",
+    "pkg": "trit-parts",
+    "filter": "tests::hash_and_count_checks_are_deciding"
+  },
+  {
+    "name": "scene-verify: 0 档/0 高斯也算有效资产",
+    "file": "crates/trit-parts/src/bin/parts_scene_verify.rs",
+    "old": "    want > 0 && want == got",
+    "new": "    want == got",
+    "pkg": "trit-parts",
+    "filter": "tests::hash_and_count_checks_are_deciding"
+  },
+  {
+    "name": "scene-verify: 相对子清单不按包目录解析",
+    "file": "crates/trit-parts/src/bin/parts_scene_verify.rs",
+    "old": "    if p.is_absolute() { p } else { base.join(p) }",
+    "new": "    let _ = base;\n    p",
+    "pkg": "trit-parts",
+    "filter": "tests::relative_sub_manifest_paths_resolve_against_bundle"
+  },
+  {
+    "name": "splat: 对象过滤失效（所有 id 混在一起）",
+    "file": "crates/trit-parts/src/splat/core.rs",
+    "old": "            if v.ids[i] == 0 || !keep(v.ids[i]) || !(d.is_finite() && d > 0.0 && d < 50.0) {",
+    "new": "            if v.ids[i] == 0 || false || !(d.is_finite() && d > 0.0 && d < 50.0) {",
+    "pkg": "trit-parts",
+    "filter": "splat::tests::build_filtered_keeps_only_requested_ids"
+  },
+  {
+    "name": "objects-verify: 不比 alpha（透明度漂移放行）",
+    "file": "crates/trit-parts/src/bin/parts_objects_verify.rs",
+    "old": "            && (g.alpha - w.alpha).abs() <= 1e-5",
+    "new": "            && true",
+    "pkg": "trit-parts",
+    "filter": "tests::splat_and_stat_comparisons_are_deciding"
+  },
+  {
+    "name": "objects-verify: 包围盒/质心容差放到 1e9",
+    "file": "crates/trit-parts/src/bin/parts_objects_verify.rs",
+    "old": "    let near = |a: f64, b: f64| (a - b).abs() <= 1e-4;",
+    "new": "    let near = |a: f64, b: f64| (a - b).abs() <= 1e9;",
+    "pkg": "trit-parts",
+    "filter": "tests::splat_and_stat_comparisons_are_deciding"
+  },
+  {
+    "name": "objects-verify: 少一个对象也放行",
+    "file": "crates/trit-parts/src/bin/parts_objects_verify.rs",
+    "old": "    declared == parsed && expect == seg",
+    "new": "    true",
+    "pkg": "trit-parts",
+    "filter": "tests::id_set_must_be_complete"
+  },
+  {
+    "name": "compose-verify: 朝向不比对（转错也放行）",
+    "file": "crates/trit-parts/src/bin/parts_compose_verify.rs",
+    "old": "        && want.yaw == got.yaw",
+    "new": "        && true",
+    "pkg": "trit-parts",
+    "filter": "tests::placement_and_gate_checks_are_deciding"
+  },
+  {
+    "name": "compose-verify: 门不查穿插（只查覆盖）",
+    "file": "crates/trit-parts/src/bin/parts_compose_verify.rs",
+    "old": "    overlap <= 1e-12 && cov >= cov_min",
+    "new": "    cov >= cov_min",
+    "pkg": "trit-parts",
+    "filter": "tests::placement_and_gate_checks_are_deciding"
+  },
+  {
+    "name": "layout: 90° 旋转的最小角用错边",
+    "file": "crates/trit-parts/src/splat/layout.rs",
+    "old": "        90 => (cx + (z0 - cz), cz - (x1 - cx)),",
+    "new": "        90 => (cx + (z1 - cz), cz - (x1 - cx)),",
+    "pkg": "trit-parts",
+    "filter": "splat::layout::tests::placement_bbox_matches_transformed_points"
+  },
+  {
+    "name": "layout: 旋转方向反了（z 分量不取负）",
+    "file": "crates/trit-parts/src/splat/layout.rs",
+    "old": "        90 => (dz, -dx),\n        180 => (-dx, -dz),",
+    "new": "        90 => (dz, dx),\n        180 => (-dx, -dz),",
+    "pkg": "trit-parts",
+    "filter": "splat::layout::tests::yaw_swaps_extents_and_transform_matches_bbox"
+  },
+  {
+    "name": "preview: 相机旋转矩阵转置（中心投到画外）",
+    "file": "crates/trit-parts/src/splat/preview.rs",
+    "old": "        t_cw: [\n            [x[0], y[0], z[0], eye[0]],",
+    "new": "        t_cw: [\n            [x[0], x[1], x[2], eye[0]],",
+    "pkg": "trit-parts",
+    "filter": "splat::preview::tests::bounds_and_center_projection"
+  },
+  {
+    "name": "preview: 拼图行列颠倒",
+    "file": "crates/trit-parts/src/splat/sheet.rs",
+    "old": "        let (cx, cy) = (fi % cols, fi / cols);",
+    "new": "        let (cx, cy) = (fi / cols, fi % cols);",
+    "pkg": "trit-parts",
+    "filter": "splat::preview::tests::sheet_places_frames_row_major"
+  },
+  {
+    "name": "preview-verify: 像素差恒 0（重渲不对也放行）",
+    "file": "crates/trit-parts/src/bin/parts_preview_verify.rs",
+    "old": "        .map(|(x, y)| (x - y).abs())",
+    "new": "        .map(|(x, y)| (x * 0.0 + y * 0.0))",
+    "pkg": "trit-parts",
+    "filter": "tests::pixel_diff_is_deciding"
+  },
+  {
+    "name": "objmesh: 场景顶点不做布局变换",
+    "file": "crates/trit-parts/src/objmesh.rs",
+    "old": "            let q = transform_point(*v, it, pl);",
+    "new": "            let q = *v;",
+    "pkg": "trit-parts",
+    "filter": "objmesh::tests::scene_obj_applies_layout_transforms"
+  },
+  {
+    "name": "objmesh: 只建第一个对象",
+    "file": "crates/trit-parts/src/objmesh.rs",
+    "old": "    for &id in ids {",
+    "new": "    for &id in ids.iter().take(1) {",
+    "pkg": "trit-parts",
+    "filter": "objmesh::tests::builds_one_closed_mesh_per_id"
+  },
+  {
+    "name": "objectmesh-verify: 顶点数不比对",
+    "file": "crates/trit-parts/src/bin/parts_objectmesh_verify.rs",
+    "old": "    e.verts == verts",
+    "new": "    true",
+    "pkg": "trit-parts",
+    "filter": "tests::stats_comparison_is_deciding"
+  },
+  {
+    "name": "scene-verify: 数组条目数恒为 0",
+    "file": "crates/trit-parts/src/bin/parts_scene_verify.rs",
+    "old": "        .map(|items| items.iter().filter(|v| matches!(v, Json::Obj(_))).count())",
+    "new": "        .map(|_| 0)",
+    "pkg": "trit-parts",
+    "filter": "tests::count_ids_handles_nested_arrays"
+  },
+  {
+    "name": "objectmesh-verify: 相对输入不按包目录解析",
+    "file": "crates/trit-parts/src/bin/parts_objectmesh_verify.rs",
+    "old": "    if p.is_absolute() { p } else { base.join(p) }",
+    "new": "    let _ = base;\n    p",
+    "pkg": "trit-parts",
+    "filter": "tests::relative_inputs_resolve_against_bundle"
+  },
+  {
+    "name": "glb: 法线不归一化",
+    "file": "crates/trit-parts/src/glb/mod.rs",
+    "old": "                [(v[0] / l) as f32, (v[1] / l) as f32, (v[2] / l) as f32]",
+    "new": "                [v[0] as f32, v[1] as f32, v[2] as f32]",
+    "pkg": "trit-parts",
+    "filter": "glb::tests::normals_are_unit_and_parse_obj_roundtrips"
+  },
+  {
+    "name": "glb: 节点平移漏掉 c−R·c",
+    "file": "crates/trit-parts/src/glb/mod.rs",
+    "old": "    let rc = [cx * c + cz * s, -cx * s + cz * c];",
+    "new": "    let rc = [cx, cz];",
+    "pkg": "trit-parts",
+    "filter": "glb::tests::node_trs_matches_layout_transform"
+  },
+  {
+    "name": "glb-verify: 不查总长与文件长度一致",
+    "file": "crates/trit-parts/src/bin/parts_glb_verify/chunks.rs",
+    "old": "    if ver != 2 || total != b.len() {",
+    "new": "    if ver != 2 {",
+    "pkg": "trit-parts",
+    "filter": "chunks::tests::chunks_and_structure_checks"
+  },
+  {
+    "name": "glb: 转台关键帧角度恒 0",
+    "file": "crates/trit-parts/src/glb/mod.rs",
+    "old": "        let th = k as f32 * std::f32::consts::FRAC_PI_2;",
+    "new": "        let th = 0.0f32;",
+    "pkg": "trit-parts",
+    "filter": "glb::tests::turntable_keys_are_quarter_turns"
+  },
+  {
+    "name": "glb: 根节点把自己也挂成 child",
+    "file": "crates/trit-parts/src/glb/mod.rs",
+    "old": "        let children: Vec<String> = (1..=nodes.len()).map(|i| i.to_string()).collect();",
+    "new": "        let children: Vec<String> = (0..nodes.len()).map(|i| i.to_string()).collect();",
+    "pkg": "trit-parts",
+    "filter": "glb::tests::turntable_animation_adds_root_and_keyframes"
+  },
+  {
+    "name": "objlabel: pass_index 不解析（标签全对到 0）",
+    "file": "crates/trit-parts/src/objlabel.rs",
+    "old": "            pass_index: number(seg, \"pass_index\").unwrap_or(0.0) as u32,",
+    "new": "            pass_index: 0,",
+    "pkg": "trit-parts",
+    "filter": "objlabel::tests::parses_labels_by_pass_index"
+  },
+  {
+    "name": "objlabel: 质心误差不取平方根",
+    "file": "crates/trit-parts/src/objlabel.rs",
+    "old": "    (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt()",
+    "new": "    d[0] * d[0] + d[1] * d[1] + d[2] * d[2]",
+    "pkg": "trit-parts",
+    "filter": "objlabel::tests::centroid_error_is_euclidean"
+  },
+  {
+    "name": "objects-verify: kind 不比对",
+    "file": "crates/trit-parts/src/bin/parts_objects_verify.rs",
+    "old": "    o.kind.as_deref() == Some(l.kind.as_str())",
+    "new": "    true",
+    "pkg": "trit-parts",
+    "filter": "tests::splat_and_stat_comparisons_are_deciding"
+  },
+  {
+    "name": "objlabel: gt_diag 不取平方根",
+    "file": "crates/trit-parts/src/objlabel.rs",
+    "old": "    2.0 * (h[0] * h[0] + h[1] * h[1] + h[2] * h[2]).sqrt()",
+    "new": "    2.0 * (h[0] * h[0] + h[1] * h[1] + h[2] * h[2])",
+    "pkg": "trit-parts",
+    "filter": "objlabel::tests::gt_diag_is_rotation_invariant"
+  },
+  {
+    "name": "objects-verify: 对角线比不比对",
+    "file": "crates/trit-parts/src/bin/parts_objects_verify.rs",
+    "old": "        && o.diag_ratio\n            .map(|r| (r - ratio).abs() <= 1e-6)\n            .unwrap_or(false)",
+    "new": "        && true",
+    "pkg": "trit-parts",
+    "filter": "tests::splat_and_stat_comparisons_are_deciding"
+  },
+  {
+    "name": "objlabel: part_cube 基准半边长用错（当世界半尺寸）",
+    "file": "crates/trit-parts/src/objlabel.rs",
+    "old": "        \"part_cube\" => [0.0275 * s[0], 0.0275 * s[1], 0.0275 * s[2]],",
+    "new": "        \"part_cube\" => [s[0], s[1], s[2]],",
+    "pkg": "trit-parts",
+    "filter": "objlabel::tests::gt_diag_is_rotation_invariant"
+  },
+  {
+    "name": "depth: 采样窗口不判越界（size 比图还大）",
+    "file": "crates/trit-parts/src/depthdata.rs",
+    "old": "    size > 0 && size <= w && size <= h\n",
+    "new": "    true\n",
+    "pkg": "trit-parts",
+    "filter": "depthdata::tests::window_must_fit_inside_the_image"
+  },
+  {
+    "name": "depth: 低通因子不判可用（factor 为 0 或超网格）",
+    "file": "crates/trit-parts/src/depthdata.rs",
+    "old": "    if factor == 0 || size < factor {\n",
+    "new": "    if false {\n",
+    "pkg": "trit-parts",
+    "filter": "depthdata::tests::lowpass_with_unusable_factor_is_noop"
+  },
+  {
+    "name": "api: 解码不判 res=0（取模除零）",
+    "file": "crates/trit-parts/src/api.rs",
+    "old": "    assert!(res > 0, \"分辨率不能为 0（logits 要按 res² 分组）\");\n",
+    "new": "",
+    "pkg": "trit-parts",
+    "filter": "api::tests::decode_rejects_zero_res"
+  },
+  {
+    "name": "backend: res 契约弱化成只判非 0",
+    "file": "crates/trit-parts/src/model/guards.rs",
+    "old": "    res >= 4 && res.is_multiple_of(4)\n",
+    "new": "    res > 0\n",
+    "pkg": "trit-parts",
+    "filter": "model::tests::backend_res_must_be_a_positive_multiple_of_four"
+  },
+  {
+    "name": "tpc: cond 不设上限（条件图按它分配）",
+    "file": "crates/trit-parts/src/tconv/io.rs",
+    "old": "        let cond = capped(\n            take(&mut it, path, \"cond\")? as usize,\n            path,\n            \"cond\",\n            MAX_COND,\n        )?;\n",
+    "new": "        let cond = take(&mut it, path, \"cond\")? as usize;\n",
+    "pkg": "trit-parts",
+    "filter": "absurd_cond_is_rejected_before_allocating"
+  },
+  {
+    "name": "tpc: nk 不设上限（Film 的 g/b 按它分配）",
+    "file": "crates/trit-parts/src/tconv/io.rs",
+    "old": "            capped(take(&mut it, path, \"nk\")? as usize, path, \"nk\", MAX_CLASSES)?\n",
+    "new": "            take(&mut it, path, \"nk\")? as usize\n",
+    "pkg": "trit-parts",
+    "filter": "absurd_class_count_is_rejected_before_film_allocates"
+  },
+  {
+    "name": "tpc: dilation 不设上限（Conv 里 as i32）",
+    "file": "crates/trit-parts/src/tconv/io.rs",
+    "old": "            capped(\n                take(&mut it, path, \"dilation\")? as usize,\n                path,\n                \"dilation\",\n                MAX_DIL,\n            )?\n            .max(1)\n",
+    "new": "            (take(&mut it, path, \"dilation\")? as usize).max(1)\n",
+    "pkg": "trit-parts",
+    "filter": "absurd_dilation_is_rejected_before_the_i32_cast"
+  },
+  {
+    "name": "tpc: FILM 声明不与网络比对（读错个数）",
+    "file": "crates/trit-parts/src/tconv/io/sections.rs",
+    "old": "        if k != nk_hdr || c != cout {\n",
+    "new": "        if false {\n",
+    "pkg": "trit-parts",
+    "filter": "film_declaration_must_match_the_network"
+  },
+  {
+    "name": "weights: 偏移不做 checked（绕回后按声明分配）",
+    "file": "crates/trit-parts/src/weights.rs",
+    "old": "            let start = off\n                .checked_mul(4)\n                .ok_or_else(|| format!(\"{name}: off 偏移 {off} 溢出\"))?;\n            let end = off\n                .checked_add(n)\n                .and_then(|s| s.checked_mul(4))\n                .ok_or_else(|| format!(\"{name}: off + n 溢出（off {off}，n {n}）\"))?;\n",
+    "new": "            let start = off * 4;\n            let end = (off + n) * 4;\n",
+    "pkg": "trit-parts",
+    "filter": "absurd_byte_offset_is_rejected_before_capacity"
+  },
+  {
+    "name": "weights: 形状相乘不做 checked（绕成 0）",
+    "file": "crates/trit-parts/src/weights/fold.rs",
+    "old": "    let n = product(wname, &[kk, kk, cin, cout])?;\n",
+    "new": "    let n = kk * kk * cin * cout;\n",
+    "pkg": "trit-parts",
+    "filter": "shape_product_overflow_is_rejected_before_allocating"
+  },
+  {
+    "name": "weights: 形状不与真实长度对账",
+    "file": "crates/trit-parts/src/weights/fold.rs",
+    "old": "    let n = product(wname, &[kk, kk, cin, cout])?;\n    expect_len(wname, w.len(), n)?;\n",
+    "new": "    let n = product(wname, &[kk, kk, cin, cout])?;\n",
+    "pkg": "trit-parts",
+    "filter": "shape_must_match_the_real_tensor_length"
+  },
+  {
+    "name": "weights: BN 四张量不与 cout 对账",
+    "file": "crates/trit-parts/src/weights/fold.rs",
+    "old": "            expect_len(&format!(\"{p}.weight\"), g.len(), cout)?;\n",
+    "new": "",
+    "pkg": "trit-parts",
+    "filter": "bn_tensors_must_match_the_channel_count"
+  },
+  {
+    "name": "weights: 转置卷积 bias 不与 cout 对账",
+    "file": "crates/trit-parts/src/weights/fold.rs",
+    "old": "    let n = product(wname, &[4, cin, cout])?;\n    expect_len(wname, w.len(), n)?;\n    let bias_raw = t.v(&wname.replace(\".weight\", \".bias\"))?;\n    expect_len(&wname.replace(\".weight\", \".bias\"), bias_raw.len(), cout)?;\n",
+    "new": "    let n = product(wname, &[4, cin, cout])?;\n    expect_len(wname, w.len(), n)?;\n    let bias_raw = t.v(&wname.replace(\".weight\", \".bias\"))?;\n",
+    "pkg": "trit-parts",
+    "filter": "convt_bias_must_match_the_channel_count"
+  },
+  {
+    "name": "atlas: 图集边长不设上限（img 按它分配）",
+    "file": "crates/trit-parts/src/atlas/bake.rs",
+    "old": "    // 上限必须落在**真正分配** `atlas_px² × 3` 的地方：`bake_atlas` 与\n    // `bake_atlas_with` 是两条入口，后者直通这里。`--atlas` 在 `asset` 只判\n    // 下限 64、在 `meshtex` / `objects-mesh` 只判非零，一个 65536 就是 51 GB。\n    if atlas_px == 0 || atlas_px > MAX_ATLAS_PX {\n        return Err(format!(\"图集边长 {atlas_px} 超出 1..={MAX_ATLAS_PX}\"));\n    }\n",
+    "new": "",
+    "pkg": "trit-parts",
+    "filter": "absurd_atlas_side_is_rejected_before_the_image_buffer"
+  },
+  {
+    "name": "atlas: 贴图尺寸裸乘（绕回后与空贴图对上）",
+    "file": "crates/trit-parts/src/atlas/bake.rs",
+    "old": "    let need = tw\n        .checked_mul(th)\n        .and_then(|v| v.checked_mul(3))\n        .ok_or_else(|| format!(\"贴图 {tw}x{th}x3 尺寸相乘溢出\"))?;\n",
+    "new": "    let need = tw * th * 3;\n",
+    "pkg": "trit-parts",
+    "filter": "texture_shape_overflow_is_rejected_before_reading_pixels"
+  },
+  {
+    "name": "atlas: 像素边长不夹到图集内（绕回后判断失效）",
+    "file": "crates/trit-parts/src/atlas/bake/pack.rs",
+    "old": "            let w = (((hi[0] - lo[0]) * scale).ceil() as usize).max(1).min(cap);\n            let h = (((hi[1] - lo[1]) * scale).ceil() as usize).max(1).min(cap);\n",
+    "new": "            let w = (((hi[0] - lo[0]) * scale).ceil() as usize).max(1);\n            let h = (((hi[1] - lo[1]) * scale).ceil() as usize).max(1);\n",
+    "pkg": "trit-parts",
+    "filter": "absurd_texel_density_is_rejected_instead_of_index_out_of_range"
+  },
+  {
+    "name": "width: 宽度不校验（NaN/INF 静默塌成 4 通道）",
+    "file": "crates/trit-parts/src/width.rs",
+    "old": "    if !width.is_finite() || width <= 0.0 || width > MAX_WIDTH {\n",
+    "new": "    if false {\n",
+    "pkg": "trit-parts",
+    "filter": "infinite_width_is_rejected_instead_of_collapsing_to_four_channels"
+  },
+  {
+    "name": "width: 上限不比对（4.5 仍按 576 通道分配）",
+    "file": "crates/trit-parts/src/width.rs",
+    "old": "    if !width.is_finite() || width <= 0.0 || width > MAX_WIDTH {\n",
+    "new": "    if !width.is_finite() || width <= 0.0 {\n",
+    "pkg": "trit-parts",
+    "filter": "width_above_the_cap_is_rejected"
+  },
+  {
+    "name": "width: 缩放不取 4 的倍数（k=3 的通道会退化成奇数）",
+    "file": "crates/trit-parts/src/width.rs",
+    "old": "    (v.div_ceil(4) * 4).max(4)\n",
+    "new": "    v.max(4)\n",
+    "pkg": "trit-parts",
+    "filter": "legal_widths_scale_as_documented"
+  },
+  {
+    "name": "planes: 位数不校验（1e9 级直接进 3^n 与 vec![...; n]）",
+    "file": "crates/trit-parts/src/planes.rs",
+    "old": "    if n > MAX_PLANES {\n",
+    "new": "    if false {\n",
+    "pkg": "trit-parts",
+    "filter": "planes_above_the_cap_are_rejected"
+  },
+  {
+    "name": "planes: 头部通道在 u32 里绕回（n*3 = u32::MAX 时补零回到 0）",
+    "file": "crates/trit-parts/src/planes.rs",
+    "old": "    let need = n.saturating_mul(3);\n    need + (4 - need % 4) % 4\n",
+    "new": "    let need = (n as u32).wrapping_mul(3);\n    need.wrapping_add((4 - need % 4) % 4) as usize\n",
+    "pkg": "trit-parts",
+    "filter": "head_cout_does_not_wrap_at_the_old_overflow_point"
+  },
+  {
+    "name": "planes: 级数用裸 pow（usize 溢出 / debug panic）",
+    "file": "crates/trit-parts/src/planes.rs",
+    "old": "    (0..n).fold(1usize, |a, _| a.saturating_mul(3))\n",
+    "new": "    3usize.pow(n as u32)\n",
+    "pkg": "trit-parts",
+    "filter": "levels_saturate_instead_of_panicking_above_the_cap"
+  },
+  {
+    "name": "sheet: 列数不判溢出（usize::MAX 列直接进场宽）",
+    "file": "crates/trit-parts/src/splat/sheet.rs",
+    "old": "    a.checked_mul(b)\n",
+    "new": "    Some(a.wrapping_mul(b))\n",
+    "pkg": "trit-parts",
+    "filter": "cols_that_overflow_the_width_are_rejected"
+  },
+  {
+    "name": "sheet: 像素数不判上限（64M 上限被删）",
+    "file": "crates/trit-parts/src/splat/sheet.rs",
+    "old": "    if px > MAX_SHEET_PIXELS {\n",
+    "new": "    if false {\n",
+    "pkg": "trit-parts",
+    "filter": "cols_above_the_pixel_budget_are_rejected_before_allocating"
+  },
+  {
+    "name": "sheet: res=0 不拒（空表静默通过）",
+    "file": "crates/trit-parts/src/splat/sheet.rs",
+    "old": "    if res == 0 {\n",
+    "new": "    if false {\n",
+    "pkg": "trit-parts",
+    "filter": "zero_res_is_rejected_instead_of_building_an_empty_sheet"
+  },
+  {
+    "name": "hidden: 上限不判",
+    "file": "crates/trit-parts/src/hidden.rs",
+    "old": "    if h > MAX_HIDDEN {",
+    "new": "    if false {",
+    "pkg": "trit-parts",
+    "filter": "hidden_above_the_cap_is_rejected"
+  },
+  {
+    "name": "hidden: 0 不判",
+    "file": "crates/trit-parts/src/hidden.rs",
+    "old": "    if h == 0 {",
+    "new": "    if false {",
+    "pkg": "trit-parts",
+    "filter": "zero_hidden_is_rejected"
+  },
+  {
+    "name": "matnet: new 不调校验",
+    "file": "crates/trit-parts/src/matnet.rs",
+    "old": "        crate::hidden::check(hidden)?;\n",
+    "new": "",
+    "pkg": "trit-parts",
+    "filter": "hidden_of_usize_max_is_rejected_without_panicking"
+  },
+  {
+    "name": "mlp: 隐藏宽度不判",
+    "file": "crates/trit-parts/src/occ/mlp.rs",
+    "old": "        crate::hidden::check(nhid)?;\n",
+    "new": "",
+    "pkg": "trit-parts",
+    "filter": "hid_above_the_cap_is_rejected"
+  },
+  {
+    "name": "mlp: 权重矩阵不判溢出",
+    "file": "crates/trit-parts/src/occ/mlp.rs",
+    "old": "nin.checked_mul(nhid).ok_or(\"权重矩阵 nin×nhid 溢出\")?",
+    "new": "nin * nhid",
+    "pkg": "trit-parts",
+    "filter": "weight_matrix_overflow_is_rejected"
+  },
+  {
+    "name": "mlp: PatchMlp 不转发 Err",
+    "file": "crates/trit-parts/src/diffuse/patch.rs",
+    "old": "            mlp: Mlp::new(nin, hid, seed)?,",
+    "new": "            mlp: Mlp::new(nin, hid, seed).expect(\"mlp\"),",
+    "pkg": "trit-parts",
+    "filter": "patch_mlp_forwards_the_hid_check"
+  },
+  {
+    "name": "patch: new 不调 check",
+    "file": "crates/trit-parts/src/diffuse/patch.rs",
+    "old": "        let nin = check(patch, cond)?; // = patch² + cond + 1（+1 = t/T）",
+    "new": "        let nin = patch * patch + cond + 1; // +1 = t/T",
+    "pkg": "trit-parts",
+    "filter": "patch_above_the_cap_is_rejected"
+  },
+  {
+    "name": "patch: 上限不判",
+    "file": "crates/trit-parts/src/diffuse/patch.rs",
+    "old": "patch == 0 || patch.is_multiple_of(2) || patch > MAX_PATCH",
+    "new": "patch.is_multiple_of(2)",
+    "pkg": "trit-parts",
+    "filter": "huge_patch_is_rejected_before_the_multiply"
+  },
+  {
+    "name": "patch: 偶数不判",
+    "file": "crates/trit-parts/src/diffuse/patch.rs",
+    "old": "patch == 0 || patch.is_multiple_of(2) || patch > MAX_PATCH",
+    "new": "patch == 0 || patch > MAX_PATCH",
+    "pkg": "trit-parts",
+    "filter": "even_patch_is_rejected"
+  },
+  {
+    "name": "side: 边长上限不判",
+    "file": "crates/trit-parts/src/side.rs",
+    "old": "!(1..=MAX_SIDE).contains(&n)",
+    "new": "false",
+    "pkg": "trit-parts",
+    "filter": "one_above_the_cap_is_rejected"
+  },
+  {
+    "name": "dims: 像素上限不判",
+    "file": "crates/trit-parts/src/dims.rs",
+    "old": "n == 0 || n > MAX_PIXELS",
+    "new": "n == 0",
+    "pkg": "trit-parts",
+    "filter": "one_above_the_cap_is_rejected"
+  },
+  {
+    "name": "dims: 溢出不判",
+    "file": "crates/trit-parts/src/dims.rs",
+    "old": "w.checked_mul(h).ok_or(\"w×h 溢出\")?",
+    "new": "w * h",
+    "pkg": "trit-parts",
+    "filter": "overflow_is_rejected_before_multiplying"
+  },
+  {
+    "name": "quilt: 输出像素上限不判",
+    "file": "crates/trit-parts/src/tex/quilt.rs",
+    "old": "crate::dims::check(out_w, out_h)",
+    "new": "Ok::<usize, String>(out_w.saturating_mul(out_h))",
+    "pkg": "trit-parts",
+    "filter": "huge_output_canvas_is_rejected_before_allocating"
+  },
+  {
+    "name": "data: 输出边长不判",
+    "file": "crates/trit-parts/src/data.rs",
+    "old": "crate::dims::pixels(res, res) * 3",
+    "new": "res * res * 3",
+    "pkg": "trit-parts",
+    "filter": "resizing_an_image_to_a_huge_square_panics"
+  }
+]

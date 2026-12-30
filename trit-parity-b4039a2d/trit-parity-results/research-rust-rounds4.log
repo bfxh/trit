@@ -1,0 +1,5 @@
+n=4 rounds=2 optimal_cost=6 first_masks=[5, 80]
+n=4 answers=0 second_masks=[2, 9, 32, 144]
+n=4 answers=1 second_masks=[10, 32, 144]
+n=4 answers=2 second_masks=[2, 9, 160]
+n=4 answers=3 second_masks=[10, 160]

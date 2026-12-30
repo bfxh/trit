@@ -1,0 +1,290 @@
+[
+ {
+  "name": "pwaudit: MD5 初值改一位",
+  "file": "crates/pwaudit/src/target/hash.rs",
+  "old": "pub fn md5(msg: &[u8]) -> [u8; 16] {\n    let mut a0: u32 = 0x6745_2301;",
+  "new": "pub fn md5(msg: &[u8]) -> [u8; 16] {\n    let mut a0: u32 = 0x6745_2300;",
+  "pkg": "pwaudit",
+  "filter": "md5_vectors"
+ },
+ {
+  "name": "pwaudit: hex 高半字节取成低半字节",
+  "file": "crates/pwaudit/src/target/mod.rs",
+  "old": "        s.push(HEX[(b >> 4) as usize] as char);",
+  "new": "        s.push(HEX[(b & 0x0f) as usize] as char);",
+  "pkg": "pwaudit",
+  "filter": "md5_vectors"
+ },
+ {
+  "name": "pwaudit: 掩码 ?l 少一个字母",
+  "file": "crates/pwaudit/src/rules/mask.rs",
+  "old": "                'l' => ('a'..='z').collect(),",
+  "new": "                'l' => ('a'..='y').collect(),",
+  "pkg": "pwaudit",
+  "filter": "mask_space_math"
+ },
+ {
+  "name": "pwaudit: BLAKE2b 少跑一轮",
+  "file": "crates/pwaudit/src/kdf/blake2b.rs",
+  "old": "    for round in 0..12 {",
+  "new": "    for round in 0..11 {",
+  "pkg": "pwaudit",
+  "filter": "blake2b_vectors"
+ },
+ {
+  "name": "pwaudit: argon2 的 BlaMka 系数改成 3",
+  "file": "crates/pwaudit/src/kdf/argon2.rs",
+  "old": "        .wrapping_add(2u64.wrapping_mul((a & 0xffff_ffff).wrapping_mul(b & 0xffff_ffff)))",
+  "new": "        .wrapping_add(3u64.wrapping_mul((a & 0xffff_ffff).wrapping_mul(b & 0xffff_ffff)))",
+  "pkg": "pwaudit",
+  "filter": "argon2_vectors"
+ },
+ {
+  "name": "pwaudit: scrypt 的 integerify 取错块尾",
+  "file": "crates/pwaudit/src/kdf/scrypt.rs",
+  "old": "    let off = (2 * r - 1) * 64;",
+  "new": "    let off = (2 * r - 2) * 64;",
+  "pkg": "pwaudit",
+  "filter": "scrypt_vectors"
+ },
+ {
+  "name": "pwaudit: bcrypt 轮数少一半",
+  "file": "crates/pwaudit/src/kdf/blowfish.rs",
+  "old": "    let rounds: u64 = 1u64 << cost;",
+  "new": "    let rounds: u64 = 1u64 << (cost - 1);",
+  "pkg": "pwaudit",
+  "filter": "bcrypt_vectors"
+ },
+ {
+  "name": "pwaudit: 标定的固定开销不加上（当成 0）",
+  "file": "crates/pwaudit/src/kdf/calib.rs",
+  "old": "                Some(t) => t.fixed_ms + s.cost_units() as f64 * t.ns_per_unit / 1e6,",
+  "new": "                Some(t) => s.cost_units() as f64 * t.ns_per_unit / 1e6,",
+  "pkg": "pwaudit",
+  "filter": "fixed_cost_counts_once_not_per_unit"
+ },
+ {
+  "name": "pwaudit: 离网格取档退化成取第一档",
+  "file": "crates/pwaudit/src/kdf/calib.rs",
+  "old": "            if best.is_none_or(|(g, _)| gap < g) {",
+  "new": "            if best.is_none() {",
+  "pkg": "pwaudit",
+  "filter": "nearest_tier_is_used_off_grid"
+ },
+ {
+  "name": "pwaudit: bcrypt 的成本单位少一半",
+  "file": "crates/pwaudit/src/kdf/mod.rs",
+  "old": "            Scheme::Bcrypt { cost, .. } => 1u64 << (*cost).min(63),",
+  "new": "            Scheme::Bcrypt { cost, .. } => 1u64 << ((*cost).min(63) - 1),",
+  "pkg": "pwaudit",
+  "filter": "scheme_parse_phc"
+ },
+ {
+  "name": "pwaudit: 快哈希的反例断言改成正例",
+  "file": "crates/pwaudit/src/kdf/tests.rs",
+  "old": "    assert!(!s.matches(\"abd\"));",
+  "new": "    assert!(s.matches(\"abd\"));",
+  "pkg": "pwaudit",
+  "filter": "scheme_parse_fast"
+ },
+ {
+  "name": "pwaudit: crypt7 的参数按 6 bit 大端解",
+  "file": "crates/pwaudit/src/kdf/crypt7.rs",
+  "old": "        acc |= val(c)? << (6 * i as u32);",
+  "new": "        acc |= val(c)? << (6 * (4 - i as u32));",
+  "pkg": "pwaudit",
+  "filter": "crypt7_vectors"
+ },
+ {
+  "name": "pwaudit: crypt7 的标签长度判断反过来",
+  "file": "crates/pwaudit/src/kdf/crypt7.rs",
+  "old": "    if tag.len() != 32 {",
+  "new": "    if tag.len() == 32 {",
+  "pkg": "pwaudit",
+  "filter": "crypt7_vectors"
+ },
+ {
+  "name": "pwaudit: $7$ 前缀分发写错",
+  "file": "crates/pwaudit/src/kdf/parse.rs",
+  "old": "    if let Some(rest) = s.strip_prefix(\"$7$\") {",
+  "new": "    if let Some(rest) = s.strip_prefix(\"$7x$\") {",
+  "pkg": "pwaudit",
+  "filter": "crypt7_vectors"
+ },
+ {
+  "name": "pwaudit: argon2 1.0 在后续 pass 上也 XOR",
+  "file": "crates/pwaudit/src/kdf/argon2.rs",
+  "old": "                    if pass == 0 || ver != VERSION {",
+  "new": "                    if pass == 0 {",
+  "pkg": "pwaudit",
+  "filter": "argon2_v10_vectors"
+ },
+ {
+  "name": "pwaudit: argon2 的 H_0 版本字写死 1.3",
+  "file": "crates/pwaudit/src/kdf/argon2.rs",
+  "old": "    h0.extend_from_slice(&ver.to_le_bytes());",
+  "new": "    h0.extend_from_slice(&VERSION.to_le_bytes());",
+  "pkg": "pwaudit",
+  "filter": "argon2_v10_vectors"
+ },
+ {
+  "name": "pwaudit: argon2 的 v=16 当成 1.3 解",
+  "file": "crates/pwaudit/src/kdf/argon2_phc.rs",
+  "old": "        \"v=16\" => Ok(0x10),",
+  "new": "        \"v=16\" => Ok(0x13),",
+  "pkg": "pwaudit",
+  "filter": "parse_accepts_both_versions"
+ },
+ {
+  "name": "pwaudit: argon2 解析缺 p 也放过",
+  "file": "crates/pwaudit/src/kdf/argon2_phc.rs",
+  "old": "    let p = p.ok_or(\"bad_input\")?;",
+  "new": "    let p = p.unwrap_or(1);",
+  "pkg": "pwaudit",
+  "filter": "parse_accepts_both_versions"
+ },
+ {
+  "name": "pwaudit: 特征打分里年份尾巴不加分",
+  "file": "crates/pwaudit/src/rules/feature.rs",
+  "old": "        if is_year_tail(tail) {\n            sc += 40;",
+  "new": "        if is_year_tail(tail) {\n            sc += 0;",
+  "pkg": "pwaudit",
+  "filter": "likely_candidates_come_first"
+ },
+ {
+  "name": "pwaudit: 特征打分里常见尾巴不加分",
+  "file": "crates/pwaudit/src/rules/feature.rs",
+  "old": "            sc += 24 - (pos as i64) * 2;",
+  "new": "            sc += 0;",
+  "pkg": "pwaudit",
+  "filter": "likely_candidates_come_first"
+ },
+ {
+  "name": "pwaudit: 数字后缀退回升序",
+  "file": "crates/pwaudit/src/rules/digit_order.rs",
+  "old": "    let table: &[u32] = if lo == 0 && hi == 10 {",
+  "new": "    let table: &[u32] = if lo == 0 && hi == 0 {",
+  "pkg": "pwaudit",
+  "filter": "digits_follow_the_frequency_layer"
+ },
+ {
+  "name": "pwaudit: 日期层序热区失效",
+  "file": "crates/pwaudit/src/rules/date.rs",
+  "old": "    (a..=b).chain((1900..=2099).filter(move |y| !(a..=b).contains(y)))",
+  "new": "    (1900..=1900).chain((1900..=2099).filter(move |y| !(a..=b).contains(y)))",
+  "pkg": "pwaudit",
+  "filter": "hot_years_come_first"
+ },
+ {
+  "name": "pwaudit: pbkdf2 少 XOR 一轮",
+  "file": "crates/pwaudit/src/kdf/pbkdf2.rs",
+  "old": "        for _ in 1..rounds {",
+  "new": "        for _ in 2..rounds {",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_vectors"
+ },
+ {
+  "name": "pwaudit: pbkdf2 的 ab64 不把 . 映射回 +",
+  "file": "crates/pwaudit/src/kdf/pbkdf2.rs",
+  "old": "    let mapped: String = s.chars().map(|c| if c == '.' { '+' } else { c }).collect();",
+  "new": "    let mapped: String = s.to_string();",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_vectors"
+ },
+ {
+  "name": "pwaudit: pbkdf2 未知 ident 退回 sha1",
+  "file": "crates/pwaudit/src/kdf/pbkdf2.rs",
+  "old": "        _ => return Err(\"unsupported_kdf\"),",
+  "new": "        _ => Prf::Sha1,",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_rejects_bad_shape"
+ },
+ {
+  "name": "pwaudit: pbkdf2 轮数 0 不拒",
+  "file": "crates/pwaudit/src/kdf/pbkdf2.rs",
+  "old": "    let rounds: u32 = parts[2].parse().map_err(|_| \"bad_input\")?;\n    if rounds == 0 {",
+  "new": "    let rounds: u32 = parts[2].parse().map_err(|_| \"bad_input\")?;\n    if rounds == 0 && false {",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_rejects_bad_shape"
+ },
+ {
+  "name": "pwaudit: pbkdf2 前缀分发漏掉",
+  "file": "crates/pwaudit/src/kdf/parse.rs",
+  "old": "    if s.starts_with(\"$pbkdf2\") {",
+  "new": "    if s.starts_with(\"$pbkdf2x\") {",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_vectors"
+ },
+ {
+  "name": "pwaudit: pbkdf2 族名例外被删（pbkdf2-sha256 被当成不匹配）",
+  "file": "crates/pwaudit/src/kdf/parse.rs",
+  "old": "                && !(family == \"pbkdf2\" && want.starts_with(\"pbkdf2\"));",
+  "new": "                ;",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_vectors"
+ },
+ {
+  "name": "pwaudit: pbkdf2 标定三格串位（sha512 读成 sha1）",
+  "file": "crates/pwaudit/src/kdf/calib_tests.rs",
+  "old": "    assert_eq!(c.ns_per_unit(&pbkdf2(Prf::Sha512, 1000)), 5.0);",
+  "new": "    assert_eq!(c.ns_per_unit(&pbkdf2(Prf::Sha512, 1000)), 3.0);",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_uses_its_own_prf_slot"
+ },
+ {
+  "name": "pwaudit: 毫秒调度的份额分母多算一个目标",
+  "file": "crates/pwaudit/src/sched.rs",
+  "old": "        budget_ms as f64 / n as f64",
+  "new": "        budget_ms as f64 / (n as f64 + 1.0)",
+  "pkg": "pwaudit",
+  "filter": "sched_equal_ms_quotas"
+ },
+ {
+  "name": "pwaudit: 毫秒调度把快哈希单价按微秒当毫秒",
+  "file": "crates/pwaudit/src/sched.rs",
+  "old": "            fast_ns / 1e6",
+  "new": "            fast_ns / 1e3",
+  "pkg": "pwaudit",
+  "filter": "sched_equal_ms_quotas"
+ },
+ {
+  "name": "pwaudit: Django 标签不剥 = 填充（phc_decode 拒收）",
+  "file": "crates/pwaudit/src/kdf/pbkdf2.rs",
+  "old": "        let tag = base64::phc_decode(parts[2].trim_end_matches('=')).ok_or(\"bad_input\")?;",
+  "new": "        let tag = base64::phc_decode(parts[2]).ok_or(\"bad_input\")?;",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_django_vectors"
+ },
+ {
+  "name": "pwaudit: LDAP 的 {PBKDF2-SHA512} 映射成 sha256",
+  "file": "crates/pwaudit/src/kdf/pbkdf2.rs",
+  "old": "        \"PBKDF2-SHA512\" => Prf::Sha512,",
+  "new": "        \"PBKDF2-SHA512\" => Prf::Sha256,",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_ldap_vectors"
+ },
+ {
+  "name": "pwaudit: Django 的 pbkdf2_sha1$ 前缀按 sha256 解",
+  "file": "crates/pwaudit/src/kdf/pbkdf2.rs",
+  "old": "    for (prefix, prf) in [(\"pbkdf2_sha256$\", Prf::Sha256), (\"pbkdf2_sha1$\", Prf::Sha1)] {",
+  "new": "    for (prefix, prf) in [(\"pbkdf2_sha256$\", Prf::Sha256), (\"pbkdf2_sha1$\", Prf::Sha256)] {",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_django_vectors"
+ },
+ {
+  "name": "pwaudit: LDAP 外壳分发漏掉（只认 Django）",
+  "file": "crates/pwaudit/src/kdf/parse.rs",
+  "old": "            .or_else(|| pbkdf2::parse_ldap(s))",
+  "new": "            .or_else(|| pbkdf2::parse_django(s))",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_ldap_vectors"
+ },
+ {
+  "name": "pwaudit: LDAP 向量表的族名写错（sha512 写成 sha256）",
+  "file": "crates/pwaudit/src/kdf/pbkdf2_tests.rs",
+  "old": "            \"{PBKDF2-SHA512}\",",
+  "new": "            \"{PBKDF2-SHA256}\",",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_ldap_vectors"
+ }
+]

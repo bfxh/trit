@@ -1,0 +1,3 @@
+COMMAND: git diff HEAD --check
+
+EXIT: 0

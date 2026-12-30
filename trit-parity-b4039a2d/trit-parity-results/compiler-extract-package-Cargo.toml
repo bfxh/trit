@@ -1,0 +1,9 @@
+[package]
+name = "extract_packed"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[dependencies]
+trit-core = { path = "/mnt/c/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-separation/crates/trit-core" }

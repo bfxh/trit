@@ -1,0 +1,1793 @@
+diff --git a/crates/trit-mdd/examples/mod3_classifier.rs b/crates/trit-mdd/examples/mod3_classifier.rs
+new file mode 100644
+index 00000000..d701f6e6
+--- /dev/null
++++ b/crates/trit-mdd/examples/mod3_classifier.rs
+@@ -0,0 +1,118 @@
++#![forbid(unsafe_code)]
++
++#[path = "mod3_parity.rs"]
++pub(crate) mod mod3_parity;
++use mod3_parity::mod3_search::{Instance, MAX_N, State, Tree};
++use std::collections::{HashMap, HashSet};
++
++fn feasible(
++    instance: &Instance,
++    state: State,
++    depth: u32,
++    history: Option<[u32; MAX_N]>,
++    memo: &mut HashMap<(State, u32), Option<Tree>>,
++) -> Option<Tree> {
++    let (count, color) = instance.majority(state);
++    if count == state.count() {
++        return Some(Tree::Leaf(color));
++    }
++    if depth == 0 {
++        return None;
++    }
++    if memo.contains_key(&(state, depth)) {
++        return memo[&(state, depth)].clone();
++    }
++    if memo.len() >= 2_000_000 {
++        eprintln!("INCOMPLETE: classifier decision search exceeded 2000000 states");
++        std::process::exit(3);
++    }
++    let mut seen = HashSet::new();
++    for mask in instance.masks(history) {
++        let yes = state.intersect(instance.cuts[usize::from(mask) - 1].1);
++        let no = state.without(yes);
++        if yes.is_empty() || no.is_empty() || !seen.insert(yes.min(no)) {
++            continue;
++        }
++        let next = Instance::advance(history, mask);
++        if let Some(l) = feasible(instance, yes, depth - 1, next, memo)
++            && let Some(r) = feasible(instance, no, depth - 1, next, memo)
++        {
++            let tree = Tree::Query(mask, Box::new(l), Box::new(r));
++            memo.insert((state, depth), Some(tree.clone()));
++            return Some(tree);
++        }
++    }
++    memo.insert((state, depth), None);
++    None
++}
++
++pub(crate) fn optimal_classifier(n: usize, residue: usize) -> (usize, Tree) {
++    fn protocol(n: usize, i: usize, c: usize, hidden: u16, phase: bool, residue: usize) -> Tree {
++        if i == n {
++            let no = Tree::Leaf(usize::from(c % 3 == residue));
++            let yes = Tree::Leaf(usize::from((c + 1) % 3 == residue));
++            return if phase {
++                Tree::Query(hidden, Box::new(no), Box::new(yes))
++            } else {
++                Tree::Query(hidden, Box::new(yes), Box::new(no))
++            };
++        }
++        let mask = hidden ^ (1 << (2 * i));
++        let yes = protocol(n, i + 1, c, 2 << (2 * i), true, residue);
++        let no = protocol(n, i + 1, (c + 2) % 3, 3 << (2 * i), true, residue);
++        if phase {
++            Tree::Query(mask, Box::new(no), Box::new(yes))
++        } else {
++            Tree::Query(mask, Box::new(yes), Box::new(no))
++        }
++    }
++    let mut instance = Instance::new(n);
++    let all = instance.all();
++    let yes = instance.colors[residue];
++    instance.colors = [all.without(yes), yes, State::EMPTY];
++    instance.boolean = true;
++    let candidate = feasible(
++        &instance,
++        all,
++        n as u32,
++        Some([0; MAX_N]),
++        &mut HashMap::new(),
++    );
++    let result = candidate.unwrap_or_else(|| protocol(n, 0, 0, 0, false, residue));
++    for &(input, color) in &instance.inputs {
++        assert_eq!(result.run(input), usize::from(color == residue));
++    }
++    assert!((n..=n + 1).contains(&(result.depth() as usize)));
++    (result.depth() as usize, result)
++}
++
++pub(crate) fn main() {
++    let args: Vec<_> = std::env::args().skip(1).collect();
++    if args.is_empty() {
++        mod3_parity::main();
++        return;
++    }
++    if args.as_slice() == ["--help"] {
++        println!("usage: mod3_classifier 1..=5 0..=2");
++        return;
++    }
++    if let [size, residue] = args.as_slice() {
++        let Some(n) = size
++            .parse::<usize>()
++            .ok()
++            .filter(|n| (1..=MAX_N).contains(n))
++        else {
++            std::process::exit(2);
++        };
++        let Some(residue) = residue.parse::<usize>().ok().filter(|r| *r < 3) else {
++            std::process::exit(2);
++        };
++        let (depth, tree) = optimal_classifier(n, residue);
++        println!(
++            "n={n} residue={residue} exact_classifier_depth={depth} certificate={}",
++            tree.certificate()
++        );
++    } else {
++        std::process::exit(2);
++    }
++}
+diff --git a/crates/trit-mdd/examples/mod3_parity.rs b/crates/trit-mdd/examples/mod3_parity.rs
+index 69b6dbc6..957cd40e 100644
+--- a/crates/trit-mdd/examples/mod3_parity.rs
++++ b/crates/trit-mdd/examples/mod3_parity.rs
+@@ -1,18 +1,12 @@
+ //! Exact MOD3 on legal trits. Run: cargo run --release -p trit-mdd --example mod3_parity
+ //! Symbol labels follow TritMod3.val3, not Ternary::index. No K3 operations.
+ #![forbid(unsafe_code)]
+-
+-mod mod3_search;
+-
+-#[cfg(test)]
+-use mod3_search::search;
++pub(crate) mod mod3_search;
+ use std::hint::black_box;
+ use std::time::Instant;
+ use trit_core::{Ternary, TriVec};
+-
+-const SYMBOL: [Ternary; 3] = [Ternary::False, Ternary::True, Ternary::Unknown];
++pub(crate) const SYMBOL: [Ternary; 3] = [Ternary::False, Ternary::True, Ternary::Unknown];
+ const ODD: u64 = 0xaaaa_aaaa_aaaa_aaaa;
+-
+ fn residue(x: &[Ternary]) -> usize {
+     x.iter().fold(0, |s, t| {
+         (s + match t {
+@@ -22,32 +16,28 @@ fn residue(x: &[Ternary]) -> usize {
+         }) % 3
+     })
+ }
+-
+ // Physical implementation of the single F3 probe: two binary reductions.
+ fn planes(x: &TriVec) -> usize {
+     let count = |xs: &[u64]| xs.iter().map(|v| v.count_ones() as usize).sum::<usize>();
+     (count(x.ones()) % 3 + 2 * (x.unknowns().map_or(0, count) % 3)) % 3
+ }
+-
+ // Reset the transducer per 64-bit word. Trailing zeros contribute nothing.
+-fn carry_word(a: u64, b: u64) -> (u64, bool) {
++pub(crate) fn carry_word(a: u64, b: u64) -> (u64, bool) {
+     debug_assert_eq!(a & b, 0);
+     let g = !a & (b ^ ODD);
+     let (sum, carry) = (a | g).overflowing_add(g);
+     (sum ^ ODD, carry)
+ }
+-
+ fn packed(x: &TriVec) -> usize {
+     let b = x.unknowns();
+     let mut acc = 0usize;
+     for (j, &a) in x.ones().iter().enumerate() {
+         let (q, carry) = carry_word(a, b.map_or(0, |bs| bs[j]));
+         // q.popcount() + carry - 64  (mod 3).
+-        acc += q.count_ones() as usize + usize::from(carry) + 2;
++        acc = (acc + q.count_ones() as usize + usize::from(carry) + 2) % 3;
+     }
+-    acc % 3
++    acc
+ }
+-
+ // The protocol sees only one answer per invocation; it cannot inspect a trit.
+ // Each query is a constant XOR at most three rail bits at adjacent sites.
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+@@ -56,7 +46,6 @@ enum Hidden {
+     IsZero,
+     NotTwo,
+ }
+-
+ fn protocol(n: usize, mut ask: impl FnMut(usize, Hidden) -> bool) -> usize {
+     if n == 0 {
+         return 0;
+@@ -73,7 +62,6 @@ fn protocol(n: usize, mut ask: impl FnMut(usize, Hidden) -> bool) -> usize {
+     }
+     (2 * (changes % 3) + usize::from(ask(n, state))) % 3
+ }
+-
+ fn oracle(x: &TriVec, i: usize, h: Hidden) -> bool {
+     let a = |j: usize| (x.ones()[j / 64] >> (j % 64)) & 1 != 0;
+     let b = |j: usize| {
+@@ -87,11 +75,39 @@ fn oracle(x: &TriVec, i: usize, h: Hidden) -> bool {
+     };
+     t ^ (i < x.len() && a(i))
+ }
+-
+ fn adaptive(x: &TriVec) -> usize {
+     protocol(x.len(), |i, h| oracle(x, i, h))
+ }
+-
++fn two_round(x: &TriVec) -> (usize, usize) {
++    let a = |j: usize| x.ones()[j / 64] & (1 << (j % 64)) != 0;
++    let b = |j: usize| {
++        x.unknowns()
++            .is_some_and(|bits| bits[j / 64] & (1 << (j % 64)) != 0)
++    };
++    let first: Vec<_> = (0..x.len() / 2).map(|i| a(2 * i) ^ a(2 * i + 1)).collect();
++    let mut cost = first.len();
++    let mut total = 0;
++    for (i, bit) in first.into_iter().enumerate() {
++        let pair = if bit {
++            cost += 1;
++            if b(2 * i) ^ b(2 * i + 1) { 0 } else { 1 }
++        } else {
++            cost += 2;
++            match (b(2 * i), a(2 * i) ^ b(2 * i + 1)) {
++                (false, false) => 0,
++                (true, true) => 1,
++                _ => 2,
++            }
++        };
++        total = (total + pair) % 3;
++    }
++    if !x.len().is_multiple_of(2) {
++        let last = x.len() - 1;
++        cost += 2;
++        total = (total + usize::from(a(last)) + 2 * usize::from(b(last))) % 3;
++    }
++    (total, cost)
++}
+ fn digits(mut word: usize, n: usize) -> Vec<Ternary> {
+     (0..n)
+         .map(|_| {
+@@ -101,8 +117,7 @@ fn digits(mut word: usize, n: usize) -> Vec<Ternary> {
+         })
+         .collect()
+ }
+-
+-fn check(word: &[Ternary]) {
++pub(crate) fn check(word: &[Ternary]) {
+     let x = TriVec::from_ternary(word);
+     let y = residue(word);
+     let mut probes = 0;
+@@ -113,9 +128,11 @@ fn check(word: &[Ternary]) {
+     });
+     assert_eq!(probes, if word.is_empty() { 0 } else { word.len() + 1 });
+     assert_eq!((z, packed(&x), planes(&x)), (y, y, y));
++    let (twice, queries) = two_round(&x);
++    assert_eq!(twice, y);
++    assert!(queries <= 3 * word.len().div_euclid(2) + 2 * (word.len() % 2));
+ }
+-
+-fn random_word(n: usize, seed: &mut u64) -> Vec<Ternary> {
++pub(crate) fn random_word(n: usize, seed: &mut u64) -> Vec<Ternary> {
+     (0..n)
+         .map(|_| {
+             *seed ^= *seed << 13;
+@@ -125,7 +142,6 @@ fn random_word(n: usize, seed: &mut u64) -> Vec<Ternary> {
+         })
+         .collect()
+ }
+-
+ fn sweep() -> usize {
+     let mut cases = 0;
+     for n in 0..=11 {
+@@ -136,7 +152,6 @@ fn sweep() -> usize {
+     }
+     cases
+ }
+-
+ fn bench(n: usize) {
+     let word = random_word(n, &mut 0x59e1_349a_ee35_2601);
+     check(&word);
+@@ -169,42 +184,20 @@ fn bench(n: usize) {
+         a / b
+     );
+ }
+-
+-fn main() {
++pub(crate) fn main() {
+     mod3_search::main();
+     println!("verified={} legal words (n=0..11)", sweep());
+     for n in [64, 4096, 65537, 1_048_576] {
+         bench(n);
+     }
+ }
+-
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+-
+     #[test]
+     fn legal_domain() {
+         assert_eq!(sweep(), 265_720);
+     }
+-
+-    #[test]
+-    fn independently_optimal() {
+-        for n in 1..=3 {
+-            let (hits, masks, _) = search(n);
+-            assert_eq!((hits.len() - 1, masks.len()), (n + 1, 2 * n));
+-            assert_eq!(hits[0], 3u32.pow(n as u32 - 1));
+-            assert!(hits.windows(2).all(|p| p[0] <= p[1]));
+-        }
+-    }
+-
+-    #[test]
+-    fn four_trits_are_independently_optimal() {
+-        let (hits, masks, _) = search(4);
+-        assert_eq!((hits.len() - 1, masks.len()), (5, 8));
+-        assert_eq!(hits[0], 27);
+-        assert_eq!(hits.last(), Some(&81));
+-    }
+-
+     #[test]
+     fn invalid_extension_counterexample() {
+         // n=1, c=1. Full ANF coefficient = XOR of all truth-table values.
+@@ -215,7 +208,6 @@ mod tests {
+         assert!(top(zero));
+         assert!(!top(rail));
+     }
+-
+     #[test]
+     fn padded_blocks_and_extremes() {
+         let mut seed = 0x74cd_ef09_31a5_9bad;
+@@ -241,7 +233,14 @@ mod tests {
+         }
+         check(&random_word(1_000_003, &mut seed));
+     }
+-
++    #[test]
++    fn two_round_query_cost_and_empty_input() {
++        assert_eq!(two_round(&TriVec::from_ternary(&[])), (0, 0));
++        for n in [2, 4, 64, 128] {
++            let x = TriVec::from_ternary(&vec![Ternary::False; n]);
++            assert_eq!(two_round(&x), (0, 3 * n / 2));
++        }
++    }
+     #[test]
+     fn every_response_matches_the_full_adder() {
+         let mut seed = 0x3637_5269_cfc8_9b17;
+diff --git a/crates/trit-mdd/examples/mod3_research.rs b/crates/trit-mdd/examples/mod3_research.rs
+new file mode 100644
+index 00000000..43cbb545
+--- /dev/null
++++ b/crates/trit-mdd/examples/mod3_research.rs
+@@ -0,0 +1,417 @@
++#![forbid(unsafe_code)]
++#[path = "mod3_classifier.rs"]
++mod mod3_classifier;
++use mod3_classifier::{mod3_parity, optimal_classifier};
++use mod3_parity::mod3_search;
++use mod3_parity::{SYMBOL, carry_word, check, random_word};
++use mod3_search::{Differences, Instance, MAX_N, State};
++#[cfg(test)]
++use mod3_search::{search, solve};
++use std::collections::{HashMap, HashSet};
++use trit_core::{Ternary, TriVec};
++fn classify(n: usize, residue: usize) -> (Vec<u32>, Vec<String>) {
++    let mut instance = Instance::new(n);
++    let all = instance.all();
++    let yes = instance.colors[residue];
++    instance.colors = [all.without(yes), yes, State::EMPTY];
++    for (_, color) in &mut instance.inputs {
++        *color = usize::from(*color == residue);
++    }
++    instance.boolean = true;
++    let mut memo = HashMap::new();
++    let mut hits = Vec::new();
++    let mut certificates = Vec::new();
++    for depth in 0..=n as u32 + 1 {
++        let history = Some([0; MAX_N]);
++        let correct = instance.best(all, depth, &mut memo, history);
++        let tree = instance.witness(all, depth, &mut memo, history);
++        assert_eq!(
++            instance
++                .inputs
++                .iter()
++                .filter(|&&(x, color)| tree.run(x) == color)
++                .count(),
++            correct as usize
++        );
++        hits.push(correct);
++        certificates.push(tree.certificate());
++        if correct == all.count() {
++            break;
++        }
++    }
++    assert_eq!(hits.last(), Some(&all.count()));
++    (hits, certificates)
++}
++fn cover(
++    instance: &Instance,
++    differences: Differences,
++    budget: u32,
++    memo: &mut HashMap<(Differences, u32), Option<Vec<u16>>>,
++) -> Option<Vec<u16>> {
++    if differences.is_empty() {
++        return Some(Vec::new());
++    }
++    if budget == 0 {
++        return None;
++    }
++    if let Some(result) = memo.get(&(differences, budget)) {
++        return result.clone();
++    }
++    let mut seen = HashSet::new();
++    for &(mask, covered) in &instance.separation {
++        let left = differences.without(covered);
++        if left == differences || !seen.insert(left) {
++            continue;
++        }
++        if let Some(mut tail) = cover(instance, left, budget - 1, memo) {
++            tail.push(mask);
++            memo.insert((differences, budget), Some(tail.clone()));
++            return Some(tail);
++        }
++    }
++    memo.insert((differences, budget), None);
++    None
++}
++fn conflicts(instance: &Instance, state: State) -> Differences {
++    let mut result = Differences::EMPTY;
++    for (i, &(x, a)) in instance.inputs.iter().enumerate() {
++        if !state.contains(i as u16) {
++            continue;
++        }
++        for (j, &(y, b)) in instance.inputs.iter().enumerate() {
++            if a != b && state.contains(j as u16) {
++                result.insert(x ^ y);
++            }
++        }
++    }
++    result
++}
++fn two_batches(
++    instance: &Instance,
++    states: Vec<State>,
++    masks: &mut Vec<u16>,
++    left: usize,
++    first: u16,
++    second: u32,
++    memo: &mut HashMap<(Differences, u32), Option<Vec<u16>>>,
++) -> bool {
++    if left == 0 {
++        return states
++            .into_iter()
++            .all(|s| cover(instance, conflicts(instance, s), second, memo).is_some());
++    }
++    for &(mask, cut) in instance.cuts.iter().filter(|&&(mask, _)| mask >= first) {
++        if masks.contains(&mask) || (masks.is_empty() && !instance.root_masks().contains(&mask)) {
++            continue;
++        }
++        let mut next = Vec::new();
++        for state in &states {
++            let yes = state.intersect(cut);
++            let no = state.without(yes);
++            if !yes.is_empty() {
++                next.push(yes);
++            }
++            if !no.is_empty() {
++                next.push(no);
++            }
++        }
++        if next.len() == states.len() {
++            continue;
++        }
++        masks.push(mask);
++        let minimum = if masks.len() == 1 { 1 } else { mask + 1 };
++        if two_batches(instance, next, masks, left - 1, minimum, second, memo) {
++            return true;
++        }
++        masks.pop();
++    }
++    false
++}
++type RoundCertificate = (usize, Vec<u16>, Vec<(u16, Vec<u16>)>);
++fn rounds_search(n: usize) -> RoundCertificate {
++    assert!((1..=3).contains(&n));
++    let instance = Instance::new(n);
++    let mut memo = HashMap::new();
++    for cost in 0..=2 * n {
++        for first in 0..=cost {
++            let mut masks = Vec::new();
++            if two_batches(
++                &instance,
++                vec![instance.all()],
++                &mut masks,
++                first,
++                1,
++                (cost - first) as u32,
++                &mut memo,
++            ) {
++                let cells = instance.inputs.iter().fold(
++                    HashMap::<u16, State>::new(),
++                    |mut cells, &(x, _)| {
++                        let answers = masks.iter().enumerate().fold(0, |a, (i, mask)| {
++                            a | (((x & mask).count_ones() as u16 & 1) << i)
++                        });
++                        let index = instance.inputs.iter().position(|&(y, _)| x == y).unwrap();
++                        cells.entry(answers).or_default().insert(index as u16);
++                        cells
++                    },
++                );
++                let mut certificates = Vec::new();
++                for (&answers, cell) in &cells {
++                    let qs = cover(
++                        &instance,
++                        conflicts(&instance, *cell),
++                        (cost - masks.len()) as u32,
++                        &mut memo,
++                    )
++                    .unwrap();
++                    for difference in 0..(1 << (2 * n)) {
++                        assert!(
++                            !conflicts(&instance, *cell).contains(difference)
++                                || qs
++                                    .iter()
++                                    .any(|mask| (difference & mask).count_ones() & 1 != 0)
++                        );
++                    }
++                    certificates.push((answers, qs));
++                }
++                certificates.sort_unstable_by_key(|entry| entry.0);
++                return (cost, masks, certificates);
++            }
++        }
++    }
++    unreachable!("reading both rails always distinguishes the input")
++}
++fn randomized(n: usize) -> (u32, u32) {
++    let instance = Instance::new(n);
++    let all = instance.all();
++    let mut memo = HashMap::new();
++    for depth in 0..=n as u32 + 1 {
++        let correct = instance.best(all, depth, &mut memo, Some([0; MAX_N]));
++        if 3 * correct < 2 * all.count() {
++            continue;
++        }
++        let tree = instance.witness(all, depth, &mut memo, Some([0; MAX_N]));
++        for &(input, color) in &instance.inputs {
++            let mut hits = 0;
++            for &(seed, offset) in &instance.inputs {
++                let shifted = (0..n).fold(0u16, |out, i| {
++                    let digit = (((input >> (2 * i)) & 3) + ((seed >> (2 * i)) & 3)) % 3;
++                    out | (digit << (2 * i))
++                });
++                hits += u32::from(tree.run(shifted) == (color + offset) % 3);
++            }
++            assert_eq!(hits, correct);
++        }
++        return (depth, correct);
++    }
++    unreachable!("an exact tree is also a randomized upper bound")
++}
++fn proof_vectors() {
++    println!("import TritFormal.TritSketch\nopen TritFormal.TritParity");
++    let mut seed = 0x8269_43fa_51c2_d07b;
++    let mut count = 0;
++    for n in [0, 1, 2, 31, 32, 63, 64, 65, 127, 128, 129, 257] {
++        let mut samples = vec![random_word(n, &mut seed)];
++        samples.extend(SYMBOL.map(|symbol| vec![symbol; n]));
++        for word in samples {
++            check(&word);
++            let packed = TriVec::from_ternary(&word);
++            let mut a_scalar = vec![0u64; n.div_ceil(64)];
++            let mut b_scalar = a_scalar.clone();
++            for (i, symbol) in word.iter().enumerate() {
++                a_scalar[i / 64] |= u64::from(*symbol == Ternary::True) << (i % 64);
++                b_scalar[i / 64] |= u64::from(*symbol == Ternary::Unknown) << (i % 64);
++            }
++            assert_eq!(packed.ones(), a_scalar);
++            let stored_b = packed
++                .unknowns()
++                .map_or_else(|| vec![0; b_scalar.len()], <[u64]>::to_vec);
++            assert_eq!(stored_b, b_scalar);
++            for (i, &a) in packed.ones().iter().enumerate() {
++                let b = packed.unknowns().map_or(0, |bits| bits[i]);
++                let (q, carry) = carry_word(a, b);
++                println!("example : Carry.rustWord {a}#64 {b}#64 = ({q}#64, {carry}) := by decide");
++                count += 1;
++            }
++        }
++    }
++    eprintln!("verified Rust packing, tail and carry; Lean word obligations={count}");
++}
++fn main() {
++    let args: Vec<_> = std::env::args().skip(1).collect();
++    if args.as_slice() == ["--proof-vectors"] {
++        proof_vectors();
++        return;
++    }
++    if args.is_empty() {
++        mod3_classifier::main();
++        return;
++    }
++    if args.first().is_some_and(|arg| arg == "--n") {
++        mod3_search::main();
++        return;
++    }
++    let valid_n = |s: &str| s.parse::<usize>().ok().filter(|n| (1..=MAX_N).contains(n));
++    match args.as_slice() {
++        [flag, size, residue] if flag == "--classify-depth" => {
++            let Some(n) = valid_n(size) else {
++                std::process::exit(2);
++            };
++            let Some(residue) = residue.parse::<usize>().ok().filter(|r| *r < 3) else {
++                std::process::exit(2);
++            };
++            let (depth, tree) = optimal_classifier(n, residue);
++            println!(
++                "n={n} residue={residue} exact_classifier_depth={depth} certificate={}",
++                tree.certificate()
++            );
++        }
++        [flag, size, residue] if flag == "--classify" => {
++            let Some(n) = valid_n(size) else {
++                std::process::exit(2);
++            };
++            let Some(residue) = residue.parse::<usize>().ok().filter(|r| *r < 3) else {
++                std::process::exit(2);
++            };
++            let (hits, certificates) = classify(n, residue);
++            println!(
++                "n={n} residue={residue} classifier_hits={hits:?} depth={}",
++                hits.len() - 1
++            );
++            for (depth, certificate) in certificates.iter().enumerate() {
++                println!(
++                    "n={n} residue={residue} depth={depth} hits={} certificate={certificate}",
++                    hits[depth]
++                );
++            }
++        }
++        [flag, size] if flag == "--randomized" => {
++            let Some(n) = valid_n(size) else {
++                std::process::exit(2);
++            };
++            let (depth, hits) = randomized(n);
++            println!(
++                "n={n} randomized_optimal_depth={depth} successes_per_input={hits} uniform_seeds={}",
++                3usize.pow(n as u32)
++            );
++        }
++        [flag, size] if flag == "--rounds" => {
++            let Some(n) = valid_n(size).filter(|n| *n <= 3) else {
++                std::process::exit(2);
++            };
++            let (cost, first, second) = rounds_search(n);
++            println!("n={n} rounds=2 optimal_cost={cost} first_masks={first:?}");
++            for (answers, masks) in second {
++                println!("n={n} answers={answers} second_masks={masks:?}");
++            }
++        }
++        [] => println!(
++            "usage: mod3_research --classify 1..=5 0..=2 | --classify-depth 1..=5 0..=2 | --randomized 1..=5 | --rounds 1..=3 | --n 1..=5 | --proof-vectors"
++        ),
++        [flag] if flag == "--help" => println!(
++            "usage: mod3_research --classify 1..=5 0..=2 | --classify-depth 1..=5 0..=2 | --randomized 1..=5 | --rounds 1..=3 | --n 1..=5 | --proof-vectors"
++        ),
++        _ => std::process::exit(2),
++    }
++}
++#[cfg(test)]
++mod tests {
++    use super::*;
++    #[test]
++    fn independently_optimal() {
++        for n in 1..=3 {
++            let (hits, masks, _) = search(n);
++            assert_eq!((hits.len() - 1, masks.len()), (n + 1, 2 * n));
++            assert_eq!(hits[0], 3u32.pow(n as u32 - 1));
++            assert!(hits.windows(2).all(|p| p[0] <= p[1]));
++        }
++    }
++    #[test]
++    fn four_trits_are_independently_optimal() {
++        let (hits, masks, _) = search(4);
++        assert_eq!((hits.len() - 1, masks.len()), (5, 8));
++        assert_eq!(hits[0], 27);
++        assert_eq!(hits.last(), Some(&81));
++    }
++    #[test]
++    fn legacy_curves_match_unreduced_search() {
++        for (n, expected) in [
++            (1, vec![1, 2, 3]),
++            (2, vec![3, 5, 8, 9]),
++            (3, vec![9, 13, 19, 24, 27]),
++        ] {
++            assert_eq!(solve(n, false).0, expected);
++            assert_eq!(search(n).0, expected);
++        }
++    }
++    #[test]
++    fn four_trits_have_full_exact_certificates() {
++        let (hits, masks, certificates) = search(4);
++        assert_eq!(hits, vec![27, 35, 47, 61, 75, 81]);
++        assert_eq!(hits.len() - 1, 5);
++        assert_eq!(hits[0], 27);
++        assert_eq!(hits.last(), Some(&81));
++        assert_eq!(masks.len(), 8);
++        assert_eq!(certificates.len(), hits.len());
++        assert!(hits.windows(2).all(|pair| pair[0] <= pair[1]));
++    }
++    #[test]
++    fn history_reduction_matches_unreduced_four_trit_search() {
++        assert_eq!(solve(4, false).0, search(4).0);
++    }
++    #[test]
++    fn five_trits_have_full_exact_certificates() {
++        let (hits, masks, certificates) = search(5);
++        assert_eq!(hits, vec![81, 97, 121, 149, 187, 226, 243]);
++        assert_eq!(masks.len(), 10);
++        assert_eq!(certificates.len(), 7);
++    }
++    #[test]
++    fn classifier_decision_matches_small_exact_curves() {
++        for n in 1..=4 {
++            assert_eq!(optimal_classifier(n, 0).0, classify(n, 0).0.len() - 1);
++        }
++    }
++    #[test]
++    fn classifier_depths_match_independent_small_search() {
++        for n in 1..=3 {
++            for residue in 0..3 {
++                let (hits, _) = classify(n, residue);
++                assert_eq!(hits.len() - 1, n);
++                assert_eq!(hits.last(), Some(&3u32.pow(n as u32)));
++            }
++        }
++    }
++    #[test]
++    fn randomized_depths_have_uniform_per_input_success() {
++        for (n, depth) in [(1, 1), (2, 2), (3, 2), (4, 3)] {
++            let (actual, hits) = randomized(n);
++            assert_eq!(actual, depth);
++            assert!(3 * hits >= 2 * 3u32.pow(n as u32));
++        }
++    }
++    #[test]
++    fn two_round_pair_saves_one_query() {
++        assert_eq!(rounds_search(2).0, 3);
++    }
++    #[test]
++    fn every_root_query_has_a_checked_affine_transport() {
++        for n in 1..=MAX_N {
++            Instance::new(n).verify_root_reduction();
++        }
++    }
++    #[test]
++    fn unsupported_sizes_are_rejected() {
++        for n in [0, MAX_N + 1, usize::MAX] {
++            assert!(std::panic::catch_unwind(|| Instance::new(n)).is_err());
++        }
++    }
++    #[test]
++    fn conflicting_difference_span_is_complete() {
++        for n in 1..=MAX_N {
++            let instance = Instance::new(n);
++            assert_eq!(instance.bad.count(), (1 << (2 * n)) - 1);
++            assert_eq!(instance.fixed().len(), 2 * n);
++        }
++    }
++}
+diff --git a/crates/trit-mdd/examples/mod3_search.rs b/crates/trit-mdd/examples/mod3_search.rs
+index f77e37fe..d57be096 100644
+--- a/crates/trit-mdd/examples/mod3_search.rs
++++ b/crates/trit-mdd/examples/mod3_search.rs
+@@ -1,42 +1,51 @@
+ #![forbid(unsafe_code)]
+-
+ use std::collections::{HashMap, HashSet};
+-
+-const MAX_N: usize = 4;
+-
+-#[derive(Clone, Copy, Default)]
+-struct Differences([u64; 4]);
+-
+-impl Differences {
+-    fn insert(&mut self, value: u16) {
++pub const MAX_N: usize = 5;
++#[derive(Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]
++pub struct Bits<const WORDS: usize>([u64; WORDS]);
++pub type State = Bits<4>;
++pub type Differences = Bits<16>;
++impl<const WORDS: usize> Bits<WORDS> {
++    pub const EMPTY: Self = Self([0; WORDS]);
++    pub(crate) fn intersect(self, other: Self) -> Self {
++        Self(std::array::from_fn(|i| self.0[i] & other.0[i]))
++    }
++    fn union(self, other: Self) -> Self {
++        Self(std::array::from_fn(|i| self.0[i] | other.0[i]))
++    }
++}
++impl<const WORDS: usize> Default for Bits<WORDS> {
++    fn default() -> Self {
++        Self::EMPTY
++    }
++}
++impl<const WORDS: usize> Bits<WORDS> {
++    pub(crate) fn insert(&mut self, value: u16) {
+         self.0[value as usize / 64] |= 1 << (value as usize % 64);
+     }
+-
+-    fn contains(self, value: u16) -> bool {
++    pub(crate) fn contains(self, value: u16) -> bool {
+         self.0[value as usize / 64] & (1 << (value as usize % 64)) != 0
+     }
+-
+-    fn count(self) -> u32 {
++    pub(crate) fn count(self) -> u32 {
+         self.0.iter().map(|word| word.count_ones()).sum()
+     }
+-
+-    fn without(self, other: Self) -> Self {
++    pub(crate) fn without(self, other: Self) -> Self {
+         Self(std::array::from_fn(|i| self.0[i] & !other.0[i]))
+     }
+-
++    pub(crate) fn is_empty(self) -> bool {
++        self == Self::EMPTY
++    }
+     fn intersects(self, other: Self) -> bool {
+-        self.0.iter().zip(other.0).any(|(a, b)| a & b != 0)
++        !self.intersect(other).is_empty()
+     }
+ }
+-
+-#[derive(Debug)]
+-enum Tree {
++#[derive(Clone, Debug)]
++pub enum Tree {
+     Leaf(usize),
+     Query(u16, Box<Tree>, Box<Tree>),
+ }
+-
+ impl Tree {
+-    fn run(&self, input: u16) -> usize {
++    pub(crate) fn run(&self, input: u16) -> usize {
+         match self {
+             Self::Leaf(color) => *color,
+             Self::Query(mask, yes, no) => {
+@@ -48,15 +57,13 @@ impl Tree {
+             }
+         }
+     }
+-
+-    fn depth(&self) -> u32 {
++    pub(crate) fn depth(&self) -> u32 {
+         match self {
+             Self::Leaf(_) => 0,
+             Self::Query(_, yes, no) => 1 + yes.depth().max(no.depth()),
+         }
+     }
+-
+-    fn certificate(&self) -> String {
++    pub(crate) fn certificate(&self) -> String {
+         match self {
+             Self::Leaf(color) => format!("[\"leaf\",{color}]"),
+             Self::Query(mask, yes, no) => format!(
+@@ -67,21 +74,20 @@ impl Tree {
+         }
+     }
+ }
+-
+-struct Instance {
++pub struct Instance {
+     n: usize,
+-    inputs: Vec<(u16, usize)>,
+-    colors: [u128; 3],
+-    cuts: Vec<(u16, u128)>,
+-    separation: Vec<(u16, Differences)>,
+-    bad: Differences,
++    pub(crate) inputs: Vec<(u16, usize)>,
++    pub(crate) colors: [State; 3],
++    pub(crate) cuts: Vec<(u16, State)>,
++    pub(crate) separation: Vec<(u16, Differences)>,
++    pub(crate) bad: Differences,
++    pub(crate) boolean: bool,
+ }
+-
+ impl Instance {
+-    fn new(n: usize) -> Self {
++    pub(crate) fn new(n: usize) -> Self {
+         assert!((1..=MAX_N).contains(&n));
+         let mut inputs = Vec::new();
+-        let mut colors = [0u128; 3];
++        let mut colors = [State::EMPTY; 3];
+         for index in 0..3usize.pow(n as u32) {
+             let mut digits = index;
+             let mut input = 0u16;
+@@ -93,7 +99,7 @@ impl Instance {
+                 digits /= 3;
+             }
+             inputs.push((input, color % 3));
+-            colors[color % 3] |= 1u128 << index;
++            colors[color % 3].insert(index as u16);
+         }
+         let mut bad = Differences::default();
+         for &(x, a) in &inputs {
+@@ -107,9 +113,12 @@ impl Instance {
+         let cuts = masks
+             .clone()
+             .map(|mask| {
+-                let cut = inputs.iter().enumerate().fold(0, |cut, (j, &(x, _))| {
+-                    cut | (u128::from((x & mask).count_ones() & 1) << j)
+-                });
++                let mut cut = State::EMPTY;
++                for (j, &(x, _)) in inputs.iter().enumerate() {
++                    if (x & mask).count_ones() & 1 != 0 {
++                        cut.insert(j as u16);
++                    }
++                }
+                 (mask, cut)
+             })
+             .collect();
+@@ -132,30 +141,27 @@ impl Instance {
+             cuts,
+             separation,
+             bad,
++            boolean: false,
+         };
+         instance.verify_root_reduction();
+         instance
+     }
+-
+-    fn all(&self) -> u128 {
+-        self.colors.iter().fold(0, |all, color| all | color)
++    pub(crate) fn all(&self) -> State {
++        self.colors.into_iter().fold(State::EMPTY, State::union)
+     }
+-
+-    fn majority(&self, state: u128) -> (u32, usize) {
++    pub(crate) fn majority(&self, state: State) -> (u32, usize) {
+         self.colors
+             .iter()
+             .enumerate()
+-            .map(|(color, mask)| ((state & mask).count_ones(), color))
++            .map(|(color, &mask)| (state.intersect(mask).count(), color))
+             .max()
+             .unwrap()
+     }
+-
+-    fn root_masks(&self) -> Vec<u16> {
++    pub(crate) fn root_masks(&self) -> Vec<u16> {
+         (1..=self.n)
+             .map(|k| (0..k).fold(0, |mask, i| mask | (1 << (2 * i))))
+             .collect()
+     }
+-
+     fn transport(&self, input: u16, mask: u16) -> u16 {
+         let active = |i: &usize| (mask >> (2 * i)) & 3 != 0;
+         let order = (0..self.n)
+@@ -172,8 +178,7 @@ impl Instance {
+             output | (digit << (2 * j))
+         })
+     }
+-
+-    fn verify_root_reduction(&self) {
++    pub(crate) fn verify_root_reduction(&self) {
+         // A checked affine bijection preserves every allowed future parity query.
+         for &(mask, _) in &self.cuts {
+             let k = (0..self.n).filter(|i| (mask >> (2 * i)) & 3 != 0).count();
+@@ -213,87 +218,116 @@ impl Instance {
+             }
+         }
+     }
+-
+-    fn best(
++    pub(crate) fn masks(&self, history: Option<[u32; MAX_N]>) -> Vec<u16> {
++        let Some(history) = history else {
++            return self.cuts.iter().map(|&(mask, _)| mask).collect();
++        };
++        let mut masks = vec![0];
++        for i in 0..self.n {
++            let same = (0..i).rev().find(|&j| history[i] == history[j]);
++            let old = masks.len();
++            for k in 0..old {
++                let prefix = masks[k];
++                let limit = same.map_or(
++                    if history[i] == 0 && !self.boolean {
++                        1
++                    } else {
++                        3
++                    },
++                    |j| (prefix >> (2 * j)) & 3,
++                );
++                for local in 1..=limit {
++                    masks.push(prefix | (local << (2 * i)));
++                }
++            }
++        }
++        masks.swap_remove(0);
++        masks.sort_unstable();
++        masks
++    }
++    pub(crate) fn advance(history: Option<[u32; MAX_N]>, mask: u16) -> Option<[u32; MAX_N]> {
++        history
++            .map(|rows| std::array::from_fn(|i| (rows[i] << 2) | u32::from((mask >> (2 * i)) & 3)))
++    }
++    pub(crate) fn best(
+         &self,
+-        state: u128,
++        state: State,
+         depth: u32,
+-        memo: &mut HashMap<(u128, u32), u32>,
+-        reduced: bool,
++        memo: &mut HashMap<(State, u32), u32>,
++        history: Option<[u32; MAX_N]>,
+     ) -> u32 {
+         let mut best = self.majority(state).0;
+-        if depth == 0 || best == state.count_ones() {
++        let size = state.count();
++        if depth == 0 || best == size {
+             return best;
+         }
+         if let Some(&hits) = memo.get(&(state, depth)) {
+             return hits;
+         }
+-        let roots = self.root_masks();
++        if self.boolean && memo.len() >= 2_000_000 {
++            eprintln!("INCOMPLETE: classifier exceeded 2000000 exact states; no optimum certified");
++            std::process::exit(3);
++        }
+         let mut seen = HashSet::new();
+-        for &(mask, cut) in &self.cuts {
+-            if reduced && state == self.all() && !roots.contains(&mask) {
+-                continue;
+-            }
+-            let yes = state & cut;
+-            let no = state ^ yes;
+-            if yes == 0 || no == 0 || !seen.insert(yes.min(no)) {
++        for mask in self.masks(history) {
++            let yes = state.intersect(self.cuts[usize::from(mask) - 1].1);
++            let no = state.without(yes);
++            if yes.is_empty() || no.is_empty() || (depth > 1 && !seen.insert(yes.min(no))) {
+                 continue;
+             }
+-            let hits =
+-                self.best(yes, depth - 1, memo, reduced) + self.best(no, depth - 1, memo, reduced);
++            let next = Self::advance(history, mask);
++            let hits = if depth == 1 {
++                self.majority(yes).0 + self.majority(no).0
++            } else {
++                self.best(yes, depth - 1, memo, next) + self.best(no, depth - 1, memo, next)
++            };
+             best = best.max(hits);
+-            if best == state.count_ones() {
++            if best == size {
+                 break;
+             }
+         }
+         memo.insert((state, depth), best);
+         best
+     }
+-
+-    fn witness(
++    pub(crate) fn witness(
+         &self,
+-        state: u128,
++        state: State,
+         depth: u32,
+-        memo: &mut HashMap<(u128, u32), u32>,
+-        reduced: bool,
++        memo: &mut HashMap<(State, u32), u32>,
++        history: Option<[u32; MAX_N]>,
+     ) -> Tree {
+-        let best = self.best(state, depth, memo, reduced);
++        let best = self.best(state, depth, memo, history);
+         let (majority, color) = self.majority(state);
+         if best == majority {
+             return Tree::Leaf(color);
+         }
+-        let roots = self.root_masks();
+-        for &(mask, cut) in &self.cuts {
+-            if reduced && state == self.all() && !roots.contains(&mask) {
+-                continue;
+-            }
+-            let yes = state & cut;
+-            let no = state ^ yes;
+-            if yes != 0
+-                && no != 0
+-                && self.best(yes, depth - 1, memo, reduced)
+-                    + self.best(no, depth - 1, memo, reduced)
++        for mask in self.masks(history) {
++            let yes = state.intersect(self.cuts[usize::from(mask) - 1].1);
++            let no = state.without(yes);
++            let next = Self::advance(history, mask);
++            if !yes.is_empty()
++                && !no.is_empty()
++                && self.best(yes, depth - 1, memo, next) + self.best(no, depth - 1, memo, next)
+                     == best
+             {
+                 return Tree::Query(
+                     mask,
+-                    Box::new(self.witness(yes, depth - 1, memo, reduced)),
+-                    Box::new(self.witness(no, depth - 1, memo, reduced)),
++                    Box::new(self.witness(yes, depth - 1, memo, next)),
++                    Box::new(self.witness(no, depth - 1, memo, next)),
+                 );
+             }
+         }
+         unreachable!("the exact recurrence must have a maximizing query")
+     }
+-
+-    fn fixed(&self) -> Vec<u16> {
+-        let mut basis = [0u16; 8];
++    pub(crate) fn fixed(&self) -> Vec<u16> {
++        let mut basis = [0u16; 2 * MAX_N];
+         let mut rank = 0;
+         for difference in 1..(1 << (2 * self.n)) {
+             if !self.bad.contains(difference) {
+                 continue;
+             }
+             let mut vector = difference;
+-            for i in (0..8).rev() {
++            for i in (0..2 * self.n).rev() {
+                 if vector & (1 << i) == 0 {
+                     continue;
+                 }
+@@ -334,17 +368,17 @@ impl Instance {
+         masks
+     }
+ }
+-
+-fn solve(n: usize, reduced: bool) -> (Vec<u32>, Vec<u16>, Vec<String>) {
++pub(crate) fn solve(n: usize, reduced: bool) -> (Vec<u32>, Vec<u16>, Vec<String>) {
+     let instance = Instance::new(n);
+     let all = instance.all();
++    let history = reduced.then_some([0; MAX_N]);
+     let mut memo = HashMap::new();
+     let mut hits = Vec::new();
+     let mut certificates = Vec::new();
+     for depth in 0..=2 * n as u32 {
+-        let correct = instance.best(all, depth, &mut memo, reduced);
+-        assert!(3 * correct <= all.count_ones() + ((1 << depth) - 1) * (2 << n));
+-        let tree = instance.witness(all, depth, &mut memo, reduced);
++        let correct = instance.best(all, depth, &mut memo, history);
++        assert!(3 * correct <= all.count() + ((1 << depth) - 1) * (2 << n));
++        let tree = instance.witness(all, depth, &mut memo, history);
+         assert!(tree.depth() <= depth);
+         assert_eq!(
+             instance
+@@ -356,22 +390,20 @@ fn solve(n: usize, reduced: bool) -> (Vec<u32>, Vec<u16>, Vec<String>) {
+         );
+         hits.push(correct);
+         certificates.push(tree.certificate());
+-        if correct == all.count_ones() {
++        if correct == all.count() {
+             break;
+         }
+     }
+-    assert_eq!(hits.last(), Some(&all.count_ones()));
++    assert_eq!(hits.last(), Some(&all.count()));
+     (hits, instance.fixed(), certificates)
+ }
+-
+-pub fn search(n: usize) -> (Vec<u32>, Vec<u16>, Vec<String>) {
++pub(crate) fn search(n: usize) -> (Vec<u32>, Vec<u16>, Vec<String>) {
+     solve(n, true)
+ }
+-
+-pub fn main() {
++pub(crate) fn main() {
+     let args: Vec<_> = std::env::args().skip(1).collect();
+     let selected = match args.as_slice() {
+-        [] => (1..=MAX_N).collect::<Vec<_>>(),
++        [] => (1..=4).collect::<Vec<_>>(),
+         [flag] if flag == "--help" => {
+             println!("usage: mod3_search [--n 1..={MAX_N}]");
+             return;
+@@ -404,55 +436,3 @@ pub fn main() {
+         }
+     }
+ }
+-
+-#[cfg(test)]
+-mod tests {
+-    use super::*;
+-
+-    #[test]
+-    fn legacy_curves_match_unreduced_search() {
+-        for (n, expected) in [
+-            (1, vec![1, 2, 3]),
+-            (2, vec![3, 5, 8, 9]),
+-            (3, vec![9, 13, 19, 24, 27]),
+-        ] {
+-            assert_eq!(solve(n, false).0, expected);
+-            assert_eq!(search(n).0, expected);
+-        }
+-    }
+-
+-    #[test]
+-    fn four_trits_have_full_exact_certificates() {
+-        let (hits, masks, certificates) = search(4);
+-        assert_eq!(hits, vec![27, 35, 47, 61, 75, 81]);
+-        assert_eq!(hits.len() - 1, 5);
+-        assert_eq!(hits[0], 27);
+-        assert_eq!(hits.last(), Some(&81));
+-        assert_eq!(masks.len(), 8);
+-        assert_eq!(certificates.len(), hits.len());
+-        assert!(hits.windows(2).all(|pair| pair[0] <= pair[1]));
+-    }
+-
+-    #[test]
+-    fn every_root_query_has_a_checked_affine_transport() {
+-        for n in 1..=MAX_N {
+-            Instance::new(n).verify_root_reduction();
+-        }
+-    }
+-
+-    #[test]
+-    fn unsupported_sizes_are_rejected() {
+-        for n in [0, 5, usize::MAX] {
+-            assert!(std::panic::catch_unwind(|| Instance::new(n)).is_err());
+-        }
+-    }
+-
+-    #[test]
+-    fn conflicting_difference_span_is_complete() {
+-        for n in 1..=MAX_N {
+-            let instance = Instance::new(n);
+-            assert_eq!(instance.bad.count(), (1 << (2 * n)) - 1);
+-            assert_eq!(instance.fixed().len(), 2 * n);
+-        }
+-    }
+-}
+diff --git a/docs/research/TRIT-PARITY.md b/docs/research/TRIT-PARITY.md
+index 00619651..4d8f4dc7 100644
+--- a/docs/research/TRIT-PARITY.md
++++ b/docs/research/TRIT-PARITY.md
+@@ -91,11 +91,13 @@ P ≥ 2/3  ⇒  3ⁿ ≤ (2ᵈ - 1) 2ⁿ⁺¹
+ ## 独立验证和二进制宿主读数
+ 
+ [D] [独立搜索器](../../crates/trit-mdd/examples/mod3_search.rs) 与 [原例程](../../crates/trit-mdd/examples/mod3_parity.rs) 不调用上述最优构造，也不预先填入最优次数。
+-2026-12-22 扩展至 n=4：以合法输入集合和预算为状态，枚举非零双轨 XOR；仅在根节点
+-使用已逐点验算的仿射双射与余数平移，把等价首问归到按支持大小分类的代表。n≤3 另与
+-未约简枚举对拍。每个预算都输出决策树证书，并在全部合法输入上重放正确数与深度。
+-固定端独立枚举异色输入对的 XOR 差，验证其恰好覆盖生成空间的全部非零向量，再用
+-空间秩作下界、实际测量掩码作上界证书。搜索器明确限制 n=1..4，不把更大规模冒充精确结果。
++2026-12-22 扩展至 n=5：使用 256 位合法输入集合和 1024 位差分集合，枚举非零双轨 XOR。
++根节点保留逐点验算的仿射双射与余数平移证书；后续仅交换历史局部掩码完全相同的位置，
++以及对此前未查询的位置做局部仿射重标记，保持已知答案并对完整余数做统一平移。n≤4 另与
++未约简枚举对拍。判定位禁止会改变目标余数的局部重标记，只用保持颜色的坐标置换。
++每个预算都输出决策树证书，并在全部合法输入上重放正确数与深度。固定端独立枚举异色
++输入对的 XOR 差，验证其覆盖生成空间的全部非零向量，再用空间秩作下界、实际测量掩码
++作上界。无参数默认仍只跑 n≤4；n=5 必须显式选择，不把更大规模或资源中止冒充精确结果。
+ 
+ | n | 预算 d 从 0 开始的最优正确数（到首次全对） | 自适应 | 固定 |
+ |---:|---|---:|---:|
+@@ -103,14 +105,30 @@ P ≥ 2/3  ⇒  3ⁿ ≤ (2ᵈ - 1) 2ⁿ⁺¹
+ | 2 | 3, 5, 8, 9 | 3 | 4 |
+ | 3 | 9, 13, 19, 24, 27 | 4 | 6 |
+ | 4 | 27, 35, 47, 61, 75, 81 | 5 | 8 |
++| 5 | 81, 97, 121, 149, 187, 226, 243 | 6 | 10 |
++
++[D] 独立研究入口 `mod3_research` 还提供 `--classify n r`、`--randomized n` 与
++`--rounds n`。n=4、r=0 的判定位正确数为 `54,54,63,73,80,81`，精确需要 5 问；
++n=5 判定位搜索达到 2,000,000 状态后返回 exit 3，明确为未完成。n=5 随机完整余数的
++最小深度为 4，每个输入在均匀 243 个平移种子中成功 187 次；深度 3 的最优平均命中
++149/243 不足 2/3，所以随机混合也不能更好。Lean 的 `Randomized.uniform_seed_hits`
++证明平移随机化把均匀输入的正确数转成每个输入相同的成功数，但不证明穷举程序自身。
++
++[D] `--rounds` 精确枚举两轮查询，当前支持 n≤3；n=3 最优总次数 4，有逐答案的第二轮
++掩码证书。Lean 的 `TwoRound.two_round_correct` 与 `two_round_cost` 另证明成对批处理
++在偶数 n 上最多 3n/2 次；这是一般上界，不是一般最优式。Rust 仿真含奇数尾符号的
++两问处理，穷举与跨字测试对拍。三个一般研究问题并未因此全部解决。
+ 
+ [B] **把问答序列变成一次整字加法。** 低位在前，`A,B` 是两个 64 位平面，
+ `P=0xaaaaaaaaaaaaaaaa`。令 `G=(~A)&(B XOR P)`，带溢出地加 `(A|G)+G`。
+ 进位恰为隐藏位异或当前位号的奇偶，故低 64 位结果异或 P 就是 64 个 q，
+ 溢出位是末态 t。一个字的余数为 `(popcount(q)+t+2) mod 3`（`−64 ≡ 2`）。
+-每字重启，尾部补零。`Carry.ripple`、`Carry.word64` 验算自然数等式；它们不是
+-Rust 到机器码的精化证明。与直接两平面 popcount 相比，源码每字少一次计数，却多了
+-逻辑操作和溢出处理；不声称汇编指令数或运行时间必减。
++每字重启，尾部补零。`Carry.ripple`、`Carry.word64` 验算自然数等式。新增 `Carry.rustWord_refines` 把
++实际位运算、模 2^64 加法、溢出位和解条纹接到这些等式；`uintWord_refines` 接上 UInt64。
++`packedMod_refines` 覆盖零填充、可选未知平面与跨块归约，Rust 每字模三累加保持加法输入
++小于 70，避免任意长度下累加器增长溢出。`mod3_research --proof-vectors` 从实际 Rust
++二进制生成 80 条字级 Lean 义务，均由内核 `decide` 核验并保留源码与二进制哈希。
++这仍不是 rustc/LLVM、指针堆布局或硬件 popcount 的端到端编译证明；不声称运行时间必减。
+ 
+ [B] 独立标量模三基准对拍 `n=0..11` 的全部 265,720 个输入；另测跨字、全常量、
+ 单点、交替、百万位和 10,000 个固定种子随机字的每个响应与末位。
+@@ -159,6 +177,6 @@ python scripts/sync_handoff_snapshot.py --check
+ ## 未证栏
+ 
+ - [D] 单一判定位的一般精确深度在 n 和 n+1 之间；随机界没有匹配上界；有限轮自适应折中未解。
+-- [D] 独立精确计数与证书已跑到 n=4；n≥5 尚未独立穷尽。一般结论依靠 Lean 的归纳与计数，不是把小样本外推。
+-- [B] 还没有从 Rust 的指针、尾位不变量到 Lean 的端到端精化；还需形式化实现和编译桥。
++- [D] 完整余数精确计数与证书已到 n=5；n≥6 未穷尽。判定位 n=5 达到状态预算后仍未求出；一般结论不由小样本外推。
++- [B] 已证明 UInt64/BitVec 运算、零尾位与跨字归约模型，并核验 Rust 生成的 80 个实例；Rust 指针堆布局、编译器和硬件 intrinsic 的端到端精化仍缺。
+ - [A/D] 不含非线性全局探针、原生器件速度和能耗；历史优先权需继续查阅全文并独立同行复核。
+diff --git a/lean/TritFormal/TritSketch.lean b/lean/TritFormal/TritSketch.lean
+index 5eae1c5f..e52b769a 100644
+--- a/lean/TritFormal/TritSketch.lean
++++ b/lean/TritFormal/TritSketch.lean
+@@ -1,6 +1,7 @@
+ /- Nonadaptive XOR sketches on legal trits. Any collision on the virtual
+    four-symbol space can be transported to a separating legal pair. -/
+ import TritFormal.TritParity
++import TritFormal.TriPlaneWordCount
+ 
+ namespace TritFormal.TritParity
+ namespace Sketch
+@@ -190,4 +191,432 @@ theorem separation (hn : 0 < n) :
+     read_all_correct, fun _ => fixed_lower⟩
+ 
+ end Sketch
++
++namespace Carry
++
++open TriPlane
++
++private theorem push_bit_zero (b : Bool) (m : Nat) :
++    (b.toNat + 2*m).testBit 0 = b := by
++  cases b <;> simp [Nat.testBit_zero, Bool.toNat] <;> omega
++
++private theorem push_bit_succ (b : Bool) (m i : Nat) :
++    (b.toNat + 2*m).testBit (i+1) = m.testBit i := by
++  rw [Nat.testBit_add_one]
++  have e : (b.toNat + 2*m) / 2 = m := by cases b <;> simp [Bool.toNat] <;> omega
++  rw [e]
++
++private theorem encode_bit (f : Bool → D → Bool) (x : Row n) (p : Bool) (i : Fin n) :
++    (encode f x p).testBit i.val = f (phase i.val p) (x i) := by
++  induction n generalizing p with
++  | zero => exact Fin.elim0 i
++  | succ n ih =>
++    refine Fin.cases ?_ (fun j => ?_) i
++    · exact push_bit_zero _ _
++    · change ((f p (x 0)).toNat + 2 * encode f (rest x) (!p)).testBit (j.val+1) = _
++      rw [push_bit_succ, ih]
++      rfl
++
++private theorem striped_bit (x : TritMod3.BV n) (p : Bool) (i : Fin n) :
++    (striped x p).testBit i.val = (x i ^^ phase i.val p) := by
++  induction n generalizing p with
++  | zero => exact Fin.elim0 i
++  | succ n ih =>
++    refine Fin.cases ?_ (fun j => ?_) i
++    · exact push_bit_zero _ _
++    · change ((x 0 ^^ p).toNat + 2 * striped (rest x) (!p)).testBit (j.val+1) = _
++      rw [push_bit_succ, ih]
++      rfl
++
++private def odd : Word64 := 0xaaaaaaaaaaaaaaaa#64
++
++private theorem odd_spec : ∀ i : Fin 64, odd.getLsbD i.val = phase i.val false := by decide
++
++private def genWord (a b : Word64) : Word64 := ~~~a &&& (b ^^^ odd)
++
++def rustWord (a b : Word64) : Word64 × Bool :=
++  let g := genWord a b
++  let left := a ||| g
++  ((left + g) ^^^ odd, left.uaddOverflow g)
++
++private theorem gen_bit (x : Row 64) (i : Fin 64) :
++    (genWord (pack (rail 1 x)) (pack (rail 2 x))).getLsbD i.val = gen (phase i.val false) (x i) := by
++  rw [genWord, BitVec.getLsbD_and, BitVec.getLsbD_not, BitVec.getLsbD_xor,
++    pack_getLsbD _ _ i.isLt, pack_getLsbD _ _ i.isLt, odd_spec i]
++  simp [gen, rail, i.isLt]
++
++private theorem toNat_eq_encode (f : Bool → D → Bool) (x : Row 64) (w : Word64)
++    (h : ∀ i : Fin 64, w.getLsbD i.val = f (phase i.val false) (x i))
++    (bound : encode f x false < 2^64) : w.toNat = encode f x false := by
++  apply Nat.eq_of_testBit_eq
++  intro i
++  by_cases hi : i < 64
++  · rw [← show w.getLsbD i = w.toNat.testBit i from rfl, h ⟨i, hi⟩, encode_bit f x false ⟨i, hi⟩]
++  · have hw := w.isLt
++    have pow : 2^64 ≤ 2^i := Nat.pow_le_pow_right (by decide) (Nat.le_of_not_gt hi)
++    rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hw pow),
++      Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le bound pow)]
++
++private theorem encode_lt (f : Bool → D → Bool) (x : Row n) (p : Bool) :
++    encode f x p < 2^n := by
++  induction n generalizing p with
++  | zero => simp [encode]
++  | succ n ih =>
++    have upper := ih (rest x) (!p)
++    have bit := Bool.toNat_lt (f p (x 0))
++    rw [encode, Nat.pow_succ]
++    omega
++
++theorem rustWord_refines (x : Row 64) :
++    rustWord (pack (rail 1 x)) (pack (rail 2 x)) =
++      (pack (transcript x false), last x false) := by
++  let a := pack (rail 1 x)
++  let b := pack (rail 2 x)
++  let g := genWord a b
++  have hg : g.toNat = encode gen x false :=
++    toNat_eq_encode gen x g (gen_bit x) (encode_lt _ _ _)
++  have hl : (a ||| g).toNat = encode lhs x false := by
++    apply toNat_eq_encode _ _ _ _ (encode_lt _ _ _)
++    intro i
++    rw [BitVec.getLsbD_or, gen_bit x i, pack_getLsbD _ _ i.isLt]
++    rfl
++  obtain ⟨h, hlt, _⟩ := word64 x
++  have hs : ((a ||| g) + g).toNat = striped (transcript x false) false := by
++    rw [BitVec.toNat_add, hl, hg, h]
++    simp [Nat.add_mod, Nat.mod_eq_of_lt hlt]
++  apply Prod.ext
++  · change ((a ||| g) + g) ^^^ odd = pack (transcript x false)
++    apply BitVec.eq_of_getLsbD_eq
++    intro i hi
++    rw [BitVec.getLsbD_xor, show (((a ||| g) + g).getLsbD i) = (((a ||| g) + g).toNat.testBit i) from rfl,
++      hs, striped_bit (transcript x false) false ⟨i, hi⟩, odd_spec ⟨i, hi⟩,
++      pack_getLsbD _ _ hi]
++    cases phase i false <;> cases transcript x false ⟨i, hi⟩ <;> rfl
++  · change (a ||| g).uaddOverflow g = last x false
++    unfold BitVec.uaddOverflow
++    rw [hl, hg, h]
++    cases last x false <;> simp [Bool.toNat] <;> omega
++
++private theorem card_list (x : TritMod3.BV n) : (List.ofFn x).countP id = TritMod3.card x := by
++  induction n with
++  | zero => rfl
++  | succ n ih =>
++    rw [List.ofFn_succ, List.countP_cons, TritMod3.card, ih]
++    simp [Nat.add_comm]
++    rfl
++
++private theorem count_pack (x : TritMod3.BV 64) : WordBits.countOnes (pack x) = TritMod3.card x := by
++  rw [← card_list x, ← WordBits.countP_map_range64]
++  congr 1
++  apply List.ext_getElem
++  · simp
++  · intro i hi₁ hi₂
++    simp only [List.getElem_map, List.getElem_range, List.getElem_ofFn]
++    exact pack_getLsbD x i (by simpa using hi₁)
++
++def contribution (a : Word64) (b : Option Word64) : Nat :=
++  let result := rustWord a (b.getD 0)
++  WordBits.countOnes result.1 + result.2.toNat + 2
++
++theorem contribution_refines (x : Row 64) (b : Option Word64)
++    (hb : b.getD 0 = pack (rail 2 x)) :
++    contribution (pack (rail 1 x)) b % 3 = (total x).val := by
++  unfold contribution
++  rw [hb, rustWord_refines]
++  change (WordBits.countOnes (pack (transcript x false)) + (last x false).toNat + 2) % 3 = _
++  rw [count_pack]
++  exact (word64 x).2.2
++
++def padded (xs : List D) (n : Nat) : Row n := fun i => xs[i.val]?.getD 0
++
++def listTotal : List D → D
++  | [] => 0
++  | a :: xs => a + listTotal xs
++
++private theorem total_zero (n : Nat) : total (m := n) (fun _ => 0) = 0 := by
++  induction n with
++  | zero => rfl
++  | succ n ih => rw [total, show rest (fun _ : Fin (n+1) => (0:D)) = (fun _ : Fin n => 0) from rfl, ih]; rfl
++
++theorem padded_total (xs : List D) (h : xs.length ≤ n) : total (padded xs n) = listTotal xs := by
++  induction n generalizing xs with
++  | zero =>
++    cases xs with
++    | nil => rfl
++    | cons x xs => simp at h
++  | succ n ih =>
++    cases xs with
++    | nil => exact total_zero _
++    | cons x xs =>
++      have htail : rest (padded (x :: xs) (n+1)) = padded xs n := by
++        funext i; simp [rest, padded]
++      rw [total, htail, ih xs (by simpa using h)]
++      rfl
++
++abbrev Block := Word64 × Option Word64
++
++def Represents (block : Block) (xs : List D) : Prop :=
++  xs.length ≤ 64 ∧ block.1 = pack (rail 1 (padded xs 64)) ∧
++    block.2.getD 0 = pack (rail 2 (padded xs 64))
++
++def packedSum (words : List Block) : Nat :=
++  (words.map fun w => contribution w.1 w.2).sum
++
++private theorem listTotal_append (xs ys : List D) :
++    listTotal (xs ++ ys) = listTotal xs + listTotal ys := by
++  have assoc : ∀ a b c : D, (a+b)+c = a+(b+c) := by decide
++  induction xs with
++  | nil => exact ((by decide : ∀ a : D, 0 + a = a) (listTotal ys)).symm
++  | cons x xs ih => simp only [List.cons_append, listTotal, ih, assoc]
++
++def RepresentsAll : List Block → List (List D) → Prop
++  | [], [] => True
++  | w :: words, xs :: chunks => Represents w xs ∧ RepresentsAll words chunks
++  | _, _ => False
++
++theorem packed_refines (words : List Block) (chunks : List (List D))
++    (h : RepresentsAll words chunks) :
++    packedSum words % 3 = (listTotal chunks.flatten).val := by
++  induction words generalizing chunks with
++  | nil => cases chunks <;> first | rfl | exact h.elim
++  | cons w words ih =>
++    cases chunks with
++    | nil => exact h.elim
++    | cons xs chunks =>
++      obtain ⟨⟨hlen, ha, hb⟩, hrest⟩ := h
++      have step := contribution_refines (padded xs 64) w.2 hb
++      rw [padded_total xs hlen, ← ha] at step
++      change (contribution w.1 w.2 + packedSum words) % 3 = (listTotal (xs ++ chunks.flatten)).val
++      rw [listTotal_append, Fin.val_add, ← step, ← ih chunks hrest]
++      omega
++
++theorem packed_accumulator_bound (words : List Block) : packedSum words ≤ 67 * words.length := by
++  induction words with
++  | nil => decide
++  | cons w words ih =>
++    have hc := WordBits.countOnes_le_64 (rustWord w.1 (w.2.getD 0)).1
++    have hb := Bool.toNat_lt (rustWord w.1 (w.2.getD 0)).2
++    change contribution w.1 w.2 + packedSum words ≤ 67 * (words.length + 1)
++    change WordBits.countOnes (rustWord w.1 (w.2.getD 0)).1 +
++      (rustWord w.1 (w.2.getD 0)).2.toNat + 2 + packedSum words ≤ _
++    omega
++
++theorem bounded_machine_accumulator (words : List Block) (width : Nat)
++    (h : 67 * words.length < 2^width) : packedSum words < 2^width :=
++  Nat.lt_of_le_of_lt (packed_accumulator_bound words) h
++
++private def rails (xs : List D) : Block :=
++  (pack (rail 1 (padded xs 64)), some (pack (rail 2 (padded xs 64))))
++
++theorem blocks_encode (chunks : List (List D)) (h : ∀ xs ∈ chunks, xs.length ≤ 64) :
++    RepresentsAll (chunks.map rails) chunks := by
++  induction chunks with
++  | nil => trivial
++  | cons xs chunks ih =>
++    exact ⟨⟨h xs (by simp), rfl, rfl⟩, ih (fun ys hy => h ys (by simp [hy]))⟩
++
++theorem clean_padding (xs : List D) (i : Fin 64) (h : xs.length ≤ i.val) :
++    (rails xs).1.getLsbD i.val = false ∧
++    ((rails xs).2.getD 0).getLsbD i.val = false := by
++  change (pack (rail 1 (padded xs 64))).getLsbD i.val = false ∧
++    (pack (rail 2 (padded xs 64))).getLsbD i.val = false
++  rw [pack_getLsbD _ _ i.isLt, pack_getLsbD _ _ i.isLt]
++  simp [rail, padded, List.getElem?_eq_none h]
++
++def packedMod (words : List Block) (acc : Nat := 0) : Nat :=
++  words.foldl (fun acc w => (acc + contribution w.1 w.2) % 3) acc
++
++private theorem packedMod_sum (words : List Block) (acc : Nat) :
++    packedMod words acc % 3 = (acc + packedSum words) % 3 := by
++  induction words generalizing acc with
++  | nil => simp [packedMod, packedSum]
++  | cons w words ih =>
++    change packedMod words ((acc + contribution w.1 w.2) % 3) % 3 = _
++    rw [ih]
++    change _ = (acc + (contribution w.1 w.2 + packedSum words)) % 3
++    omega
++
++theorem packedMod_refines (words : List Block) (chunks : List (List D))
++    (h : RepresentsAll words chunks) : packedMod words 0 = (listTotal chunks.flatten).val := by
++  have hsum := packedMod_sum words 0
++  have bound : packedMod words 0 < 3 := by
++    have gen (ws : List Block) (acc : Nat) (ha : acc < 3) : packedMod ws acc < 3 := by
++      induction ws generalizing acc with
++      | nil => exact ha
++      | cons w ws ih => exact ih _ (Nat.mod_lt _ (by decide))
++    exact gen _ _ (by decide)
++  rw [Nat.mod_eq_of_lt bound, Nat.zero_add, packed_refines words chunks h] at hsum
++  exact hsum
++
++theorem machine_step_bound (acc : Nat) (ha : acc < 3) (w : Block) :
++    acc + contribution w.1 w.2 < 70 := by
++  have hc := WordBits.countOnes_le_64 (rustWord w.1 (w.2.getD 0)).1
++  have hb := Bool.toNat_lt (rustWord w.1 (w.2.getD 0)).2
++  change acc + (WordBits.countOnes (rustWord w.1 (w.2.getD 0)).1 +
++      (rustWord w.1 (w.2.getD 0)).2.toNat + 2) < 70
++  omega
++
++def uintWord (a b : UInt64) : UInt64 × Bool :=
++  let g := (~~~a) &&& (b ^^^ 0xaaaaaaaaaaaaaaaa)
++  let left := a ||| g
++  ((left + g) ^^^ 0xaaaaaaaaaaaaaaaa, decide (2^64 ≤ left.toNat + g.toNat))
++
++theorem uintWord_refines (a b : UInt64) :
++    (uintWord a b).1.toBitVec = (rustWord a.toBitVec b.toBitVec).1 ∧
++    (uintWord a b).2 = (rustWord a.toBitVec b.toBitVec).2 := by
++  constructor <;> rfl
++
++end Carry
++
++namespace TwoRound
++
++private def first (x : Row 2) := (x 0 == 1) ^^ (x 1 == 1)
++private def second (b : Bool) (x : Row 2) : Bool × Bool :=
++  if b then ((x 0 == 2) ^^ (x 1 == 2), false)
++  else (x 0 == 2, (x 0 == 1) ^^ (x 1 == 2))
++private def decodePair (b : Bool) (answers : Bool × Bool) : D :=
++  if b then (if answers.1 then 0 else 1)
++  else if answers.2 then (if answers.1 then 1 else 2)
++  else if answers.1 then 2 else 0
++
++-- @proof-triple positive: pair_correct
++theorem pair_correct (x : Row 2) : decodePair (first x) (second (first x) x) = total x := by
++  have h : ∀ a b : D, decodePair ((a == 1) ^^ (b == 1))
++      (if (a == 1) ^^ (b == 1) then ((a == 2) ^^ (b == 2), false)
++       else (a == 2, (a == 1) ^^ (b == 2))) = a+b := by decide
++  simpa [first, second, total, rest] using h (x 0) (x 1)
++
++-- @proof-triple negative: one_round_pair_impossible
++theorem one_round_pair_impossible (q : Sketch.Query 2 3) (g : Sketch.Bits 3 → D) :
++    ∃ x, g (Sketch.answers q x) ≠ total x := Sketch.fixed_fails (by decide) q g
++
++def pairAt (x : Row (2*k)) (i : Fin k) : Row 2 := fun j => x ⟨2*i.val+j.val, by omega⟩
++def round1 (x : Row (2*k)) : Fin k → Bool := fun i => first (pairAt x i)
++def round2 (b : Fin k → Bool) (x : Row (2*k)) : Fin k → Bool × Bool :=
++  fun i => second (b i) (pairAt x i)
++def roundCost (b : Fin k → Bool) : Nat :=
++  ((List.ofFn b).map (fun answer => if answer then 1 else 2)).sum + k
++private def combine (xs : List D) : D := Carry.listTotal xs
++
++private theorem total_list (x : Row n) : Carry.listTotal (List.ofFn x) = total x := by
++  induction n with
++  | zero => rfl
++  | succ n ih =>
++    rw [List.ofFn_succ, Carry.listTotal, total, ← ih]
++    rfl
++
++private theorem paired_list (x : Row (2*k)) :
++    Carry.listTotal (List.ofFn (fun i : Fin k => total (pairAt x i))) = total x := by
++  induction k with
++  | zero => rfl
++  | succ k ih =>
++    let tail : Row (2*k) := fun i => x ⟨i.val+2, by omega⟩
++    have htail : rest (rest x) = tail := by funext i; rfl
++    have head : total (pairAt x (0 : Fin (k+1))) = x 0 + x 1 := by
++      simp [pairAt, total, rest]
++    have eq : (fun i : Fin k => total (pairAt x i.succ)) = (fun i => total (pairAt tail i)) := by
++      funext i
++      congr 1
++      funext j
++      dsimp [pairAt, tail]
++      congr 1
++      apply Fin.ext
++      simp
++      omega
++    rw [List.ofFn_succ, Carry.listTotal, head, eq, ih tail]
++    change x 0 + x 1 + total tail = _
++    rw [total, total, htail]
++    exact (by decide : ∀ a b c : D, (a+b)+c = a+(b+c)) _ _ _
++
++-- @proof-triple hardened: two_round_correct
++theorem two_round_correct (x : Row (2*k)) :
++    combine (List.ofFn (fun i => decodePair (round1 x i) (round2 (round1 x) x i))) = total x := by
++  have same : (fun i => decodePair (round1 x i) (round2 (round1 x) x i)) =
++      (fun i => total (pairAt x i)) := by funext i; exact pair_correct _
++  rw [same]
++  exact paired_list x
++
++theorem two_round_cost (b : Fin k → Bool) : roundCost b ≤ 3*k := by
++  have h : ((List.ofFn b).map (fun answer => if answer then 1 else 2)).sum ≤ 2*k := by
++    induction k with
++    | zero => simp
++    | succ k ih =>
++      rw [List.ofFn_succ, List.map_cons, List.sum_cons]
++      have h := ih (fun i => b i.succ)
++      cases b 0 <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
++  unfold roundCost
++  omega
++
++end TwoRound
++
++namespace Randomized
++
++def shift (x y : Row n) : Row n := fun i => x i + y i
++
++private theorem total_shift (x y : Row n) : total (shift x y) = total x + total y := by
++  have rearrange : ∀ a b c d : D, (a+b)+(c+d) = (a+c)+(b+d) := by decide
++  induction n with
++  | zero => rfl
++  | succ n ih =>
++    have tail : rest (shift x y) = shift (rest x) (rest y) := rfl
++    rw [total, total, total, tail, ih]
++    exact rearrange _ _ _ _
++
++private theorem mass_shift (x : Row n) (f : Row n → Int) :
++    mass (unitW n) (fun y => f (shift x y)) = mass (unitW n) f := by
++  induction n with
++  | zero =>
++    have empty : shift x (Fin.elim0 : Row 0) = Fin.elim0 := by funext i; exact Fin.elim0 i
++    change f (shift x Fin.elim0) = f Fin.elim0
++    rw [empty]
++  | succ n ih =>
++    have eq (a : D) (y : Row n) : shift x (Fin.cases a y) =
++        Fin.cases (x 0 + a) (shift (rest x) y) := by
++      funext i
++      refine Fin.cases ?_ (fun j => ?_) i <;> simp [shift, rest]
++    simp only [mass, show rest (unitW (n+1)) = unitW n from rfl, unitW, Int.one_mul,
++      eq 0, eq 1, eq 2]
++    have part (a : D) := ih (rest x) (fun y => f (Fin.cases a y))
++    rw [part, part, part]
++    have cycle (d : D) (g : D → Int) : g (d+0) + g (d+1) + g (d+2) = g 0 + g 1 + g 2 := by
++      have three : ∀ d : D, d = 0 ∨ d = 1 ∨ d = 2 := by decide
++      rcases three d with rfl | rfl | rfl <;> simp <;> omega
++    exact cycle (x 0) (fun a => mass (unitW n) (fun y => f (Fin.cases a y)))
++
++def translated (y : Row n) : Tree n → Tree n
++  | .leaf a => .leaf (a - total y)
++  | .ask q l r => .ask (fun i a => q i (a + y i)) (translated y l) (translated y r)
++
++private theorem dot_shift (q : Mask n) (x y : Row n) :
++    dot (fun i a => q i (a + y i)) x = dot q (shift x y) := by
++  induction n with
++  | zero => rfl
++  | succ n ih =>
++    rw [dot, dot]
++    congr 1
++    exact ih _ _ _
++
++theorem translated_correct (t : Tree n) (x y : Row n) :
++    (translated y t).run x = t.run (shift x y) - total y := by
++  induction t with
++  | leaf => rfl
++  | ask q l r ihl ihr =>
++    rw [translated, Tree.run, Tree.run, dot_shift]
++    split <;> assumption
++
++theorem translated_depth (t : Tree n) (y : Row n) : (translated y t).depth = t.depth := by
++  induction t with
++  | leaf => rfl
++  | ask q l r ihl ihr => simp [translated, Tree.depth, ihl, ihr]
++
++theorem uniform_seed_hits (t : Tree n) (x : Row n) :
++    mass (unitW n) (fun y => if (translated y t).run x = total x then 1 else 0) = hits t := by
++  have eq (y : Row n) : ((translated y t).run x = total x) ↔
++      t.run (shift x y) = total (shift x y) := by
++    rw [translated_correct, total_shift]
++    exact (by decide : ∀ a b c : D, (a-b=c) ↔ (a=c+b)) _ _ _
++  simp only [eq]
++  exact mass_shift x (fun y => if t.run y = total y then 1 else 0)
++
++end Randomized
+ end TritFormal.TritParity
+diff --git a/scripts/god_object_surface.json b/scripts/god_object_surface.json
+index 80a8fc54..8af7b1da 100644
+--- a/scripts/god_object_surface.json
++++ b/scripts/god_object_surface.json
+@@ -1198,10 +1198,10 @@
+     "crates/trit-machines/src/vm.rs::type::Op": 0,
+     "crates/trit-machines/src/vm.rs::type::RunReport": 5,
+     "crates/trit-mdd/examples/mod3_parity.rs::type::Hidden": 0,
+-    "crates/trit-mdd/examples/mod3_search.rs::impl::Differences": 0,
++    "crates/trit-mdd/examples/mod3_search.rs::impl::Bits": 0,
+     "crates/trit-mdd/examples/mod3_search.rs::impl::Instance": 0,
+     "crates/trit-mdd/examples/mod3_search.rs::impl::Tree": 0,
+-    "crates/trit-mdd/examples/mod3_search.rs::type::Differences": 0,
++    "crates/trit-mdd/examples/mod3_search.rs::type::Bits": 0,
+     "crates/trit-mdd/examples/mod3_search.rs::type::Instance": 0,
+     "crates/trit-mdd/examples/mod3_search.rs::type::Tree": 0,
+     "crates/trit-mdd/src/cert.rs::impl::Certificate": 1,
+diff --git a/scripts/module_budget_baseline.json b/scripts/module_budget_baseline.json
+index d60240c5..e5f51380 100644
+--- a/scripts/module_budget_baseline.json
++++ b/scripts/module_budget_baseline.json
+@@ -4874,13 +4874,21 @@
+       "file": "crates/trit-mdd/benches/wall.rs",
+       "lines": 117
+     },
++    {
++      "file": "crates/trit-mdd/examples/mod3_classifier.rs",
++      "lines": 118
++    },
+     {
+       "file": "crates/trit-mdd/examples/mod3_parity.rs",
+-      "lines": 259
++      "lines": 258
++    },
++    {
++      "file": "crates/trit-mdd/examples/mod3_research.rs",
++      "lines": 417
+     },
+     {
+       "file": "crates/trit-mdd/examples/mod3_search.rs",
+-      "lines": 458
++      "lines": 438
+     },
+     {
+       "file": "crates/trit-mdd/src/cert.rs",

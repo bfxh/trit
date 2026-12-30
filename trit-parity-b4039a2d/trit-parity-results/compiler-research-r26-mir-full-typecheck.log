@@ -1,0 +1,54 @@
+=== MirFullSemantics typecheck (memory limit 6144 MB, timeout 300s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=20.723 TIMED_OUT=0 PEAK_PROC_MB=3548 PEAK_JOB_MB=3548
+EXIT=0
+OLEAN_BYTES=3293920 MODULE_CHECK=PASS
+======================================================================
+
+=== MirTokenParser typecheck (memory limit 6144 MB, timeout 300s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.357 TIMED_OUT=0 PEAK_PROC_MB=3532 PEAK_JOB_MB=3532
+EXIT=0
+OLEAN_BYTES=2598264 MODULE_CHECK=PASS
+======================================================================
+
+=== MirAsciiParser typecheck (memory limit 6144 MB, timeout 300s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.194 TIMED_OUT=0 PEAK_PROC_MB=3520 PEAK_JOB_MB=3520
+EXIT=0
+OLEAN_BYTES=783256 MODULE_CHECK=PASS
+======================================================================
+
+=== MirAsciiChunksR typecheck (memory limit 6144 MB, timeout 300s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=8.192 TIMED_OUT=0 PEAK_PROC_MB=3668 PEAK_JOB_MB=3668
+EXIT=0
+OLEAN_BYTES=5489696 MODULE_CHECK=PASS
+======================================================================
+
+=== MirAsciiChunksU typecheck (memory limit 6144 MB, timeout 300s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=10.957 TIMED_OUT=0 PEAK_PROC_MB=3852 PEAK_JOB_MB=3852
+EXIT=0
+OLEAN_BYTES=13694112 MODULE_CHECK=PASS
+======================================================================
+
+=== MirFullEquiv typecheck (memory limit 6144 MB, timeout 300s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.371 TIMED_OUT=0 PEAK_PROC_MB=3576 PEAK_JOB_MB=3576
+EXIT=0
+OLEAN_BYTES=1759712 MODULE_CHECK=PASS
+======================================================================
+
+=== MirFullRewriteSpec typecheck (memory limit 6144 MB, timeout 300s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=8.654 TIMED_OUT=0 PEAK_PROC_MB=3564 PEAK_JOB_MB=3564
+EXIT=0
+OLEAN_BYTES=924000 MODULE_CHECK=PASS
+======================================================================
+
+=== MirFullUnmodSpec typecheck (memory limit 6144 MB, timeout 300s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.919 TIMED_OUT=0 PEAK_PROC_MB=3612 PEAK_JOB_MB=3612
+EXIT=0
+OLEAN_BYTES=1244480 MODULE_CHECK=PASS
+======================================================================
+
+=== MirFullResults typecheck (memory limit 6144 MB, timeout 300s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=9.402 TIMED_OUT=0 PEAK_PROC_MB=3933 PEAK_JOB_MB=3933
+EXIT=0
+OLEAN_BYTES=493976 MODULE_CHECK=PASS
+======================================================================
+ALL_9_MODULES_TYPECHECK_EXIT0 ZERO_WARNINGS ZERO_SORRYAX ZERO_SORRY_ADMIT_AXIOM_TOKENS

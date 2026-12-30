@@ -1,0 +1,1546 @@
+fn bulk::<impl at crates/trit-orig/src/bulk.rs:93:1: 93:12>::and_assign(_1: &mut TriVec, _2: &TriVec, _3: Algebra) -> Result<(), ShapeError> {
+    debug self => _1;
+    debug other => _2;
+    debug alg => _3;
+    let mut _0: std::result::Result<(), bulk::ShapeError>;
+    let mut _4: std::ops::ControlFlow<std::result::Result<!, bulk::ShapeError>>;
+    let mut _5: std::result::Result<(), bulk::ShapeError>;
+    let _6: std::result::Result<!, bulk::ShapeError>;
+    let _7: u64;
+    let mut _8: usize;
+    let mut _10: bool;
+    let mut _12: std::vec::Vec<u64>;
+    let mut _13: usize;
+    let mut _14: usize;
+    let mut _15: std::option::Option<usize>;
+    let mut _18: &u64;
+    let mut _20: &u64;
+    let mut _22: std::option::Option<&std::vec::Vec<u64>>;
+    let mut _24: std::option::Option<&std::vec::Vec<u64>>;
+    let mut _25: usize;
+    let mut _26: u64;
+    let mut _27: isize;
+    let mut _29: u64;
+    let mut _30: u64;
+    let mut _31: u64;
+    let mut _32: u64;
+    let mut _33: u64;
+    let mut _34: u64;
+    let mut _36: u64;
+    let mut _37: u64;
+    let mut _39: u64;
+    let mut _40: u64;
+    let mut _41: u64;
+    let mut _42: u64;
+    let mut _44: u64;
+    let mut _45: u64;
+    let mut _46: u64;
+    let mut _47: u64;
+    let mut _48: &mut u64;
+    let mut _49: isize;
+    let _51: ();
+    let mut _52: isize;
+    let mut _54: std::option::Option<std::vec::Vec<u64>>;
+    let mut _55: bool;
+    let mut _56: isize;
+    scope 1 {
+        debug residual => _6;
+        scope 27 (inlined #[track_caller] <Result<(), ShapeError> as FromResidual<Result<!, ShapeError>>>::from_residual) {
+            let mut _67: isize;
+            let _68: bulk::ShapeError;
+            let mut _69: bool;
+            scope 28 {
+                scope 29 (inlined <ShapeError as From<ShapeError>>::from) {
+                }
+            }
+        }
+    }
+    scope 2 {
+        debug val => const ();
+    }
+    scope 3 {
+        debug mask => _7;
+        let _9: bool;
+        scope 4 {
+            debug both_binary => _9;
+            let mut _11: std::option::Option<std::vec::Vec<u64>>;
+            scope 5 {
+                debug new_unknowns => _11;
+                let _53: std::vec::Vec<u64>;
+                scope 6 {
+                    debug ((iter: std::ops::Range<usize>).0: usize) => _113;
+                    debug ((iter: std::ops::Range<usize>).1: usize) => _14;
+                    let _16: usize;
+                    scope 7 {
+                        debug w => _16;
+                        let _17: u64;
+                        scope 8 {
+                            debug o1 => _17;
+                            let _19: u64;
+                            scope 9 {
+                                debug o2 => _19;
+                                let _21: u64;
+                                scope 10 {
+                                    debug x1 => _21;
+                                    let _23: u64;
+                                    scope 11 {
+                                        debug x2 => _23;
+                                        scope 12 {
+                                            debug m => _26;
+                                            let _28: u64;
+                                            let _35: u64;
+                                            scope 13 {
+                                                debug o => _31;
+                                                debug x => _28;
+                                                scope 19 {
+                                                    debug planes => _50;
+                                                    let _50: &mut std::vec::Vec<u64>;
+                                                    scope 298 (inlined Vec::<u64>::push) {
+                                                        scope 299 {
+                                                        }
+                                                        scope 300 (inlined Vec::<u64>::push_mut) {
+                                                            let _155: usize;
+                                                            let mut _156: bool;
+                                                            let mut _157: usize;
+                                                            let _158: ();
+                                                            let mut _159: &mut alloc::raw_vec::RawVec<u64>;
+                                                            let mut _161: *mut u64;
+                                                            scope 301 {
+                                                                let _160: *mut u64;
+                                                                scope 302 {
+                                                                    scope 315 (inlined #[track_caller] std::ptr::write::<u64>) {
+                                                                    }
+                                                                }
+                                                                scope 303 (inlined alloc::raw_vec::RawVec::<u64>::capacity) {
+                                                                    scope 304 (inlined std::mem::size_of::<u64>) {
+                                                                    }
+                                                                    scope 305 (inlined alloc::raw_vec::RawVecInner::capacity) {
+                                                                        let mut _162: core::num::niche_types::UsizeNoHighBit;
+                                                                        scope 306 (inlined core::num::niche_types::UsizeNoHighBit::as_inner) {
+                                                                        }
+                                                                    }
+                                                                }
+                                                                scope 307 (inlined Vec::<u64>::as_mut_ptr) {
+                                                                    scope 308 (inlined alloc::raw_vec::RawVec::<u64>::ptr) {
+                                                                        scope 309 (inlined alloc::raw_vec::RawVecInner::ptr::<u64>) {
+                                                                            scope 310 (inlined alloc::raw_vec::RawVecInner::non_null::<u64>) {
+                                                                                let mut _163: std::ptr::NonNull<u8>;
+                                                                                scope 311 (inlined NonNull::<u8>::cast::<u64>) {
+                                                                                    scope 312 (inlined NonNull::<u8>::as_ptr) {
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                            scope 313 (inlined NonNull::<u64>::as_ptr) {
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                                scope 314 (inlined #[track_caller] std::ptr::mut_ptr::<impl *mut u64>::add) {
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                                scope 286 (inlined #[track_caller] <Vec<u64> as IndexMut<usize>>::index_mut) {
+                                                    let mut _149: &mut [u64];
+                                                    scope 287 (inlined <Vec<u64> as DerefMut>::deref_mut) {
+                                                        scope 288 (inlined Vec::<u64>::as_mut_slice) {
+                                                            let mut _150: *mut [u64];
+                                                            let mut _151: *mut u64;
+                                                            let mut _152: usize;
+                                                            scope 289 (inlined Vec::<u64>::as_mut_ptr) {
+                                                                scope 290 (inlined alloc::raw_vec::RawVec::<u64>::ptr) {
+                                                                    scope 291 (inlined alloc::raw_vec::RawVecInner::ptr::<u64>) {
+                                                                        scope 292 (inlined alloc::raw_vec::RawVecInner::non_null::<u64>) {
+                                                                            let mut _153: std::ptr::NonNull<u8>;
+                                                                            scope 293 (inlined NonNull::<u8>::cast::<u64>) {
+                                                                                scope 294 (inlined NonNull::<u8>::as_ptr) {
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                        scope 295 (inlined NonNull::<u64>::as_ptr) {
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                    scope 296 (inlined #[track_caller] core::slice::index::<impl IndexMut<usize> for [u64]>::index_mut) {
+                                                        scope 297 (inlined #[track_caller] <usize as SliceIndex<[u64]>>::index_mut) {
+                                                            let mut _154: bool;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            scope 14 {
+                                                debug x_out => _28;
+                                            }
+                                            scope 15 {
+                                                debug f1 => _35;
+                                                let _38: u64;
+                                                scope 16 {
+                                                    debug f2 => _38;
+                                                    scope 17 {
+                                                        debug o_out => _31;
+                                                        let _43: u64;
+                                                        scope 18 {
+                                                            debug f_out => _43;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        scope 281 (inlined mask_of) {
+                                            let _143: usize;
+                                            let mut _144: bool;
+                                            let mut _145: usize;
+                                            scope 282 {
+                                            }
+                                            scope 283 (inlined #[track_caller] core::num::<impl usize>::div_ceil) {
+                                                let _146: usize;
+                                                let mut _148: bool;
+                                                scope 284 {
+                                                    let _147: usize;
+                                                    scope 285 {
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    scope 264 (inlined std::option::Option::<Vec<u64>>::as_ref) {
+                                        let mut _134: isize;
+                                        let _135: &std::vec::Vec<u64>;
+                                        scope 265 {
+                                        }
+                                    }
+                                    scope 266 (inlined std::option::Option::<&Vec<u64>>::map_or::<u64, {closure@crates/trit-orig/src/bulk.rs:339:56: 339:59}>) {
+                                        let _136: &std::vec::Vec<u64>;
+                                        scope 267 {
+                                            scope 268 (inlined TriVec::and_assign::{closure#1}) {
+                                                let mut _137: &u64;
+                                                scope 269 (inlined #[track_caller] <Vec<u64> as Index<usize>>::index) {
+                                                    scope 270 (inlined <Vec<u64> as Deref>::deref) {
+                                                        scope 271 (inlined Vec::<u64>::as_slice) {
+                                                            let _138: *const [u64];
+                                                            let mut _139: *const u64;
+                                                            let mut _140: usize;
+                                                            scope 272 (inlined Vec::<u64>::as_ptr) {
+                                                                scope 273 (inlined alloc::raw_vec::RawVec::<u64>::ptr) {
+                                                                    scope 274 (inlined alloc::raw_vec::RawVecInner::ptr::<u64>) {
+                                                                        scope 275 (inlined alloc::raw_vec::RawVecInner::non_null::<u64>) {
+                                                                            let mut _141: std::ptr::NonNull<u8>;
+                                                                            scope 276 (inlined NonNull::<u8>::cast::<u64>) {
+                                                                                scope 277 (inlined NonNull::<u8>::as_ptr) {
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                        scope 278 (inlined NonNull::<u64>::as_ptr) {
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                    scope 279 (inlined #[track_caller] core::slice::index::<impl Index<usize> for [u64]>::index) {
+                                                        scope 280 (inlined #[track_caller] <usize as SliceIndex<[u64]>>::index) {
+                                                            let mut _142: bool;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                scope 247 (inlined std::option::Option::<Vec<u64>>::as_ref) {
+                                    let mut _125: isize;
+                                    let _126: &std::vec::Vec<u64>;
+                                    scope 248 {
+                                    }
+                                }
+                                scope 249 (inlined std::option::Option::<&Vec<u64>>::map_or::<u64, {closure@crates/trit-orig/src/bulk.rs:338:55: 338:58}>) {
+                                    let _127: &std::vec::Vec<u64>;
+                                    scope 250 {
+                                        scope 251 (inlined TriVec::and_assign::{closure#0}) {
+                                            let mut _128: &u64;
+                                            scope 252 (inlined #[track_caller] <Vec<u64> as Index<usize>>::index) {
+                                                scope 253 (inlined <Vec<u64> as Deref>::deref) {
+                                                    scope 254 (inlined Vec::<u64>::as_slice) {
+                                                        let _129: *const [u64];
+                                                        let mut _130: *const u64;
+                                                        let mut _131: usize;
+                                                        scope 255 (inlined Vec::<u64>::as_ptr) {
+                                                            scope 256 (inlined alloc::raw_vec::RawVec::<u64>::ptr) {
+                                                                scope 257 (inlined alloc::raw_vec::RawVecInner::ptr::<u64>) {
+                                                                    scope 258 (inlined alloc::raw_vec::RawVecInner::non_null::<u64>) {
+                                                                        let mut _132: std::ptr::NonNull<u8>;
+                                                                        scope 259 (inlined NonNull::<u8>::cast::<u64>) {
+                                                                            scope 260 (inlined NonNull::<u8>::as_ptr) {
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                    scope 261 (inlined NonNull::<u64>::as_ptr) {
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                                scope 262 (inlined #[track_caller] core::slice::index::<impl Index<usize> for [u64]>::index) {
+                                                    scope 263 (inlined #[track_caller] <usize as SliceIndex<[u64]>>::index) {
+                                                        let mut _133: bool;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            scope 235 (inlined #[track_caller] <Vec<u64> as Index<usize>>::index) {
+                                scope 236 (inlined <Vec<u64> as Deref>::deref) {
+                                    scope 237 (inlined Vec::<u64>::as_slice) {
+                                        let _120: *const [u64];
+                                        let mut _121: *const u64;
+                                        let mut _122: usize;
+                                        scope 238 (inlined Vec::<u64>::as_ptr) {
+                                            scope 239 (inlined alloc::raw_vec::RawVec::<u64>::ptr) {
+                                                scope 240 (inlined alloc::raw_vec::RawVecInner::ptr::<u64>) {
+                                                    scope 241 (inlined alloc::raw_vec::RawVecInner::non_null::<u64>) {
+                                                        let mut _123: std::ptr::NonNull<u8>;
+                                                        scope 242 (inlined NonNull::<u8>::cast::<u64>) {
+                                                            scope 243 (inlined NonNull::<u8>::as_ptr) {
+                                                            }
+                                                        }
+                                                    }
+                                                    scope 244 (inlined NonNull::<u64>::as_ptr) {
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                scope 245 (inlined #[track_caller] core::slice::index::<impl Index<usize> for [u64]>::index) {
+                                    scope 246 (inlined #[track_caller] <usize as SliceIndex<[u64]>>::index) {
+                                        let mut _124: bool;
+                                    }
+                                }
+                            }
+                        }
+                        scope 223 (inlined #[track_caller] <Vec<u64> as Index<usize>>::index) {
+                            scope 224 (inlined <Vec<u64> as Deref>::deref) {
+                                scope 225 (inlined Vec::<u64>::as_slice) {
+                                    let _115: *const [u64];
+                                    let mut _116: *const u64;
+                                    let mut _117: usize;
+                                    scope 226 (inlined Vec::<u64>::as_ptr) {
+                                        scope 227 (inlined alloc::raw_vec::RawVec::<u64>::ptr) {
+                                            scope 228 (inlined alloc::raw_vec::RawVecInner::ptr::<u64>) {
+                                                scope 229 (inlined alloc::raw_vec::RawVecInner::non_null::<u64>) {
+                                                    let mut _118: std::ptr::NonNull<u8>;
+                                                    scope 230 (inlined NonNull::<u8>::cast::<u64>) {
+                                                        scope 231 (inlined NonNull::<u8>::as_ptr) {
+                                                        }
+                                                    }
+                                                }
+                                                scope 232 (inlined NonNull::<u64>::as_ptr) {
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            scope 233 (inlined #[track_caller] core::slice::index::<impl Index<usize> for [u64]>::index) {
+                                scope 234 (inlined #[track_caller] <usize as SliceIndex<[u64]>>::index) {
+                                    let mut _119: bool;
+                                }
+                            }
+                        }
+                    }
+                    scope 215 (inlined iter::range::<impl Iterator for std::ops::Range<usize>>::next) {
+                        scope 216 (inlined <std::ops::Range<usize> as iter::range::RangeIteratorImpl>::spec_next) {
+                            let mut _111: bool;
+                            let _112: usize;
+                            let mut _113: usize;
+                            scope 217 {
+                                scope 219 (inlined <usize as Step>::forward_unchecked) {
+                                    scope 220 (inlined #[track_caller] core::num::<impl usize>::unchecked_add) {
+                                        scope 221 (inlined ub_checks::check_language_ub) {
+                                            scope 222 (inlined ub_checks::check_language_ub::runtime) {
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            scope 218 (inlined std::cmp::impls::<impl PartialOrd for usize>::lt) {
+                                let mut _114: usize;
+                            }
+                        }
+                    }
+                }
+                scope 20 {
+                    debug planes => _53;
+                }
+                scope 212 (inlined Vec::<u64>::len) {
+                    let mut _110: bool;
+                    scope 213 {
+                    }
+                }
+                scope 214 (inlined <std::ops::Range<usize> as IntoIterator>::into_iter) {
+                }
+            }
+            scope 36 (inlined Vec::<u64>::len) {
+                let mut _74: bool;
+                scope 37 {
+                }
+            }
+            scope 38 (inlined Vec::<u64>::with_capacity) {
+                scope 39 (inlined Vec::<u64>::with_capacity_in) {
+                    let mut _75: alloc::raw_vec::RawVec<u64>;
+                    scope 40 (inlined alloc::raw_vec::RawVec::<u64>::with_capacity_in) {
+                        let mut _76: alloc::raw_vec::RawVecInner;
+                        scope 41 (inlined alloc::raw_vec::RawVecInner::with_capacity_in) {
+                            let mut _77: std::result::Result<alloc::raw_vec::RawVecInner, std::collections::TryReserveError>;
+                            let mut _78: bool;
+                            let mut _79: bool;
+                            let _80: std::collections::TryReserveError;
+                            let mut _81: !;
+                            scope 42 {
+                                scope 44 (inlined alloc::raw_vec::RawVecInner::needs_to_grow) {
+                                    let mut _82: usize;
+                                    let mut _83: usize;
+                                    scope 45 (inlined Layout::size) {
+                                    }
+                                    scope 46 (inlined alloc::raw_vec::RawVecInner::capacity) {
+                                        let mut _84: core::num::niche_types::UsizeNoHighBit;
+                                        scope 47 (inlined core::num::niche_types::UsizeNoHighBit::as_inner) {
+                                        }
+                                    }
+                                    scope 48 (inlined core::num::<impl usize>::wrapping_sub) {
+                                    }
+                                }
+                                scope 49 (inlined #[track_caller] assert_unchecked) {
+                                    scope 50 (inlined ub_checks::check_language_ub) {
+                                        scope 51 (inlined ub_checks::check_language_ub::runtime) {
+                                        }
+                                    }
+                                }
+                            }
+                            scope 43 {
+                            }
+                            scope 52 (inlined alloc::raw_vec::RawVecInner::try_allocate_in) {
+                                let mut _87: std::collections::TryReserveError;
+                                let mut _88: std::collections::TryReserveErrorKind;
+                                let mut _89: alloc::raw_vec::RawVecInner;
+                                let mut _90: std::ptr::NonNull<u8>;
+                                let mut _91: core::num::niche_types::UsizeNoHighBit;
+                                scope 53 {
+                                    let _85: std::result::Result<std::ptr::NonNull<[u8]>, std::alloc::AllocError>;
+                                    scope 55 {
+                                        let _86: std::ptr::NonNull<[u8]>;
+                                        scope 56 {
+                                            scope 99 (inlined NonNull::<[u8]>::cast::<u8>) {
+                                                let mut _100: *mut u8;
+                                                let mut _101: *mut [u8];
+                                                scope 100 (inlined NonNull::<[u8]>::as_ptr) {
+                                                }
+                                            }
+                                            scope 101 (inlined core::num::niche_types::UsizeNoHighBit::new_unchecked) {
+                                            }
+                                        }
+                                        scope 57 {
+                                        }
+                                        scope 97 (inlined #[track_caller] <TryReserveErrorKind as Into<TryReserveError>>::into) {
+                                            scope 98 (inlined <TryReserveError as From<TryReserveErrorKind>>::from) {
+                                            }
+                                        }
+                                    }
+                                    scope 91 (inlined Layout::size) {
+                                    }
+                                    scope 92 (inlined Layout::alignment) {
+                                    }
+                                    scope 93 (inlined alloc::raw_vec::RawVecInner::new_in) {
+                                        scope 94 {
+                                        }
+                                        scope 95 (inlined std::mem::Alignment::as_nonzero_usize) {
+                                        }
+                                        scope 96 (inlined NonNull::<u8>::without_provenance) {
+                                        }
+                                    }
+                                    scope 102 (inlined <std::alloc::Global as Allocator>::allocate_zeroed) {
+                                        scope 103 (inlined std::alloc::Global::alloc_impl) {
+                                            scope 104 (inlined std::alloc::Global::alloc_impl_runtime) {
+                                                scope 105 {
+                                                    scope 106 {
+                                                        scope 107 {
+                                                            scope 145 (inlined NonNull::<u8>::cast_slice) {
+                                                                scope 146 (inlined NonNull::<[u8]>::slice_from_raw_parts) {
+                                                                    scope 147 (inlined NonNull::<u8>::as_ptr) {
+                                                                    }
+                                                                    scope 148 (inlined std::ptr::mut_ptr::<impl *mut u8>::cast_slice) {
+                                                                        scope 149 (inlined slice_from_raw_parts_mut::<u8>) {
+                                                                            scope 150 (inlined std::ptr::from_raw_parts_mut::<[u8], u8>) {
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                    scope 151 (inlined #[track_caller] NonNull::<[u8]>::new_unchecked) {
+                                                                        scope 152 (inlined ub_checks::check_language_ub) {
+                                                                            scope 153 (inlined ub_checks::check_language_ub::runtime) {
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                        scope 108 {
+                                                            scope 154 (inlined #[track_caller] <Result<NonNull<[u8]>, std::alloc::AllocError> as FromResidual<Result<!, std::alloc::AllocError>>>::from_residual) {
+                                                                scope 155 {
+                                                                    scope 156 (inlined <std::alloc::AllocError as From<std::alloc::AllocError>>::from) {
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                        scope 109 {
+                                                        }
+                                                        scope 129 (inlined NonNull::<u8>::new) {
+                                                            scope 130 (inlined std::ptr::mut_ptr::<impl *mut u8>::is_null) {
+                                                                scope 131 (inlined std::ptr::mut_ptr::<impl *mut u8>::cast_const) {
+                                                                }
+                                                                scope 132 (inlined std::ptr::const_ptr::<impl *const u8>::is_null) {
+                                                                    scope 133 {
+                                                                        scope 134 (inlined std::ptr::const_ptr::<impl *const T>::is_null::runtime) {
+                                                                            scope 135 (inlined std::ptr::const_ptr::<impl *const u8>::addr) {
+                                                                                scope 136 (inlined std::ptr::const_ptr::<impl *const u8>::cast::<()>) {
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                            scope 137 (inlined #[track_caller] NonNull::<u8>::new_unchecked) {
+                                                                scope 138 (inlined ub_checks::check_language_ub) {
+                                                                    scope 139 (inlined ub_checks::check_language_ub::runtime) {
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                        scope 140 (inlined std::option::Option::<NonNull<u8>>::ok_or::<std::alloc::AllocError>) {
+                                                            scope 141 {
+                                                            }
+                                                        }
+                                                        scope 142 (inlined <Result<NonNull<u8>, std::alloc::AllocError> as Try>::branch) {
+                                                            scope 143 {
+                                                            }
+                                                            scope 144 {
+                                                            }
+                                                        }
+                                                    }
+                                                    scope 123 (inlined std::alloc::alloc_zeroed) {
+                                                        scope 124 (inlined Layout::size) {
+                                                        }
+                                                        scope 125 (inlined Layout::alignment) {
+                                                        }
+                                                    }
+                                                    scope 126 (inlined std::alloc::alloc) {
+                                                        scope 127 (inlined Layout::size) {
+                                                        }
+                                                        scope 128 (inlined Layout::alignment) {
+                                                        }
+                                                    }
+                                                }
+                                                scope 110 (inlined Layout::size) {
+                                                }
+                                                scope 111 (inlined Layout::dangling_ptr) {
+                                                    scope 112 (inlined std::mem::Alignment::as_nonzero_usize) {
+                                                    }
+                                                    scope 113 (inlined NonNull::<u8>::without_provenance) {
+                                                    }
+                                                }
+                                                scope 114 (inlined NonNull::<u8>::cast_slice) {
+                                                    scope 115 (inlined NonNull::<[u8]>::slice_from_raw_parts) {
+                                                        scope 116 (inlined NonNull::<u8>::as_ptr) {
+                                                        }
+                                                        scope 117 (inlined std::ptr::mut_ptr::<impl *mut u8>::cast_slice) {
+                                                            scope 118 (inlined slice_from_raw_parts_mut::<u8>) {
+                                                                scope 119 (inlined std::ptr::from_raw_parts_mut::<[u8], u8>) {
+                                                                }
+                                                            }
+                                                        }
+                                                        scope 120 (inlined #[track_caller] NonNull::<[u8]>::new_unchecked) {
+                                                            scope 121 (inlined ub_checks::check_language_ub) {
+                                                                scope 122 (inlined ub_checks::check_language_ub::runtime) {
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    scope 157 (inlined <std::alloc::Global as Allocator>::allocate) {
+                                        scope 158 (inlined std::alloc::Global::alloc_impl) {
+                                            scope 159 (inlined std::alloc::Global::alloc_impl_runtime) {
+                                                let mut _103: std::ptr::NonNull<[u8]>;
+                                                scope 160 {
+                                                    let _102: *mut u8;
+                                                    scope 161 {
+                                                        scope 162 {
+                                                            scope 200 (inlined NonNull::<u8>::cast_slice) {
+                                                                scope 201 (inlined NonNull::<[u8]>::slice_from_raw_parts) {
+                                                                    let mut _108: *mut [u8];
+                                                                    let mut _109: *mut u8;
+                                                                    scope 202 (inlined NonNull::<u8>::as_ptr) {
+                                                                    }
+                                                                    scope 203 (inlined std::ptr::mut_ptr::<impl *mut u8>::cast_slice) {
+                                                                        scope 204 (inlined slice_from_raw_parts_mut::<u8>) {
+                                                                            scope 205 (inlined std::ptr::from_raw_parts_mut::<[u8], u8>) {
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                    scope 206 (inlined #[track_caller] NonNull::<[u8]>::new_unchecked) {
+                                                                        scope 207 (inlined ub_checks::check_language_ub) {
+                                                                            scope 208 (inlined ub_checks::check_language_ub::runtime) {
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                        scope 163 {
+                                                            scope 209 (inlined #[track_caller] <Result<NonNull<[u8]>, std::alloc::AllocError> as FromResidual<Result<!, std::alloc::AllocError>>>::from_residual) {
+                                                                scope 210 {
+                                                                    scope 211 (inlined <std::alloc::AllocError as From<std::alloc::AllocError>>::from) {
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                        scope 164 {
+                                                        }
+                                                        scope 184 (inlined NonNull::<u8>::new) {
+                                                            let mut _105: bool;
+                                                            let mut _106: std::ptr::NonNull<u8>;
+                                                            scope 185 (inlined std::ptr::mut_ptr::<impl *mut u8>::is_null) {
+                                                                scope 186 (inlined std::ptr::mut_ptr::<impl *mut u8>::cast_const) {
+                                                                }
+                                                                scope 187 (inlined std::ptr::const_ptr::<impl *const u8>::is_null) {
+                                                                    scope 188 {
+                                                                        scope 189 (inlined std::ptr::const_ptr::<impl *const T>::is_null::runtime) {
+                                                                            let mut _107: usize;
+                                                                            scope 190 (inlined std::ptr::const_ptr::<impl *const u8>::addr) {
+                                                                                scope 191 (inlined std::ptr::const_ptr::<impl *const u8>::cast::<()>) {
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                            scope 192 (inlined #[track_caller] NonNull::<u8>::new_unchecked) {
+                                                                scope 193 (inlined ub_checks::check_language_ub) {
+                                                                    scope 194 (inlined ub_checks::check_language_ub::runtime) {
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                        scope 195 (inlined std::option::Option::<NonNull<u8>>::ok_or::<std::alloc::AllocError>) {
+                                                            scope 196 {
+                                                            }
+                                                        }
+                                                        scope 197 (inlined <Result<NonNull<u8>, std::alloc::AllocError> as Try>::branch) {
+                                                            scope 198 {
+                                                            }
+                                                            scope 199 {
+                                                            }
+                                                        }
+                                                    }
+                                                    scope 178 (inlined std::alloc::alloc_zeroed) {
+                                                        scope 179 (inlined Layout::size) {
+                                                        }
+                                                        scope 180 (inlined Layout::alignment) {
+                                                        }
+                                                    }
+                                                    scope 181 (inlined std::alloc::alloc) {
+                                                        let _104: ();
+                                                        scope 182 (inlined Layout::size) {
+                                                        }
+                                                        scope 183 (inlined Layout::alignment) {
+                                                        }
+                                                    }
+                                                }
+                                                scope 165 (inlined Layout::size) {
+                                                }
+                                                scope 166 (inlined Layout::dangling_ptr) {
+                                                    scope 167 (inlined std::mem::Alignment::as_nonzero_usize) {
+                                                    }
+                                                    scope 168 (inlined NonNull::<u8>::without_provenance) {
+                                                    }
+                                                }
+                                                scope 169 (inlined NonNull::<u8>::cast_slice) {
+                                                    scope 170 (inlined NonNull::<[u8]>::slice_from_raw_parts) {
+                                                        scope 171 (inlined NonNull::<u8>::as_ptr) {
+                                                        }
+                                                        scope 172 (inlined std::ptr::mut_ptr::<impl *mut u8>::cast_slice) {
+                                                            scope 173 (inlined slice_from_raw_parts_mut::<u8>) {
+                                                                scope 174 (inlined std::ptr::from_raw_parts_mut::<[u8], u8>) {
+                                                                }
+                                                            }
+                                                        }
+                                                        scope 175 (inlined #[track_caller] NonNull::<[u8]>::new_unchecked) {
+                                                            scope 176 (inlined ub_checks::check_language_ub) {
+                                                                scope 177 (inlined ub_checks::check_language_ub::runtime) {
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                scope 54 {
+                                }
+                                scope 58 (inlined alloc::raw_vec::layout_array) {
+                                    scope 59 (inlined Layout::size) {
+                                    }
+                                    scope 60 (inlined Layout::pad_to_align) {
+                                        scope 61 {
+                                            scope 67 (inlined Layout::alignment) {
+                                            }
+                                            scope 68 (inlined #[track_caller] Layout::from_size_alignment_unchecked) {
+                                            }
+                                        }
+                                        scope 62 (inlined Layout::size_rounded_up_to_custom_alignment) {
+                                            scope 63 {
+                                            }
+                                            scope 64 (inlined std::mem::Alignment::as_usize) {
+                                                scope 65 (inlined std::mem::Alignment::as_nonzero_usize) {
+                                                }
+                                                scope 66 (inlined NonZero::<usize>::get) {
+                                                }
+                                            }
+                                        }
+                                    }
+                                    scope 69 (inlined Layout::size) {
+                                    }
+                                    scope 70 (inlined Layout::repeat_packed) {
+                                        scope 71 {
+                                            scope 72 (inlined core::num::<impl usize>::checked_mul) {
+                                                scope 73 {
+                                                    scope 76 (inlined std::intrinsics::unlikely) {
+                                                        let _97: ();
+                                                    }
+                                                }
+                                                scope 74 (inlined core::num::<impl usize>::overflowing_mul) {
+                                                    let _92: u64;
+                                                    let _93: bool;
+                                                    let mut _94: (u64, bool);
+                                                    let mut _95: u64;
+                                                    let mut _96: usize;
+                                                    scope 75 {
+                                                    }
+                                                }
+                                            }
+                                            scope 77 (inlined Layout::from_size_alignment) {
+                                                let mut _98: bool;
+                                                let mut _99: std::alloc::Layout;
+                                                scope 78 (inlined Layout::is_size_alignment_valid) {
+                                                    scope 79 (inlined Layout::max_size_for_alignment) {
+                                                        scope 80 (inlined std::mem::Alignment::as_usize) {
+                                                            scope 81 (inlined std::mem::Alignment::as_nonzero_usize) {
+                                                            }
+                                                            scope 82 (inlined NonZero::<usize>::get) {
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    scope 83 (inlined Result::<Layout, LayoutError>::map_err::<TryReserveError, {closure@alloc::raw_vec::layout_array::{closure#0}}>) {
+                                        scope 84 {
+                                        }
+                                        scope 85 {
+                                            scope 86 (inlined alloc::raw_vec::layout_array::{closure#0}) {
+                                                scope 87 (inlined #[track_caller] <TryReserveErrorKind as Into<TryReserveError>>::into) {
+                                                    scope 88 (inlined <TryReserveError as From<TryReserveErrorKind>>::from) {
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                scope 89 (inlined #[track_caller] <TryReserveErrorKind as Into<TryReserveError>>::into) {
+                                    scope 90 (inlined <TryReserveError as From<TryReserveErrorKind>>::from) {
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        scope 30 (inlined std::option::Option::<Vec<u64>>::is_none) {
+            let mut _70: bool;
+            scope 31 (inlined std::option::Option::<Vec<u64>>::is_some) {
+                let mut _71: isize;
+                scope 32 {
+                }
+            }
+        }
+        scope 33 (inlined std::option::Option::<Vec<u64>>::is_none) {
+            let mut _72: bool;
+            scope 34 (inlined std::option::Option::<Vec<u64>>::is_some) {
+                let mut _73: isize;
+                scope 35 {
+                }
+            }
+        }
+    }
+    scope 21 (inlined TriVec::check_shape) {
+        let mut _57: bool;
+        let mut _58: usize;
+        let mut _59: usize;
+        let mut _60: bulk::ShapeError;
+        let mut _61: usize;
+        let mut _62: usize;
+    }
+    scope 22 (inlined <Result<(), ShapeError> as Try>::branch) {
+        let _63: bulk::ShapeError;
+        let mut _64: std::result::Result<!, bulk::ShapeError>;
+        scope 23 {
+        }
+        scope 24 {
+        }
+    }
+    scope 25 (inlined last_mask) {
+        let mut _65: usize;
+        let mut _66: u64;
+        scope 26 {
+        }
+    }
+
+    bb0: {
+        StorageLive(_4);
+        StorageLive(_5);
+        StorageLive(_57);
+        StorageLive(_58);
+        _58 = copy ((*_1).0: usize);
+        StorageLive(_59);
+        _59 = copy ((*_2).0: usize);
+        _57 = Eq(move _58, move _59);
+        switchInt(move _57) -> [0: bb25, otherwise: bb24];
+    }
+
+    bb1: {
+        unreachable;
+    }
+
+    bb2: {
+        StorageLive(_72);
+        StorageLive(_73);
+        _73 = discriminant(((*_2).2: std::option::Option<std::vec::Vec<u64>>));
+        _72 = Eq(copy _73, const 1_isize);
+        StorageDead(_73);
+        _9 = Not(move _72);
+        StorageDead(_72);
+        StorageDead(_10);
+        StorageLive(_11);
+        switchInt(move _9) -> [0: bb5, otherwise: bb4];
+    }
+
+    bb3: {
+        _9 = const false;
+        StorageDead(_10);
+        StorageLive(_11);
+        goto -> bb5;
+    }
+
+    bb4: {
+        _55 = const true;
+        _11 = std::option::Option::<Vec<u64>>::None;
+        goto -> bb6;
+    }
+
+    bb5: {
+        StorageLive(_12);
+        StorageLive(_13);
+        _13 = copy (((*_1).1: std::vec::Vec<u64>).1: usize);
+        StorageLive(_74);
+        _74 = Le(copy _13, const 1152921504606846975_usize);
+        assume(move _74);
+        StorageDead(_74);
+        StorageLive(_75);
+        StorageLive(_76);
+        StorageLive(_77);
+        StorageLive(_86);
+        StorageLive(_93);
+        StorageLive(_94);
+        StorageLive(_95);
+        _95 = copy _13 as u64 (IntToInt);
+        _94 = MulWithOverflow(move _95, const 8_u64);
+        StorageDead(_95);
+        StorageLive(_92);
+        _92 = copy (_94.0: u64);
+        _93 = copy (_94.1: bool);
+        StorageDead(_94);
+        _96 = copy _92 as usize (IntToInt);
+        StorageDead(_92);
+        switchInt(copy _93) -> [0: bb33, otherwise: bb31];
+    }
+
+    bb6: {
+        _14 = copy (((*_1).1: std::vec::Vec<u64>).1: usize);
+        StorageLive(_110);
+        _110 = Le(copy _14, const 1152921504606846975_usize);
+        assume(move _110);
+        StorageDead(_110);
+        _113 = const 0_usize;
+        goto -> bb7;
+    }
+
+    bb7: {
+        StorageLive(_15);
+        StorageLive(_111);
+        StorageLive(_114);
+        _114 = copy _113;
+        _111 = Gt(copy _14, move _114);
+        StorageDead(_114);
+        switchInt(move _111) -> [0: bb42, otherwise: bb41];
+    }
+
+    bb8: {
+        StorageLive(_35);
+        StorageLive(_36);
+        _36 = Not(copy _17);
+        StorageLive(_37);
+        _37 = Not(move _21);
+        _35 = BitAnd(move _36, move _37);
+        StorageDead(_37);
+        StorageDead(_36);
+        StorageLive(_38);
+        StorageLive(_39);
+        _39 = Not(copy _19);
+        StorageLive(_40);
+        _40 = Not(move _23);
+        _38 = BitAnd(move _39, move _40);
+        StorageDead(_40);
+        StorageDead(_39);
+        StorageLive(_41);
+        _41 = BitAnd(copy _17, copy _19);
+        StorageLive(_42);
+        _42 = copy _26;
+        _31 = BitAnd(move _41, move _42);
+        StorageDead(_42);
+        StorageDead(_41);
+        StorageLive(_43);
+        StorageLive(_44);
+        _44 = BitOr(copy _35, copy _38);
+        StorageLive(_45);
+        _45 = copy _26;
+        _43 = BitAnd(move _44, move _45);
+        StorageDead(_45);
+        StorageDead(_44);
+        StorageLive(_46);
+        StorageLive(_47);
+        _47 = BitOr(copy _31, copy _43);
+        _46 = Not(move _47);
+        StorageDead(_47);
+        _28 = BitAnd(move _46, move _26);
+        StorageDead(_46);
+        StorageDead(_43);
+        StorageDead(_38);
+        StorageDead(_35);
+        goto -> bb10;
+    }
+
+    bb9: {
+        StorageLive(_29);
+        _29 = BitOr(move _21, move _23);
+        StorageLive(_30);
+        _30 = copy _26;
+        _28 = BitAnd(move _29, move _30);
+        StorageDead(_30);
+        StorageDead(_29);
+        StorageLive(_32);
+        StorageLive(_33);
+        _33 = BitAnd(copy _17, copy _19);
+        StorageLive(_34);
+        _34 = Not(copy _28);
+        _32 = BitAnd(move _33, move _34);
+        StorageDead(_34);
+        StorageDead(_33);
+        _31 = BitAnd(move _32, move _26);
+        StorageDead(_32);
+        goto -> bb10;
+    }
+
+    bb10: {
+        StorageLive(_48);
+        StorageLive(_149);
+        StorageLive(_150);
+        StorageLive(_151);
+        StorageLive(_153);
+        _153 = copy (((((*_1).1: std::vec::Vec<u64>).0: alloc::raw_vec::RawVec<u64>).0: alloc::raw_vec::RawVecInner).0: std::ptr::NonNull<u8>);
+        _151 = copy _153 as *mut u64 (Transmute);
+        StorageDead(_153);
+        _152 = copy (((*_1).1: std::vec::Vec<u64>).1: usize);
+        _150 = *mut [u64] from (copy _151, copy _152);
+        StorageDead(_151);
+        _149 = &mut (*_150);
+        StorageDead(_150);
+        StorageLive(_154);
+        _154 = Lt(copy _16, copy _152);
+        assert(move _154, "index out of bounds: the length is {} but the index is {}", copy _152, copy _16) -> [success: bb59, unwind: bb23];
+    }
+
+    bb11: {
+        // DBG: _50 = &((_11 as Some).0: std::vec::Vec<u64>);
+        StorageLive(_160);
+        StorageLive(_155);
+        _155 = copy (((_11 as Some).0: std::vec::Vec<u64>).1: usize);
+        StorageLive(_156);
+        StorageLive(_157);
+        StorageLive(_162);
+        _162 = copy (((((_11 as Some).0: std::vec::Vec<u64>).0: alloc::raw_vec::RawVec<u64>).0: alloc::raw_vec::RawVecInner).1: core::num::niche_types::UsizeNoHighBit);
+        _157 = copy _162 as usize (Transmute);
+        StorageDead(_162);
+        _156 = Eq(copy _155, move _157);
+        switchInt(move _156) -> [0: bb62, otherwise: bb60];
+    }
+
+    bb12: {
+        StorageDead(_19);
+        StorageDead(_17);
+        StorageDead(_16);
+        StorageDead(_15);
+        goto -> bb7;
+    }
+
+    bb13: {
+        StorageLive(_54);
+        _54 = std::option::Option::<Vec<u64>>::None;
+        drop(((*_1).2: std::option::Option<std::vec::Vec<u64>>)) -> [return: bb16, unwind: bb17];
+    }
+
+    bb14: {
+        StorageLive(_53);
+        _55 = const false;
+        _53 = move ((_11 as Some).0: std::vec::Vec<u64>);
+        _51 = TriVec::replace_unknowns(move _1, move _53) -> [return: bb15, unwind: bb23];
+    }
+
+    bb15: {
+        StorageDead(_53);
+        goto -> bb18;
+    }
+
+    bb16: {
+        ((*_1).2: std::option::Option<std::vec::Vec<u64>>) = move _54;
+        StorageDead(_54);
+        goto -> bb18;
+    }
+
+    bb17 (cleanup): {
+        ((*_1).2: std::option::Option<std::vec::Vec<u64>>) = move _54;
+        goto -> bb23;
+    }
+
+    bb18: {
+        _0 = Result::<(), ShapeError>::Ok(const ());
+        StorageDead(_11);
+        StorageDead(_7);
+        goto -> bb19;
+    }
+
+    bb19: {
+        return;
+    }
+
+    bb20 (cleanup): {
+        resume;
+    }
+
+    bb21 (cleanup): {
+        switchInt(copy _55) -> [0: bb20, otherwise: bb22];
+    }
+
+    bb22 (cleanup): {
+        drop(((_11 as Some).0: std::vec::Vec<u64>)) -> [return: bb20, unwind terminate(cleanup)];
+    }
+
+    bb23 (cleanup): {
+        _56 = discriminant(_11);
+        switchInt(move _56) -> [1: bb21, otherwise: bb20];
+    }
+
+    bb24: {
+        StorageDead(_59);
+        StorageDead(_58);
+        StorageDead(_57);
+        StorageDead(_5);
+        StorageDead(_4);
+        StorageLive(_7);
+        StorageLive(_8);
+        _8 = copy ((*_1).0: usize);
+        StorageLive(_65);
+        _65 = Rem(copy _8, const 64_usize);
+        switchInt(copy _65) -> [0: bb27, otherwise: bb26];
+    }
+
+    bb25: {
+        StorageDead(_59);
+        StorageDead(_58);
+        StorageLive(_60);
+        StorageLive(_61);
+        _61 = copy ((*_1).0: usize);
+        StorageLive(_62);
+        _62 = copy ((*_2).0: usize);
+        _60 = ShapeError { left: move _61, right: move _62 };
+        StorageDead(_62);
+        StorageDead(_61);
+        _5 = Result::<(), ShapeError>::Err(move _60);
+        StorageDead(_60);
+        StorageDead(_57);
+        StorageLive(_63);
+        _63 = move ((_5 as Err).0: bulk::ShapeError);
+        StorageLive(_64);
+        _64 = Result::<!, ShapeError>::Err(copy _63);
+        _4 = ControlFlow::<Result<!, ShapeError>>::Break(move _64);
+        StorageDead(_64);
+        StorageDead(_63);
+        StorageDead(_5);
+        StorageLive(_6);
+        _6 = move ((_4 as Break).0: std::result::Result<!, bulk::ShapeError>);
+        StorageLive(_67);
+        StorageLive(_69);
+        _67 = discriminant(_6);
+        _69 = Eq(copy _67, const 1_isize);
+        assume(move _69);
+        StorageLive(_68);
+        _68 = copy ((_6 as Err).0: bulk::ShapeError);
+        _0 = Result::<(), ShapeError>::Err(copy _68);
+        StorageDead(_68);
+        StorageDead(_69);
+        StorageDead(_67);
+        StorageDead(_6);
+        StorageDead(_4);
+        goto -> bb19;
+    }
+
+    bb26: {
+        StorageLive(_66);
+        _66 = Shl(const 1_u64, copy _65);
+        _7 = Sub(move _66, const 1_u64);
+        StorageDead(_66);
+        goto -> bb28;
+    }
+
+    bb27: {
+        _7 = const u64::MAX;
+        goto -> bb28;
+    }
+
+    bb28: {
+        StorageDead(_65);
+        StorageDead(_8);
+        StorageLive(_10);
+        StorageLive(_70);
+        StorageLive(_71);
+        _71 = discriminant(((*_1).2: std::option::Option<std::vec::Vec<u64>>));
+        _70 = Eq(copy _71, const 1_isize);
+        StorageDead(_71);
+        _10 = Not(move _70);
+        StorageDead(_70);
+        switchInt(move _10) -> [0: bb3, otherwise: bb2];
+    }
+
+    bb29: {
+        _77 = Result::<alloc::raw_vec::RawVecInner, TryReserveError>::Ok(const alloc::raw_vec::RawVecInner {{ ptr: NonNull::<u8> {{ pointer: {0x8 as *const u8} is !null }}, cap: core::num::niche_types::UsizeNoHighBit(0_usize is 0..=9223372036854775807), alloc: std::alloc::Global }});
+        goto -> bb65;
+    }
+
+    bb30: {
+        StorageLive(_85);
+        StorageLive(_102);
+        _104 = alloc::alloc::__rust_no_alloc_shim_is_unstable_v2() -> [return: bb38, unwind unreachable];
+    }
+
+    bb31: {
+        _97 = std::intrinsics::cold_path() -> [return: bb32, unwind unreachable];
+    }
+
+    bb32: {
+        StorageDead(_93);
+        goto -> bb36;
+    }
+
+    bb33: {
+        StorageDead(_93);
+        StorageLive(_98);
+        _98 = Le(copy _96, const 9223372036854775800_usize);
+        switchInt(move _98) -> [0: bb35, otherwise: bb34];
+    }
+
+    bb34: {
+        _99 = Layout { size: copy _96, align: const std::mem::Alignment {{ _inner_repr_trick: mem::alignment::AlignmentEnum::_Align1Shl3 }} };
+        StorageDead(_98);
+        switchInt(copy _96) -> [0: bb29, otherwise: bb30];
+    }
+
+    bb35: {
+        StorageDead(_98);
+        goto -> bb36;
+    }
+
+    bb36: {
+        _77 = Result::<alloc::raw_vec::RawVecInner, TryReserveError>::Err(const TryReserveError {{ kind: CapacityOverflow }});
+        goto -> bb64;
+    }
+
+    bb37: {
+        StorageLive(_105);
+        StorageLive(_107);
+        _107 = copy _102 as usize (Transmute);
+        _105 = Eq(move _107, const 0_usize);
+        StorageDead(_107);
+        switchInt(move _105) -> [0: bb40, otherwise: bb39];
+    }
+
+    bb38: {
+        _102 = alloc::alloc::__rust_alloc(copy _96, const std::mem::Alignment {{ _inner_repr_trick: mem::alignment::AlignmentEnum::_Align1Shl3 }}) -> [return: bb37, unwind unreachable];
+    }
+
+    bb39: {
+        StorageDead(_105);
+        StorageDead(_102);
+        StorageLive(_87);
+        StorageLive(_88);
+        _88 = std::collections::TryReserveErrorKind::AllocError { layout: copy _99, non_exhaustive: const () };
+        _87 = TryReserveError { kind: copy _88 };
+        StorageDead(_88);
+        _77 = Result::<alloc::raw_vec::RawVecInner, TryReserveError>::Err(move _87);
+        StorageDead(_87);
+        StorageDead(_85);
+        goto -> bb64;
+    }
+
+    bb40: {
+        _106 = copy _102 as std::ptr::NonNull<u8> (Transmute);
+        StorageDead(_105);
+        StorageLive(_103);
+        StorageLive(_108);
+        StorageLive(_109);
+        _109 = copy _106 as *mut u8 (Transmute);
+        _108 = *mut [u8] from (copy _109, copy _96);
+        StorageDead(_109);
+        _103 = copy _108 as std::ptr::NonNull<[u8]> (Transmute);
+        StorageDead(_108);
+        _85 = Result::<NonNull<[u8]>, std::alloc::AllocError>::Ok(move _103);
+        StorageDead(_103);
+        StorageDead(_102);
+        _86 = copy ((_85 as Ok).0: std::ptr::NonNull<[u8]>);
+        StorageLive(_89);
+        StorageLive(_90);
+        StorageLive(_100);
+        StorageLive(_101);
+        _101 = copy _86 as *mut [u8] (Transmute);
+        _100 = copy _101 as *mut u8 (PtrToPtr);
+        StorageDead(_101);
+        _90 = copy _100 as std::ptr::NonNull<u8> (Transmute);
+        StorageDead(_100);
+        StorageLive(_91);
+        _91 = copy _13 as core::num::niche_types::UsizeNoHighBit (Transmute);
+        _89 = alloc::raw_vec::RawVecInner { ptr: move _90, cap: move _91, alloc: const std::alloc::Global };
+        StorageDead(_91);
+        StorageDead(_90);
+        _77 = Result::<alloc::raw_vec::RawVecInner, TryReserveError>::Ok(move _89);
+        StorageDead(_89);
+        StorageDead(_85);
+        goto -> bb65;
+    }
+
+    bb41: {
+        StorageLive(_112);
+        _112 = copy _113;
+        _113 = AddUnchecked(copy _112, const 1_usize);
+        _15 = std::option::Option::<usize>::Some(copy _112);
+        StorageDead(_112);
+        StorageDead(_111);
+        StorageLive(_16);
+        _16 = copy ((_15 as Some).0: usize);
+        StorageLive(_17);
+        StorageLive(_18);
+        StorageLive(_116);
+        StorageLive(_118);
+        _118 = copy (((((*_1).1: std::vec::Vec<u64>).0: alloc::raw_vec::RawVec<u64>).0: alloc::raw_vec::RawVecInner).0: std::ptr::NonNull<u8>);
+        _116 = copy _118 as *const u64 (Transmute);
+        StorageDead(_118);
+        _117 = copy (((*_1).1: std::vec::Vec<u64>).1: usize);
+        _115 = *const [u64] from (copy _116, copy _117);
+        StorageDead(_116);
+        StorageLive(_119);
+        _119 = Lt(copy _16, copy _117);
+        assert(move _119, "index out of bounds: the length is {} but the index is {}", copy _117, copy _16) -> [success: bb43, unwind: bb23];
+    }
+
+    bb42: {
+        StorageDead(_111);
+        StorageDead(_15);
+        _52 = discriminant(_11);
+        switchInt(move _52) -> [0: bb13, 1: bb14, otherwise: bb1];
+    }
+
+    bb43: {
+        _18 = &(*_115)[_16];
+        StorageDead(_119);
+        _17 = copy (*_18);
+        StorageDead(_18);
+        StorageLive(_19);
+        StorageLive(_20);
+        StorageLive(_121);
+        StorageLive(_123);
+        _123 = copy (((((*_2).1: std::vec::Vec<u64>).0: alloc::raw_vec::RawVec<u64>).0: alloc::raw_vec::RawVecInner).0: std::ptr::NonNull<u8>);
+        _121 = copy _123 as *const u64 (Transmute);
+        StorageDead(_123);
+        _122 = copy (((*_2).1: std::vec::Vec<u64>).1: usize);
+        _120 = *const [u64] from (copy _121, copy _122);
+        StorageDead(_121);
+        StorageLive(_124);
+        _124 = Lt(copy _16, copy _122);
+        assert(move _124, "index out of bounds: the length is {} but the index is {}", copy _122, copy _16) -> [success: bb44, unwind: bb23];
+    }
+
+    bb44: {
+        _20 = &(*_120)[_16];
+        StorageDead(_124);
+        _19 = copy (*_20);
+        StorageDead(_20);
+        StorageLive(_22);
+        StorageLive(_125);
+        _125 = discriminant(((*_1).2: std::option::Option<std::vec::Vec<u64>>));
+        switchInt(move _125) -> [0: bb45, 1: bb46, otherwise: bb1];
+    }
+
+    bb45: {
+        StorageDead(_125);
+        _21 = const 0_u64;
+        goto -> bb47;
+    }
+
+    bb46: {
+        StorageLive(_126);
+        _126 = &((((*_1).2: std::option::Option<std::vec::Vec<u64>>) as Some).0: std::vec::Vec<u64>);
+        _22 = std::option::Option::<&Vec<u64>>::Some(copy _126);
+        StorageDead(_126);
+        StorageDead(_125);
+        StorageLive(_127);
+        _127 = copy ((_22 as Some).0: &std::vec::Vec<u64>);
+        StorageLive(_129);
+        StorageLive(_131);
+        StorageLive(_128);
+        StorageLive(_130);
+        StorageLive(_132);
+        _132 = copy ((((*_127).0: alloc::raw_vec::RawVec<u64>).0: alloc::raw_vec::RawVecInner).0: std::ptr::NonNull<u8>);
+        _130 = copy _132 as *const u64 (Transmute);
+        StorageDead(_132);
+        _131 = copy ((*_127).1: usize);
+        _129 = *const [u64] from (copy _130, copy _131);
+        StorageDead(_130);
+        StorageLive(_133);
+        _133 = Lt(copy _16, copy _131);
+        assert(move _133, "index out of bounds: the length is {} but the index is {}", copy _131, copy _16) -> [success: bb48, unwind: bb23];
+    }
+
+    bb47: {
+        StorageDead(_22);
+        StorageLive(_24);
+        StorageLive(_134);
+        _134 = discriminant(((*_2).2: std::option::Option<std::vec::Vec<u64>>));
+        switchInt(move _134) -> [0: bb49, 1: bb50, otherwise: bb1];
+    }
+
+    bb48: {
+        _128 = &(*_129)[_16];
+        StorageDead(_133);
+        _21 = copy (*_128);
+        StorageDead(_128);
+        StorageDead(_131);
+        StorageDead(_129);
+        StorageDead(_127);
+        goto -> bb47;
+    }
+
+    bb49: {
+        StorageDead(_134);
+        _23 = const 0_u64;
+        goto -> bb51;
+    }
+
+    bb50: {
+        StorageLive(_135);
+        _135 = &((((*_2).2: std::option::Option<std::vec::Vec<u64>>) as Some).0: std::vec::Vec<u64>);
+        _24 = std::option::Option::<&Vec<u64>>::Some(copy _135);
+        StorageDead(_135);
+        StorageDead(_134);
+        StorageLive(_136);
+        _136 = copy ((_24 as Some).0: &std::vec::Vec<u64>);
+        StorageLive(_138);
+        StorageLive(_140);
+        StorageLive(_137);
+        StorageLive(_139);
+        StorageLive(_141);
+        _141 = copy ((((*_136).0: alloc::raw_vec::RawVec<u64>).0: alloc::raw_vec::RawVecInner).0: std::ptr::NonNull<u8>);
+        _139 = copy _141 as *const u64 (Transmute);
+        StorageDead(_141);
+        _140 = copy ((*_136).1: usize);
+        _138 = *const [u64] from (copy _139, copy _140);
+        StorageDead(_139);
+        StorageLive(_142);
+        _142 = Lt(copy _16, copy _140);
+        assert(move _142, "index out of bounds: the length is {} but the index is {}", copy _140, copy _16) -> [success: bb52, unwind: bb23];
+    }
+
+    bb51: {
+        StorageDead(_24);
+        StorageLive(_25);
+        _25 = copy ((*_1).0: usize);
+        _26 = copy _7;
+        StorageLive(_143);
+        StorageLive(_146);
+        _146 = Div(copy _25, const 64_usize);
+        StorageLive(_147);
+        _147 = Rem(copy _25, const 64_usize);
+        StorageLive(_148);
+        _148 = Gt(copy _147, const 0_usize);
+        switchInt(move _148) -> [0: bb57, otherwise: bb56];
+    }
+
+    bb52: {
+        _137 = &(*_138)[_16];
+        StorageDead(_142);
+        _23 = copy (*_137);
+        StorageDead(_137);
+        StorageDead(_140);
+        StorageDead(_138);
+        StorageDead(_136);
+        goto -> bb51;
+    }
+
+    bb53: {
+        StorageDead(_145);
+        goto -> bb55;
+    }
+
+    bb54: {
+        StorageDead(_145);
+        _26 = const u64::MAX;
+        goto -> bb55;
+    }
+
+    bb55: {
+        StorageDead(_144);
+        StorageDead(_143);
+        StorageDead(_25);
+        _27 = discriminant(_3);
+        switchInt(move _27) -> [0: bb8, 1: bb8, 2: bb9, otherwise: bb1];
+    }
+
+    bb56: {
+        _143 = Add(copy _146, const 1_usize);
+        goto -> bb58;
+    }
+
+    bb57: {
+        _143 = copy _146;
+        goto -> bb58;
+    }
+
+    bb58: {
+        StorageDead(_148);
+        StorageDead(_147);
+        StorageDead(_146);
+        StorageLive(_144);
+        StorageLive(_145);
+        _145 = Add(copy _16, const 1_usize);
+        _144 = Eq(move _143, move _145);
+        switchInt(move _144) -> [0: bb54, otherwise: bb53];
+    }
+
+    bb59: {
+        _48 = &mut (*_149)[_16];
+        StorageDead(_154);
+        StorageDead(_149);
+        (*_48) = copy _31;
+        StorageDead(_48);
+        _49 = discriminant(_11);
+        switchInt(move _49) -> [1: bb11, 0: bb12, otherwise: bb1];
+    }
+
+    bb60: {
+        StorageDead(_157);
+        StorageLive(_159);
+        _159 = &mut (((_11 as Some).0: std::vec::Vec<u64>).0: alloc::raw_vec::RawVec<u64>);
+        _158 = alloc::raw_vec::RawVec::<u64>::grow_one(move _159) -> [return: bb61, unwind: bb23];
+    }
+
+    bb61: {
+        StorageDead(_159);
+        goto -> bb63;
+    }
+
+    bb62: {
+        StorageDead(_157);
+        goto -> bb63;
+    }
+
+    bb63: {
+        StorageDead(_156);
+        StorageLive(_161);
+        StorageLive(_163);
+        _163 = copy (((((_11 as Some).0: std::vec::Vec<u64>).0: alloc::raw_vec::RawVec<u64>).0: alloc::raw_vec::RawVecInner).0: std::ptr::NonNull<u8>);
+        _161 = copy _163 as *mut u64 (Transmute);
+        StorageDead(_163);
+        _160 = Offset(copy _161, copy _155);
+        StorageDead(_161);
+        (*_160) = copy _28;
+        (((_11 as Some).0: std::vec::Vec<u64>).1: usize) = Add(copy _155, const 1_usize);
+        StorageDead(_155);
+        StorageDead(_160);
+        goto -> bb12;
+    }
+
+    bb64: {
+        StorageDead(_86);
+        StorageLive(_80);
+        _80 = move ((_77 as Err).0: std::collections::TryReserveError);
+        _81 = alloc::raw_vec::handle_error(move _80) -> unwind continue;
+    }
+
+    bb65: {
+        StorageDead(_86);
+        _76 = move ((_77 as Ok).0: alloc::raw_vec::RawVecInner);
+        StorageLive(_78);
+        StorageLive(_79);
+        StorageLive(_82);
+        StorageLive(_83);
+        StorageLive(_84);
+        _84 = copy (_76.1: core::num::niche_types::UsizeNoHighBit);
+        _83 = copy _84 as usize (Transmute);
+        StorageDead(_84);
+        _82 = Sub(copy _83, const 0_usize);
+        StorageDead(_83);
+        _79 = Gt(copy _13, move _82);
+        StorageDead(_82);
+        _78 = Not(move _79);
+        StorageDead(_79);
+        assume(copy _78);
+        StorageDead(_78);
+        StorageDead(_77);
+        _75 = alloc::raw_vec::RawVec::<u64> { inner: move _76, _marker: const PhantomData::<u64> };
+        StorageDead(_76);
+        _12 = Vec::<u64> { buf: move _75, len: const 0_usize };
+        StorageDead(_75);
+        StorageDead(_13);
+        _55 = const true;
+        _11 = std::option::Option::<Vec<u64>>::Some(move _12);
+        StorageDead(_12);
+        goto -> bb6;
+    }
+}

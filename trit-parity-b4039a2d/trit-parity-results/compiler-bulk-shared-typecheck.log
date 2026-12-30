@@ -1,0 +1,59 @@
+=== ExtractBulkShared typecheck ===
+ExtractBulkShared.lean:71:10: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+ExtractBulkShared.lean:89:6: warning: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+ExtractBulkShared.lean:138:8: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+ExtractBulkShared.lean:199:12: warning: This simp argument is unused:
+  h_clone_u
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [core.iter.range.IteratorRange.next, core.iter.range.StepUsize, core.iter.range.UScalarStep,
+    core.iter.range.UScalarStep.forward_checked, bind_ok, h_lt_u, hcond_ord, decide_true, ↓reduceIte, hbound,
+    ↓reduceDIte]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractBulkShared.lean:216:10: warning: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hu]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractBulkShared.lean:230:24: warning: This simp argument is unused:
+  ih
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [localWords]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractBulkShared.lean:250:17: warning: This simp argument is unused:
+  List.getElem?_set
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [wordBv?, h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractBulkShared.lean:255:17: warning: This simp argument is unused:
+  List.getElem?_set
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [wordBv?, hne]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ExtractBulkShared.lean:276:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+ExtractBulkShared.lean:297:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+EXIT=0

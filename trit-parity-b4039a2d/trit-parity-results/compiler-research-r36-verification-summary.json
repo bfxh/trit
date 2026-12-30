@@ -1,0 +1,168 @@
+{
+  "date": "2026-12-27",
+  "round": 36,
+  "stage_label": "R36 (increment: replace_unknowns total exact Outcome.ok + cEval inLoop unrolling plumbing; did12/did13 main-loop w invariant still open)",
+  "title": "R36 increment: (1) MirCharonSimRUTotal.ru_exact_total merges ru_all0_exact / ru_hasnz_exact into an unconditional (total) exact Outcome.ok equality for the whole charonAst_did34 (replace_unknowns) function; (2) MirCharonSimLoopStep adds the generic cEval inLoop one-iteration unfolding (cEvalF_inLoop_cont / _break / _next), w-step unrolling (cEvalF_inLoop_unroll) and unroll+exit (cEvalF_inLoop_terminates) lemmas that are the cEval-side skeleton for the and_assign/or_assign main-loop w invariant.",
+  "user_context": "User said 全部开搞啊 after R35 delivery; this round lands the replace_unknowns total exact theorem and the generic inLoop unrolling lemmas. The did12/did13 main-loop w invariant body itself is NOT yet proved (left for R37).",
+  "new_lean_files": {
+    "sim_side_modules": 2,
+    "total": 2,
+    "files": [
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimRUTotal.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimLoopStep.lean"
+    ]
+  },
+  "new_theorem_counts": {
+    "MirCharonSimRUTotal": 1,
+    "MirCharonSimLoopStep": 5,
+    "total": 6
+  },
+  "sim_axiom_audit": {
+    "modules": [
+      "MirCharonCSimCore",
+      "MirCharonCSimModels",
+      "MirCharonCSimCallLemmas",
+      "MirCharonCSimExtraLemmas",
+      "MirCharonSimLastMask",
+      "MirCharonSimSmall3",
+      "MirCharonSkipValidation",
+      "MirCharonSimEarlyBridge",
+      "MirCharonSimClosures",
+      "MirCharonCSimIterAll",
+      "MirCharonSimReplaceUnknowns",
+      "MirCharonSimRUTotal",
+      "MirCharonSimLoopStep"
+    ],
+    "module_count": 13,
+    "total_theorems": 265,
+    "audited": 265,
+    "all_std3_only": true,
+    "non_std3_axioms": [],
+    "sorryAx_present": false,
+    "per_module_theorem_counts": {
+      "MirCharonCSimCore": 31,
+      "MirCharonCSimModels": 20,
+      "MirCharonCSimCallLemmas": 5,
+      "MirCharonCSimExtraLemmas": 15,
+      "MirCharonSimLastMask": 5,
+      "MirCharonSimSmall3": 23,
+      "MirCharonSkipValidation": 100,
+      "MirCharonSimEarlyBridge": 16,
+      "MirCharonSimClosures": 20,
+      "MirCharonCSimIterAll": 16,
+      "MirCharonSimReplaceUnknowns": 8,
+      "MirCharonSimRUTotal": 1,
+      "MirCharonSimLoopStep": 5
+    },
+    "summary_file": "trit-parity-results/compiler-research-r36-sim-axiom-audit.json"
+  },
+  "clean_rebuild": {
+    "clean_dir": "F:\\r36-clean-rebuild-20261227",
+    "lean_binary": "E:\\tmp\\trit-parity-tools-20261222\\lean-fixed\\bin\\lean.exe",
+    "modules": [
+      {
+        "module": "MirCharonSimRUTotal",
+        "rc": 0,
+        "warnings": 0,
+        "wall_sec": 11.63,
+        "olean": "out/MirCharonSimRUTotal.olean",
+        "src_sha256": "01327a7467b89d1685fa38ccfd827f2aa3ae3478ab424c19497ccbba26212009",
+        "ok": true
+      },
+      {
+        "module": "MirCharonSimLoopStep",
+        "rc": 0,
+        "warnings": 0,
+        "wall_sec": 11.58,
+        "olean": "out/MirCharonSimLoopStep.olean",
+        "src_sha256": "9337f52d1b712bbbf52ca4649e3e9512a060c3816f4d808ff0a50133f0062ce2",
+        "ok": true
+      }
+    ],
+    "all_ok": true,
+    "json": "trit-parity-results/compiler-research-r36-clean-rebuild.json",
+    "note": "Two new sim modules compiled from source with -o into a fresh out dir (F:\\r36-clean-rebuild-20261227\\out), LEAN_PATH = fresh out; F:\\r35-work-20261226\\sim_src\\out; R35 chain; 0 warnings each."
+  },
+  "baseline_preservation": {
+    "baseline_manifest_rel_path": "trit-parity-results/compiler-research-r36-r35-baseline-sha256sums.txt",
+    "baseline_manifest_entries": 6326,
+    "baseline_manifest_sha256": "778ccdf8c118597b4b5db0fb0f00bce4a884d14dde278fac553f26d48fbac26f",
+    "existing_files_updated_rel_paths": [
+      "00-README.md",
+      "trit-parity-results/VERIFICATION.md",
+      "trit-parity-results/compiler-research-roadmap.md",
+      "trit-parity-results/compiler-aeneas-refinement-interface.md",
+      "trit-parity-results/compiler-research-gap-matrix.json",
+      "trit-parity-results/compiler-research-real-dependency-bridge.json"
+    ],
+    "new_files_count": 6
+  },
+  "theorems": {
+    "ru_exact_total": {
+      "module": "MirCharonSimRUTotal",
+      "statement_summary": "For any MState s with lookupL s.mem r1B = some (prod [f0v, f1v, opt none]), heapAddrOk s.live r1B, the alignment hypothesis, all words of the vec (l2B, l2C, l2L) readable with heapAddrOk, l2C ≠ 0 and pairInLive s.live l2B (l2C*8): exists f0, for all F >= f0, cEvalBody F charonAst_did34 s ARGS = if (all l2L words are 0) then Outcome.ok (prod []) <all-zero state: uninitWordsFrom l2B (l2C*8/8) ++ mem, live filtered, freeLog ++ [(l2B, l2C*8)]> else Outcome.ok (prod []) <non-zero state: setLocal s.mem r1B (prod [f0v, f1v, opt (some vecVal)])>.",
+      "note": "Removes the 'exists j first non-zero word' hypothesis of ru_hasnz_exact by merging both routes with an if on the all-zero predicate (Classical.propDecidable; axioms remain within STD3)."
+    },
+    "inloop_lemma_family": {
+      "module": "MirCharonSimLoopStep",
+      "lemmas": [
+        "cEvalF_inLoop_cont",
+        "cEvalF_inLoop_break",
+        "cEvalF_inLoop_next",
+        "cEvalF_inLoop_unroll",
+        "cEvalF_inLoop_terminates"
+      ],
+      "statement_summary": "cEvalF_inLoop_cont: if ∀f≥f0, cEvalF f (.inStmts body.stmts e) = .cCont 0 e' then ∀F≥f0+1, cEvalF F (.inLoop body e) = cEvalF (F-1) (.inLoop body e'). _break: .cBreak 0 e' gives .cNext e'. _next: .cNext e' re-enters. cEvalF_inLoop_unroll: a family of one-iteration unfoldings (with per-step fuel thresholds fst w + 1) composes: ∀w≤n, ∃B, ∀F≥B, cEvalF F (.inLoop body (e w)) = cEvalF (F - (n - w)) (.inLoop body (e n)). cEvalF_inLoop_terminates: unrolling plus exit at e n gives ∃B, ∀F≥B, cEvalF F (.inLoop body (e 0)) = r."
+    }
+  },
+  "theorem_line_anchors": {
+    "MirCharonSimRUTotal::ru_exact_total": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirCharonSimRUTotal.lean",
+      "line": 16,
+      "total_lines": 78,
+      "needle": "ru_exact_total",
+      "key": "ru_exact_total"
+    },
+    "MirCharonSimLoopStep::cEvalF_inLoop_cont": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirCharonSimLoopStep.lean",
+      "line": 23,
+      "total_lines": 112,
+      "needle": "cEvalF_inLoop_cont",
+      "key": "cEvalF_inLoop_cont"
+    },
+    "MirCharonSimLoopStep::cEvalF_inLoop_break": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirCharonSimLoopStep.lean",
+      "line": 36,
+      "total_lines": 112,
+      "needle": "cEvalF_inLoop_break",
+      "key": "cEvalF_inLoop_break"
+    },
+    "MirCharonSimLoopStep::cEvalF_inLoop_next": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirCharonSimLoopStep.lean",
+      "line": 47,
+      "total_lines": 112,
+      "needle": "cEvalF_inLoop_next",
+      "key": "cEvalF_inLoop_next"
+    },
+    "MirCharonSimLoopStep::cEvalF_inLoop_unroll": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirCharonSimLoopStep.lean",
+      "line": 61,
+      "total_lines": 112,
+      "needle": "cEvalF_inLoop_unroll",
+      "key": "cEvalF_inLoop_unroll"
+    },
+    "MirCharonSimLoopStep::cEvalF_inLoop_terminates": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirCharonSimLoopStep.lean",
+      "line": 96,
+      "total_lines": 112,
+      "needle": "cEvalF_inLoop_terminates",
+      "key": "cEvalF_inLoop_terminates"
+    }
+  },
+  "remaining_honest_boundaries": [
+    "Aeneas/Charon translation soundness, Rust core/alloc implementation equivalence, borrow models, rustc/LLVM/hardware chain: still not proved (unchanged).",
+    "and_assign/or_assign main-loop w invariant (cEval side) is NOT proved in R36: the normal Ok branch still lacks the whole-function equality cEvalBody F charonAst_did12 s (makeArgs algTag) = evalFn PROG F FID_AND s (makeArgs algTag) (and the did13/FID_OR twin). R35's shape-mismatch and badMemS Outcome bridges remain the only completed bridges.",
+    "What blocks it: the cEval-side mirror of the R34 evalFn-side loop development (block-level invariants, loopStateAt-style w-family, pre-loop 71..235, loop body 237..713 with inlined mask_of did36 frame (and closure 40/41/155/156 frames for non-bb tags), exit iteration, post-loop 716..891 with replace_unknowns). R36 supplies the generic inLoop unfolding/unrolling skeleton (MirCharonSimLoopStep) and the total replace_unknowns outcome (ru_exact_total) as that mirror's foundation."
+  ],
+  "next_round": "R37: on top of MirCharonSimLoopStep, define the cEval-side loop-state family for did12 (and did13), prove the single-iteration EvalSpec step (with per-tag branch decisions bb/p10/p01/p11 x alg<3 / alg=2), the exit iteration and post-loop, and assemble the whole-function cEvalBody = evalFn equality for the normal Ok branches."
+}

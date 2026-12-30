@@ -1,0 +1,11 @@
+[[92mInfo[39m ] Imported: trit_core.llbc
+[?25lApplied prepasses:  [--------------------------------------------------]  0/41 ⠋Applied prepasses:  [#-------------------------------------------------]  1/41 ⠋Applied prepasses:  [###############-----------------------------------] 13/41 ⠋Applied prepasses:  [##################################################] 41/41 ✔️
+[?25h[?25lTranslated globals:  [---------------------------------------------------] 0/0 ⠋Translated globals:  [---------------------------------------------------] 0/0 ✔️
+[?25h[?25lTranslated opaque functions:  [----------------------------------------]  0/16 ⠋Translated opaque functions:  [########################################] 16/16 ✔️
+[?25h[?25lTranslated transparent functions:  [-------------------------------------] 0/1 ⠋Translated transparent functions:  [#####################################] 1/1 ⠙Translated transparent functions:  [#####################################] 1/1 ✔️
+[?25h[?25lTranslated trait declarations:  [--------------------------------------]  0/26 ⠋Translated trait declarations:  [####----------------------------------]  3/26 ✔️
+[?25h[?25lTranslated trait impls:  [---------------------------------------------]  0/20 ⠋Translated trait impls:  [######---------------------------------------]  3/20 ✔️
+[?25h[?25lPost-processed translated opaque functions:  [-------------------------]  0/16 ⠋Post-processed translated opaque functions:  [#------------------------]  1/16 ⠋Post-processed translated opaque functions:  [#########################] 16/16 ✔️
+[?25h[?25lPost-processed translated transparent functions:  [----------------------] 0/1 ⠋Post-processed translated transparent functions:  [######################] 1/1 ⠋Post-processed translated transparent functions:  [######################] 1/1 ✔️
+[?25h[[92mInfo[39m ] Generated: ./TritCore.lean
+[[92mInfo[39m ] Total execution time: 0.484600 seconds

@@ -1,0 +1,70 @@
+# 每个 crate 的形式化义务表态：`crate 状态`，状态 ∈ proven / pending / none。
+#
+# 为什么有这张表：lean-scope.txt 与 lean-pending.txt 只说「哪些路径被管」，
+# 没说的路径默认「不需要」—— 新 crate 落地时没人问一句它有没有形式化义务，
+# 删掉一条 pattern 也没人发现某个 crate 的覆盖面归零。
+#
+#   proven  —— 该 crate 有路径在 lean-scope.txt：改动就跑 Lean 证明
+#   pending —— 只有路径在 lean-pending.txt：改动只跑 WSP 向量对齐（对齐不是绿）
+#   none    —— 明确声明没有形式化义务（纯 IO / 编排 / 工具 / 数据搬运）
+#
+# 状态必须与两张清单一致，不一致就红（scripts/lean_scope.py --verify，CI 每轮跑）。
+# 新 crate 必须在这里表态；加了 Lean 模型就把状态一起改，别让表变成挡箭牌。
+
+pwaudit none
+sansheng none
+trit-attn none
+trit-bdd none
+trit-belnap none
+trit-bench none
+trit-build none
+trit-capacity none
+trit-circuit none
+trit-clean none
+trit-cli proven
+trit-codec none
+trit-core proven
+trit-count none
+trit-data none
+trit-doctor none
+trit-dot none
+trit-embedded none
+trit-eval none
+trit-evidence none
+trit-export none
+trit-float none
+trit-fmt none
+trit-fsguard none
+trit-fuzz none
+trit-gamescan none
+trit-gemm none
+trit-gpu none
+trit-graph none
+trit-immune none
+trit-ir proven
+trit-learn none
+trit-log none
+trit-lsp none
+trit-machines none
+trit-mdd none
+trit-mmap none
+trit-mv none
+trit-net none
+trit-num none
+trit-ops none
+trit-orch none
+trit-parts none
+trit-policy none
+trit-procscan none
+trit-re none
+trit-redteam none
+trit-sat none
+trit-schedule none
+trit-simd none
+trit-splat none
+trit-tensor none
+trit-texture none
+trit-train none
+trit-unsafe none
+trit-wasm none
+trit-wspace proven

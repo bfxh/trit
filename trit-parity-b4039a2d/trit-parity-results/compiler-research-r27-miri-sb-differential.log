@@ -1,0 +1,41 @@
+     Locking 11 packages to highest Rust 1.102.0-nightly compatible versions
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling thiserror v2.0.21
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling trit-core-orig v0.12.0 (/mnt/e/tmp/trit-parity-tools-20261222/native-diff-ws/crates/trit-orig)
+   Compiling trit-core v0.12.0 (/mnt/e/tmp/trit-parity-tools-20261222/count-real-ws/crates/trit-core)
+warning: unexpected `cfg` condition name: `kani`
+   --> /mnt/e/tmp/trit-parity-tools-20261222/native-diff-ws/crates/trit-orig/src/algebra.rs:302:7
+    |
+302 | #[cfg(kani)]
+    |       ^^^^
+    |
+    = help: expected names are: `docsrs`, `feature`, and `test` and 34 more
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(kani)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: `trit-core-orig` (lib) generated 1 warning
+   Compiling r27-miri-ws v0.1.0 (/mnt/e/tmp/trit-parity-tools-20261222/r27-evidence/r27-miri-ws)
+    Finished `release` profile [optimized] target(s) in 11.83s
+     Running `/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/bin/cargo-miri runner /tmp/trit-parity-tools-20261222/target-miri-sb/miri/x86_64-unknown-linux-gnu/release/miri_pos`
+warning: Miri does not support optimizations: the opt-level is ignored. The only effect of selecting a Cargo profile that enables optimizations (such as --release) is to apply its remaining settings, such as whether debug assertions and overflow checks are enabled.
+
+MIRI_POS_PROGRESS cases=500
+MIRI_POS_PROGRESS cases=1000
+MIRI_POS_PROGRESS cases=1500
+MIRI_POS_PROGRESS cases=2000
+MIRI_POS_DIFF_PASS cases=2000 unknowns_some=1409 unknowns_none=591
+warning: 1 warning emitted
+
+MIRI_SB_POS_EXIT=0

@@ -1,0 +1,197 @@
+No configuration file found, using built-in defaults.
+Proceed? [Y/n] y
+[WARNING] /tmp/trit-parity-tools-20261222/opamroot exists and is not empty
+Checking for available remotes: git.
+  - you won't be able to use rsync and local repositories unless you install the rsync command on your system.
+  - you won't be able to use mercurial repositories unless you install the hg command on your system.
+  - you won't be able to use darcs repositories unless you install the darcs command on your system.
+
+
+<><> Fetching repository information ><><><><><><><><><><><><><><><><><><><><><>
+[default] Initialised
+[WARNING] Shell not updated in non-interactive mode: use --shell-setup
+
+<><> Required setup - please read <><><><><><><><><><><><><><><><><><><><><><><>
+
+  In normal operation, opam only alters files within your opam root
+    (~/.opam by default; currently /tmp/trit-parity-tools-20261222/opamroot).
+
+  However, to best integrate with your system, some environment variables
+  should be set. If you allow it to, this initialisation step will update
+  your bash configuration by adding the following line to ~/.bashrc:
+
+    test -r '/tmp/trit-parity-tools-20261222/opamroot/opam-init/init.sh' && . '/tmp/trit-parity-tools-20261222/opamroot/opam-init/init.sh' > /dev/null 2> /dev/null || true
+
+  Otherwise, every time you want to access your opam installation, you will
+  need to run:
+
+    eval $(opam env)
+
+  You can always re-run this setup with 'opam init' later.
+
+
+<><> Installing new switch packages <><><><><><><><><><><><><><><><><><><><><><>
+Switch invariant: ["ocaml-base-compiler" {= "5.2.1"}]
+
+<><> Processing actions <><><><><><><><><><><><><><><><><><><><><><><><><><><><>
+⬇ retrieved ocaml-config.3  (cached)
+∗ installed base-bigarray.base
+∗ installed base-threads.base
+∗ installed base-unix.base
+∗ installed ocaml-options-vanilla.1
+⬇ retrieved ocaml-base-compiler.5.2.1  (cached)
+∗ installed ocaml-base-compiler.5.2.1
+∗ installed ocaml-config.3
+∗ installed ocaml.5.2.1
+∗ installed base-domains.base
+∗ installed base-nnp.base
+Done.
+# To update the current shell environment, run: eval $(opam env --switch=aeneas)
+ocamlc=5.2.1
+[WARNING] Failed checks on aeneas package definition from source at file:///mnt/e/tmp/trit-parity-tools-20261222/aeneas-src/src:
+             error 23: Missing field 'maintainer'
+The following actions will be performed:
+=== install 42 packages
+  ∗ backoff             0.1.1    [required by saturn]
+  ∗ calendar            3.0.0    [required by aeneas]
+  ∗ conf-gmp            5        [required by zarith]
+  ∗ conf-pkg-config     5        [required by zarith]
+  ∗ cppo                1.8.0    [required by ppx_deriving]
+  ∗ domain-local-await  1.0.1    [required by domainslib]
+  ∗ domainslib          0.5.2    [required by aeneas]
+  ∗ dune                3.25.0   [required by aeneas]
+  ∗ easy_logging        0.8.2    [required by aeneas]
+  ∗ fmt                 0.11.0   [required by logs, progress]
+  ∗ logs                0.10.0   [required by aeneas]
+  ∗ menhir              20260209 [required by aeneas]
+  ∗ menhirCST           20260209 [required by menhir]
+  ∗ menhirGLR           20260209 [required by menhir]
+  ∗ menhirLib           20260209 [required by menhir]
+  ∗ menhirSdk           20260209 [required by menhir]
+  ∗ mtime               2.2.0    [required by progress]
+  ∗ multicore-magic     2.3.2    [required by saturn]
+  ∗ ocaml-compiler-libs v0.17.0  [required by ppxlib]
+  ∗ ocamlbuild          0.16.1   [required by logs]
+  ∗ ocamlfind           1.9.8    [required by ppx_deriving, logs, zarith]
+  ∗ ocamlgraph          2.2.0    [required by aeneas]
+  ∗ optint              0.3.1    [required by progress]
+  ∗ ppx_derivers        1.2.1    [required by ppx_deriving]
+  ∗ ppx_deriving        6.2.0    [required by aeneas]
+  ∗ ppx_deriving_yojson 3.10.0   [required by aeneas]
+  ∗ ppxlib              0.39.0   [required by aeneas]
+  ∗ progress            0.5.0    [required by aeneas]
+  ∗ re                  1.14.0   [required by calendar]
+  ∗ result              1.5      [required by visitors]
+  ∗ saturn              1.0.0    [required by domainslib]
+  ∗ sexplib0            v0.17.0  [required by ppxlib]
+  ∗ stdlib-shims        0.3.0    [required by terminal]
+  ∗ terminal            0.5.0    [required by progress]
+  ∗ thread-table        1.0.0    [required by domain-local-await]
+  ∗ topkg               1.1.1    [required by logs]
+  ∗ unionFind           20250818 [required by aeneas]
+  ∗ uucp                18.0.0   [required by progress]
+  ∗ uutf                1.0.4    [required by progress]
+  ∗ visitors            20260520 [required by aeneas]
+  ∗ yojson              3.0.0    [required by aeneas]
+  ∗ zarith              1.14     [required by aeneas]
+
+The following system packages will first need to be installed:
+    libgmp-dev
+
+<><> Processing actions <><><><><><><><><><><><><><><><><><><><><><><><><><><><>
+⬇ retrieved conf-gmp.5  (cached)
+⬇ retrieved conf-pkg-config.5  (cached)
+⬇ retrieved backoff.0.1.1  (cached)
+⬇ retrieved calendar.3.0.0  (cached)
+⬇ retrieved cppo.1.8.0  (cached)
+∗ installed conf-gmp.5
+[NOTE] Requirement for system package libgmp-dev overridden in this switch. Use `opam option 'depext-bypass-="libgmp-dev"'` to revert.
+⬇ retrieved domain-local-await.1.0.1  (cached)
+⬇ retrieved domainslib.0.5.2  (cached)
+⬇ retrieved easy_logging.0.8.2  (cached)
+∗ installed conf-pkg-config.5
+⬇ retrieved fmt.0.11.0  (cached)
+⬇ retrieved logs.0.10.0  (cached)
+⬇ retrieved mtime.2.2.0  (cached)
+⬇ retrieved multicore-magic.2.3.2  (cached)
+⬇ retrieved ocaml-compiler-libs.v0.17.0  (cached)
+⬇ retrieved menhir.20260209, menhirCST.20260209, menhirGLR.20260209, menhirLib.20260209, menhirSdk.20260209  (cached)
+⬇ retrieved ocamlbuild.0.16.1  (cached)
+⬇ retrieved dune.3.25.0  (cached)
+⬇ retrieved ocamlfind.1.9.8  (cached)
+⬇ retrieved ocamlgraph.2.2.0  (cached)
+⬇ retrieved optint.0.3.1  (cached)
+⬇ retrieved ppx_derivers.1.2.1  (cached)
+⬇ retrieved ppx_deriving_yojson.3.10.0  (cached)
+⬇ retrieved ppx_deriving.6.2.0  (cached)
+⬇ retrieved re.1.14.0  (cached)
+⬇ retrieved result.1.5  (cached)
+⬇ retrieved saturn.1.0.0  (cached)
+⬇ retrieved sexplib0.v0.17.0  (cached)
+⬇ retrieved progress.0.5.0, terminal.0.5.0  (cached)
+⬇ retrieved ppxlib.0.39.0  (cached)
+⬇ retrieved stdlib-shims.0.3.0  (cached)
+⬇ retrieved thread-table.1.0.0  (cached)
+⬇ retrieved unionFind.20250818  (cached)
+⬇ retrieved uutf.1.0.4  (cached)
+⬇ retrieved topkg.1.1.1  (cached)
+⬇ retrieved visitors.20260520  (cached)
+⬇ retrieved yojson.3.0.0  (cached)
+⬇ retrieved uucp.18.0.0  (cached)
+⬇ retrieved zarith.1.14  (cached)
+∗ installed ocamlfind.1.9.8
+∗ installed ocamlbuild.0.16.1
+∗ installed zarith.1.14
+∗ installed topkg.1.1.1
+∗ installed uutf.1.0.4
+∗ installed fmt.0.11.0
+∗ installed logs.0.10.0
+∗ installed mtime.2.2.0
+∗ installed dune.3.25.0
+∗ installed uucp.18.0.0
+∗ installed backoff.0.1.1
+∗ installed menhirCST.20260209
+∗ installed menhirLib.20260209
+∗ installed menhirGLR.20260209
+∗ installed menhirSdk.20260209
+∗ installed cppo.1.8.0
+∗ installed ppx_derivers.1.2.1
+∗ installed optint.0.3.1
+∗ installed multicore-magic.2.3.2
+∗ installed result.1.5
+∗ installed ocaml-compiler-libs.v0.17.0
+∗ installed stdlib-shims.0.3.0
+∗ installed thread-table.1.0.0
+∗ installed sexplib0.v0.17.0
+∗ installed saturn.1.0.0
+∗ installed terminal.0.5.0
+∗ installed re.1.14.0
+∗ installed domain-local-await.1.0.1
+∗ installed ocamlgraph.2.2.0
+∗ installed unionFind.20250818
+∗ installed domainslib.0.5.2
+∗ installed calendar.3.0.0
+∗ installed progress.0.5.0
+∗ installed easy_logging.0.8.2
+∗ installed yojson.3.0.0
+∗ installed menhir.20260209
+∗ installed ppxlib.0.39.0
+∗ installed ppx_deriving.6.2.0
+∗ installed ppx_deriving_yojson.3.10.0
+∗ installed visitors.20260520
+Done.
+deps-done
+calendar              3.0.0       Library for handling dates and times in your program
+domainslib            0.5.2       Parallel Structures over Domains for Multicore OCaml
+dune                  3.25.0      Fast, portable, and opinionated build system
+easy_logging          0.8.2       Module to log messages. Aimed at being both powerful and easy to use
+menhir                20260209    An LR(1) parser generator
+ocaml                 5.2.1       The OCaml compiler (virtual package)
+ocamlgraph            2.2.0       A generic graph library for OCaml
+ppx_deriving          6.2.0       Type-driven code generation for OCaml
+ppxlib                0.39.0      Standard infrastructure for ppx rewriters
+progress              0.5.0       User-definable progress bars
+unionFind             20250818    Implementations of the union-find data structure
+visitors              20260520    An OCaml syntax extension for generating visitor classes
+yojson                3.0.0       Yojson is an optimized parsing and printing library for the JSON format
+zarith                1.14        Implements arithmetic and logical operations over arbitrary-precision integers

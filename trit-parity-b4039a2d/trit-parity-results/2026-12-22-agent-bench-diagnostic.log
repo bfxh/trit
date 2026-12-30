@@ -1,0 +1,9 @@
+agent-bench self-test: 324/331
+  FAIL go-max gold exit code: rc=1 want=0
+  FAIL go-max gold verdict class: class=failed want=passed
+  FAIL go-max gold gold passes command: nonzero=1
+  FAIL go-dedupe-order gold exit code: rc=1 want=0
+  FAIL go-dedupe-order gold verdict class: class=failed want=passed
+  FAIL go-dedupe-order gold gold passes command: nonzero=1
+  FAIL gold pass: [('go-max', 'failed'), ('go-dedupe-order', 'failed')]
+  ... 7 failures

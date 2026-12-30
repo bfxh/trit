@@ -1,0 +1,12 @@
+Deleted tag 'v1.2.3' (was d829524)
+dry-run：将执行
+  git tag -s v1.2.3 -m v1.2.3
+  签名：git tag -s（附注 + 签名）
+拒绝：没配 user.signingkey ⇒ `git tag -s` 无从签名（ssh 口径：git config --global gpg.format ssh && git config --global user.signingkey ~/.ssh/id_ed25519）
+      有意打一个未签名 tag 才加 --allow-unsigned；开了 required_signatures 之后它会过不了合并门（见 docs/engineering/AUTO-UPDATE.md §4）
+$ git tag -s … rc=0
+已创建已签名 tag v1.2.3（未推送；要推加 --push）
+$ git tag -a … rc=0
+已创建未签名 tag v1.2.3（未推送；要推加 --push）
+拒绝：tag v1.2.3 已存在
+self-test: 25/25 passed

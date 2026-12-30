@@ -1,0 +1,78 @@
+{
+  "round": 26,
+  "label": "二十五续",
+  "rustc_version": "rustc 1.102.0-nightly (739adecd4 2026-11-24)",
+  "cargo_package_invocations": [
+    "native-diff-ws: CARGO_NET_OFFLINE=true cargo rustc --release --offline -p trit-core-orig --lib -- -Z inline-mir=yes -Z inline-mir-threshold=1000 -Z inline-mir-hint-threshold=1000 --emit=mir (exit 0, 7.54s)",
+    "count-real-ws: CARGO_NET_OFFLINE=true cargo rustc --release --offline -p trit-core --lib -- -Z inline-mir=yes -Z inline-mir-threshold=1000 -Z inline-mir-hint-threshold=1000 --emit=mir (exit 0, 6.52s)"
+  ],
+  "inliner_note": "All std iterator/Option/closure logic is inlined into the local TriVec::count_unknowns MIR body by rustc's OWN MIR inliner (-Z inline-mir=yes). Remaining Call terminators are ONLY MIR intrinsics ctpop::<u64> (both) and ptr_offset_from_unsigned::<u64> (unmodified). MIR intrinsics have no MIR body in rustc (rustc_private dumper confirmed 'intrinsics have no instance MIR' earlier); they are modeled as primitive transitions in our interpreter.",
+  "input_representation_note": "Lean parseMirLinesC takes List (List Nat) of ASCII byte codes per line. Byte-for-byte identity with the pure-LF verbatim .mir function slice is verified directly from the delivered .lean chunk definitions (SHA-256 match recorded). This avoids kernel String.toList/Char primitive blowup that caused std::bad_alloc in a monolithic String decide attempt.",
+  "elided_marker_policy": "Only scope/let/debug/StorageLive/StorageDead markers and braces are skipped by explicit prefix rules (scope braces tracked by scopeDepth so scope-closing braces never close basic blocks). Every other line MUST match a grammar rule and consume its tokens exactly (optional ;, balanced parens/brackets/types, assert diagnostic message payload skipped structurally inside its parens), otherwise parseMirLinesC returns none and by decide fails. Kernel proofs confirm all non-header lines of both functions succeed and give exact ASTs with 0 folded computational statements.",
+  "functions": {
+    "U": {
+      "fid": 1000,
+      "ast_def": "FU",
+      "source_crate": {
+        "workspace": "native-diff-ws",
+        "package": "trit-core-orig",
+        "crate_source": "/mnt/e/tmp/trit-parity-tools-20261222/native-diff-ws/crates/trit-orig/src/bulk.rs"
+      },
+      "source_full_mir_linux_sha256": "426f65063c23005b07f7ca8631e6ea498c7cbb2fac54f61c0992175b4aee9216",
+      "source_full_mir_size_bytes": 7038870,
+      "function_raw_mir_file": "compiler-research-r26-unmod-inlined-count-unknowns.mir",
+      "function_raw_mir_sha256": "ee9f66dead755f7c9eb8ed695e959a55c6673491f3e1423bbd73aab1d1c9595d",
+      "function_line_range_1_in_full_mir": [
+        53974,
+        54302
+      ],
+      "physical_mir_lines": 329,
+      "ascii_line_lists_in_parser_input": 330,
+      "num_chunks": 28,
+      "num_by_decide_chunk_theorems": 28,
+      "main_parse_theorem": "MirFull.parse_mir_lines_u_ok",
+      "main_parse_theorem_statement": "parseMirLinesC 1000 ALL_LINES_U = some FU",
+      "ast_blocks_count": 14,
+      "ast_non_storage_statements": 35,
+      "raw_non_storage_statements": 35,
+      "ast_terminators": 14,
+      "raw_terminators": 14,
+      "storage_markers_elided": 66,
+      "reconstructed_from_lean_chunks_sha256": "ee9f66dead755f7c9eb8ed695e959a55c6673491f3e1423bbd73aab1d1c9595d",
+      "reconstruction_equals_raw_function_mir_bytes": true,
+      "independent_python_reparse_matches_ast": true
+    },
+    "R": {
+      "fid": 2000,
+      "ast_def": "FR",
+      "source_crate": {
+        "workspace": "count-real-ws",
+        "package": "trit-core",
+        "crate_source": "/mnt/e/tmp/trit-parity-tools-20261222/count-real-ws/crates/trit-core/src/bulk.rs"
+      },
+      "source_full_mir_linux_sha256": "1275afca3ad6cb7f62e8ca7b767c90dc3789bf20b160eba492bf79feefcd30b0",
+      "source_full_mir_size_bytes": 7015035,
+      "function_raw_mir_file": "compiler-research-r26-rewrite-inlined-count-unknowns.mir",
+      "function_raw_mir_sha256": "e76d5ee7d3b1e08a02e36a47aa2f66c8ca845122e61e7ec5476ffbc8eeaa4014",
+      "function_line_range_1_in_full_mir": [
+        53974,
+        54139
+      ],
+      "physical_mir_lines": 166,
+      "ascii_line_lists_in_parser_input": 167,
+      "num_chunks": 14,
+      "num_by_decide_chunk_theorems": 14,
+      "main_parse_theorem": "MirFull.parse_mir_lines_r_ok",
+      "main_parse_theorem_statement": "parseMirLinesC 2000 ALL_LINES_R = some FR",
+      "ast_blocks_count": 10,
+      "ast_non_storage_statements": 23,
+      "raw_non_storage_statements": 23,
+      "ast_terminators": 10,
+      "raw_terminators": 10,
+      "storage_markers_elided": 37,
+      "reconstructed_from_lean_chunks_sha256": "e76d5ee7d3b1e08a02e36a47aa2f66c8ca845122e61e7ec5476ffbc8eeaa4014",
+      "reconstruction_equals_raw_function_mir_bytes": true,
+      "independent_python_reparse_matches_ast": true
+    }
+  }
+}

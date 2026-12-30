@@ -1,0 +1,115 @@
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\pwaudit\Cargo.toml -p pwaudit -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\sansheng\Cargo.toml -p sansheng -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-attn\Cargo.toml -p trit-attn -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-bdd\Cargo.toml -p trit-bdd -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-belnap\Cargo.toml -p trit-belnap -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-bench\Cargo.toml -p trit-bench -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-build\Cargo.toml -p trit-build -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-capacity\Cargo.toml -p trit-capacity -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-circuit\Cargo.toml -p trit-circuit -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-clean\Cargo.toml -p trit-clean -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-cli\Cargo.toml -p trit-cli -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-codec\Cargo.toml -p trit-codec -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-core\Cargo.toml -p trit-core -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-count\Cargo.toml -p trit-count -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-data\Cargo.toml -p trit-data -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-doctor\Cargo.toml -p trit-doctor -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-dot\Cargo.toml -p trit-dot -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-embedded\Cargo.toml -p trit-embedded -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-eval\Cargo.toml -p trit-eval -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-evidence\Cargo.toml -p trit-evidence -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-export\Cargo.toml -p trit-export -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-float\Cargo.toml -p trit-float -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-fmt\Cargo.toml -p trit-fmt -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-fsguard\Cargo.toml -p trit-fsguard -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-fuzz\Cargo.toml -p trit-fuzz -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-gamescan\Cargo.toml -p trit-gamescan -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-gemm\Cargo.toml -p trit-gemm -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-gpu\Cargo.toml -p trit-gpu -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-graph\Cargo.toml -p trit-graph -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-immune\Cargo.toml -p trit-immune -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-ir\Cargo.toml -p trit-ir -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-learn\Cargo.toml -p trit-learn -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-log\Cargo.toml -p trit-log -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-lsp\Cargo.toml -p trit-lsp -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-machines\Cargo.toml -p trit-machines -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-mdd\Cargo.toml -p trit-mdd -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-mmap\Cargo.toml -p trit-mmap -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-mv\Cargo.toml -p trit-mv -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-net\Cargo.toml -p trit-net -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-num\Cargo.toml -p trit-num -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-ops\Cargo.toml -p trit-ops -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-orch\Cargo.toml -p trit-orch -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-parts\Cargo.toml -p trit-parts -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-policy\Cargo.toml -p trit-policy -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-procscan\Cargo.toml -p trit-procscan -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-re\Cargo.toml -p trit-re -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-redteam\Cargo.toml -p trit-redteam -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-sat\Cargo.toml -p trit-sat -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-schedule\Cargo.toml -p trit-schedule -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-simd\Cargo.toml -p trit-simd -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-splat\Cargo.toml -p trit-splat -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-tensor\Cargo.toml -p trit-tensor -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-texture\Cargo.toml -p trit-texture -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-train\Cargo.toml -p trit-train -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-unsafe\Cargo.toml -p trit-unsafe -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-wasm\Cargo.toml -p trit-wasm -- --check
+EXIT: 0
+COMMAND: cargo fmt --manifest-path E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-wspace\Cargo.toml -p trit-wspace -- --check
+EXIT: 0
+PACKAGES: 57 ROOTS: 749 FAILURES: 0

@@ -1,0 +1,5 @@
+=== RawModel typecheck ===
+D:\tmp\trit-parity-tools-20261222\final-raw-ctrl-raw-local-ternary\RawModel.lean:99:6: error: Invalid pattern variable: Variable name must be atomic, but `value.Ternary.False` has multiple components
+D:\tmp\trit-parity-tools-20261222\final-raw-ctrl-raw-local-ternary\RawModel.lean:90:5: error: elabDoMatch: `sorryAx` is not a matcher
+D:\tmp\trit-parity-tools-20261222\final-raw-ctrl-raw-local-ternary\RawModel.lean:81:2: warning: declaration uses `sorry`
+EXIT=1

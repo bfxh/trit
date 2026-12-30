@@ -1,0 +1,20 @@
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/CompiledCarryProof.lean:110:24: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/CompiledCarryProof.lean:118:2: error: Type mismatch
+  of_decide_eq_true (id (Eq.refl true)) (BitVec.getLsbD a i) (BitVec.getLsbD (b ^^^ p) i)
+has type
+  (BitVec.getLsbD (b ^^^ p) i || decide (BitVec.getLsbD a i = BitVec.getLsbD a i) ||
+      !BitVec.getLsbD a i && BitVec.getLsbD (b ^^^ p) i) =
+    true
+but is expected to have type
+  (BitVec.getLsbD (b ^^^ p) i || BitVec.getLsbD a i) =
+    (BitVec.getLsbD a i || decide True && !BitVec.getLsbD a i && BitVec.getLsbD (b ^^^ p) i)
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/CompiledCarryProof.lean:117:17: warning: This simp argument is unused:
+  Bool.true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hi]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

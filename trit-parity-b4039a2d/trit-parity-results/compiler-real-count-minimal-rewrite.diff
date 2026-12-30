@@ -1,0 +1,23 @@
+--- a/crates/trit-core/src/bulk.rs
++++ b/crates/trit-core/src/bulk.rs
+@@ -283,9 +283,17 @@
+ 
+     /// `Unknown` 的个数。
+     pub fn count_unknowns(&self) -> usize {
+-        self.unknowns.as_ref().map_or(0, |planes| {
+-            planes.iter().map(|w| w.count_ones() as usize).sum()
+-        })
++        if let Some(planes) = self.unknowns.as_ref() {
++            let mut total = 0usize;
++            let mut i = 0usize;
++            while i < planes.len() {
++                total += planes[i].count_ones() as usize;
++                i += 1;
++            }
++            total
++        } else {
++            0
++        }
+     }
+ 
+     /// 取整个字（64 路）的位并行表示。

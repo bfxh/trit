@@ -1,0 +1,9 @@
+=== ExtractBulkFromReplace axioms ===
+'extract_bulk_replace.TriVec.replace_unknowns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_replace.core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ExtractBulkFromReplace.replace_unknowns_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromReplace.replace_unknowns_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromReplace.sliceIterAllAux_unit_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

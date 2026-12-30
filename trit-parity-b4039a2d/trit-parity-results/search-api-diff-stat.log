@@ -1,0 +1,9 @@
+ crates/trit-mdd/examples/mod3_parity.rs    | 152 +--------
+ crates/trit-mdd/examples/mod3_search.rs    | 458 +++++++++++++++++++++++++
+ docs/research/TRIT-PARITY.md               |  12 +-
+ scripts/god_object_surface.json            |   8 +-
+ scripts/module_budget_baseline.json        |   6 +-
+ scripts/mutants/tools__constraints.py.json |  12 +
+ tools/constraints.py                       | 529 +++++++++++++++++++++--------
+ tools/tests/test_constraints_api.py        | 346 +++++++++++++++++++
+ 8 files changed, 1241 insertions(+), 282 deletions(-)

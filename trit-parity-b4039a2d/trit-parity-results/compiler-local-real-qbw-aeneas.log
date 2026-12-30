@@ -1,0 +1,24 @@
+[[92mInfo[39m ] Imported: trit_core.llbc
+[?25lApplied prepasses:  [--------------------------------------------------]  0/73 ⠋Applied prepasses:  [--------------------------------------------------]  1/73 ⠋Applied prepasses:  [########------------------------------------------] 13/73 ⠋Applied prepasses:  [##################################################] 73/73 ✔️
+[?25h[?25lTranslated globals:  [---------------------------------------------------] 0/0 ⠋Translated globals:  [---------------------------------------------------] 0/0 ✔️
+[?25h[?25lTranslated opaque functions:  [----------------------------------------]  0/35 ⠋Translated opaque functions:  [########################################] 35/35 ✔️
+[?25h[?25lTranslated transparent functions:  [-----------------------------------]  0/15 ⠋Translated transparent functions:  [##---------------------------------]  1/15 ⠋Translated transparent functions:  [##############---------------------]  6/15 ⠙Translated transparent functions:  [#####################--------------]  9/15 ⠙Translated transparent functions:  [##############################-----] 13/15 ⠙Translated transparent functions:  [################################---] 14/15 ⠹Translated transparent functions:  [###################################] 15/15 ⠹Translated transparent functions:  [###################################] 15/15 ✔️
+[?25h[?25lTranslated trait declarations:  [--------------------------------------]  0/31 ⠋Translated trait declarations:  [###########---------------------------]  9/31 ✔️
+[?25h[?25lTranslated trait impls:  [---------------------------------------------]  0/35 ⠋Translated trait impls:  [###################--------------------------] 15/35 ✔️
+[?25h[?25lPost-processed translated opaque functions:  [-------------------------]  0/35 ⠋Post-processed translated opaque functions:  [-------------------------]  1/35 ⠋Post-processed translated opaque functions:  [#########################] 35/35 ✔️
+[?25h[?25lPost-processed translated transparent functions:  [--------------------]  0/15 ⠋Post-processed translated transparent functions:  [#-------------------]  1/15 ⠋Post-processed translated transparent functions:  [####################] 15/15 ⠋Post-processed translated transparent functions:  [####################] 15/15 ✔️
+[?25h[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'all'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Generated: ./TritCore.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.474781 seconds

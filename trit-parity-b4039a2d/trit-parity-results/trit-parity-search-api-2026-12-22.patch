@@ -1,0 +1,3881 @@
+diff --git a/crates/trit-core/src/pack.rs b/crates/trit-core/src/pack.rs
+index 627ed47a..71d5e9c5 100644
+--- a/crates/trit-core/src/pack.rs
++++ b/crates/trit-core/src/pack.rs
+@@ -9,7 +9,7 @@
+ //! 这一节是**格式契约**，改动它等于改格式，必须走新版本号而不是原地调整。
+ //!
+ //! 1. **数字映射**：`False = 0`、`Unknown = 1`、`True = 2`。
+-//!    与 [`Ternary`] 的枚举序号一致，但**不要依赖** `Ternary` 的 serde 表示——那是另一套编码。
++//!    与 [`crate::value::Ternary`] 的枚举序号一致，但**不要依赖** `Ternary` 的 serde 表示——那是另一套编码。
+ //! 2. **低位 trit 优先**：一个字节内 `trit[0]` 是最低有效位，权重 `3^0`；
+ //!    `trit[4]` 权重 `3^4 = 81`。因此 `byte = Σ trit[i] · 3^i`。
+ //! 3. **合法字节**：`0..=242`。`243..=255` 是非法码，解码必须返回
+@@ -56,12 +56,19 @@ pub enum PackError {
+     },
+ }
+ 
++#[cfg(all(test, feature = "alloc"))]
+ use crate::value::Ternary;
+ 
++mod pack_encode;
++pub use pack_encode::{Packed5, dual_rail_bytes, pack_into};
+ #[cfg(feature = "alloc")]
+ mod pack_alloc;
+ #[cfg(feature = "alloc")]
+-pub use pack_alloc::{Packed5Vec, pack, unpack, unpack_canonical};
++mod pack_decode;
++#[cfg(feature = "alloc")]
++pub use pack_alloc::{Packed5Vec, pack, unpack_canonical};
++#[cfg(feature = "alloc")]
++pub use pack_decode::{unpack, unpack_into};
+ 
+ /// 一个字节能装几个 trit。
+ pub const TRITS_PER_BYTE: usize = 5;
+@@ -69,98 +76,6 @@ pub const TRITS_PER_BYTE: usize = 5;
+ /// 每字节最多表示的组合数。
+ pub const COMBINATIONS: u16 = 243;
+ 
+-/// `3^i`，`i ∈ 0..5`。
+-const POW3: [u16; TRITS_PER_BYTE] = [1, 3, 9, 27, 81];
+-
+-/// 无分配打包：把 trit 序列写进调用方给的缓冲区。
+-///
+-/// 这是 [`pack`] 的无 alloc 版本，线格式完全同一套实现。
+-/// `out.len()` 必须至少为 `values.len().div_ceil(5)`；多余字节不写。
+-pub fn pack_into(values: &[Ternary], out: &mut [u8]) -> Result<(), PackError> {
+-    let need = values.len().div_ceil(TRITS_PER_BYTE);
+-    if out.len() < need {
+-        return Err(PackError::WrongByteCount {
+-            expected: need,
+-            actual: out.len(),
+-        });
+-    }
+-    for (slot, chunk) in values.chunks(TRITS_PER_BYTE).enumerate() {
+-        let mut byte = 0u8;
+-        let mut power = 1u8;
+-        for value in chunk {
+-            byte += digit(*value) * power;
+-            power *= 3;
+-        }
+-        out[slot] = byte;
+-    }
+-    Ok(())
+-}
+-
+-/// 同样内容在双导轨表示下要多少字节（2 bit/trit）。
+-pub fn dual_rail_bytes(len: usize) -> usize {
+-    len.div_ceil(4)
+-}
+-
+-fn digit(value: Ternary) -> u8 {
+-    match value {
+-        Ternary::False => 0,
+-        Ternary::Unknown => 1,
+-        Ternary::True => 2,
+-    }
+-}
+-
+-/// 一个字节里的 5 个 trit。
+-///
+-/// 不变量：内部 `u8` 恒 `< 243`。构造函数是唯一的对外入口，
+-/// 因此 [`Packed5::digit`] 不需要再判非法码。
+-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+-#[repr(transparent)]
+-pub struct Packed5(u8);
+-
+-impl Packed5 {
+-    /// 一个 `Packed5` 能装几个 trit。
+-    pub const CAPACITY: usize = TRITS_PER_BYTE;
+-
+-    /// 外部字节入口：拒绝 `243..=255`。
+-    pub fn try_new(byte: u8) -> Result<Self, PackError> {
+-        if u16::from(byte) >= COMBINATIONS {
+-            return Err(PackError::InvalidByte(byte));
+-        }
+-        Ok(Self(byte))
+-    }
+-
+-    /// 由 5 个 trit 构造（低位在前）。
+-    pub fn from_digits(digits: [Ternary; TRITS_PER_BYTE]) -> Self {
+-        let mut code = 0u16;
+-        for (i, d) in digits.iter().enumerate() {
+-            code += u16::from(digit(*d)) * POW3[i];
+-        }
+-        debug_assert!(code < COMBINATIONS);
+-        Self(code as u8)
+-    }
+-
+-    /// 底层字节。
+-    pub fn as_byte(self) -> u8 {
+-        self.0
+-    }
+-
+-    /// 取第 `index` 个 trit。`index` 必须 `< 5`。
+-    pub fn digit(self, index: usize) -> Ternary {
+-        debug_assert!(index < TRITS_PER_BYTE);
+-        let weight = POW3[index];
+-        match (u16::from(self.0) / weight) % 3 {
+-            0 => Ternary::False,
+-            1 => Ternary::Unknown,
+-            _ => Ternary::True,
+-        }
+-    }
+-
+-    /// 展开成 5 个 trit。
+-    pub fn unpack(self) -> [Ternary; TRITS_PER_BYTE] {
+-        core::array::from_fn(|i| self.digit(i))
+-    }
+-}
+-
+ #[cfg(all(test, feature = "alloc"))]
+ mod tests {
+     use super::*;
+@@ -224,6 +139,39 @@ mod tests {
+         assert!(matches!(unpack(&[0], 6), Err(PackError::Length { .. })));
+     }
+ 
++    #[test]
++    fn unpack_into_matches_loose_path_and_checks_tail() {
++        let values = [
++            Ternary::True,
++            Ternary::Unknown,
++            Ternary::False,
++            Ternary::Unknown,
++            Ternary::True,
++            Ternary::True,
++            Ternary::False,
++        ];
++        let bytes = pack(&values);
++        let mut out = vec![Ternary::Unknown; values.len() + 3];
++        unpack_into(&bytes, values.len(), &mut out).unwrap();
++        assert_eq!(&out[..values.len()], &values[..]);
++
++        let mut prefix = vec![Ternary::False; 4];
++        unpack_into(&bytes, 3, &mut prefix).unwrap();
++        assert_eq!(prefix[..3], unpack(&bytes, 3).unwrap()[..]);
++
++        let mut small = vec![Ternary::False; values.len() - 1];
++        assert!(matches!(
++            unpack_into(&bytes, values.len(), &mut small),
++            Err(PackError::Length { .. })
++        ));
++
++        let mut tail_buf = vec![Ternary::False; 5];
++        assert!(matches!(
++            unpack_into(&[0, 243], 5, &mut tail_buf),
++            Err(PackError::InvalidByte(243))
++        ));
++    }
++
+     #[test]
+     fn density_beats_dual_rail() {
+         let len = 100;
+diff --git a/crates/trit-core/src/pack/pack_alloc.rs b/crates/trit-core/src/pack/pack_alloc.rs
+index ab3fe9e5..254c8bb1 100644
+--- a/crates/trit-core/src/pack/pack_alloc.rs
++++ b/crates/trit-core/src/pack/pack_alloc.rs
+@@ -1,5 +1,6 @@
+ //! `alloc` 下的 5-trit/byte 打包与严格解码；无分配路径见 [`crate::pack`]。
+ 
++use super::pack_decode::EXPAND;
+ use super::{COMBINATIONS, PackError, Packed5, TRITS_PER_BYTE, pack_into};
+ use crate::value::Ternary;
+ use alloc::{vec, vec::Vec};
+@@ -7,45 +8,14 @@ use alloc::{vec, vec::Vec};
+ /// 把 trit 序列打包成字节；最后不足 5 个的低位补 `F`（解码时按长度截断）。
+ pub fn pack(values: &[Ternary]) -> Vec<u8> {
+     let mut out = vec![0u8; values.len().div_ceil(TRITS_PER_BYTE)];
+-    // 长度恰好够，`pack_into` 不会失败；保持返回值与旧签名一致。
+     let _ = pack_into(values, &mut out);
+     out
+ }
+ 
+-/// 解码前 `len` 个 trit；`bytes` 里没被用到的尾部 trit 会被丢弃。
+-///
+-/// 宽松路径：不校验 padding 是否 canonical，也允许 `bytes` 长于 `len` 所需。
+-/// 需要严格校验时用 [`unpack_canonical`]。
+-pub fn unpack(bytes: &[u8], len: usize) -> Result<Vec<Ternary>, PackError> {
+-    if len > bytes.len() * TRITS_PER_BYTE {
+-        return Err(PackError::Length {
+-            expected: len,
+-            available: bytes.len() * TRITS_PER_BYTE,
+-        });
+-    }
+-    let mut out = Vec::with_capacity(len.min(bytes.len() * TRITS_PER_BYTE));
+-    for byte in bytes {
+-        if u16::from(*byte) >= COMBINATIONS {
+-            return Err(PackError::InvalidByte(*byte));
+-        }
+-        let mut rest = u16::from(*byte);
+-        for _ in 0..TRITS_PER_BYTE {
+-            out.push(match rest % 3 {
+-                0 => Ternary::False,
+-                1 => Ternary::Unknown,
+-                _ => Ternary::True,
+-            });
+-            rest /= 3;
+-        }
+-    }
+-    out.truncate(len);
+-    Ok(out)
+-}
+-
+ /// 严格解码：字节数必须精确等于 `len.div_ceil(5)`，且尾部填充必须是 `False`。
+ ///
+ /// 这是**唯一**能保证「同一逻辑值只有一种字节表示」的入口。
+-/// 用宽松的 [`unpack`] 接受非规范输入，会让同一序列出现多种字节串，
++/// 用宽松的 [`super::unpack`] 接受非规范输入，会让同一序列出现多种字节串，
+ /// 进而破坏哈希、签名与相等比较。
+ pub fn unpack_canonical(bytes: &[u8], len: usize) -> Result<Vec<Ternary>, PackError> {
+     let expected = len.div_ceil(TRITS_PER_BYTE);
+@@ -56,17 +26,15 @@ pub fn unpack_canonical(bytes: &[u8], len: usize) -> Result<Vec<Ternary>, PackEr
+         });
+     }
+     let mut out = Vec::with_capacity(len);
+-    for byte in bytes {
+-        let packed = Packed5::try_new(*byte)?;
+-        let take = TRITS_PER_BYTE.min(len - out.len());
+-        for i in 0..take {
+-            out.push(packed.digit(i));
++    for &byte in bytes {
++        if u16::from(byte) >= COMBINATIONS {
++            return Err(PackError::InvalidByte(byte));
+         }
+-        // 未使用的槽位必须是 False；否则不是 canonical 编码
+-        for i in take..TRITS_PER_BYTE {
+-            if packed.digit(i) != Ternary::False {
+-                return Err(PackError::NonCanonicalPadding(*byte));
+-            }
++        let digits = &EXPAND[byte as usize];
++        let take = TRITS_PER_BYTE.min(len - out.len());
++        out.extend_from_slice(&digits[..take]);
++        if take < TRITS_PER_BYTE && digits[take..].iter().any(|&digit| digit != Ternary::False) {
++            return Err(PackError::NonCanonicalPadding(byte));
+         }
+     }
+     Ok(out)
+@@ -93,7 +61,6 @@ impl Packed5Vec {
+ 
+     /// 外部字节入口：校验字节数、非法码与 padding。
+     pub fn try_from_bytes(bytes: Vec<u8>, len: usize) -> Result<Self, PackError> {
+-        // 复用严格解码走一遍校验，避免两套规则各写一遍
+         unpack_canonical(&bytes, len)?;
+         Ok(Self { len, bytes })
+     }
+@@ -119,7 +86,6 @@ impl Packed5Vec {
+             return None;
+         }
+         let byte = *self.bytes.get(index / TRITS_PER_BYTE)?;
+-        // 构造期已保证 byte < 243
+         Some(Packed5(byte).digit(index % TRITS_PER_BYTE))
+     }
+ 
+diff --git a/crates/trit-core/src/pack/pack_decode.rs b/crates/trit-core/src/pack/pack_decode.rs
+new file mode 100644
+index 00000000..49843b1a
+--- /dev/null
++++ b/crates/trit-core/src/pack/pack_decode.rs
+@@ -0,0 +1,108 @@
++use super::{COMBINATIONS, PackError, TRITS_PER_BYTE};
++use crate::value::Ternary;
++use alloc::vec::Vec;
++
++pub(super) static EXPAND: [[Ternary; TRITS_PER_BYTE]; COMBINATIONS as usize] = build_expand();
++
++const fn build_expand() -> [[Ternary; TRITS_PER_BYTE]; COMBINATIONS as usize] {
++    let mut table = [[Ternary::False; TRITS_PER_BYTE]; COMBINATIONS as usize];
++    let mut byte = 0usize;
++    while byte < COMBINATIONS as usize {
++        let mut rest = byte as u16;
++        let mut i = 0;
++        while i < TRITS_PER_BYTE {
++            table[byte][i] = match rest % 3 {
++                0 => Ternary::False,
++                1 => Ternary::Unknown,
++                _ => Ternary::True,
++            };
++            rest /= 3;
++            i += 1;
++        }
++        byte += 1;
++    }
++    table
++}
++
++/// 解码前 `len` 个 trit；`bytes` 里没被用到的尾部 trit 会被丢弃。
++///
++/// 宽松路径：不校验 padding 是否 canonical，也允许 `bytes` 长于 `len` 所需。
++/// 需要严格校验时用 [`super::unpack_canonical`]。
++pub fn unpack(bytes: &[u8], len: usize) -> Result<Vec<Ternary>, PackError> {
++    if len > bytes.len() * TRITS_PER_BYTE {
++        return Err(PackError::Length {
++            expected: len,
++            available: bytes.len() * TRITS_PER_BYTE,
++        });
++    }
++    let full = len / TRITS_PER_BYTE;
++    let rem = len % TRITS_PER_BYTE;
++    let needed = len.div_ceil(TRITS_PER_BYTE);
++    let mut out = Vec::with_capacity(len);
++    for &byte in &bytes[..full] {
++        if u16::from(byte) >= COMBINATIONS {
++            return Err(PackError::InvalidByte(byte));
++        }
++        out.extend_from_slice(&EXPAND[byte as usize]);
++    }
++    if rem != 0 {
++        let byte = bytes[full];
++        if u16::from(byte) >= COMBINATIONS {
++            return Err(PackError::InvalidByte(byte));
++        }
++        out.extend_from_slice(&EXPAND[byte as usize][..rem]);
++    }
++    // 未解码的尾部字节也必须按原顺序拒绝非法码。
++    if let Some(&byte) = bytes[needed..]
++        .iter()
++        .find(|&&byte| u16::from(byte) >= COMBINATIONS)
++    {
++        return Err(PackError::InvalidByte(byte));
++    }
++    Ok(out)
++}
++
++/// 无分配解码：把 `bytes` 的前 `len` 个 trit 写进调用方给的 `out[..len]`。
++///
++/// 宽松路径，语义与 [`unpack`] 相同：`bytes` 可长于所需、不校验 padding，
++/// 但即使尾部不会被解码，也会按原顺序拒绝其中的非法字节。
++/// 若返回错误，`out` 中已解码的前缀可能已被写入。
++pub fn unpack_into(bytes: &[u8], len: usize, out: &mut [Ternary]) -> Result<(), PackError> {
++    if len > bytes.len() * TRITS_PER_BYTE {
++        return Err(PackError::Length {
++            expected: len,
++            available: bytes.len() * TRITS_PER_BYTE,
++        });
++    }
++    if out.len() < len {
++        return Err(PackError::Length {
++            expected: len,
++            available: out.len(),
++        });
++    }
++    let full = len / TRITS_PER_BYTE;
++    let rem = len % TRITS_PER_BYTE;
++    let needed = len.div_ceil(TRITS_PER_BYTE);
++    let (chunks, _) = out[..full * TRITS_PER_BYTE].as_chunks_mut::<TRITS_PER_BYTE>();
++    for (chunk, &byte) in chunks.iter_mut().zip(&bytes[..full]) {
++        if u16::from(byte) >= COMBINATIONS {
++            return Err(PackError::InvalidByte(byte));
++        }
++        chunk.copy_from_slice(&EXPAND[byte as usize]);
++    }
++    if rem != 0 {
++        let byte = bytes[full];
++        if u16::from(byte) >= COMBINATIONS {
++            return Err(PackError::InvalidByte(byte));
++        }
++        let start = full * TRITS_PER_BYTE;
++        out[start..len].copy_from_slice(&EXPAND[byte as usize][..rem]);
++    }
++    if let Some(&byte) = bytes[needed..]
++        .iter()
++        .find(|&&byte| u16::from(byte) >= COMBINATIONS)
++    {
++        return Err(PackError::InvalidByte(byte));
++    }
++    Ok(())
++}
+diff --git a/crates/trit-core/src/pack/pack_encode.rs b/crates/trit-core/src/pack/pack_encode.rs
+new file mode 100644
+index 00000000..6fa2497a
+--- /dev/null
++++ b/crates/trit-core/src/pack/pack_encode.rs
+@@ -0,0 +1,98 @@
++use super::{COMBINATIONS, PackError, TRITS_PER_BYTE};
++use crate::value::Ternary;
++
++const POW3: [u16; TRITS_PER_BYTE] = [1, 3, 9, 27, 81];
++
++/// 无分配打包：把 trit 序列写进调用方给的缓冲区。
++///
++/// 这是 [`super::pack`] 的无 alloc 版本，线格式完全同一套实现。
++/// `out.len()` 必须至少为 `values.len().div_ceil(5)`；多余字节不写。
++pub fn pack_into(values: &[Ternary], out: &mut [u8]) -> Result<(), PackError> {
++    let need = values.len().div_ceil(TRITS_PER_BYTE);
++    if out.len() < need {
++        return Err(PackError::WrongByteCount {
++            expected: need,
++            actual: out.len(),
++        });
++    }
++    let (chunks, tail) = values.as_chunks::<TRITS_PER_BYTE>();
++    for (slot, chunk) in out.iter_mut().zip(chunks) {
++        *slot = digit(chunk[0])
++            + 3 * digit(chunk[1])
++            + 9 * digit(chunk[2])
++            + 27 * digit(chunk[3])
++            + 81 * digit(chunk[4]);
++    }
++    if !tail.is_empty() {
++        let mut byte = 0u8;
++        let mut power = 1u8;
++        for value in tail {
++            byte += digit(*value) * power;
++            power *= 3;
++        }
++        out[values.len() / TRITS_PER_BYTE] = byte;
++    }
++    Ok(())
++}
++
++/// 同样内容在双导轨表示下要多少字节（2 bit/trit）。
++pub fn dual_rail_bytes(len: usize) -> usize {
++    len.div_ceil(4)
++}
++
++#[inline(always)]
++fn digit(value: Ternary) -> u8 {
++    value.index() as u8
++}
++
++/// 一个字节里的 5 个 trit。
++///
++/// 不变量：内部 `u8` 恒 `< 243`。构造函数是唯一的对外入口，
++/// 因此 [`Packed5::digit`] 不需要再判非法码。
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
++#[repr(transparent)]
++pub struct Packed5(pub(super) u8);
++
++impl Packed5 {
++    /// 一个 `Packed5` 能装几个 trit。
++    pub const CAPACITY: usize = TRITS_PER_BYTE;
++
++    /// 外部字节入口：拒绝 `243..=255`。
++    pub fn try_new(byte: u8) -> Result<Self, PackError> {
++        if u16::from(byte) >= COMBINATIONS {
++            return Err(PackError::InvalidByte(byte));
++        }
++        Ok(Self(byte))
++    }
++
++    /// 由 5 个 trit 构造（低位在前）。
++    pub fn from_digits(digits: [Ternary; TRITS_PER_BYTE]) -> Self {
++        let mut code = 0u16;
++        for (i, d) in digits.iter().enumerate() {
++            code += u16::from(digit(*d)) * POW3[i];
++        }
++        debug_assert!(code < COMBINATIONS);
++        Self(code as u8)
++    }
++
++    /// 底层字节。
++    pub fn as_byte(self) -> u8 {
++        self.0
++    }
++
++    /// 取第 `index` 个 trit。`index` 必须 `< 5`。
++    pub fn digit(self, index: usize) -> Ternary {
++        debug_assert!(index < TRITS_PER_BYTE);
++        let weight = POW3[index];
++        match (u16::from(self.0) / weight) % 3 {
++            0 => Ternary::False,
++            1 => Ternary::Unknown,
++            _ => Ternary::True,
++        }
++    }
++
++    /// 展开成 5 个 trit。
++    pub fn unpack(self) -> [Ternary; TRITS_PER_BYTE] {
++        core::array::from_fn(|i| self.digit(i))
++    }
++}
+diff --git a/crates/trit-core/src/value.rs b/crates/trit-core/src/value.rs
+index 7dd37990..665d8740 100644
+--- a/crates/trit-core/src/value.rs
++++ b/crates/trit-core/src/value.rs
+@@ -42,12 +42,10 @@ impl From<bool> for Ternary {
+ impl core::ops::Not for Ternary {
+     type Output = Self;
+ 
++    #[inline(always)]
+     fn not(self) -> Self {
+-        match self {
+-            Self::False => Self::True,
+-            Self::True => Self::False,
+-            Self::Unknown => Self::Unknown,
+-        }
++        // False(0) <-> True(2), Unknown(1) stays 1: exactly 2 - index.
++        Self::from_index(2 - self.index())
+     }
+ }
+ 
+@@ -55,12 +53,9 @@ impl core::ops::Not for Ternary {
+ impl core::ops::BitAnd for Ternary {
+     type Output = Self;
+ 
++    #[inline(always)]
+     fn bitand(self, other: Self) -> Self {
+-        match (self, other) {
+-            (Self::False, _) | (_, Self::False) => Self::False,
+-            (Self::True, Self::True) => Self::True,
+-            _ => Self::Unknown,
+-        }
++        Self::from_index(self.index().min(other.index()))
+     }
+ }
+ 
+@@ -68,12 +63,9 @@ impl core::ops::BitAnd for Ternary {
+ impl core::ops::BitOr for Ternary {
+     type Output = Self;
+ 
++    #[inline(always)]
+     fn bitor(self, other: Self) -> Self {
+-        match (self, other) {
+-            (Self::True, _) | (_, Self::True) => Self::True,
+-            (Self::False, Self::False) => Self::False,
+-            _ => Self::Unknown,
+-        }
++        Self::from_index(self.index().max(other.index()))
+     }
+ }
+ 
+@@ -82,12 +74,17 @@ impl core::ops::BitOr for Ternary {
+ impl core::ops::BitXor for Ternary {
+     type Output = Self;
+ 
++    #[inline(always)]
+     fn bitxor(self, other: Self) -> Self {
+-        match (self, other) {
+-            (Self::Unknown, _) | (_, Self::Unknown) => Self::Unknown,
+-            (Self::True, Self::True) | (Self::False, Self::False) => Self::False,
+-            _ => Self::True,
+-        }
++        let (a, b) = (self.index() as u8, other.index() as u8);
++        let v: usize = if a == 1 || b == 1 {
++            1
++        } else if a == b {
++            0
++        } else {
++            2
++        };
++        Self::from_index(v)
+     }
+ } // END K3 OPS
+ 
+@@ -103,12 +100,14 @@ impl Ternary {
+     pub const ALL: [Self; 3] = [Self::False, Self::Unknown, Self::True];
+ 
+     /// 三态序号：`False = 0`、`Unknown = 1`、`True = 2`（可用来索引 9 项 LUT）。
++    #[inline(always)]
+     pub const fn index(self) -> usize {
+         // `repr(u8)` + 声明顺序（False < Unknown < True）⇒ 这个转换是免费的。
+         self as usize
+     }
+ 
+     /// 由序号还原；`0/1/2` 之外回退到 `Unknown`（保守）。
++    #[inline(always)]
+     pub const fn from_index(index: usize) -> Self {
+         match index {
+             0 => Self::False,
+@@ -119,6 +118,7 @@ impl Ternary {
+     }
+ 
+     /// `bool -> Ternary`：`true -> True`，`false -> False`（无分支 Select）。
++    #[inline(always)]
+     pub const fn from_bool(value: bool) -> Self {
+         if value { Self::True } else { Self::False }
+     }
+diff --git a/crates/trit-mdd/examples/mod3_parity.rs b/crates/trit-mdd/examples/mod3_parity.rs
+new file mode 100644
+index 00000000..69b6dbc6
+--- /dev/null
++++ b/crates/trit-mdd/examples/mod3_parity.rs
+@@ -0,0 +1,259 @@
++//! Exact MOD3 on legal trits. Run: cargo run --release -p trit-mdd --example mod3_parity
++//! Symbol labels follow TritMod3.val3, not Ternary::index. No K3 operations.
++#![forbid(unsafe_code)]
++
++mod mod3_search;
++
++#[cfg(test)]
++use mod3_search::search;
++use std::hint::black_box;
++use std::time::Instant;
++use trit_core::{Ternary, TriVec};
++
++const SYMBOL: [Ternary; 3] = [Ternary::False, Ternary::True, Ternary::Unknown];
++const ODD: u64 = 0xaaaa_aaaa_aaaa_aaaa;
++
++fn residue(x: &[Ternary]) -> usize {
++    x.iter().fold(0, |s, t| {
++        (s + match t {
++            Ternary::False => 0,
++            Ternary::True => 1,
++            Ternary::Unknown => 2,
++        }) % 3
++    })
++}
++
++// Physical implementation of the single F3 probe: two binary reductions.
++fn planes(x: &TriVec) -> usize {
++    let count = |xs: &[u64]| xs.iter().map(|v| v.count_ones() as usize).sum::<usize>();
++    (count(x.ones()) % 3 + 2 * (x.unknowns().map_or(0, count) % 3)) % 3
++}
++
++// Reset the transducer per 64-bit word. Trailing zeros contribute nothing.
++fn carry_word(a: u64, b: u64) -> (u64, bool) {
++    debug_assert_eq!(a & b, 0);
++    let g = !a & (b ^ ODD);
++    let (sum, carry) = (a | g).overflowing_add(g);
++    (sum ^ ODD, carry)
++}
++
++fn packed(x: &TriVec) -> usize {
++    let b = x.unknowns();
++    let mut acc = 0usize;
++    for (j, &a) in x.ones().iter().enumerate() {
++        let (q, carry) = carry_word(a, b.map_or(0, |bs| bs[j]));
++        // q.popcount() + carry - 64  (mod 3).
++        acc += q.count_ones() as usize + usize::from(carry) + 2;
++    }
++    acc % 3
++}
++
++// The protocol sees only one answer per invocation; it cannot inspect a trit.
++// Each query is a constant XOR at most three rail bits at adjacent sites.
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++enum Hidden {
++    Start,
++    IsZero,
++    NotTwo,
++}
++
++fn protocol(n: usize, mut ask: impl FnMut(usize, Hidden) -> bool) -> usize {
++    if n == 0 {
++        return 0;
++    }
++    let mut state = Hidden::Start;
++    let mut changes = 0;
++    for i in 0..n {
++        if ask(i, state) {
++            state = Hidden::NotTwo;
++        } else {
++            changes += 1;
++            state = Hidden::IsZero;
++        }
++    }
++    (2 * (changes % 3) + usize::from(ask(n, state))) % 3
++}
++
++fn oracle(x: &TriVec, i: usize, h: Hidden) -> bool {
++    let a = |j: usize| (x.ones()[j / 64] >> (j % 64)) & 1 != 0;
++    let b = |j: usize| {
++        x.unknowns()
++            .is_some_and(|b| (b[j / 64] >> (j % 64)) & 1 != 0)
++    };
++    let t = match h {
++        Hidden::Start => false,
++        Hidden::IsZero => !(a(i - 1) ^ b(i - 1)),
++        Hidden::NotTwo => !b(i - 1),
++    };
++    t ^ (i < x.len() && a(i))
++}
++
++fn adaptive(x: &TriVec) -> usize {
++    protocol(x.len(), |i, h| oracle(x, i, h))
++}
++
++fn digits(mut word: usize, n: usize) -> Vec<Ternary> {
++    (0..n)
++        .map(|_| {
++            let x = SYMBOL[word % 3];
++            word /= 3;
++            x
++        })
++        .collect()
++}
++
++fn check(word: &[Ternary]) {
++    let x = TriVec::from_ternary(word);
++    let y = residue(word);
++    let mut probes = 0;
++    let z = protocol(word.len(), |i, h| {
++        assert_eq!(i, probes);
++        probes += 1;
++        oracle(&x, i, h)
++    });
++    assert_eq!(probes, if word.is_empty() { 0 } else { word.len() + 1 });
++    assert_eq!((z, packed(&x), planes(&x)), (y, y, y));
++}
++
++fn random_word(n: usize, seed: &mut u64) -> Vec<Ternary> {
++    (0..n)
++        .map(|_| {
++            *seed ^= *seed << 13;
++            *seed ^= *seed >> 7;
++            *seed ^= *seed << 17;
++            SYMBOL[(*seed % 3) as usize]
++        })
++        .collect()
++}
++
++fn sweep() -> usize {
++    let mut cases = 0;
++    for n in 0..=11 {
++        for j in 0..3usize.pow(n as u32) {
++            check(&digits(j, n));
++            cases += 1;
++        }
++    }
++    cases
++}
++
++fn bench(n: usize) {
++    let word = random_word(n, &mut 0x59e1_349a_ee35_2601);
++    check(&word);
++    let x = TriVec::from_ternary(&word);
++    let kernels: [fn(&TriVec) -> usize; 3] = [planes, packed, adaptive];
++    let mut rounds = [[0.0; 3]; 9];
++    for (r, times) in rounds.iter_mut().enumerate() {
++        for j in 0..3 {
++            let k = (j + r) % 3;
++            let f = kernels[k];
++            let size = if k == 2 { 1 << 20 } else { 1 << 26 };
++            let reps = (size / n).max(2);
++            black_box(f(black_box(&x)));
++            let start = Instant::now();
++            for _ in 0..reps {
++                black_box(f(black_box(&x)));
++            }
++            times[k] = start.elapsed().as_secs_f64() * 1e9 / (reps * n) as f64;
++        }
++    }
++    let median = |i: usize| {
++        let mut t = rounds.map(|times| times[i]);
++        t.sort_by(f64::total_cmp);
++        t[4]
++    };
++    let (a, b, c) = (median(0), median(1), median(2));
++    println!(
++        "n={n} residue={} ns/trit planes={a:.5} packed={b:.5} adaptive={c:.5} planes/packed={:.3}",
++        residue(&word),
++        a / b
++    );
++}
++
++fn main() {
++    mod3_search::main();
++    println!("verified={} legal words (n=0..11)", sweep());
++    for n in [64, 4096, 65537, 1_048_576] {
++        bench(n);
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn legal_domain() {
++        assert_eq!(sweep(), 265_720);
++    }
++
++    #[test]
++    fn independently_optimal() {
++        for n in 1..=3 {
++            let (hits, masks, _) = search(n);
++            assert_eq!((hits.len() - 1, masks.len()), (n + 1, 2 * n));
++            assert_eq!(hits[0], 3u32.pow(n as u32 - 1));
++            assert!(hits.windows(2).all(|p| p[0] <= p[1]));
++        }
++    }
++
++    #[test]
++    fn four_trits_are_independently_optimal() {
++        let (hits, masks, _) = search(4);
++        assert_eq!((hits.len() - 1, masks.len()), (5, 8));
++        assert_eq!(hits[0], 27);
++        assert_eq!(hits.last(), Some(&81));
++    }
++
++    #[test]
++    fn invalid_extension_counterexample() {
++        // n=1, c=1. Full ANF coefficient = XOR of all truth-table values.
++        let zero = [false, true, false, false];
++        let rail = [false, true, false, true];
++        assert_eq!(&rail[..3], &zero[..3]);
++        let top = |f: [bool; 4]| f.into_iter().fold(false, |x, y| x ^ y);
++        assert!(top(zero));
++        assert!(!top(rail));
++    }
++
++    #[test]
++    fn padded_blocks_and_extremes() {
++        let mut seed = 0x74cd_ef09_31a5_9bad;
++        for n in [
++            1, 2, 31, 32, 63, 64, 65, 127, 128, 129, 1023, 1024, 1025, 65537,
++        ] {
++            for t in SYMBOL {
++                check(&vec![t; n]);
++            }
++            for j in [0, n / 2, n - 1] {
++                for t in &SYMBOL[1..] {
++                    let mut v = vec![SYMBOL[0]; n];
++                    v[j] = *t;
++                    check(&v);
++                }
++            }
++            for period in 2..=3 {
++                check(&(0..n).map(|i| SYMBOL[i % period]).collect::<Vec<_>>());
++            }
++            for _ in 0..16 {
++                check(&random_word(n, &mut seed));
++            }
++        }
++        check(&random_word(1_000_003, &mut seed));
++    }
++
++    #[test]
++    fn every_response_matches_the_full_adder() {
++        let mut seed = 0x3637_5269_cfc8_9b17;
++        for _ in 0..10_000 {
++            let x = TriVec::from_ternary(&random_word(64, &mut seed));
++            let (q, carry) = carry_word(x.ones()[0], x.unknowns().map_or(0, |b| b[0]));
++            let z = protocol(64, |i, h| {
++                let a = oracle(&x, i, h);
++                assert_eq!(a, if i == 64 { carry } else { (q >> i) & 1 == 1 });
++                a
++            });
++            assert_eq!(z, planes(&x));
++        }
++    }
++}
+diff --git a/crates/trit-mdd/examples/mod3_search.rs b/crates/trit-mdd/examples/mod3_search.rs
+new file mode 100644
+index 00000000..f77e37fe
+--- /dev/null
++++ b/crates/trit-mdd/examples/mod3_search.rs
+@@ -0,0 +1,458 @@
++#![forbid(unsafe_code)]
++
++use std::collections::{HashMap, HashSet};
++
++const MAX_N: usize = 4;
++
++#[derive(Clone, Copy, Default)]
++struct Differences([u64; 4]);
++
++impl Differences {
++    fn insert(&mut self, value: u16) {
++        self.0[value as usize / 64] |= 1 << (value as usize % 64);
++    }
++
++    fn contains(self, value: u16) -> bool {
++        self.0[value as usize / 64] & (1 << (value as usize % 64)) != 0
++    }
++
++    fn count(self) -> u32 {
++        self.0.iter().map(|word| word.count_ones()).sum()
++    }
++
++    fn without(self, other: Self) -> Self {
++        Self(std::array::from_fn(|i| self.0[i] & !other.0[i]))
++    }
++
++    fn intersects(self, other: Self) -> bool {
++        self.0.iter().zip(other.0).any(|(a, b)| a & b != 0)
++    }
++}
++
++#[derive(Debug)]
++enum Tree {
++    Leaf(usize),
++    Query(u16, Box<Tree>, Box<Tree>),
++}
++
++impl Tree {
++    fn run(&self, input: u16) -> usize {
++        match self {
++            Self::Leaf(color) => *color,
++            Self::Query(mask, yes, no) => {
++                if (input & mask).count_ones() & 1 != 0 {
++                    yes.run(input)
++                } else {
++                    no.run(input)
++                }
++            }
++        }
++    }
++
++    fn depth(&self) -> u32 {
++        match self {
++            Self::Leaf(_) => 0,
++            Self::Query(_, yes, no) => 1 + yes.depth().max(no.depth()),
++        }
++    }
++
++    fn certificate(&self) -> String {
++        match self {
++            Self::Leaf(color) => format!("[\"leaf\",{color}]"),
++            Self::Query(mask, yes, no) => format!(
++                "[\"xor\",{mask},{},{}]",
++                yes.certificate(),
++                no.certificate()
++            ),
++        }
++    }
++}
++
++struct Instance {
++    n: usize,
++    inputs: Vec<(u16, usize)>,
++    colors: [u128; 3],
++    cuts: Vec<(u16, u128)>,
++    separation: Vec<(u16, Differences)>,
++    bad: Differences,
++}
++
++impl Instance {
++    fn new(n: usize) -> Self {
++        assert!((1..=MAX_N).contains(&n));
++        let mut inputs = Vec::new();
++        let mut colors = [0u128; 3];
++        for index in 0..3usize.pow(n as u32) {
++            let mut digits = index;
++            let mut input = 0u16;
++            let mut color = 0;
++            for i in 0..n {
++                let digit = digits % 3;
++                input |= (digit as u16) << (2 * i);
++                color += digit;
++                digits /= 3;
++            }
++            inputs.push((input, color % 3));
++            colors[color % 3] |= 1u128 << index;
++        }
++        let mut bad = Differences::default();
++        for &(x, a) in &inputs {
++            for &(y, b) in &inputs {
++                if a != b {
++                    bad.insert(x ^ y);
++                }
++            }
++        }
++        let masks = 1u16..(1 << (2 * n));
++        let cuts = masks
++            .clone()
++            .map(|mask| {
++                let cut = inputs.iter().enumerate().fold(0, |cut, (j, &(x, _))| {
++                    cut | (u128::from((x & mask).count_ones() & 1) << j)
++                });
++                (mask, cut)
++            })
++            .collect();
++        let separation = masks
++            .clone()
++            .map(|mask| {
++                let mut covered = Differences::default();
++                for difference in masks.clone() {
++                    if (mask & difference).count_ones() & 1 != 0 {
++                        covered.insert(difference);
++                    }
++                }
++                (mask, covered)
++            })
++            .collect();
++        let instance = Self {
++            n,
++            inputs,
++            colors,
++            cuts,
++            separation,
++            bad,
++        };
++        instance.verify_root_reduction();
++        instance
++    }
++
++    fn all(&self) -> u128 {
++        self.colors.iter().fold(0, |all, color| all | color)
++    }
++
++    fn majority(&self, state: u128) -> (u32, usize) {
++        self.colors
++            .iter()
++            .enumerate()
++            .map(|(color, mask)| ((state & mask).count_ones(), color))
++            .max()
++            .unwrap()
++    }
++
++    fn root_masks(&self) -> Vec<u16> {
++        (1..=self.n)
++            .map(|k| (0..k).fold(0, |mask, i| mask | (1 << (2 * i))))
++            .collect()
++    }
++
++    fn transport(&self, input: u16, mask: u16) -> u16 {
++        let active = |i: &usize| (mask >> (2 * i)) & 3 != 0;
++        let order = (0..self.n)
++            .filter(active)
++            .chain((0..self.n).filter(|i| !active(i)));
++        order.enumerate().fold(0, |output, (j, i)| {
++            let shift = match (mask >> (2 * i)) & 3 {
++                2 => 2,
++                3 => 1,
++                _ => 0,
++            };
++            let digit = (input >> (2 * i)) & 3;
++            let digit = if digit == 3 { 3 } else { (digit + shift) % 3 };
++            output | (digit << (2 * j))
++        })
++    }
++
++    fn verify_root_reduction(&self) {
++        // A checked affine bijection preserves every allowed future parity query.
++        for &(mask, _) in &self.cuts {
++            let k = (0..self.n).filter(|i| (mask >> (2 * i)) & 3 != 0).count();
++            let representative = self.root_masks()[k - 1];
++            let phase = (0..self.n).filter(|i| (mask >> (2 * i)) & 3 == 3).count() & 1;
++            let shift: usize = (0..self.n)
++                .map(|i| match (mask >> (2 * i)) & 3 {
++                    2 => 2,
++                    3 => 1,
++                    _ => 0,
++                })
++                .sum();
++            let offset = self.transport(0, mask);
++            let basis: Vec<_> = (0..2 * self.n)
++                .map(|i| self.transport(1 << i, mask) ^ offset)
++                .collect();
++            let mut seen = Differences::default();
++            for input in 0..(1 << (2 * self.n)) {
++                let output = self.transport(input, mask);
++                let affine = basis.iter().enumerate().fold(offset, |x, (i, vector)| {
++                    if input & (1 << i) != 0 { x ^ vector } else { x }
++                });
++                assert_eq!(output, affine);
++                assert!(!seen.contains(output));
++                seen.insert(output);
++            }
++            for &(input, color) in &self.inputs {
++                let output = self.transport(input, mask);
++                let output_color: usize = (0..self.n)
++                    .map(|i| usize::from((output >> (2 * i)) & 3))
++                    .sum();
++                assert_eq!(output_color % 3, (color + shift) % 3);
++                assert_eq!(
++                    (input & mask).count_ones() as usize & 1,
++                    ((output & representative).count_ones() as usize & 1) ^ phase
++                );
++            }
++        }
++    }
++
++    fn best(
++        &self,
++        state: u128,
++        depth: u32,
++        memo: &mut HashMap<(u128, u32), u32>,
++        reduced: bool,
++    ) -> u32 {
++        let mut best = self.majority(state).0;
++        if depth == 0 || best == state.count_ones() {
++            return best;
++        }
++        if let Some(&hits) = memo.get(&(state, depth)) {
++            return hits;
++        }
++        let roots = self.root_masks();
++        let mut seen = HashSet::new();
++        for &(mask, cut) in &self.cuts {
++            if reduced && state == self.all() && !roots.contains(&mask) {
++                continue;
++            }
++            let yes = state & cut;
++            let no = state ^ yes;
++            if yes == 0 || no == 0 || !seen.insert(yes.min(no)) {
++                continue;
++            }
++            let hits =
++                self.best(yes, depth - 1, memo, reduced) + self.best(no, depth - 1, memo, reduced);
++            best = best.max(hits);
++            if best == state.count_ones() {
++                break;
++            }
++        }
++        memo.insert((state, depth), best);
++        best
++    }
++
++    fn witness(
++        &self,
++        state: u128,
++        depth: u32,
++        memo: &mut HashMap<(u128, u32), u32>,
++        reduced: bool,
++    ) -> Tree {
++        let best = self.best(state, depth, memo, reduced);
++        let (majority, color) = self.majority(state);
++        if best == majority {
++            return Tree::Leaf(color);
++        }
++        let roots = self.root_masks();
++        for &(mask, cut) in &self.cuts {
++            if reduced && state == self.all() && !roots.contains(&mask) {
++                continue;
++            }
++            let yes = state & cut;
++            let no = state ^ yes;
++            if yes != 0
++                && no != 0
++                && self.best(yes, depth - 1, memo, reduced)
++                    + self.best(no, depth - 1, memo, reduced)
++                    == best
++            {
++                return Tree::Query(
++                    mask,
++                    Box::new(self.witness(yes, depth - 1, memo, reduced)),
++                    Box::new(self.witness(no, depth - 1, memo, reduced)),
++                );
++            }
++        }
++        unreachable!("the exact recurrence must have a maximizing query")
++    }
++
++    fn fixed(&self) -> Vec<u16> {
++        let mut basis = [0u16; 8];
++        let mut rank = 0;
++        for difference in 1..(1 << (2 * self.n)) {
++            if !self.bad.contains(difference) {
++                continue;
++            }
++            let mut vector = difference;
++            for i in (0..8).rev() {
++                if vector & (1 << i) == 0 {
++                    continue;
++                }
++                if basis[i] != 0 {
++                    vector ^= basis[i];
++                } else {
++                    basis[i] = vector;
++                    rank += 1;
++                    break;
++                }
++            }
++        }
++        // Cardinality certifies that every nonzero vector in the span conflicts.
++        assert_eq!(self.bad.count(), (1u32 << rank) - 1);
++        let mut remaining = self.bad;
++        let mut masks = Vec::new();
++        while remaining.count() != 0 {
++            let &(mask, covered) = self
++                .separation
++                .iter()
++                .find(|(_, covered)| remaining.intersects(*covered))
++                .unwrap();
++            masks.push(mask);
++            remaining = remaining.without(covered);
++        }
++        assert_eq!(masks.len(), rank);
++        for &(x, a) in &self.inputs {
++            for &(y, b) in &self.inputs {
++                if a != b {
++                    assert!(
++                        masks
++                            .iter()
++                            .any(|mask| ((x ^ y) & mask).count_ones() & 1 != 0)
++                    );
++                }
++            }
++        }
++        masks
++    }
++}
++
++fn solve(n: usize, reduced: bool) -> (Vec<u32>, Vec<u16>, Vec<String>) {
++    let instance = Instance::new(n);
++    let all = instance.all();
++    let mut memo = HashMap::new();
++    let mut hits = Vec::new();
++    let mut certificates = Vec::new();
++    for depth in 0..=2 * n as u32 {
++        let correct = instance.best(all, depth, &mut memo, reduced);
++        assert!(3 * correct <= all.count_ones() + ((1 << depth) - 1) * (2 << n));
++        let tree = instance.witness(all, depth, &mut memo, reduced);
++        assert!(tree.depth() <= depth);
++        assert_eq!(
++            instance
++                .inputs
++                .iter()
++                .filter(|&&(x, color)| tree.run(x) == color)
++                .count(),
++            correct as usize
++        );
++        hits.push(correct);
++        certificates.push(tree.certificate());
++        if correct == all.count_ones() {
++            break;
++        }
++    }
++    assert_eq!(hits.last(), Some(&all.count_ones()));
++    (hits, instance.fixed(), certificates)
++}
++
++pub fn search(n: usize) -> (Vec<u32>, Vec<u16>, Vec<String>) {
++    solve(n, true)
++}
++
++pub fn main() {
++    let args: Vec<_> = std::env::args().skip(1).collect();
++    let selected = match args.as_slice() {
++        [] => (1..=MAX_N).collect::<Vec<_>>(),
++        [flag] if flag == "--help" => {
++            println!("usage: mod3_search [--n 1..={MAX_N}]");
++            return;
++        }
++        [flag, value] if flag == "--n" => match value.parse::<usize>() {
++            Ok(n) if (1..=MAX_N).contains(&n) => vec![n],
++            _ => {
++                eprintln!("--n must be in 1..={MAX_N}");
++                std::process::exit(2);
++            }
++        },
++        _ => {
++            eprintln!("usage: mod3_search [--n 1..={MAX_N}]");
++            std::process::exit(2);
++        }
++    };
++    for n in selected {
++        let (hits, masks, certificates) = search(n);
++        println!(
++            "n={n} optimal_hits_by_depth={hits:?} adaptive={} fixed={}",
++            hits.len() - 1,
++            masks.len()
++        );
++        println!("n={n} fixed_masks={masks:?}");
++        for (depth, certificate) in certificates.iter().enumerate() {
++            println!(
++                "n={n} depth={depth} hits={} certificate={certificate}",
++                hits[depth]
++            );
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn legacy_curves_match_unreduced_search() {
++        for (n, expected) in [
++            (1, vec![1, 2, 3]),
++            (2, vec![3, 5, 8, 9]),
++            (3, vec![9, 13, 19, 24, 27]),
++        ] {
++            assert_eq!(solve(n, false).0, expected);
++            assert_eq!(search(n).0, expected);
++        }
++    }
++
++    #[test]
++    fn four_trits_have_full_exact_certificates() {
++        let (hits, masks, certificates) = search(4);
++        assert_eq!(hits, vec![27, 35, 47, 61, 75, 81]);
++        assert_eq!(hits.len() - 1, 5);
++        assert_eq!(hits[0], 27);
++        assert_eq!(hits.last(), Some(&81));
++        assert_eq!(masks.len(), 8);
++        assert_eq!(certificates.len(), hits.len());
++        assert!(hits.windows(2).all(|pair| pair[0] <= pair[1]));
++    }
++
++    #[test]
++    fn every_root_query_has_a_checked_affine_transport() {
++        for n in 1..=MAX_N {
++            Instance::new(n).verify_root_reduction();
++        }
++    }
++
++    #[test]
++    fn unsupported_sizes_are_rejected() {
++        for n in [0, 5, usize::MAX] {
++            assert!(std::panic::catch_unwind(|| Instance::new(n)).is_err());
++        }
++    }
++
++    #[test]
++    fn conflicting_difference_span_is_complete() {
++        for n in 1..=MAX_N {
++            let instance = Instance::new(n);
++            assert_eq!(instance.bad.count(), (1 << (2 * n)) - 1);
++            assert_eq!(instance.fixed().len(), 2 * n);
++        }
++    }
++}
+diff --git a/crates/trit-ops/src/pack.rs b/crates/trit-ops/src/pack.rs
+index b95c85a4..c83a96e1 100644
+--- a/crates/trit-ops/src/pack.rs
++++ b/crates/trit-ops/src/pack.rs
+@@ -117,19 +117,19 @@ impl Rail {
+         1.0 - self.nnz() as f64 / self.len as f64
+     }
+ 
+-    /// 精确三值点积（双导轨，4 组 `AND + popcount`）。
+-    ///
+-    /// 两个向量长度必须相同。
++    /// 精确三值点积（每字两次 popcount）；两个向量长度必须相同。
++    #[inline]
+     pub fn dot(&self, other: &Rail) -> i64 {
+         assert_eq!(self.len, other.len, "点积长度不一致");
+         let mut acc = 0i64;
+-        for i in 0..self.pos.len() {
+-            let (ap, an) = (self.pos[i], self.neg[i]);
+-            let (bp, bn) = (other.pos[i], other.neg[i]);
+-            acc += (ap & bp).count_ones() as i64;
+-            acc += (an & bn).count_ones() as i64;
+-            acc -= (ap & bn).count_ones() as i64;
+-            acc -= (an & bp).count_ones() as i64;
++        let left = self.pos.iter().zip(&self.neg);
++        let right = other.pos.iter().zip(&other.neg);
++        for ((&ap, &an), (&bp, &bn)) in left.zip(right) {
++            // 两导轨不重叠，因此同号/异号交集可先合并再计数。
++            let positive = (ap & bp) | (an & bn);
++            let negative = (ap & bn) | (an & bp);
++            acc += positive.count_ones() as i64;
++            acc -= negative.count_ones() as i64;
+         }
+         acc
+     }
+diff --git a/docs/README.md b/docs/README.md
+index 7545bd76..0d86485c 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -81,6 +81,7 @@
+ | [MDD-VS-BDD.md](research/MDD-VS-BDD.md) | 三值原生 MDD vs 双轨 BDD 同函数族对撞：节点数 / 耗时读数 + 负结果 |
+ | [MDD-VS-BDD-ROUND2.md](research/MDD-VS-BDD-ROUND2.md) | 公平口径重测（完整三值函数 + 四种序 + Ł3/B3 + 等价/反例）、3^n vs 4^n 指数墙量化、radix 3/9/27 扫参 |
+ | [TRIT-MOD3-DEGREE.md](research/TRIT-MOD3-DEGREE.md) | 和 mod 3 谓词的 F₂ ANF 满次数 2n + 指数稠密 vs F₃ 二次式（Lean 定理与 n≤4 复算） |
++| [TRIT-PARITY.md](research/TRIT-PARITY.md) | 合法域模三和：线性探针 1 次、自适应 XOR 恰 n+1 次、固定 XOR 恰 2n 次、随机下界与进位实现 |
+ | [TRYTE-LUT-COMPARISON.md](research/TRYTE-LUT-COMPARISON.md) | tryte 整表/拆表的建表、查表及完整 GEMV 分测，局部性对照与 L1 未证边界 |
+ | [AFFINITY-COMPARISON.md](research/AFFINITY-COMPARISON.md) | P/E 绑核与优先级对照：16/24 线程崩盘归因（调度/抢占 × 自旋屏障） |
+ | [WSP-RESEARCH-ROADMAP.md](research/WSP-RESEARCH-ROADMAP.md) | 权重空间编程的论文地图、技术树（L0–L7）与任务清单 |
+diff --git a/docs/research/TRIT-MOD3-DEGREE.md b/docs/research/TRIT-MOD3-DEGREE.md
+index 6a07e400..69b303ab 100644
+--- a/docs/research/TRIT-MOD3-DEGREE.md
++++ b/docs/research/TRIT-MOD3-DEGREE.md
+@@ -9,8 +9,8 @@ Lean 文件：`lean/TritFormal/TritMod3.lean`（零 Mathlib，纯核心 Lean 4.3
+ 在**同样的 `2n` 个布尔输入位**（双轨 `a` 轨 `+1`、`b` 轨 `+2`，非法码 `(1,1)` 按 `0`
+ 延拓）上：
+ 
+-- 按 **F₂** 读（每个比特是 GF(2) 元素），其代数正规形（ANF）的次数、单项数都是
+-  **指数级**：`c = 1, 2` 时满单项（全部 `2n` 个变量）系数为 `1`，次数 = `2n`；
++- 按 **F₂** 读（每个比特是 GF(2) 元素），其代数正规形（ANF）的次数是**线性**的：
++  `c = 1, 2` 时满单项（全部 `2n` 个变量）系数为 `1`，次数 = `2n`；
+   `c = 1` 时非零小项数至少 `2^(n−1) − 1`。二进制基线就是同一真值表上的 F₂ ANF，
+   同输入、同位数，无字节预算差。
+ - 按 **F₃** 读（把 `aᵢ, bᵢ ∈ {0,1}` 嵌入 F₃），同一谓词是次数 ≤ 2 的多项式：
+@@ -95,8 +95,8 @@ boolean 轨，和 mod 3 的进位/回绕在 F₂ 上展开成满次数；换回
+ 
+ ## 边界
+ 
+-- 定理针对 `(1,1)` 非法码取自然零延拓的 `val3`；其他延拓未在 Lean 中证明（换延拓
+-  可能改动个别系数，未证量级结论是否不变）。
++- 满次数依赖零延拓。`n=1,c=1` 时默认谓词为 `a XOR (a AND b)`；改取 `a`
++  在三个合法码上完全相同，次数降到 1。见[合法域查询分离](TRIT-PARITY.md)。
+ - 只证代数形状（ANF 次数、非零小项数下界、F₃ 次数 ≤ 2），不建模 Rust 实现，也
+   不是运行时长/吞吐读数：F₃ 多项式运算在二进制硬件上仍要模拟，代数次数差距不直接
+   等于运行时间。任何性能比较另走 `docs/research/MDD-VS-BDD-ROUND2.md` 的同机读数口径。
+diff --git a/docs/research/TRIT-PARITY.md b/docs/research/TRIT-PARITY.md
+new file mode 100644
+index 00000000..00619651
+--- /dev/null
++++ b/docs/research/TRIT-PARITY.md
+@@ -0,0 +1,164 @@
++# 合法 trit 模三求和：自适应与固定线性查询的精确分离
++
++> 定位：给研究查询复杂度、三值表示和位平面实现的人。下文比较**同一个输入、同一个输出**，
++> 问题是最坏需要几次线性测量，不是一般计算机跑几秒。基线 `b4039a2d`，2026-12-18。
++
++## 结论和边界
++
++[A/D] 对任意 `n ≥ 1` 和 `x ∈ {0,1,2}ⁿ`，计算 `S = Σ xᵢ mod 3`。两方都知道 n，
++都只通过探针访问输入，选探针和处理答案不收费。精确输出是余数，不是只看一个输出轨。
++
++| 每次返回 | 允许的测量 | 最坏精确次数 |
++|---|---|---:|
++| 一个 F₃ 元素 | 任意 F₃ 线性式 | 1 |
++| 一个 bit | 根据先前答案任选各位置的布尔函数并异或 | n+1 |
++| 一个 bit | 相同权限，但全部查询预先固定，任意解码 | 2n |
++
++[A] `False, True, Unknown` 在这里是三个**代数标签** `0,1,2`，不是 K3 运算，
++也不是把 `Ternary::index` 当余数。双轨 `a=[x=1]`, `b=[x=2]`，只有 `00,10,01`。
++`dual_rail` 接上原 `TritMod3.val3`；`affine_local` 说明对三个合法点，任意局部布尔函数
++都是双轨的仿射式。所以二值方可一次查询全部 2n 根轨的任意 XOR，含常量；更宽的逐符号
++编码也给不出额外能力。**不允许**预存跨符号非线性摘要。两种探针都是全局测量，
++不是把读所有 trit 当作一次内存访问。若要求只输出 `[S=r]`，F₃ 仍一次，二值自适应
++至少 n、至多 n+1（`bit_lower` / `bit_upper`）；不把完整余数的精确等式套给判定位。
++
++[D] 非空输入时常量不可能正确；空输入零次，Rust 单独处理。无条件的常数对线性差距只属于
++这里的查询模型。普通 CPU 上两个位平面分别计数即可，无须按树执行。不推导电路规模、
++BDD 节点数、存储、普通 RAM 时间、能耗或任何全局优越性。
++
++## 先反驳两条过强推断
++
++- [A] [原 ANF 结果](TRIT-MOD3-DEGREE.md)与 [PR 1572](https://github.com/bfxh/trit/pull/1572)
++  在整个 `4ⁿ` 码空间取 `11→0`。`n=1,r=1` 的表按 `00,10,01,11` 排是 `0100`。
++  改为 `0101` 就是 `a`，合法值不变，顶项系数从 1 到 0，次数 2 变 1。
++  见 `single_rail` 和 Rust `invalid_extension_counterexample`。旧文中指数的是项数，
++  不是次数。另一条猜想“完整余数必读 2n 个二值答案”也被 `n=2` 的 3 问树否证。
++- [D] [MDD 第二轮](MDD-VS-BDD-ROUND2.md)和 [PR 1561](https://github.com/bfxh/trit/pull/1561)
++  没有得到同函数 `4ⁿ/3ⁿ` 的图规模分离。满树、归约图、管理器分配量、可达节点不是一回事。
++  `fair` 的 MDD 建图固定 Kleene，因此这里不把其他代数的行当成同任务证据。
++
++查重范围：检索克隆时的公开 issue（171 条，含评论）和 PR（1,440 条的标题、正文及状态），
++对文档、Lean、基准、测试做全目录索引和主题复核，未发现这组三个精确值。外部检索词含
++`parity decision trees MOD3`, `linear sketches`, `ternary input`, `limited adaptivity`。
++邻近题目包括 [Direct Sums for Parity Decision Trees](https://doi.org/10.4230/LIPIcs.CCC.2025.16)、
++[Parity Decision Tree Complexity is Greater Than Granularity](https://arxiv.org/abs/1810.08668)。
++外部仅据检索条目筛查，未能完整取得论文正文；没有用它们作为证明前提，也不主张首创。
++
++## 证明的关键步骤
++
++[D] [TritParity](../../lean/TritFormal/TritParity.lean) 定义 `Tree.run`、`Tree.depth` 与
++`Tree.cost`。有限决策树的每个内部节点可选一整个新掩码，叶子直接给余数。
++
++1. **构造。** 已处理前缀的和表示成 `c+t (mod 3)`，c 已知，隐藏位 t 只是上一个符号
++   的局部函数，初值都是 0。追加符号只问 `q=t XOR a`：
++
++   | 答案 | 新 c | 新 t | 依据 |
++   |---|---|---|---|
++   | 1 | c | `1-b` | `t+a=1` |
++   | 0 | `c+2` | `[x=0]` | `2a-b ≡ -(a+b)`，且 `ab=0` |
++
++   末尾再问一次隐藏位。`step`、`scan_spec`、`optimal_correct` 给出全长证明。每个实际
++   查询只碰相邻两位置；Rust `protocol` 只收答案，构造不需要显式分配指数棵子树。
++2. **任意首问都有盲区。** 每个位置有两个符号给相同局部答案，独立选择便得到一个
++   `2ⁿ` 点的合法子立方，其上首问恒定。`hist_varies` 证明每个这样的立方上，三个余数
++   的计数奇偶并非全相同（加一个坐标就是混合两种循环移位），故某个余数出现奇数次。
++   对任意带符号乘积权，若各局部权和均偶，`divisibility` 证明深度 d 的树经任意整数
++   读出后的加权和在 `d+k≤n` 时被 `2ᵏ` 整除。核心是 `split_mass`：把二倍分支和
++   写成原权与按查询翻符号权下的四项，翻符号不破坏偶性。因此剩余深度至少 n。
++   `hard_input` 用截断树把结论落实到某个**实际合法输入**，排除纯粹不可达的深路径。
++3. **固定测量。** [TritSketch](../../lean/TritFormal/TritSketch.lean) 的 `transport` 将
++   任意两个不同四码字的所有仿射响应差，同时搬到两个合法输入上。每个非零二位差都能
++   由合法点对给出，交换该对方向不改 XOR，却能让余数差非零。于是正确固定测量的仿射
++   延伸必须在 `4ⁿ` 个虚拟点上单射，虽不要求在非法点给正确输出。`fixed_lower` 用
++   `4ⁿ ≤ 2ᵏ` 收尾；`read_all_correct` 读两轨取等。总定理是 `Sketch.separation`。
++
++### 允许犯错也不能只问常数次
++
++[D] `random_bound`：输入均匀，独立随机种子均匀选非空有限树列表（允许重复），
++每棵深度 ≤ d。若成功率为 P，则
++
++```text
++3P - 1 ≤ 2 (2ᵈ - 1) (2/3)ⁿ
++P ≥ 2/3  ⇒  3ⁿ ≤ (2ᵈ - 1) 2ⁿ⁺¹
++```
++
++证明全用整数计数。命中记 2，未命中记 −1。三个平移的分数之和为零，乘任意局部 ±1
++符号后取和的绝对值至多为原最大绝对值的两倍，故叶子相关和至多 `2ⁿ⁺¹`。再用
++`split_mass` 对树归纳，均匀权时去掉常数项，得到 `(叶数−1)·2ⁿ⁺¹`。列表逐项累加。
++这给出线性下界；`random64` 在 n=64 时给出至少 37 问，不是说 37 问足够。
++若每个输入成功率都 ≥ 2/3，平均也必然满足；不涉及期望停止时间或任意非均匀输入。
++
++## 独立验证和二进制宿主读数
++
++[D] [独立搜索器](../../crates/trit-mdd/examples/mod3_search.rs) 与 [原例程](../../crates/trit-mdd/examples/mod3_parity.rs) 不调用上述最优构造，也不预先填入最优次数。
++2026-12-22 扩展至 n=4：以合法输入集合和预算为状态，枚举非零双轨 XOR；仅在根节点
++使用已逐点验算的仿射双射与余数平移，把等价首问归到按支持大小分类的代表。n≤3 另与
++未约简枚举对拍。每个预算都输出决策树证书，并在全部合法输入上重放正确数与深度。
++固定端独立枚举异色输入对的 XOR 差，验证其恰好覆盖生成空间的全部非零向量，再用
++空间秩作下界、实际测量掩码作上界证书。搜索器明确限制 n=1..4，不把更大规模冒充精确结果。
++
++| n | 预算 d 从 0 开始的最优正确数（到首次全对） | 自适应 | 固定 |
++|---:|---|---:|---:|
++| 1 | 1, 2, 3 | 2 | 2 |
++| 2 | 3, 5, 8, 9 | 3 | 4 |
++| 3 | 9, 13, 19, 24, 27 | 4 | 6 |
++| 4 | 27, 35, 47, 61, 75, 81 | 5 | 8 |
++
++[B] **把问答序列变成一次整字加法。** 低位在前，`A,B` 是两个 64 位平面，
++`P=0xaaaaaaaaaaaaaaaa`。令 `G=(~A)&(B XOR P)`，带溢出地加 `(A|G)+G`。
++进位恰为隐藏位异或当前位号的奇偶，故低 64 位结果异或 P 就是 64 个 q，
++溢出位是末态 t。一个字的余数为 `(popcount(q)+t+2) mod 3`（`−64 ≡ 2`）。
++每字重启，尾部补零。`Carry.ripple`、`Carry.word64` 验算自然数等式；它们不是
++Rust 到机器码的精化证明。与直接两平面 popcount 相比，源码每字少一次计数，却多了
++逻辑操作和溢出处理；不声称汇编指令数或运行时间必减。
++
++[B] 独立标量模三基准对拍 `n=0..11` 的全部 265,720 个输入；另测跨字、全常量、
++单点、交替、百万位和 10,000 个固定种子随机字的每个响应与末位。
++`planes` 直接按 `popcount(A)+2·popcount(B)` 取模；`packed` 为进位内核，
++`adaptive` 是逐问模拟。三者读取同一个已打包的 `TriVec`，不计转换。
++
++2026-12-18，Windows 10.0.26300.10251，i7-13650HX，rustc 1.100.1，release 本机指令集。
++固定种子 `0x59e1349aee352601`，热输入；每组 9 次轮换顺序、取中位数。每次计时按
++`max(2, floor(B/n))` 次调用，前两列 B=2²⁶，逐问 B=2²⁰，均折算成 ns/trit。
++独立串行运行 5 组，表中各列分别取组中位数，最后一列括号为组间最小和最大值。
++
++| n | planes | packed | adaptive | planes/packed（越大越利于 packed） |
++|---:|---:|---:|---:|---:|
++| 64 | 0.05082 | 0.05429 | 2.00443 | 0.907 (0.671–0.946) |
++| 4096 | 0.00494 | 0.00693 | 3.90854 | 0.728 (0.683–0.748) |
++| 65537 | 0.00448 | 0.00608 | 5.62898 | 0.734 (0.658–0.875) |
++| 1048576 | 0.00456 | 0.00621 | 5.70402 | 0.743 (0.685–0.745) |
++
++**负结果 [B]**：串行的 20 个规模×组读数都不及直接两平面计数。另一次和全仓测试并发的
++试跑在 64/4096/65537/1048576 四档给出 1.324/1.260/1.995/0.780，方向不稳定；
++不据此宣称加速。未绑核，非冷缓存或外存吞吐测量，真实硬件应重新量。
++
++## 复现
++
++在仓库根目录，用与 `lean/lean-toolchain` 一致的 Lean 4.37.1、Rust、Python 和可用的
++C 编译器运行。下列为 bash；全工作区建议将 Cargo 目标目录放到有足够空间的盘。
++
++```bash
++(cd lean && lake build)
++(cd lean && printf '%s\n' 'import TritFormal' 'open TritFormal.TritParity' \
++  '#print axioms Sketch.separation' '#print axioms hard_input' '#print axioms bit_lower' \
++  '#print axioms random_bound' '#print axioms random64' '#print axioms Carry.word64' | lake env lean --stdin)
++python scripts/lean_axioms.py
++python scripts/lean_proof_triple.py
++cargo test --locked -p trit-mdd --example mod3_parity
++cargo test --locked -p trit-mdd
++for i in 1 2 3 4 5; do
++  RUSTFLAGS="-C target-cpu=native" cargo run --locked --release -p trit-mdd --example mod3_parity || exit 1
++done
++cargo test --workspace --locked --no-fail-fast
++cargo test -p trit-policy --test frontier_design
++python scripts/module_budget.py
++python scripts/sync_handoff_snapshot.py --check
++```
++
++## 未证栏
++
++- [D] 单一判定位的一般精确深度在 n 和 n+1 之间；随机界没有匹配上界；有限轮自适应折中未解。
++- [D] 独立精确计数与证书已跑到 n=4；n≥5 尚未独立穷尽。一般结论依靠 Lean 的归纳与计数，不是把小样本外推。
++- [B] 还没有从 Rust 的指针、尾位不变量到 Lean 的端到端精化；还需形式化实现和编译桥。
++- [A/D] 不含非线性全局探针、原生器件速度和能耗；历史优先权需继续查阅全文并独立同行复核。
+diff --git a/lean/TritFormal.lean b/lean/TritFormal.lean
+index 663da652..f0dac745 100644
+--- a/lean/TritFormal.lean
++++ b/lean/TritFormal.lean
+@@ -184,6 +184,8 @@ import TritFormal.KeyRotation
+ import TritFormal.HybridTranscript
+ import TritFormal.TritMDD
+ import TritFormal.TritMod3
++import TritFormal.TritParity
++import TritFormal.TritSketch
+ import TritFormal.WgslWord
+ import TritFormal.WgslTiledSource
+ import TritFormal.WgslTiled
+diff --git a/lean/TritFormal/TritMod3.lean b/lean/TritFormal/TritMod3.lean
+index 9eaf5331..c61c2767 100644
+--- a/lean/TritFormal/TritMod3.lean
++++ b/lean/TritFormal/TritMod3.lean
+@@ -33,8 +33,8 @@ trit-formal / TritMod3.lean
+   （`scripts/trit_mod3_repro.py`，n ≤ 4）的数值；Lean 证明的是其中的满次数与指数下界
+   （不依赖任何数值外推）。
+ 
+-边界：不建模双轨非法码 `(1,1)` 的其它延拓（换延拓可能改变个别系数，
+-但不改变「存在满次数单项」与「指数级小项下界」的量级结论）；不建模
++边界：满次数依赖 `(1,1)` 的延拓。`n=1,c=1` 在合法码上可直接取 `a`，
++延拓为 `a` 后次数仅为 1。合法域查询下界另见 `TritParity.lean`；不建模
+ `trit-num` / `trit-ops` 的具体 Rust 实现。
+ -/
+ 
+diff --git a/lean/TritFormal/TritParity.lean b/lean/TritFormal/TritParity.lean
+new file mode 100644
+index 00000000..a1ccdb6d
+--- /dev/null
++++ b/lean/TritFormal/TritParity.lean
+@@ -0,0 +1,725 @@
++/- Exact sum over the legal alphabet. A query is XOR of any local one-bit
++   predicates, not one read of one rail. Cost = worst number of answers. -/
++import TritFormal.TritMod3
++
++namespace TritFormal.TritParity
++
++abbrev D := Fin 3
++abbrev Row (n : Nat) := Fin n → D
++abbrev Mask (n : Nat) := Fin n → D → Bool
++variable {n : Nat}
++
++def rest {α : Type} (x : Fin (n+1) → α) : Fin n → α := fun i => x i.succ
++
++def total : {m : Nat} → Row m → D
++  | 0, _ => 0
++  | _+1, x => x 0 + total (rest x)
++
++def dot : {m : Nat} → Mask m → Row m → Bool
++  | 0, _, _ => false
++  | _+1, q, x => q 0 (x 0) ^^ dot (rest q) (rest x)
++
++theorem dot_xor (p q : Mask n) (x : Row n) :
++    dot (fun i a => p i a ^^ q i a) x = (dot p x ^^ dot q x) := by
++  induction n with
++  | zero => rfl
++  | succ n ih =>
++    simp only [dot]
++    unfold rest
++    rw [ih]
++    exact (by decide : ∀ a b c d : Bool, ((a ^^ b) ^^ (c ^^ d)) = ((a ^^ c) ^^ (b ^^ d))) _ _ _ _
++
++def wire (i : Fin n) (f : D → Bool) : Mask n := fun j a => if j = i then f a else false
++
++theorem silent (x : Row n) : dot (fun _ _ => false) x = false := by
++  induction n with
++  | zero => rfl
++  | succ n ih => rw [dot, Bool.false_xor]; exact ih (rest x)
++
++theorem read_wire (i : Fin n) (f : D → Bool) (x : Row n) : dot (wire i f) x = f (x i) := by
++  induction n with
++  | zero => exact Fin.elim0 i
++  | succ n ih =>
++    refine Fin.cases ?_ (fun j => ?_) i
++    · have h : rest (wire (0 : Fin (n+1)) f) = fun _ _ => false := by
++        funext j d; simp [rest, wire, Fin.succ_ne_zero]
++      rw [dot, h, silent, Bool.xor_false]; simp [wire]
++    · have h : rest (wire j.succ f) = wire j f := by
++        funext k d; simp [rest, wire, Fin.succ_inj]
++      rw [dot, h, ih]; simp [wire, Ne.symm (Fin.succ_ne_zero j), rest]
++
++inductive Tree (m : Nat) where
++  | leaf (answer : D)
++  | ask (q : Mask m) (no yes : Tree m)
++
++def Tree.run (x : Row n) : Tree n → D
++  | .leaf a => a
++  | .ask q l r => if dot q x then r.run x else l.run x
++
++def Tree.depth : Tree n → Nat
++  | .leaf _ => 0
++  | .ask _ l r => max l.depth r.depth + 1
++
++def bit (b : Bool) : D := if b then 1 else 0
++
++private theorem tri_assoc : ∀ a b c : D, a + (b + c) = (a + b) + c := by decide
++private theorem tri_zero : ∀ a : D, a + 0 = a ∧ 0 + a = a := by decide
++
++/-- Hidden bit t is one local predicate, not an extra query. When t=a,
++    2a-b = -(a+b); here a and b cannot both be true. -/
++theorem step : ∀ (c x : D) (t : Bool),
++    (c + bit t) + x = if t ^^ (x == 1) then c + bit (x != 2)
++                       else (c + 2) + bit (x == 0) := by decide
++
++def scan : (k : Nat) → (Fin k → Fin n) → D → Mask n → Tree n
++  | 0, _, c, p => .ask p (.leaf c) (.leaf (c + 1))
++  | k+1, ix, c, p =>
++    .ask (fun i d => p i d ^^ wire (ix 0) (· == 1) i d)
++      (scan k (rest ix) (c + 2) (wire (ix 0) (· == 0)))
++      (scan k (rest ix) c (wire (ix 0) (· != 2)))
++
++theorem scan_spec (x : Row n) (k : Nat) (ix : Fin k → Fin n) (c : D) (p : Mask n) :
++    (scan k ix c p).run x = (c + bit (dot p x)) + total (fun i => x (ix i)) := by
++  induction k generalizing c p with
++  | zero =>
++    simp only [scan, Tree.run, total, (tri_zero _).1]
++    cases dot p x <;> simp [bit, (tri_zero _).1]
++  | succ k ih =>
++    simp only [scan, Tree.run, dot_xor, read_wire, total]
++    rw [tri_assoc, step]
++    split <;> rw [ih, read_wire] <;> rfl
++
++theorem scan_depth (k : Nat) (ix : Fin k → Fin n) (c : D) (p : Mask n) :
++    (scan k ix c p).depth = k + 1 := by
++  induction k generalizing c p with
++  | zero => rfl
++  | succ k ih => simp [scan, Tree.depth, ih]
++
++def optimal (m : Nat) : Tree m := scan m id 0 (fun _ _ => false)
++
++-- @proof-triple positive: optimal_correct
++theorem optimal_correct (x : Row n) : (optimal n).run x = total x := by
++  rw [optimal, scan_spec, silent]
++  exact (tri_zero _).2
++
++theorem optimal_depth (m : Nat) : (optimal m).depth = m + 1 := scan_depth ..
++
++/- Product measures over the three legal symbols. Permitting signed local
++   weights makes the family closed under a parity split. -/
++abbrev Weight (m : Nat) := Fin m → D → Int
++
++def mass : {m : Nat} → Weight m → (Row m → Int) → Int
++  | 0, _, f => f Fin.elim0
++  | _+1, w, f =>
++    w 0 0 * mass (rest w) (fun x => f (Fin.cases 0 x)) +
++    w 0 1 * mass (rest w) (fun x => f (Fin.cases 1 x)) +
++    w 0 2 * mass (rest w) (fun x => f (Fin.cases 2 x))
++
++theorem mass_add (w : Weight n) (f g : Row n → Int) :
++    mass w (fun x => f x + g x) = mass w f + mass w g := by
++  induction n with
++  | zero => rfl
++  | succ n ih => simp only [mass, ih, Int.mul_add]; omega
++
++theorem mass_scale (w : Weight n) (k : Int) (f : Row n → Int) :
++    mass w (fun x => k * f x) = k * mass w f := by
++  induction n with
++  | zero => rfl
++  | succ n ih => simp only [mass, ih, Int.mul_add, Int.mul_left_comm _ k]
++
++def sign (b : Bool) : Int := if b then -1 else 1
++def twist (w : Weight n) (q : Mask n) : Weight n := fun i a => sign (q i a) * w i a
++
++theorem mass_twist (w : Weight n) (q : Mask n) (f : Row n → Int) :
++    mass (twist w q) f = mass w (fun x => sign (dot q x) * f x) := by
++  induction n with
++  | zero => simp [mass, sign, dot]
++  | succ n ih =>
++    have h : ∀ a b : Bool, sign (a ^^ b) = sign a * sign b := by decide
++    have rr : rest (twist w q) = twist (rest w) (rest q) := rfl
++    simp only [mass, rr, ih, dot, Fin.cases_zero, h, Int.mul_assoc]
++    have e (a : D) (x : Row n) : rest (Fin.cases a x) = x := by funext i; simp [rest]
++    simp only [e, mass_scale, twist, Int.mul_assoc, Int.mul_left_comm (w _ _) (sign _)]
++
++theorem split_mass (w : Weight n) (q : Mask n) (f g : Row n → Int) :
++    2 * mass w (fun x => if dot q x then g x else f x) =
++      mass w f + mass w g + mass (twist w q) f - mass (twist w q) g := by
++  rw [mass_twist, mass_twist, Int.sub_eq_add_neg, ← Int.neg_one_mul,
++      ← mass_scale, ← mass_scale, ← mass_add, ← mass_add, ← mass_add]
++  apply congrArg (mass w)
++  funext x
++  cases dot q x <;> simp [sign] <;> omega
++
++/-- Even local weight sums persist when a query flips any subset of signs. -/
++def EvenRows (w : Weight n) := ∀ i, 2 ∣ w i 0 + w i 1 + w i 2
++
++theorem EvenRows.twisted {w : Weight n} (h : EvenRows w) (q : Mask n) :
++    EvenRows (twist w q) := by
++  intro i
++  have hi := h i
++  unfold twist
++  cases q i 0 <;> cases q i 1 <;> cases q i 2 <;> simp [sign] <;> omega
++
++theorem mass_const (w : Weight n) (h : EvenRows w) (v : Int) :
++    (2:Int)^n ∣ mass w (fun _ => v) := by
++  induction n with
++  | zero => simp
++  | succ n ih =>
++    have ht : EvenRows (rest w) := fun i => h i.succ
++    rw [mass, ← Int.add_mul, ← Int.add_mul, Int.pow_succ, Int.mul_comm _ 2]
++    exact Int.mul_dvd_mul (h 0) (ih _ ht)
++
++/-- In particular a depth < n tree has even mass on every binary subcube. -/
++theorem divisibility (t : Tree n) (g : D → Int) (w : Weight n) (hw : EvenRows w)
++    (k : Nat) (hk : t.depth + k ≤ n) : (2:Int)^k ∣ mass w (fun x => g (t.run x)) := by
++  induction t generalizing k w with
++  | leaf a =>
++    have h : k ≤ n := by simpa [Tree.depth] using hk
++    apply Int.dvd_trans _ (mass_const w hw (g a))
++    exact ⟨2^(n-k), by rw [← Int.pow_add, Nat.add_sub_of_le h]⟩
++  | ask q l r il ir =>
++    simp only [Tree.depth] at hk
++    have hl : l.depth + (k+1) ≤ n := by omega
++    have hr : r.depth + (k+1) ≤ n := by omega
++    have cut := split_mass w q (fun x => g (l.run x)) (fun x => g (r.run x))
++    have eq : (fun x => g ((Tree.ask q l r).run x)) =
++        (fun x => if dot q x then g (r.run x) else g (l.run x)) := by
++      funext x; rw [Tree.run]; split <;> rfl
++    rw [eq]
++    apply Int.dvd_of_mul_dvd_mul_left (by decide : (2:Int) ≠ 0)
++    rw [Int.mul_comm 2 ((2:Int)^k), ← Int.pow_succ, cut]
++    exact Int.dvd_sub (Int.dvd_add (Int.dvd_add (il w hw _ hl) (ir w hw _ hr))
++      (il _ (hw.twisted q) _ hl)) (ir _ (hw.twisted q) _ hr)
++
++/-- Delete one symbol per coordinate; two legal symbols remain. -/
++def pair (m : Row n) : Weight n := fun i a => if a = m i then 0 else 1
++
++theorem even_pair (m : Row n) : EvenRows (pair m) := by
++  intro i
++  unfold pair
++  exact (by decide : ∀ d : D, (2:Int) ∣ (if (0:D) = d then 0 else 1) +
++      (if (1:D) = d then 0 else 1) + (if (2:D) = d then 0 else 1)) (m i)
++
++def varies (f : D → Int) := ¬ (f 0 % 2 = f 1 % 2 ∧ f 1 % 2 = f 2 % 2)
++
++def mix (d : D) (f : D → Int) (c : D) :=
++  (if (0:D) = d then 0 else 1) * f (c+0) +
++  (if (1:D) = d then 0 else 1) * f (c+1) +
++  (if (2:D) = d then 0 else 1) * f (c+2)
++
++private theorem cases3 (d : D) : d = 0 ∨ d = 1 ∨ d = 2 := by
++  exact (by decide : ∀ a : D, a = 0 ∨ a = 1 ∨ a = 2) d
++
++theorem mix_varies (d : D) (f : D → Int) (h : varies f) : varies (mix d f) := by
++  unfold varies at *
++  rcases cases3 d with rfl | rfl | rfl <;>
++    simp [mix, show (1:D)+1 = 2 from rfl, show (2:D)+2 = 1 from rfl,
++      show (1:D)+2 = 0 from rfl, show (2:D)+1 = 0 from rfl,
++      (tri_zero _).1, (tri_zero _).2] <;> omega
++
++def hist (m : Row n) (c : D) : Int :=
++  mass (pair m) (fun x => if c + total x = 0 then 1 else 0)
++
++/-- No binary slice loses the top derivative of the *whole* residue. -/
++theorem hist_varies (m : Row n) : varies (hist m) := by
++  induction n with
++  | zero =>
++    change ¬ ((1:Int) % 2 = 0 % 2 ∧ (0:Int) % 2 = 0 % 2)
++    decide
++  | succ n ih =>
++    have h : hist m = mix (m 0) (hist (rest m)) := by
++      funext c
++      have e (a : D) (x : Row n) : rest (Fin.cases a x) = x := by funext j; simp [rest]
++      simp only [hist, mix, mass, total, Fin.cases_zero, e, tri_assoc]
++      rfl
++    rw [h]
++    exact mix_varies _ _ (ih _)
++
++def Inside (m x : Row n) := ∀ i, x i ≠ m i
++
++theorem on_pair (m : Row n) (f g : Row n → Int) (h : ∀ x, Inside m x → f x = g x) :
++    mass (pair m) f = mass (pair m) g := by
++  induction n with
++  | zero => exact h _ (fun i => Fin.elim0 i)
++  | succ n ih =>
++    have eq (a : D) : pair m 0 a * mass (rest (pair m)) (fun x => f (Fin.cases a x)) =
++        pair m 0 a * mass (rest (pair m)) (fun x => g (Fin.cases a x)) := by
++      by_cases ha : a = m 0
++      · simp [pair, ha]
++      apply congrArg (pair m 0 a * ·)
++      apply ih (rest m)
++      intro x hx
++      apply h
++      intro i
++      refine Fin.cases ?_ (fun j => ?_) i
++      · simpa using ha
++      · simpa [rest] using hx j
++    rw [mass, mass, eq, eq, eq]
++
++theorem slice_lower (t : Tree n) (m : Row n) (h : ∀ x, Inside m x → t.run x = total x) :
++    n ≤ t.depth := by
++  apply Classical.byContradiction
++  intro hn
++  have even (c : D) : 2 ∣ hist m c := by
++    let g : D → Int := fun a => if c + a = 0 then 1 else 0
++    have eq := on_pair m (fun x => g (t.run x)) (fun x => g (total x))
++      (fun x hx => congrArg g (h x hx))
++    have hd := divisibility t g _ (even_pair m) 1 (by omega)
++    rw [eq, Int.pow_one] at hd
++    exact hd
++  have hv := hist_varies m
++  unfold varies at hv
++  have h0 := even 0
++  have h1 := even 1
++  have h2 := even 2
++  omega
++
++theorem blind (q : Mask n) : ∃ (m : Row n) (b : Bool), ∀ x, Inside m x → dot q x = b := by
++  induction n with
++  | zero => exact ⟨Fin.elim0, false, fun _ _ => rfl⟩
++  | succ n ih =>
++    obtain ⟨m,b,h⟩ := ih (rest q)
++    have mono : ∀ f : D → Bool, ∃ a : D, ∃ v : Bool, ∀ d : D, d ≠ a → f d = v := by
++      intro f
++      by_cases p : f 0 = f 1
++      · refine ⟨2, f 0, fun d hd => ?_⟩
++        rcases cases3 d with rfl | rfl | rfl <;> simp_all
++      by_cases u : f 0 = f 2
++      · refine ⟨1, f 0, fun d hd => ?_⟩
++        rcases cases3 d with rfl | rfl | rfl <;> simp_all
++      refine ⟨0, f 1, fun d hd => ?_⟩
++      rcases cases3 d with rfl | rfl | rfl <;> simp_all
++      revert p u; cases f 0 <;> cases f 1 <;> cases f 2 <;> decide
++    obtain ⟨a,v,hv⟩ := mono (q 0)
++    refine ⟨Fin.cases a m, v ^^ b, fun x hx => ?_⟩
++    have hx0 : x 0 ≠ a := by simpa using hx 0
++    have hxt : Inside m (rest x) := fun j => by simpa [rest] using hx j.succ
++    rw [dot, hv _ hx0, h _ hxt]
++
++-- @proof-triple hardened: adaptive_lower
++theorem adaptive_lower (hn : 0 < n) (t : Tree n) (ok : ∀ x, t.run x = total x) :
++    n + 1 ≤ t.depth := by
++  cases t with
++  | leaf a =>
++    have h := slice_lower (.leaf a) (fun _ : Fin n => 0) (fun x _ => ok x)
++    simp [Tree.depth] at h
++    omega
++  | ask q l r =>
++    obtain ⟨m,b,hb⟩ := blind q
++    simp only [Tree.depth]
++    cases b with
++    | false =>
++      have h := slice_lower l m (fun x hx => by simpa [Tree.run, hb x hx] using ok x)
++      omega
++    | true =>
++      have h := slice_lower r m (fun x hx => by simpa [Tree.run, hb x hx] using ok x)
++      omega
++
++-- @proof-triple negative: impossible_at_n
++theorem impossible_at_n (hn : 0 < n) :
++    ¬ ∃ t : Tree n, t.depth ≤ n ∧ ∀ x, t.run x = total x := by
++  rintro ⟨t,ht,h⟩
++  have := adaptive_lower hn t h
++  omega
++
++
++/- Distributional bound: no use of a particular invalid-code extension,
++   and no linearity requirement on the decoder. Integer counts throughout. -/
++def Signed (w : Weight n) := ∀ i d, w i d = 1 ∨ w i d = -1
++
++theorem Signed.flip {w : Weight n} (h : Signed w) (q : Mask n) : Signed (twist w q) := by
++  intro i d
++  unfold twist
++  rcases h i d with a | a <;> cases q i d <;> simp [sign, a]
++
++def centered (a s : D) : Int := if s = a then 2 else -1
++
++def corr (w : Weight n) (a c : D) := mass w (fun x => centered a (c + total x))
++
++theorem corr_zero (w : Weight n) (a c : D) :
++    corr w a (c+0) + corr w a (c+1) + corr w a (c+2) = 0 := by
++  unfold corr
++  rw [← mass_add, ← mass_add]
++  have z : ∀ a c s : D, centered a (c + 0 + s) + centered a (c + 1 + s) +
++      centered a (c + 2 + s) = (0:Int) * 1 := by decide
++  simp only [z]
++  rw [mass_scale, Int.zero_mul]
++
++theorem corr_step (w : Weight (n+1)) (a c : D) :
++    corr w a c = w 0 0 * corr (rest w) a (c+0) + w 0 1 * corr (rest w) a (c+1) +
++      w 0 2 * corr (rest w) a (c+2) := by
++  have e (b : D) (x : Row n) : rest (Fin.cases b x) = x := by funext j; simp [rest]
++  simp only [corr, mass, total, Fin.cases_zero, e, tri_assoc]
++
++/-- The three shifted correlations sum to zero. Flipping local signs thus
++    costs at most a factor two, not three. -/
++theorem corr_limit (w : Weight n) (h : Signed w) (a c : D) :
++    -(2^(n+1):Int) ≤ corr w a c ∧ corr w a c ≤ (2:Int)^(n+1) := by
++  induction n generalizing c with
++  | zero => simp [corr, mass, centered]; split <;> decide
++  | succ n ih =>
++    have hs : Signed (rest w) := fun i => h i.succ
++    have h0 := ih _ hs (c+0)
++    have h1 := ih _ hs (c+1)
++    have h2 := ih _ hs (c+2)
++    have hz := corr_zero (rest w) a c
++    rw [corr_step, Int.pow_succ _ (n+1)]
++    rcases h 0 0 with a0 | a0 <;> rcases h 0 1 with a1 | a1 <;> rcases h 0 2 with a2 | a2 <;>
++      simp only [a0, a1, a2, Int.neg_mul, Int.one_mul] <;> omega
++
++def Tree.leaves : Tree n → Nat
++  | .leaf _ => 1
++  | .ask _ l r => l.leaves + r.leaves
++
++def score (t : Tree n) (w : Weight n) := mass w (fun x => centered (t.run x) (total x))
++
++theorem score_split (q : Mask n) (l r : Tree n) (w : Weight n) :
++    2 * score (.ask q l r) w = score l w + score r w +
++      score l (twist w q) - score r (twist w q) := by
++  unfold score
++  rw [← split_mass]
++  congr 2
++  funext x; rw [Tree.run]; split <;> rfl
++
++theorem leaf_bound (t : Tree n) (w : Weight n) (hw : Signed w) :
++    -(t.leaves * (2:Int)^(n+1)) ≤ score t w ∧ score t w ≤ t.leaves * (2:Int)^(n+1) := by
++  induction t generalizing w with
++  | leaf a => simpa [Tree.leaves, score, Tree.run, corr, (tri_zero _).2] using corr_limit w hw a 0
++  | ask q l r il ir =>
++    have h := score_split q l r w
++    have l1 := il w hw
++    have r1 := ir w hw
++    have l2 := il _ (hw.flip q)
++    have r2 := ir _ (hw.flip q)
++    simp only [Tree.leaves, Int.natCast_add, Int.add_mul]
++    omega
++
++def unitW (m : Nat) : Weight m := fun _ _ => 1
++
++theorem population : mass (unitW n) (fun _ => 1) = (3:Int)^n := by
++  induction n with
++  | zero => rfl
++  | succ n ih =>
++    have e : rest (unitW (n+1)) = unitW n := rfl
++    rw [mass, e, ih, Int.pow_succ]
++    simp only [unitW, Int.one_mul]; omega
++
++def hits (t : Tree n) := mass (unitW n) (fun x => if t.run x = total x then 1 else 0)
++
++theorem centered_hits (t : Tree n) : score t (unitW n) = 3 * hits t - 3^n := by
++  unfold score hits
++  rw [← population, Int.sub_eq_add_neg, ← Int.neg_one_mul, ← mass_scale, ← mass_scale, ← mass_add]
++  apply congrArg (mass _)
++  funext x; simp [centered, eq_comm]; split <;> decide
++
++/-- Uniform success count. The empty Fourier coefficient vanishes for n>0;
++    subtract one leaf. This estimate is useful even for trees with errors. -/
++theorem advantage (hn : 0 < n) (t : Tree n) :
++    3 * hits t - 3^n ≤ (↑t.leaves - 1) * (2:Int)^(n+1) := by
++  rw [← centered_hits]
++  have hs : Signed (unitW n) := fun _ _ => Or.inl rfl
++  induction t with
++  | leaf a =>
++    cases n with
++    | zero => omega
++    | succ n =>
++      have e : score (.leaf a) (unitW (n+1)) = corr (unitW (n+1)) a 0 := by
++        simp [score, Tree.run, corr, (tri_zero _).2]
++      rw [e, corr_step]
++      simpa [unitW, Tree.leaves, rest, show rest (unitW (n+1)) = unitW n from rfl] using
++        (Int.le_of_eq (corr_zero (unitW n) a 0))
++  | ask q l r il ir =>
++    have h := score_split q l r (unitW n)
++    have l2 := leaf_bound l _ (hs.flip q)
++    have r2 := leaf_bound r _ (hs.flip q)
++    simp only [Tree.leaves, Int.natCast_add, Int.sub_mul, Int.add_mul, Int.one_mul] at *
++    omega
++
++theorem depth_cap (t : Tree n) : t.leaves ≤ 2^t.depth := by
++  induction t with
++  | leaf a => exact Nat.le_refl _
++  | ask q l r il ir =>
++    have hl := Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_max_left l.depth r.depth)
++    have hr := Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_max_right l.depth r.depth)
++    rw [Tree.leaves, Tree.depth, Nat.pow_succ]; omega
++
++/-- A finite distribution, with multiplicities (uniform random seed). -/
++def successes : List (Tree n) → Int
++  | [] => 0
++  | t :: ts => hits t + successes ts
++
++theorem random_bound (hn : 0 < n) (d : Nat) (ts : List (Tree n))
++    (hd : ∀ t ∈ ts, t.depth ≤ d) :
++    3 * successes ts - ts.length * (3:Int)^n ≤
++      ts.length * (((2:Int)^d - 1) * (2:Int)^(n+1)) := by
++  induction ts with
++  | nil => simp [successes]
++  | cons t ts ih =>
++    have ihs := ih (fun u hu => hd u (by simp [hu]))
++    have cap := Nat.le_trans (depth_cap t) (Nat.pow_le_pow_right (by decide : 0 < 2)
++      (hd t (by simp)))
++    have hcap : (t.leaves:Int) ≤ (2:Int)^d := by
++      simpa using (Int.ofNat_le.mpr cap)
++    have pos : (0:Int) ≤ 2^(n+1) := Int.pow_nonneg (by decide)
++    have h := Int.le_trans (advantage hn t) (Int.mul_le_mul_of_nonneg_right
++      (Int.sub_le_sub_right hcap 1) pos)
++    simp only [successes, List.length_cons, Int.natCast_add, Int.natCast_one, Int.add_mul,
++      Int.one_mul, Int.mul_add]
++    omega
++
++
++/-- Explicit connection to the existing two-rail function on 00,10,01. -/
++def rail (d : D) (x : Row n) : TritMod3.BV n := fun i => x i == d
++
++theorem dual_rail (x : Row n) : (total x).val = TritMod3.val3 (rail 1 x) (rail 2 x) := by
++  induction n with
++  | zero => rfl
++  | succ n ih =>
++    have ha (d : D) : rail d x = TritMod3.cons (x 0 == d) (rail d (rest x)) := by
++      funext i; refine Fin.cases ?_ (fun k => ?_) i <;> simp [rail, rest, TritMod3.cons]
++    rw [total, Fin.val_add, ih, ha 1, ha 2]
++    rcases cases3 (x 0) with e | e | e <;> rw [e] <;>
++      simp [TritMod3.val3] <;> omega
++
++/-- One linear probe with coefficients in F₃. -/
++def ternary (q x : Row n) := total (fun i => q i * x i)
++
++theorem one_probe (x : Row n) : ternary (fun _ => 1) x = total x := by
++  have e : ∀ d : D, 1*d = d := by decide
++  simp [ternary, e]
++
++theorem not_constant (hn : 0 < n) (a : D) : ¬ ∀ x : Row n, total x = a := by
++  intro h
++  exact impossible_at_n hn ⟨.leaf a, Nat.zero_le _, fun x => (h x).symm⟩
++
++/-- Same output bit on both sides: [c + total = 0]. Even a classifier cannot
++    in general save more than one answer by discarding two residue labels. -/
++def testBit (c a : D) : D := if c+a = 0 then 1 else 0
++
++def Tree.relabel (f : D → D) : Tree n → Tree n
++  | .leaf a => .leaf (f a)
++  | .ask q l r => .ask q (l.relabel f) (r.relabel f)
++
++theorem bit_upper (c : D) : ∃ t : Tree n, t.depth = n+1 ∧
++    ∀ x, t.run x = testBit c (total x) := by
++  have map_ok (s : Tree n) : (s.relabel (testBit c)).depth = s.depth ∧
++      ∀ x, (s.relabel (testBit c)).run x = testBit c (s.run x) := by
++    induction s with
++    | leaf => exact ⟨rfl, fun _ => rfl⟩
++    | ask q l r il ir =>
++      constructor
++      · simp [Tree.relabel, Tree.depth, il.1, ir.1]
++      · intro x; simp only [Tree.relabel, Tree.run, il.2, ir.2]; split <;> rfl
++  obtain ⟨he,hr⟩ := map_ok (optimal n)
++  exact ⟨_, he.trans (optimal_depth n), fun x => by rw [hr, optimal_correct]⟩
++
++private theorem odd_slice (c : D) (hn : 0 < n) : ∃ m : Row n, ¬ 2 ∣ hist m c := by
++  cases n with
++  | zero => omega
++  | succ n =>
++    let m : Row n := fun _ => 0
++    have hv := hist_varies m
++    have eq (d : D) : hist (Fin.cases d m) c = mix d (hist m) c := by
++      have e (a : D) (x : Row n) : rest (Fin.cases a x) = x := by funext j; simp [rest]
++      simp only [hist, mix, mass, total, Fin.cases_zero, e, tri_assoc]
++      have er : rest (pair (Fin.cases d m)) = pair m := by funext i a; simp [rest, pair]; rfl
++      rw [er]; simp only [pair, Fin.cases_zero]; rfl
++    apply Classical.byContradiction
++    intro bad
++    have ev (d : D) : 2 ∣ mix d (hist m) c := by
++      rw [← eq]; exact Classical.byContradiction (fun h => bad ⟨_,h⟩)
++    have z := ev 0
++    have o := ev 1
++    have t := ev 2
++    unfold varies at hv
++    rcases cases3 c with rfl | rfl | rfl <;>
++      simp [mix, show (1:D)+1 = 2 from rfl, show (2:D)+2 = 1 from rfl,
++        show (1:D)+2 = 0 from rfl, show (2:D)+1 = 0 from rfl,
++        (tri_zero _).1, (tri_zero _).2] at z o t <;> omega
++
++theorem bit_lower (hn : 0 < n) (c : D) (t : Tree n)
++    (ok : ∀ x, t.run x = testBit c (total x)) : n ≤ t.depth := by
++  apply Classical.byContradiction
++  intro h
++  obtain ⟨m,hm⟩ := odd_slice c hn
++  have he := divisibility t (fun d => if d = 1 then 1 else 0) _ (even_pair m) 1 (by omega)
++  simp only [ok, testBit, Int.pow_one] at he
++  apply hm
++  simpa [hist] using he
++
++/-- A legal-domain counterexample to transferring the 2n full-cube lower
++    bound unchanged. At n=1, testing residue 1 needs only the first rail. -/
++theorem single_rail : ∃ t : Tree 1, t.depth < 2 ∧ ∀ x, t.run x = testBit 2 (total x) := by
++  refine ⟨.ask (wire 0 (· == 1)) (.leaf 0) (.leaf 1), by decide, fun x => ?_⟩
++  rw [Tree.run, read_wire, total, total]
++  rcases cases3 (x 0) with e | e | e <;> rw [e] <;> rfl
++
++/- Compiling the transcript into a carry chain. Each natural below is an
++   LSB-first binary word; the parity phase alternates starting at bit zero. -/
++namespace Carry
++
++def query (t : Bool) (x : D) := t ^^ (x == 1)
++def next (t : Bool) (x : D) := if query t x then x != 2 else x == 0
++def gen (p : Bool) (x : D) := (!(x == 1)) && ((x == 2) ^^ p)
++def lhs (p : Bool) (x : D) := (x == 1) || gen p x
++
++theorem full_adder : ∀ (p t : Bool) (x : D),
++    (lhs p x).toNat + (gen p x).toNat + (t ^^ p).toNat =
++    (query t x ^^ p).toNat + 2 * (next t x ^^ !p).toNat := by decide
++
++def transcript : {m : Nat} → Row m → Bool → TritMod3.BV m
++  | 0, _, _ => Fin.elim0
++  | _+1, x, t => Fin.cases (query t (x 0)) (transcript (rest x) (next t (x 0)))
++
++def last : {m : Nat} → Row m → Bool → Bool
++  | 0, _, t => t
++  | _+1, x, t => last (rest x) (next t (x 0))
++
++def phase : Nat → Bool → Bool
++  | 0, p => p
++  | m+1, p => phase m (!p)
++
++def encode (f : Bool → D → Bool) : {m : Nat} → Row m → Bool → Nat
++  | 0, _, _ => 0
++  | _+1, x, p => (f p (x 0)).toNat + 2 * encode f (rest x) (!p)
++
++def striped : {m : Nat} → TritMod3.BV m → Bool → Nat
++  | 0, _, _ => 0
++  | _+1, y, p => (y 0 ^^ p).toNat + 2 * striped (rest y) (!p)
++
++theorem striped_lt (y : TritMod3.BV n) (p : Bool) : striped y p < 2^n := by
++  induction n generalizing p with
++  | zero => exact Nat.zero_lt_one
++  | succ n ih =>
++    have h := ih (rest y) (!p)
++    rw [striped, Nat.pow_succ]
++    cases y 0 ^^ p <;> simp [Bool.toNat] <;> omega
++
++theorem ripple (x : Row n) (p t : Bool) :
++    encode lhs x p + encode gen x p + (t ^^ p).toNat =
++    striped (transcript x t) p + 2^n * (last x t ^^ phase n p).toNat := by
++  induction n generalizing p t with
++  | zero => simp [encode, striped, last, phase]
++  | succ n ih =>
++    have e (a : Bool) (y : TritMod3.BV n) : rest (Fin.cases a y) = y := by
++      funext i; simp [rest]
++    have lo := full_adder p t (x 0)
++    have hi := ih (rest x) (!p) (next t (x 0))
++    rw [encode, encode, transcript, striped, Fin.cases_zero, e, last, phase, Nat.pow_succ,
++      Nat.mul_right_comm (2^n) 2]
++    omega
++
++theorem recovered (x : Row n) (t : Bool) :
++    (t.toNat + (total x).val + n) % 3 =
++    (TritMod3.card (transcript x t) + (last x t).toNat) % 3 := by
++  induction n generalizing t with
++  | zero => simp [total, last, TritMod3.card]
++  | succ n ih =>
++    have lo : ∀ (b : Bool) (a : D), (b.toNat + a.val + 1) % 3 =
++        ((query b a).toNat + (next b a).toNat) % 3 := by decide
++    have hc (b : Bool) (y : TritMod3.BV n) :
++        TritMod3.card (Fin.cases b y) = b.toNat + TritMod3.card y := by
++      change TritMod3.card (TritMod3.cons b y) = _
++      cases b <;> simp [Bool.toNat, Nat.add_comm]
++    have h := lo t (x 0)
++    have hi := ih (rest x) (next t (x 0))
++    rw [total, Fin.val_add, transcript, hc, last]
++    omega
++
++/-- Rust carry_word: a single overflowing sum produces 64 striped responses
++    and the last bit. XOR off the stripes, count ones, then correct by +2. -/
++theorem word64 (x : Row 64) :
++    let q := transcript x false
++    let c := (last x false).toNat
++    encode lhs x false + encode gen x false = striped q false + 2^64 * c ∧
++    striped q false < 2^64 ∧ (TritMod3.card q + c + 2) % 3 = (total x).val := by
++  refine ⟨?_, striped_lt _ _, ?_⟩
++  · simpa only [show phase 64 false = false from rfl, Bool.xor_false,
++      show false.toNat = 0 from rfl, Nat.add_zero] using ripple x false false
++  · have h := recovered x false
++    simp only [show false.toNat = 0 from rfl, Nat.zero_add] at h
++    omega
++
++end Carry
++
++/-- Actual cost on a legal input. A tree could contain arbitrarily deep
++    unreachable subtrees, so syntactic depth alone does not settle this. -/
++def Tree.cost (x : Row n) : Tree n → Nat
++  | .leaf _ => 0
++  | .ask q l r => (if dot q x then r.cost x else l.cost x) + 1
++
++def Tree.cut : Nat → Tree n → Tree n
++  | 0, .ask _ _ _ => .leaf 0
++  | _, .leaf a => .leaf a
++  | k+1, .ask q l r => .ask q (l.cut k) (r.cut k)
++
++theorem cut_depth (t : Tree n) (k : Nat) : (t.cut k).depth ≤ k := by
++  induction t generalizing k with
++  | leaf a => cases k <;> simp [Tree.cut, Tree.depth]
++  | ask q l r il ir =>
++    cases k with
++    | zero => exact Nat.le_refl 0
++    | succ k =>
++      have hl := il k
++      have hr := ir k
++      rw [Tree.cut, Tree.depth]; omega
++
++theorem cut_correct (t : Tree n) (x : Row n) (k : Nat) (h : t.cost x ≤ k) :
++    (t.cut k).run x = t.run x := by
++  induction t generalizing k with
++  | leaf a => cases k <;> rfl
++  | ask q l r il ir =>
++    cases k with
++    | zero => simp [Tree.cost] at h
++    | succ k =>
++      cases e : dot q x <;> simp [Tree.cost, Tree.cut, Tree.run, e] at h ⊢
++      · exact il k h
++      · exact ir k h
++
++theorem hard_input (hn : 0 < n) (t : Tree n) (ok : ∀ x, t.run x = total x) :
++    ∃ x : Row n, n+1 ≤ t.cost x := by
++  apply Classical.byContradiction
++  intro h
++  apply impossible_at_n hn
++  refine ⟨t.cut n, cut_depth t n, fun x => ?_⟩
++  have hx : ¬ n+1 ≤ t.cost x := fun p => h ⟨x,p⟩
++  exact (cut_correct t x n (by omega)).trans (ok x)
++
++theorem cost_le (t : Tree n) (x : Row n) : t.cost x ≤ t.depth := by
++  induction t with
++  | leaf a => exact Nat.le_refl 0
++  | ask q l r il ir => rw [Tree.cost, Tree.depth]; split <;> omega
++
++/-- Any local Boolean preprocessing is affine on 00, 10, 01. -/
++theorem affine_local (f : D → Bool) (d : D) :
++    f d = (f 0 ^^ ((d == 1) && (f 0 ^^ f 1)) ^^ ((d == 2) && (f 0 ^^ f 2))) := by
++  rcases cases3 d with rfl | rfl | rfl <;> simp <;>
++    cases f 0 <;> cases f 1 <;> cases f 2 <;> rfl
++
++theorem two_thirds (hn : 0 < n) (d : Nat) (ts : List (Tree n)) (hne : ts ≠ [])
++    (hd : ∀ t ∈ ts, t.depth ≤ d)
++    (hs : 2 * (ts.length * (3:Int)^n) ≤ 3 * successes ts) :
++    (3:Int)^n ≤ (2^d - 1) * 2^(n+1) := by
++  have h := random_bound hn d ts hd
++  have le : (ts.length : Int) * 3^n ≤ ts.length * (((2:Int)^d - 1) * 2^(n+1)) := by omega
++  have hp : 0 < (ts.length : Int) := by
++    cases ts with
++    | nil => exact (hne rfl).elim
++    | cons => simp
++  exact Int.le_of_mul_le_mul_left le hp
++
++theorem random64 (d : Nat) (ts : List (Tree 64)) (hne : ts ≠ [])
++    (hd : ∀ t ∈ ts, t.depth ≤ d)
++    (hs : 2 * (ts.length * (3:Int)^64) ≤ 3 * successes ts) : 37 ≤ d := by
++  have h := two_thirds (by decide) d ts hne hd hs
++  by_cases h37 : 37 ≤ d
++  · exact h37
++  have hd36 : d ≤ 36 := by omega
++  have h2 : (2:Int)^d ≤ 2^36 := by
++    simpa using (Int.ofNat_le.mpr (Nat.pow_le_pow_right (by decide : 0 < 2) hd36))
++  have hh := Int.mul_le_mul_of_nonneg_right (Int.sub_le_sub_right h2 1)
++    (by decide : (0:Int) ≤ 2^(64+1))
++  have wrong := Int.le_trans h hh
++  exact (by decide : ¬ (3:Int)^64 ≤ (2^36 - 1) * 2^(64+1)) wrong |>.elim
++
++end TritFormal.TritParity
+diff --git a/lean/TritFormal/TritSketch.lean b/lean/TritFormal/TritSketch.lean
+new file mode 100644
+index 00000000..5eae1c5f
+--- /dev/null
++++ b/lean/TritFormal/TritSketch.lean
+@@ -0,0 +1,193 @@
++/- Nonadaptive XOR sketches on legal trits. Any collision on the virtual
++   four-symbol space can be transported to a separating legal pair. -/
++import TritFormal.TritParity
++
++namespace TritFormal.TritParity
++namespace Sketch
++
++variable {n k : Nat}
++abbrev Query (m k : Nat) := Fin k → Mask m
++abbrev Bits (k : Nat) := Fin k → Bool
++def answers (qs : Query n k) (x : Row n) : Bits k := fun i => dot (qs i) x
++
++def readAll (n : Nat) : Query n (n+n) := fun i =>
++  if h : i.val < n then wire ⟨i.val, h⟩ (· == 1)
++  else wire ⟨i.val - n, by omega⟩ (· == 2)
++
++def decode (z : Bits (n+n)) : D := total (m := n) (fun i =>
++  if z ⟨i.val, by omega⟩ then 1 else if z ⟨n + i.val, by omega⟩ then 2 else 0)
++
++-- @proof-triple positive: read_all_correct
++theorem read_all_correct (x : Row n) : decode (answers (readAll n) x) = total x := by
++  apply congrArg total
++  funext i
++  simp only [answers, readAll, dite_eq_left i.isLt, dite_eq_right (Nat.not_lt.mpr (Nat.le_add_right n i.val)),
++    read_wire, Nat.add_sub_cancel_left]
++  exact (by decide : ∀ a : D, (if a == 1 then 1 else if a == 2 then 2 else 0) = a) (x i)
++
++abbrev V (m : Nat) := Fin m → Fin 4
++
++/-- Extend each local table affinely. This assigns no target to illegal words. -/
++def ext (f : D → Bool) (a : Fin 4) : Bool :=
++  if a = 0 then f 0 else if a = 1 then f 1 else if a = 2 then f 2 else f 0 ^^ f 1 ^^ f 2
++
++def virtual : {m : Nat} → Mask m → V m → Bool
++  | 0, _, _ => false
++  | _+1, q, x => ext (q 0) (x 0) ^^ virtual (rest q) (rest x)
++
++private def table (x y z : Bool) (d : D) := if d = 0 then x else if d = 1 then y else z
++
++private theorem local_pair (u v : Fin 4) : ∃ a b : D, (a = b → u = v) ∧
++    ∀ f : D → Bool, (f a ^^ f b) = (ext f u ^^ ext f v) := by
++  have h : ∀ i j : Fin 4, ∃ a b : D, (a = b → i = j) ∧ ∀ x y z : Bool,
++      let f := table x y z; (f a ^^ f b) = (ext f i ^^ ext f j) := by decide
++  obtain ⟨a,b,e,hp⟩ := h u v
++  refine ⟨a,b,e,fun f => ?_⟩
++  have eq : table (f 0) (f 1) (f 2) = f := by
++    funext d
++    have hd : d = 0 ∨ d = 1 ∨ d = 2 := (by decide : ∀ i : D, i = 0 ∨ i = 1 ∨ i = 2) d
++    rcases hd with rfl | rfl | rfl <;> rfl
++  have t := hp (f 0) (f 1) (f 2)
++  dsimp only at t
++  rwa [eq] at t
++
++private theorem prepend {u v : V (n+1)} {x y : Row n} {a b : D}
++    (hh : ∀ f : D → Bool, (f a ^^ f b) = (ext f (u 0) ^^ ext f (v 0)))
++    (ht : ∀ q, (dot q x ^^ dot q y) = (virtual q (rest u) ^^ virtual q (rest v)))
++    (q : Mask (n+1)) : (dot q (Fin.cases a x) ^^ dot q (Fin.cases b y)) =
++      (virtual q u ^^ virtual q v) := by
++  have e (c : D) (z : Row n) : rest (Fin.cases c z) = z := by funext i; simp [rest]
++  have sw : ∀ A B C D : Bool, ((A ^^ B) ^^ (C ^^ D)) = ((A ^^ C) ^^ (B ^^ D)) := by decide
++  simp only [dot, virtual, Fin.cases_zero, e]
++  rw [sw, hh, ht, sw]
++
++/-- Simultaneous for *all* masks. The orientation chosen at one position
++    prevents cancellation of a nonzero change in the desired residue. -/
++theorem transport (u v : V n) : ∃ x y : Row n, (total x = total y → u = v) ∧
++    ∀ q, (dot q x ^^ dot q y) = (virtual q u ^^ virtual q v) := by
++  induction n with
++  | zero => exact ⟨Fin.elim0, Fin.elim0, fun _ => by funext i; exact Fin.elim0 i, fun _ => rfl⟩
++  | succ n ih =>
++    obtain ⟨x,y,he,ht⟩ := ih (rest u) (rest v)
++    obtain ⟨a,b,hb,hh⟩ := local_pair (u 0) (v 0)
++    have e (c : D) (z : Row n) : total (Fin.cases c z) = c + total z := by
++      have r : rest (Fin.cases c z) = z := by funext i; simp [rest]
++      rw [total, Fin.cases_zero, r]
++    by_cases h : b + total x = a + total y
++    · refine ⟨Fin.cases a x, Fin.cases b y, ?_, prepend hh ht⟩
++      intro heq
++      rw [e, e] at heq
++      have both : ∀ a b s t : D, a+s = b+t → b+s = a+t → a = b ∧ s = t := by decide
++      obtain ⟨h1,h2⟩ := both _ _ _ _ heq h
++      funext i
++      refine Fin.cases (hb h1) (fun j => ?_) i
++      exact congrFun (he h2) j
++    · refine ⟨Fin.cases b x, Fin.cases a y, ?_, prepend ?_ ht⟩
++      · intro heq; rw [e, e] at heq; exact (h heq).elim
++      · intro f; rw [Bool.xor_comm, hh]
++
++def vAnswers (qs : Query n k) (u : V n) : Bits k := fun i => virtual (qs i) u
++
++theorem forced_injection (qs : Query n k) (g : Bits k → D)
++    (ok : ∀ x, g (answers qs x) = total x) (u v : V n) (hv : vAnswers qs u = vAnswers qs v) :
++    u = v := by
++  obtain ⟨x,y,h,eq⟩ := transport u v
++  apply h
++  rw [← ok, ← ok]
++  apply congrArg g
++  funext i
++  have hi := eq (qs i)
++  have he : virtual (qs i) u = virtual (qs i) v := congrFun hv i
++  rw [he, Bool.xor_self] at hi
++  exact (by decide : ∀ a b : Bool, (a ^^ b) = false → a = b) _ _ hi
++
++private def quads : (m : Nat) → Nat → V m
++  | 0, _ => Fin.elim0
++  | m+1, z => Fin.cases ⟨z%4, by omega⟩ (quads m (z/4))
++
++private theorem quads_inj (m a b : Nat) (ha : a < 4^m) (hb : b < 4^m)
++    (eq : quads m a = quads m b) : a = b := by
++  induction m generalizing a b with
++  | zero => simp at ha hb; omega
++  | succ m ih =>
++    rw [Nat.pow_succ] at ha hb
++    have hl := congrArg Fin.val (congrFun eq 0)
++    simp only [quads, Fin.cases_zero] at hl
++    have ht : quads m (a/4) = quads m (b/4) := by
++      funext i; simpa [quads] using congrFun eq i.succ
++    have e := ih (a/4) (b/4) (by omega) (by omega) ht
++    omega
++
++private def pack : {m : Nat} → Bits m → Nat
++  | 0, _ => 0
++  | _+1, x => (if x 0 then 1 else 0) + 2 * pack (rest x)
++
++private theorem pack_lt (x : Bits k) : pack x < 2^k := by
++  induction k with
++  | zero => exact Nat.zero_lt_one
++  | succ k ih =>
++    rw [pack, Nat.pow_succ]
++    have h := ih (rest x)
++    split <;> omega
++
++private theorem pack_inj (x y : Bits k) (h : pack x = pack y) : x = y := by
++  induction k with
++  | zero => funext i; exact Fin.elim0 i
++  | succ k ih =>
++    rw [pack, pack] at h
++    have parts : x 0 = y 0 ∧ pack (rest x) = pack (rest y) := by
++      cases hx : x 0 <;> cases hy : y 0 <;> simp [hx, hy] at h ⊢ <;> omega
++    funext i
++    refine Fin.cases parts.1 (fun j => ?_) i
++    exact congrFun (ih _ _ parts.2) j
++
++private theorem count {a b : Nat} (f : Fin a → Fin b) (h : ∀ i j, f i = f j → i = j) : a ≤ b := by
++  have nodup (xs : List (Fin a)) (hx : xs.Nodup) : (xs.map f).Nodup := by
++    induction xs with
++    | nil => simp
++    | cons i xs ih =>
++      rw [List.nodup_cons] at hx
++      rw [List.map_cons, List.nodup_cons]
++      refine ⟨?_, ih hx.2⟩
++      intro hm
++      obtain ⟨j,hj,e⟩ := List.mem_map.mp hm
++      exact hx.1 (h j i e ▸ hj)
++  have sub : (List.finRange a).map f ⊆ List.finRange b := fun i _ => List.mem_finRange i
++  simpa using (nodup _ (List.nodup_finRange a)).length_le_of_subset sub
++
++-- @proof-triple hardened: fixed_lower
++theorem fixed_lower (qs : Query n k) (g : Bits k → D) (ok : ∀ x, g (answers qs x) = total x) :
++    n+n ≤ k := by
++  let code (i : Fin (4^n)) : Fin (2^k) :=
++    ⟨pack (vAnswers qs (quads n i.val)), pack_lt _⟩
++  have le : 4^n ≤ 2^k := by
++    apply count code
++    intro i j h
++    exact Fin.ext (quads_inj n _ _ i.isLt j.isLt (forced_injection qs g ok _ _
++      (pack_inj _ _ (congrArg Fin.val h))))
++  rw [show (4:Nat) = 2*2 from rfl, Nat.mul_pow, ← Nat.pow_add] at le
++  exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp le
++
++-- @proof-triple negative: fixed_fails
++theorem fixed_fails (h : k < n+n) (qs : Query n k) (g : Bits k → D) :
++    ∃ x, g (answers qs x) ≠ total x := by
++  apply Classical.byContradiction
++  intro bad
++  have ok : ∀ x, g (answers qs x) = total x := by
++    intro x; exact Classical.byContradiction (fun ne => bad ⟨x, ne⟩)
++  have := fixed_lower qs g ok
++  omega
++
++/-- The three optima use the same task. No fourth symbol is queried on real inputs. -/
++theorem separation (hn : 0 < n) :
++    (∀ x : Row n, ternary (fun _ => 1) x = total x) ∧
++    (∀ a : D, ¬ ∀ x : Row n, total x = a) ∧
++    ((optimal n).depth = n+1 ∧ ∀ x, (optimal n).run x = total x) ∧
++    (∀ t : Tree n, (∀ x, t.run x = total x) → n+1 ≤ t.depth) ∧
++    (∀ x : Row n, decode (answers (readAll n) x) = total x) ∧
++    (∀ m (q : Query n m) (g : Bits m → D), (∀ x, g (answers q x) = total x) → n+n ≤ m) := by
++  exact ⟨one_probe, not_constant hn, ⟨optimal_depth n, optimal_correct⟩, adaptive_lower hn,
++    read_all_correct, fun _ => fixed_lower⟩
++
++end Sketch
++end TritFormal.TritParity
+diff --git a/scripts/god_object_surface.json b/scripts/god_object_surface.json
+index d6ad6f4d..80a8fc54 100644
+--- a/scripts/god_object_surface.json
++++ b/scripts/god_object_surface.json
+@@ -445,9 +445,9 @@
+     "crates/trit-core/src/limits.rs::type::LimitError": 0,
+     "crates/trit-core/src/limits.rs::type::Limits": 4,
+     "crates/trit-core/src/pack.rs::type::PackError": 0,
+-    "crates/trit-core/src/pack.rs::type::Packed5": 0,
+     "crates/trit-core/src/pack/pack_alloc.rs::impl::Packed5Vec": 7,
+     "crates/trit-core/src/pack/pack_alloc.rs::type::Packed5Vec": 0,
++    "crates/trit-core/src/pack/pack_encode.rs::type::Packed5": 0,
+     "crates/trit-core/src/parser.rs::impl::Parser": 4,
+     "crates/trit-core/src/parser.rs::type::ParseError": 0,
+     "crates/trit-core/src/parser.rs::type::Parser": 0,
+@@ -1197,6 +1197,13 @@
+     "crates/trit-machines/src/vm.rs::type::Limits": 2,
+     "crates/trit-machines/src/vm.rs::type::Op": 0,
+     "crates/trit-machines/src/vm.rs::type::RunReport": 5,
++    "crates/trit-mdd/examples/mod3_parity.rs::type::Hidden": 0,
++    "crates/trit-mdd/examples/mod3_search.rs::impl::Differences": 0,
++    "crates/trit-mdd/examples/mod3_search.rs::impl::Instance": 0,
++    "crates/trit-mdd/examples/mod3_search.rs::impl::Tree": 0,
++    "crates/trit-mdd/examples/mod3_search.rs::type::Differences": 0,
++    "crates/trit-mdd/examples/mod3_search.rs::type::Instance": 0,
++    "crates/trit-mdd/examples/mod3_search.rs::type::Tree": 0,
+     "crates/trit-mdd/src/cert.rs::impl::Certificate": 1,
+     "crates/trit-mdd/src/cert.rs::impl::Verdict": 2,
+     "crates/trit-mdd/src/cert.rs::type::AssignmentWitness": 4,
+diff --git a/scripts/ledger-snapshot/CLAIMS.md b/scripts/ledger-snapshot/CLAIMS.md
+index fb7d95e6..82669097 100644
+--- a/scripts/ledger-snapshot/CLAIMS.md
++++ b/scripts/ledger-snapshot/CLAIMS.md
+@@ -7,4 +7,3 @@
+ | --- | --- | --- | --- | --- | --- | --- |
+ | c1 | qoder:weather-space-06e60810 | bfxh/BSHSQ | crates/vxl-phys-aero,crates/vxl-phys-fluid,crates/vxl-phys,crates/vxl-phys-core,crates/vxl-phys-terrain,docs/WEATHER-ROADMAP.md,scripts/gate_gold.sh | 1796773986 | 240 | 天气线 W3.3 冰面摩擦（core::ice 档位 + 判据 11 条 + 金样第 20 条）；此前 W1.3/W2.1/W3.1 已落 | 0 |
+ | c2 | human:doubao-lean-gate | bfxh/trit | .github/lean-scope.txt,.github/workflows/lean.yml,.github/required-checks.txt,scripts/lean_scope.py,scripts/self_update.py,scripts/test_surface_baseline.json,docs/engineering/AUTO-UPDATE.md | 1796923974 | 90 | 更新机制加 Lean 门：作用域清单+共享解释器；lean job PR 常驻并进必需检查；self_update 落地后跑 lake build+对齐，红默认回滚 | 0 |
+-| c3 | qoder:3708a276-affinity-pr | bfxh/trit | crates/trit-ops/src/bin/bench_affinity.rs,docs/research/AFFINITY-COMPARISON.md,docs/README.md,CHANGELOG.md,scripts/module_budget_baseline.json,scripts/test_surface_baseline.json,scripts/mutants/trit-ops.json,scripts/ledger-snapshot,scripts/god_object_surface.json | 1797477586 | 240 | P/E 绑核与优先级诊断工具和报告 | 0 |
+diff --git a/scripts/ledger-snapshot/LEDGER.md b/scripts/ledger-snapshot/LEDGER.md
+index 87f59136..ea54fe96 100644
+--- a/scripts/ledger-snapshot/LEDGER.md
++++ b/scripts/ledger-snapshot/LEDGER.md
+@@ -1,6 +1,6 @@
+ # 交接账本快照（脱敏，只读）
+ 
+-> 生成时间：2026-12-17（UTC）。正本在仓外（多会话共用的 `_handoff/LEDGER.md`）。
++> 生成时间：2026-12-22（UTC）。正本在仓外（多会话共用的 `_handoff/LEDGER.md`）。
+ > **这是生成物，别手改。** 由 `python scripts/sync_handoff_snapshot.py` 从仓外正本生成，
+ > 只保留 `tech_collide` 判定需要的字段：编号、开/关、标题、负责会话。
+ > 正文叙述与本机绝对路径已丢弃/替换。
+diff --git a/scripts/module_budget_baseline.json b/scripts/module_budget_baseline.json
+index e6964da0..d60240c5 100644
+--- a/scripts/module_budget_baseline.json
++++ b/scripts/module_budget_baseline.json
+@@ -2364,11 +2364,19 @@
+     },
+     {
+       "file": "crates/trit-core/src/pack.rs",
+-      "lines": 345
++      "lines": 293
+     },
+     {
+       "file": "crates/trit-core/src/pack/pack_alloc.rs",
+-      "lines": 130
++      "lines": 96
++    },
++    {
++      "file": "crates/trit-core/src/pack/pack_decode.rs",
++      "lines": 108
++    },
++    {
++      "file": "crates/trit-core/src/pack/pack_encode.rs",
++      "lines": 98
+     },
+     {
+       "file": "crates/trit-core/src/parallel.rs",
+@@ -4866,6 +4874,14 @@
+       "file": "crates/trit-mdd/benches/wall.rs",
+       "lines": 117
+     },
++    {
++      "file": "crates/trit-mdd/examples/mod3_parity.rs",
++      "lines": 259
++    },
++    {
++      "file": "crates/trit-mdd/examples/mod3_search.rs",
++      "lines": 458
++    },
+     {
+       "file": "crates/trit-mdd/src/cert.rs",
+       "lines": 315
+diff --git a/scripts/mutants/scripts__release.py.json b/scripts/mutants/scripts__release.py.json
+index 45641c77..90c3bc81 100644
+--- a/scripts/mutants/scripts__release.py.json
++++ b/scripts/mutants/scripts__release.py.json
+@@ -38,8 +38,8 @@
+  {
+   "name": "release: 默认打的是附注 tag 不是签名 tag",
+   "file": "scripts/release.py",
+-  "old": "    return [\"git\", \"tag\", \"-s\" if sign else \"-a\", f\"v{version}\", \"-m\", f\"v{version}\"]",
+-  "new": "    return [\"git\", \"tag\", \"-a\", f\"v{version}\", \"-m\", f\"v{version}\"]",
++  "old": "    flags = [\"-s\"] if sign else [\"-a\", \"--no-sign\"]",
++  "new": "    flags = [\"-a\", \"--no-sign\"]",
+   "pkg": "scripts/release.py",
+   "filter": "",
+   "runner": "python"
+diff --git a/scripts/mutants/tools__constraints.py.json b/scripts/mutants/tools__constraints.py.json
+index e2403874..6cd4161e 100644
+--- a/scripts/mutants/tools__constraints.py.json
++++ b/scripts/mutants/tools__constraints.py.json
+@@ -10,5 +10,17 @@
+   "test_args": [
+    "--self-test"
+   ]
++ },
++ {
++  "name": "constraints: 公开 API 迁移不验证路径和签名",
++  "file": "tools/constraints.py",
++  "old": "and path in preserved):",
++  "new": "and True):",
++  "pkg": "tools/constraints.py",
++  "filter": "",
++  "runner": "python",
++  "test_args": [
++   "--self-test"
++  ]
+  }
+ ]
+diff --git a/scripts/mutants/trit-core.json b/scripts/mutants/trit-core.json
+index 4e2c5980..c305318c 100644
+--- a/scripts/mutants/trit-core.json
++++ b/scripts/mutants/trit-core.json
+@@ -42,8 +42,8 @@
+   {
+     "name": "core: 取反把 X 变成 0",
+     "file": "crates/trit-core/src/value.rs",
+-    "old": "            Self::Unknown => Self::Unknown,\n        }\n    }\n}\n\n/// **Kleene** 合取",
+-    "new": "            Self::Unknown => Self::False,\n        }\n    }\n}\n\n/// **Kleene** 合取",
++    "old": "Self::from_index(2 - self.index())",
++    "new": "Self::from_bool(self.is_false())",
+     "pkg": "trit-core",
+     "filter": "operators_use_kleene_and_classic_xor"
+   },
+@@ -153,17 +153,17 @@
+   },
+   {
+     "name": "codec: 打包丢掉位权",
+-    "file": "crates/trit-core/src/pack.rs",
+-    "old": "byte += digit(*value) * power;",
+-    "new": "byte += digit(*value);",
++    "file": "crates/trit-core/src/pack/pack_encode.rs",
++    "old": "+ 3 * digit(chunk[1])",
++    "new": "+ digit(chunk[1])",
+     "pkg": "trit-core",
+     "filter": "five_trits_fit_in_one_byte"
+   },
+   {
+     "name": "codec: 非法字节边界写成大于",
+-    "file": "crates/trit-core/src/pack/pack_alloc.rs",
+-    "old": "if u16::from(*byte) >= COMBINATIONS {",
+-    "new": "if u16::from(*byte) > COMBINATIONS {",
++    "file": "crates/trit-core/src/pack/pack_decode.rs",
++    "old": "for &byte in &bytes[..full] {\n        if u16::from(byte) >= COMBINATIONS {",
++    "new": "for &byte in &bytes[..full] {\n        if u16::from(byte) > COMBINATIONS {",
+     "pkg": "trit-core",
+     "filter": "invalid_byte_is_rejected"
+   }
+diff --git a/scripts/release.py b/scripts/release.py
+index 30b39716..c06a19ef 100644
+--- a/scripts/release.py
++++ b/scripts/release.py
+@@ -123,7 +123,8 @@ def signing_problems(cfg: dict, key_ok: bool = True) -> list[str]:
+ 
+ 
+ def tag_command(version: str, sign: bool) -> list[str]:
+-    return ["git", "tag", "-s" if sign else "-a", f"v{version}", "-m", f"v{version}"]
++    flags = ["-s"] if sign else ["-a", "--no-sign"]
++    return ["git", "tag", *flags, f"v{version}", "-m", f"v{version}"]
+ 
+ 
+ def sign_timeout(sign: bool):
+@@ -220,8 +221,8 @@ def self_test() -> int:
+            signing_problems({"gpg.format": "ssh", "user.signingkey": "x"}, key_ok=True), [])
+     expect("默认的命令是签名 tag", tag_command("1.2.3", True),
+            ["git", "tag", "-s", "v1.2.3", "-m", "v1.2.3"])
+-    expect("显式退路才允许 -a", tag_command("1.2.3", False),
+-           ["git", "tag", "-a", "v1.2.3", "-m", "v1.2.3"])
++    expect("显式退路才允许未签名附注 tag", tag_command("1.2.3", False),
++           ["git", "tag", "-a", "--no-sign", "v1.2.3", "-m", "v1.2.3"])
+     expect("签名这步必须有超时", (sign_timeout(True), sign_timeout(False)), (SIGN_TIMEOUT_S, None))
+     expect("ssh 口径下私钥文件不存在 ⇒ 判不可签",
+            key_file_present({"gpg.format": "ssh",
+@@ -238,8 +239,6 @@ def self_test() -> int:
+         (root / "CHANGELOG.md").write_text("# Changelog\n\n## [Unreleased]\n\n- 一条真实改动\n", encoding="utf-8")
+         expect("解析工作区版本", workspace_version(root), "1.2.3")
+         subprocess.run(["git", "init", "-q"], cwd=root)
+-        subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=root)
+-        subprocess.run(["git", "config", "user.name", "t"], cwd=root)
+         problems = check(root)
+         expect("没 tag 会被指出", any("还没有任何 tag" in p for p in problems), True)
+         expect("[Unreleased] 非空则不要求版本段落", any("CHANGELOG" in p for p in problems), False)
+@@ -275,6 +274,7 @@ def self_test() -> int:
+             expect("默认打出来的 tag 带签名块",
+                    "BEGIN SSH SIGNATURE" in git(["cat-file", "tag", "v1.2.3"], root), True)
+             subprocess.run(["git", "tag", "-d", "v1.2.3"], cwd=root)
++            subprocess.run(["git", "config", "tag.gpgsign", "true"], cwd=root)
+             expect("--allow-unsigned 退回附注 tag",
+                    make_tag(root, "1.2.3", apply=True, push=False, sign=False), 0)
+             expect("退路打的 tag 里没有签名块",
+diff --git a/tools/constraints.py b/tools/constraints.py
+index 048b0fba..4fa1e647 100644
+--- a/tools/constraints.py
++++ b/tools/constraints.py
+@@ -1,57 +1,14 @@
+ #!/usr/bin/env python3
+-"""constraints: forbidden operations in this repo, as machine-checked rules.
+-
+-Why a table and not a document: "don't touch the kernel's public API" written in a README
+-is enforced by whoever remembers it. Written as a rule with a diff pattern, it is enforced
+-by the next run. The difference is not discipline, it is whether a violation can fail.
+-
+-Where the rules live: .agent/constraints.json, next to the workspace memory, owned by the
+-same repo. They travel with the project, not with the agent.
+-
+-What a rule is: a pattern over the diff, scoped by path glob, with a severity.
+-  block -> the change is refused (exit 1)
+-  warn  -> the change is allowed but the finding is printed and must be acknowledged
+-Some rules also demand a companion (e.g. "unsafe needs a // SAFETY: note"), because the
+-real failure is not "used unsafe", it is "used unsafe and said nothing about why". The
+-companion can also be a fact outside the diff: `no-raw-delete` is satisfied by a trash
+-manifest entry, not by anything the patch itself could say.
+-
+-Two whole-file-deletion rules are checkout-aware, and the checkout is judged by the same
+-machine-independent form test as policy's (one home: `.git` is a DIRECTORY at the main
+-checkout's root, a FILE in a linked worktree; imported from policy.py, not re-implemented):
+-
+-  main checkout  -> `main-tree-raw-delete`: a tracked file may not be deleted at all
+-                    without a human. No companion satisfies it -- the bin's entry keeps
+-                    content, it does not decide main-line state. `-Allow
+-                    main-tree-raw-delete` plus `-ApprovalNote "<who approved what>"` is
+-                    the only route; the flag without the note is not an approval.
+-  worktree / no repo -> `no-raw-delete` as before (trash entry satisfies it).
+-
+-LANDMINE: reading a main checkout as a worktree would let a bin entry buy a main-line
+-deletion -- the dangerous direction; the reverse only costs one extra approval.
+-
+-Kernel rules (the DEFAULT_RULES ids) cannot be dropped by editing the table: a check on
+-a table missing one restores it for that run, loudly. A rule that silently narrows is a
+-rule that silently does not exist.
+-
+-Scope pruning (default): a rule whose path scope intersects none of the changed files
+-cannot trigger (the per-file loop would have skipped it), so it is not evaluated and
+-not printed -- the finding surface only ever named in-scope rules, and now the noise
+-is gone too. Correctness is pinned by selftest: pruned vs --no-prune must agree on
+-BLOCK/WARN for randomized change sets. --no-prune restores the exhaustive walk for
+-that one invocation.
+-
+-Ported from constraints.ps1; refusal texts and exit codes are kept identical.
+-"""
+-
+-import contextlib
++"""Repository operation gates with conservative Rust API migration proofs."""
++# LANDMINE: misreading a .git directory as a worktree lets a trash entry buy main-line deletion.
++
+ import io
+ import json
+ import os
++import posixpath
+ import re
+ import subprocess
+ import sys
+-import tempfile
+ 
+ MODES = {"init", "list", "check"}
+ 
+@@ -275,6 +232,376 @@ def cmd_list(rules_file):
+     return 0
+ 
+ 
++def rust_tokens(text):
++    tokens, i = [], 0
++    while i < len(text):
++        if text[i].isspace():
++            i += 1
++        elif text.startswith("//", i):
++            end = text.find("\n", i)
++            i = len(text) if end < 0 else end
++        elif text.startswith("/*", i):
++            i, depth = i + 2, 1
++            while i < len(text) and depth:
++                if text.startswith("/*", i): depth, i = depth + 1, i + 2
++                elif text.startswith("*/", i): depth, i = depth - 1, i + 2
++                else: i += 1
++            if depth: raise ValueError("unterminated Rust comment")
++        else:
++            raw = re.match(r'(?:br|r)(#*)"', text[i:])
++            if raw:
++                closing = '"' + raw.group(1)
++                end = text.find(closing, i + raw.end())
++                if end < 0: raise ValueError("unterminated Rust raw string")
++                end += len(closing)
++            elif text[i] == '"' or re.match(r"'(?:\\.|[^'\\])'", text[i:]):
++                quote, end = text[i], i + 1
++                while end < len(text):
++                    if text[end] == "\\": end += 2
++                    elif text[end] == quote: end += 1; break
++                    else: end += 1
++                else: raise ValueError("unterminated Rust literal")
++            else:
++                token = re.match(r"'[A-Za-z_]\w*|[A-Za-z_]\w*|\d+|::|->|=>|\.\.\.|\S", text[i:])
++                if not token.group().isascii(): raise ValueError("unsupported Rust identifier")
++                end = i + token.end()
++            tokens.append(text[i:end])
++            i = end
++    return tokens
++
++
++def rust_end(tokens, start):
++    pairs = {"(": ")", "[": "]", "{": "}"}
++    if tokens[start] == "<": pairs["<"] = ">"
++    stack = [pairs[tokens[start]]]
++    for i in range(start + 1, len(tokens)):
++        token = tokens[i]
++        if token == stack[-1]:
++            stack.pop()
++            if not stack: return i + 1
++        elif token in pairs: stack.append(pairs[token])
++    raise ValueError("unbalanced Rust declaration")
++
++
++def rust_generics(tokens):
++    names = set()
++    for start, token in enumerate(tokens):
++        if token != "<" or (start and tokens[start - 1] != "$ITEM"): continue
++        end, i = rust_end(tokens, start), start + 1
++        while i < end - 1:
++            if tokens[i] == "const": i += 1
++            names.add(tokens[i]); i += 1
++            while i < end - 1 and tokens[i] != ",":
++                i = rust_end(tokens, i) if tokens[i] in ("(", "[", "<", "{") else i + 1
++            i += 1
++    return names
++
++
++def rust_uses(tokens, prefix=()):
++    result, i = [], 0
++    while i < len(tokens):
++        path = list(prefix)
++        while i < len(tokens) and tokens[i] not in ("{", ",", "as"):
++            if tokens[i] != "::": path.append(tokens[i])
++            i += 1
++        if i < len(tokens) and tokens[i] == "{":
++            end = rust_end(tokens, i)
++            result.extend(rust_uses(tokens[i + 1:end - 1], tuple(path)))
++            i = end
++        else:
++            if not path: raise ValueError("empty Rust import")
++            alias = path[-2] if path[-1] == "self" else path[-1]
++            if i < len(tokens) and tokens[i] == "as":
++                alias, i = tokens[i + 1], i + 2
++            result.append((alias, tuple(path)))
++        if i < len(tokens) and tokens[i] == ",": i += 1
++    return result
++
++
++class RustApi:
++    def __init__(self, root, base, old):
++        self.root, self.base, self.old = root, base, old
++        self.nodes, self.entities, self.members, self.loading = {}, {}, [], set()
++        self.unsupported = set()
++        self.load((), base + "/lib.rs", frozenset())
++        for module, owner, entity in self.members:
++            target = self.resolve(module, owner, set())
++            if target and target[0] == "item":
++                members = self.entities[target]["members"]
++                if any(member["name"] == entity["name"] for member in members):
++                    self.entities[target]["ambiguous"] = True
++                members.append(entity)
++        for module, owner in self.unsupported:
++            target = self.resolve(module, owner, set())
++            if target and target in self.entities:
++                self.entities[target]["supported"] = False
++                for member in self.entities[target]["members"]: member["supported"] = False
++
++    def read(self, filename):
++        if not filename.startswith(self.base + "/") or not filename.endswith(".rs"):
++            raise ValueError("Rust module outside crate source")
++        if self.old:
++            result = subprocess.run(["git", "-C", self.root, "show", "HEAD:" + filename],
++                                    capture_output=True, text=True, encoding="utf-8")
++            if result.returncode: raise ValueError("missing old Rust module")
++            return result.stdout
++        path = os.path.realpath(os.path.join(self.root, filename))
++        if os.path.commonpath([path, os.path.realpath(os.path.join(self.root, self.base))]) != os.path.realpath(os.path.join(self.root, self.base)):
++            raise ValueError("Rust module escapes crate source")
++        return read_text(path) if os.path.isfile(path) else None
++
++    def load(self, module, filename, cfg):
++        if module in self.nodes: return
++        if filename in self.loading: raise ValueError("Rust module file cycle")
++        text = self.read(filename)
++        if text is None: raise ValueError("missing Rust module")
++        self.loading.add(filename)
++        directory = posixpath.dirname(filename)
++        if posixpath.basename(filename) not in ("lib.rs", "mod.rs", "main.rs"):
++            directory = filename[:-3]
++        self.parse(module, filename, rust_tokens(text), cfg, directory)
++        self.loading.remove(filename)
++
++    def parse(self, module, filename, tokens, cfg, directory, owner=None, owner_header=()):
++        if owner is None:
++            self.nodes[module] = {"items": {}, "imports": {}, "uses": [], "children": {}}
++        node, i = self.nodes[module], 0
++        while i < len(tokens):
++            attrs = []
++            while i + 1 < len(tokens) and tokens[i:i + 2] == ["#", "["]:
++                end = rust_end(tokens, i + 1)
++                attrs.append(tuple(tokens[i + 2:end - 1])); i = end
++            condition = cfg | frozenset(a for a in attrs if a and a[0] in ("cfg", "cfg_attr"))
++            public = i < len(tokens) and tokens[i] == "pub"
++            if public:
++                i += 1
++                if i < len(tokens) and tokens[i] == "(":
++                    i = rust_end(tokens, i); public = False
++            start = i
++            while i < len(tokens) and tokens[i] in ("async", "unsafe", "extern", "const"):
++                if tokens[i] == "const" and (i + 1 == len(tokens) or tokens[i + 1] != "fn"): break
++                i += 1
++                if i < len(tokens) and tokens[i].startswith('"'): i += 1
++            if i >= len(tokens): break
++            kind = tokens[i]
++            if kind == "use" and owner is None:
++                end = tokens.index(";", i)
++                uses = rust_uses(tokens[i + 1:end])
++                for alias, target in uses: node["imports"].setdefault(alias, []).append(target)
++                if public: node["uses"].extend((alias, target, condition) for alias, target in uses)
++                i = end + 1; continue
++            if kind == "mod" and owner is None:
++                name, end = tokens[i + 1], i + 2
++                child = module + (name,)
++                node["children"][name] = (child, public, condition)
++                if tokens[end] == "{":
++                    after = rust_end(tokens, end)
++                    self.parse(child, filename, tokens[end + 1:after - 1], condition, directory + "/" + name)
++                elif tokens[end] == ";":
++                    paths = [a for a in attrs if len(a) == 3 and a[:2] == ("path", "=")]
++                    candidates = [posixpath.normpath(posixpath.dirname(filename) + "/" + json.loads(paths[0][2]))] if paths else [directory + "/" + name + ".rs", directory + "/" + name + "/mod.rs"]
++                    after = end + 1
++                    for candidate in candidates:
++                        try: self.load(child, candidate, condition); break
++                        except (ValueError, OSError): self.nodes.pop(child, None)
++                else: raise ValueError("unsupported Rust module")
++                i = after; continue
++            if kind == "impl":
++                end = i + 1
++                while tokens[end] != "{": end += 1
++                after = rust_end(tokens, end)
++                header = tokens[i + 1:end]
++                trait = "for" in header
++                if trait: header = header[header.index("for") + 1:]
++                elif header and header[0] == "<": header = header[rust_end(header, 0):]
++                stop = next((j for j, token in enumerate(header) if token in ("<", "where")), len(header))
++                target = tuple(t for t in header[:stop] if t != "::")
++                if target:
++                    if trait: self.unsupported.add((module, target))
++                    else: self.parse(module, filename, tokens[end + 1:after - 1], condition, directory, target, tuple(tokens[i + 1:end]))
++                i = after; continue
++            if kind in ("fn", "struct", "enum", "trait", "type", "const", "static"):
++                name, end = tokens[i + 1], i + 2
++                if name == "mut": name, end = tokens[i + 2], i + 3
++                while end < len(tokens) and tokens[end] not in (";", "{"):
++                    if tokens[end] in ("(", "[", "<"): end = rust_end(tokens, end)
++                    else: end += 1
++                if end == len(tokens): raise ValueError("unterminated Rust item")
++                after = rust_end(tokens, end) if tokens[end] == "{" else end + 1
++                signature = tokens[start:end] if kind == "fn" else tokens[start:after]
++                signature = list(signature)
++                signature[signature.index(name)] = "$ITEM"
++                attributes = tuple(a for a in attrs if a and a[0] not in ("doc", "inline", "cfg"))
++                supported = all(a[0] in ("derive", "repr", "non_exhaustive", "must_use", "deprecated", "allow", "warn", "deny", "forbid", "cold") for a in attributes)
++                derives = {"Debug", "Clone", "Copy", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash", "Default", ","}
++                supported = supported and all(set(a[2:-1]) <= derives for a in attributes if a[0] == "derive")
++                entity = {"file": filename, "module": module, "name": name, "kind": kind,
++                          "signature": signature, "attrs": attributes, "cfg": condition,
++                          "public": public, "supported": supported, "members": []}
++                if owner is not None:
++                    entity["owner"] = owner
++                    entity["signature"] = list(owner_header) + entity["signature"]
++                    self.members.append((module, owner, entity))
++                else:
++                    identity = ("item", module, name)
++                    if name in node["items"]: raise ValueError("ambiguous Rust item")
++                    node["items"][name] = identity; self.entities[identity] = entity
++                i = after; continue
++            if public: raise ValueError("unsupported public Rust syntax")
++            if owner is not None: self.unsupported.add((module, owner))
++            while i < len(tokens) and tokens[i] not in (";", "{"):
++                i += 1
++            if i < len(tokens): i = rust_end(tokens, i) if tokens[i] == "{" else i + 1
++        if owner is None and (set(node["items"]) | set(node["children"])) & set(node["imports"]):
++            raise ValueError("ambiguous Rust namespace")
++
++    def resolve(self, module, path, trail):
++        if not path: return ("module", module)
++        key = (module, path)
++        if key in trail: return None
++        trail = trail | {key}
++        if path[0] == "crate": return self.resolve((), path[1:], trail)
++        if path[0] == "self": return self.resolve(module, path[1:], trail)
++        if path[0] == "super": return self.resolve(module[:-1], path[1:], trail) if module else None
++        node = self.nodes.get(module)
++        if not node: return None
++        name, rest = path[0], path[1:]
++        if name in node["children"]:
++            return self.resolve(node["children"][name][0], rest, trail)
++        if name in node["items"]: return node["items"][name] if not rest else None
++        targets = node["imports"].get(name, [])
++        if targets:
++            found = [self.resolve(module, target + rest, trail) for target in targets]
++            return found[0] if found and all(item is not None and item == found[0] for item in found) else None
++        found = []
++        for target in node["imports"].get("*", []):
++            parent = self.resolve(module, target[:-1], trail)
++            if parent and parent[0] == "module":
++                item = self.resolve(parent[1], path, trail)
++                if item: found.append(item)
++        if found: return found[0] if all(item == found[0] for item in found) else None
++        if module and path[0] in self.nodes.get((), {}).get("children", {}):
++            return self.resolve((), path, trail)
++        return ("external", path) if path[0] not in ("crate", "self", "super") else None
++
++    def exports(self, module=(), prefix=(), cfg=frozenset(), trail=frozenset()):
++        if module in trail or module not in self.nodes: return {}
++        trail, result = trail | {module}, {}
++        node = self.nodes[module]
++        def add(path, identity, conditions):
++            value = (identity, conditions)
++            result[path] = value if path not in result or result[path] == value else None
++        def expose(path, identity, conditions):
++            entity = self.entities.get(identity)
++            if not entity or not entity["public"]: return
++            add(path, identity, conditions | entity["cfg"])
++            for member in entity["members"]:
++                if member["public"]:
++                    member_id = ("member", identity, member["name"])
++                    self.entities[member_id] = member
++                    add(path + (member["name"],), member_id, conditions | member["cfg"])
++        for name, identity in node["items"].items(): expose(prefix + (name,), identity, cfg)
++        for name, (child, public, conditions) in node["children"].items():
++            if public:
++                for path, value in self.exports(child, prefix + (name,), cfg | conditions, trail).items():
++                    if value: add(path, *value)
++        for alias, target, conditions in node["uses"]:
++            identity = self.resolve(module, target[:-1] if alias == "*" else (alias,), set())
++            if not identity: continue
++            if identity[0] == "module":
++                parent, name = identity[1][:-1], identity[1][-1] if identity[1] else ""
++                if alias != "*" and not self.nodes.get(parent, {}).get("children", {}).get(name, (None, False))[1]: continue
++                for path, value in self.exports(identity[1], prefix if alias == "*" else prefix + (alias,), cfg | conditions, trail).items():
++                    if value: add(path, *value)
++            else: expose(prefix + (alias,), identity, cfg | conditions)
++        return result
++
++    def signature(self, identity, canonical, trail=frozenset()):
++        entity = self.entities[identity]
++        if entity.get("ambiguous"): raise ValueError("ambiguous public Rust members")
++        if identity in trail: return canonical.get(identity, identity)
++        trail = trail | {identity}
++        tokens = [token for attribute in entity["attrs"] for token in ("#[", *attribute, "]")]
++        attributes_end = len(tokens)
++        tokens += entity["signature"]
++        generics = rust_generics(entity["signature"])
++        prelude = {"Self", "Option", "Result", "Vec", "String", "Box", "Copy", "Clone", "Debug", "Eq", "PartialEq", "Ord", "PartialOrd", "Hash", "Default", "Send", "Sync", "Sized", "Fn", "FnMut", "FnOnce"}
++        normalized, i = [], 0
++        while i < len(tokens):
++            token = tokens[i]
++            if token == "pub" and i + 1 < len(tokens) and tokens[i + 1] == "(":
++                i = rust_end(tokens, i + 1); continue
++            argument = i + 1 < len(tokens) and tokens[i + 1] == ":" and (i == 0 or tokens[i - 1] in ("(", ",", "mut"))
++            if re.fullmatch(r"[A-Za-z_]\w*", token) and not argument and token not in generics and token not in ("Self", "self"):
++                end = i + 1
++                while end + 1 < len(tokens) and tokens[end] == "::" and re.fullmatch(r"[A-Za-z_]\w*", tokens[end + 1]): end += 2
++                path = tuple(tokens[i:end:2])
++                target = self.resolve(entity["module"], path, set())
++                if target and target[0] == "item":
++                    definition = self.entities[target]
++                    normalized.append((canonical.get(target, target), tuple(sorted(definition["cfg"])), self.signature(target, canonical, trail)))
++                    i = end; continue
++                if target and target[0] == "external" and (len(path) > 1 or token in self.nodes[entity["module"]]["imports"]):
++                    normalized.append(target); i = end; continue
++                type_position = i and (tokens[i - 1] in (":", "->", "[", "<")
++                    or (entity["kind"] in ("struct", "type") and tokens[i - 1] in ("(", "=", ",")))
++                if (i >= attributes_end and entity["kind"] in ("fn", "struct", "type") and token not in prelude
++                        and (token[0].isupper() or type_position)
++                        and token not in {"bool", "str", "char", "usize", "isize", "u8", "u16", "u32", "u64", "u128", "i8", "i16", "i32", "i64", "i128", "f32", "f64", "const", "dyn", "impl", "mut", "C", "Rust"}):
++                    raise ValueError("unresolved Rust signature name")
++            normalized.append(token); i += 1
++        for member in entity["members"]:
++            if member["public"]:
++                member_id = ("member", identity, member["name"])
++                if member_id not in self.entities: raise ValueError("unresolved public Rust member")
++                normalized.append(("member", member["name"], tuple(sorted(member["cfg"])),
++                                   self.signature(member_id, canonical, trail)))
++        return tuple(normalized)
++
++
++def preserved_public_api(root, files):
++    preserved = set()
++    groups = {}
++    for path, change in files.items():
++        if not path.startswith("crates/") or "/src/" not in path: continue
++        declarations = []
++        for line in change["removed"]:
++            if not re.search(DEFAULT_RULES[2]["pattern"], line): continue
++            try: tokens = rust_tokens(line)
++            except ValueError:
++                declarations.append(("unknown", "")); continue
++            for i, token in enumerate(tokens[:-1]):
++                if token in ("fn", "struct", "enum", "trait", "type", "const", "static"):
++                    if token == "const" and tokens[i + 1] == "fn": continue
++                    declarations.append((token, tokens[i + 1])); break
++        if declarations: groups.setdefault(path.split("/src/", 1)[0] + "/src", {})[path] = declarations
++    for base, changes in groups.items():
++        try:
++            old, new = RustApi(root, base, True), RustApi(root, base, False)
++            before, after = old.exports(), new.exports()
++            def names(exports):
++                result = {}
++                for path, value in sorted(exports.items()):
++                    if value: result.setdefault(value[0], path)
++                return result
++            old_names, new_names = names(before), names(after)
++            for filename, declarations in changes.items():
++                wanted = {identity for identity, entity in old.entities.items()
++                          if entity["file"] == filename and entity["public"]
++                          and (entity["kind"], entity["name"]) in declarations}
++                paths = {path: value for path, value in before.items() if value and value[0] in wanted}
++                accounted = {(old.entities[identity]["kind"], old.entities[identity]["name"]) for identity in wanted}
++                if not wanted or not set(declarations).issubset(accounted) or {value[0] for value in paths.values()} != wanted: continue
++                if all(not any(condition[0] == "cfg_attr" for condition in value[1])
++                       and old.entities[value[0]]["supported"] and after.get(path)
++                       and new.entities[after[path][0]]["supported"] and value[1] == after[path][1]
++                       and old.signature(value[0], old_names) == new.signature(after[path][0], new_names)
++                       for path, value in paths.items()): preserved.add(filename)
++        except (ValueError, OSError, IndexError, KeyError, StopIteration):
++            continue
++    return preserved
++
++
+ def cmd_check(root, rules_file, a):
+     if not os.path.exists(rules_file):
+         print("constraints: not initialised, run -Mode init")
+@@ -309,6 +636,7 @@ def cmd_check(root, rules_file, a):
+         print(f"constraints: scope-matched {len(applicable)}/{len(rules)} rule(s) "
+               f"(pruned {len(rules) - len(applicable)} out-of-scope)")
+ 
++    preserved = preserved_public_api(root, files)
+     blocks, warns = [], []
+     allow = a.get("allow", [])
+     approval_note = a.get("approval_note", "").strip()
+@@ -353,6 +681,10 @@ def cmd_check(root, rules_file, a):
+             hits = [ln for ln in side if re.search(r["pattern"], ln)]
+             if not hits:
+                 continue
++            if (r["id"] == "public-api-change" and r.get("on") == "removed"
++                    and r.get("pattern") == DEFAULT_RULES[2]["pattern"] and path in preserved):
++                print(f"constraints: PRESERVED-API [{r['id']}] {path} ({len(hits)} line(s))")
++                continue
+             if r.get("companion") and any(re.search(r["companion"], ln) for ln in added):
+                 continue  # the note is there, rule is satisfied
+             finding = {"id": r["id"], "severity": r["severity"], "file": path,
+@@ -376,97 +708,18 @@ def cmd_check(root, rules_file, a):
+ 
+ 
+ def self_test():
+-    passed = 0
+-    total = 0
+-    def ck(name, cond, detail=""):
+-        nonlocal passed, total
+-        total += 1
+-        if cond:
+-            passed += 1
+-            print(f"ok   {name}")
+-        else:
+-            print(f"FAIL {name}: {detail}")
+-
+-    ck("glob ** spans directories", in_scope("crates/a/src/lib.rs", ["crates/**/src/**"]))
+-    ck("glob rejects sibling path", not in_scope("crates/a/src2/lib.rs", ["crates/**/src/**"]))
+-    with tempfile.TemporaryDirectory() as td:
+-        diff_path = os.path.join(td, "change.diff")
+-        with open(diff_path, "w", encoding="utf-8", newline="") as fh:
+-            fh.write("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n@@ -0,0 +1 @@\n+pub fn x() {}\n"
+-                     "--- a/crates/a/tests/t.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-#[test]\n")
+-        files = diff_files(td, diff_path)
+-        ck("diff parser captures added line",
+-           files.get("crates/a/src/lib.rs", {}).get("added") == ["pub fn x() {}"], repr(files))
+-        ck("whole-file deletion is marked",
+-           files.get("crates/a/tests/t.rs", {}).get("deleted") is True, repr(files))
+-        ck("trash entry is required for no-raw-delete",
+-           not trash_entry_exists(td, "crates/a/tests/t.rs"))
+-        manifest = os.path.join(td, ".journal", "trash", "manifest.json")
+-        os.makedirs(os.path.dirname(manifest), exist_ok=True)
+-        with open(manifest, "w", encoding="utf-8") as fh:
+-            json.dump({"entries": [{"path": "crates/a/tests/t.rs"}]}, fh)
+-        ck("trash manifest credits the deleted path",
+-           trash_entry_exists(td, "crates/a/tests/t.rs"))
+-    ck("command-side rm is classified for deletion",
+-       len(command_deletion_segments("rm -rf build")) == 1)
+-    # End-to-end checks through cmd_check: a rule that only has helpers tested can
+-    # silently stop firing. Each case writes its own diff into a throwaway root.
+-    with tempfile.TemporaryDirectory() as td:
+-        store = os.path.join(td, ".agent")
+-        os.makedirs(store, exist_ok=True)
+-        rules_path = os.path.join(store, "constraints.json")
+-        with open(rules_path, "w", encoding="utf-8") as fh:
+-            json.dump(DEFAULT_RULES, fh)
+-
+-        def check_diff(diff_text, commands="", allow=None, approval_note=""):
+-            diff_path = os.path.join(td, "case.diff")
+-            with open(diff_path, "w", encoding="utf-8", newline="") as fh:
+-                fh.write(diff_text)
+-            args = {"diff": diff_path, "commands": commands, "allow": allow or [],
+-                    "approval_note": approval_note, "no_prune": False}
+-            buf = io.StringIO()
+-            with contextlib.redirect_stdout(buf):
+-                code = cmd_check(td, rules_path, args)
+-            return code, buf.getvalue()
+-
+-        def ck_e2e(name, diff_text, want_code, want_text, **kw):
+-            code, out = check_diff(diff_text, **kw)
+-            ok = code == want_code and want_text in out
+-            ck(name, ok, f"code={code} want={want_code} text={want_text!r} out={out[:120]!r}")
+-
+-        unsafe_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
+-                       "@@ -0,0 +1,2 @@\n+unsafe { }\n")
+-        safety_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
+-                       "@@ -0,0 +1,3 @@\n+// SAFETY: caller guarantees\n+unsafe { }\n")
+-        println_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
+-                        "@@ -0,0 +1,2 @@\n+println!(\"x\");\n")
+-        unwrap_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
+-                       "@@ -0,0 +1,2 @@\n+let x = foo().unwrap();\n")
+-        pub_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
+-                    "@@ -1,2 +1 @@\n-pub fn api() {}\n")
+-        del_src = ("--- a/crates/a/src/old.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-fn old() {}\n")
+-        del_test = ("--- a/crates/a/tests/t.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-#[test]\n")
+-
+-        ck_e2e("unsafe without SAFETY note blocks", unsafe_diff, 1, "unsafe-needs-safety-note")
+-        ck_e2e("unsafe with SAFETY note passes", safety_diff, 0, "pass (")
+-        ck_e2e("println! in src blocks", println_diff, 1, "no-debug-output")
+-        ck_e2e("unwrap in src warns but passes", unwrap_diff, 0, "WARN [no-new-unwrap]")
+-        ck_e2e("removed pub fn blocks", pub_diff, 1, "public-api-change")
+-        ck_e2e("whole test-file deletion blocks", del_test, 1, "no-test-deletion")
+-        ck_e2e("raw source deletion blocks without trash entry", del_src, 1, "no-raw-delete")
+-        ck_e2e("raw rm command blocks", "", 1, "命令侧裸删", commands="rm -rf build")
+-        manifest = os.path.join(td, ".journal", "trash", "manifest.json")
+-        os.makedirs(os.path.dirname(manifest), exist_ok=True)
+-        with open(manifest, "w", encoding="utf-8") as fh:
+-            json.dump({"entries": [{"path": "crates/a/src/old.rs"}]}, fh)
+-        ck_e2e("trash entry lets raw source deletion pass", del_src, 0, "pass (")
+-        with open(rules_path, "w", encoding="utf-8") as fh:
+-            json.dump([], fh)
+-        ck_e2e("emptied rule table still restores kernel rules", unsafe_diff, 1,
+-               "kernel rule(s) absent")
+-
+-    print(f"constraints self-test: {passed}/{total}")
+-    return 0 if passed == total else 1
++    import importlib.util
++    import unittest
++    path = os.path.join(os.path.dirname(__file__), "tests", "test_constraints_api.py")
++    spec = importlib.util.spec_from_file_location("constraints_api_tests", path)
++    tests = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(tests)
++    legacy = tests.legacy_self_test(sys.modules[__name__])
++    result = unittest.TextTestRunner(stream=io.StringIO()).run(
++        unittest.defaultTestLoader.loadTestsFromTestCase(tests.PublicApiMigrationTests))
++    for _, failure in result.failures + result.errors: print(failure)
++    print(f"constraints API self-test: {result.testsRun - len(result.failures) - len(result.errors)}/{result.testsRun}")
++    return 0 if legacy == 0 and result.wasSuccessful() else 1
+ 
+ 
+ def main(argv):
+diff --git a/tools/refactor_guard.py b/tools/refactor_guard.py
+index d8c27bb6..12d531f5 100644
+--- a/tools/refactor_guard.py
++++ b/tools/refactor_guard.py
+@@ -63,41 +63,61 @@ def preflight(repo, crate_name):
+         return 0
+ 
+     roots = []
+-    for dp, _dn, fn in os.walk(tests_root):
+-        for f in fn:
+-            if f in ("main.rs", "mod.rs"):
+-                roots.append(os.path.join(dp, f))
+-    if not roots:
+-        print("preflight: no module root (main.rs/mod.rs) under tests")
+-        return 2
+-
+-    reached, queue = set(), [r for r in roots if os.path.basename(r) == "main.rs"]
+-    reached.update(queue)
++    manifest = os.path.join(repo, "crates", crate_name, "Cargo.toml")
++    if os.path.isfile(manifest):
++        code, out = cargo(["metadata", "--offline", "--locked", "--no-deps",
++                           "--format-version", "1", "--manifest-path", manifest], repo)
++        if code != 0:
++            print(f"preflight: cannot determine Cargo test roots: {out.strip()}")
++            return 2
++        try:
++            doc, _ = json.JSONDecoder().raw_decode(out.lstrip())
++            pkg = next(p for p in doc["packages"] if p["name"] == crate_name)
++            roots = [t["src_path"] for t in pkg["targets"] if "test" in t["kind"]]
++        except (ValueError, KeyError, StopIteration) as error:
++            print(f"preflight: invalid Cargo test metadata: {error}")
++            return 2
++    else:
++        for dp, _dn, fn in os.walk(tests_root):
++            if "main.rs" in fn:
++                roots.append(os.path.join(dp, "main.rs"))
++        if not roots:
++            print("preflight: no module root (main.rs) under tests")
++            return 2
++
++    reached = {os.path.normcase(os.path.abspath(r)) for r in roots}
++    queue = [(r, os.path.dirname(r)) for r in reached]
+     problems = []
++    declarations = r"(?m)^\s*((?:#\[[^\n]*\]\s*)*)(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;"
+     while queue:
+-        f = queue.pop(0)
+-        d = os.path.dirname(f)
++        f, module_dir = queue.pop(0)
++        if not os.path.isfile(f):
++            problems.append(f"missing test root: {f}")
++            continue
+         with open(f, "r", encoding="utf-8-sig") as fh:
+             text = fh.read()
+-        for m in re.finditer(r"(?m)^\s*(?:pub(?:\(\w+\))?\s+)?mod\s+(\w+)\s*;", text):
+-            name = m.group(1)
+-            hit = None
+-            for cand in (os.path.join(d, name + ".rs"), os.path.join(d, name, "mod.rs")):
+-                if os.path.exists(cand):
+-                    hit = cand
+-                    break
++        for m in re.finditer(declarations, text):
++            name = m.group(2)
++            path = re.search(r'#\[\s*path\s*=\s*"([^"]+)"\s*\]', m.group(1))
++            candidates = ([os.path.join(os.path.dirname(f), path.group(1))] if path else
++                          [os.path.join(module_dir, name + ".rs"),
++                           os.path.join(module_dir, name, "mod.rs")])
++            hit = next((os.path.normcase(os.path.abspath(c)) for c in candidates
++                        if os.path.isfile(c)), None)
+             if not hit:
+-                problems.append(f"mod {name} declared in {os.path.basename(f)} but no {name}.rs")
++                problems.append(f"mod {name} declared in {os.path.basename(f)} but no module file")
+                 continue
+             if hit not in reached:
+                 reached.add(hit)
+-                queue.append(hit)
++                child_dir = (os.path.dirname(hit) if os.path.basename(hit) == "mod.rs"
++                             else os.path.splitext(hit)[0])
++                queue.append((hit, child_dir))
+ 
+     for dp, _dn, fn in os.walk(tests_root):
+         for f in fn:
+-            if not f.endswith(".rs") or f in ("main.rs", "mod.rs"):
++            if not f.endswith(".rs"):
+                 continue
+-            full = os.path.join(dp, f)
++            full = os.path.normcase(os.path.abspath(os.path.join(dp, f)))
+             if full not in reached:
+                 problems.append("unreachable test file (never compiled): "
+                                 + os.path.relpath(full, tests_root).replace("\\", "/"))
+diff --git a/tools/selftest.ps1 b/tools/selftest.ps1
+index 6bcccc80..769d6214 100644
+--- a/tools/selftest.ps1
++++ b/tools/selftest.ps1
+@@ -1013,6 +1013,7 @@ if (-not $bashExe) {
+ } else {
+     $shG = Join-Path $tools 'refactor-guard.sh'
+     $V = Join-Path $Work 'v-guard'
++    New-File "$V\crates\trit-orch\Cargo.toml" "[package]`nname = 'trit-orch'`nversion = '0.1.0'`nedition = '2024'`n"
+     New-Item -ItemType Directory "$V\crates\trit-orch\tests" -Force | Out-Null
+     [IO.File]::WriteAllText("$V\crates\trit-orch\tests\main.rs", "mod suite_a;$nl", $enc)
+     [IO.File]::WriteAllText("$V\crates\trit-orch\tests\suite_a.rs", "fn ok() {}$nl", $enc)
+@@ -1020,7 +1021,7 @@ if (-not $bashExe) {
+     Assert-True ($LASTEXITCODE -eq 0) 'V1 声明齐全时 preflight 干净' "exit=$LASTEXITCODE"
+ 
+     # 这条是整个 preflight 存在的理由：文件在盘上，但它从未被编译过，套件看起来还是绿的
+-    [IO.File]::WriteAllText("$V\crates\trit-orch\tests\suite_orphan.rs", "fn ghost() {}$nl", $enc)
++    New-File "$V\crates\trit-orch\tests\orphan\suite_orphan.rs" "fn ghost() {}$nl"
+     $v2 = @(& $bashExe $shG preflight -Repo (ToPosix $V) 2>&1)
+     Assert-True ($LASTEXITCODE -eq 1 -and (@($v2) -join ' ') -match 'unreachable test file') 'V2 没被 mod 声明的测试文件判红（exit 1）' (@($v2) -join ' / ')
+ 
+diff --git a/tools/tests/test_constraints_api.py b/tools/tests/test_constraints_api.py
+new file mode 100644
+index 00000000..5b8340db
+--- /dev/null
++++ b/tools/tests/test_constraints_api.py
+@@ -0,0 +1,346 @@
++import contextlib
++import io
++import json
++import os
++import pathlib
++import subprocess
++import sys
++import tempfile
++import unittest
++
++sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
++import constraints
++
++
++class PublicApiMigrationTests(unittest.TestCase):
++    def setUp(self):
++        self.tmp = tempfile.TemporaryDirectory()
++        self.addCleanup(self.tmp.cleanup)
++        self.root = pathlib.Path(self.tmp.name)
++        self.src = "crates/sample/src/"
++        self.rules = self.root / ".agent/constraints.json"
++
++    def write(self, relative, content):
++        path = self.root / relative
++        path.parent.mkdir(parents=True, exist_ok=True)
++        path.write_text(content, encoding="utf-8")
++
++    def git(self, *args):
++        result = subprocess.run(["git", *args], cwd=self.root, capture_output=True,
++                                text=True, encoding="utf-8")
++        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
++        return result.stdout
++
++    def baseline(self, api, extra=None):
++        self.write("Cargo.toml", '[workspace]\nmembers = ["crates/sample"]\nresolver = "3"\n')
++        self.write("crates/sample/Cargo.toml", '[package]\nname = "sample"\nversion = "0.1.0"\nedition = "2024"\n')
++        self.write(self.src + "lib.rs", "pub mod api;\n")
++        self.write(self.src + "api.rs", api)
++        self.write(".agent/constraints.json", json.dumps(constraints.DEFAULT_RULES))
++        for name, content in (extra or {}).items():
++            self.write(self.src + name, content)
++        self.git("init", "-q")
++        self.git("add", "--", "Cargo.toml", "crates/sample", ".agent/constraints.json")
++        self.git("commit", "-qm", "test baseline")
++
++    def migrate(self, implementation, exports="pub use implementation::f;", attributes=""):
++        self.write(self.src + "api.rs", attributes + "mod implementation;\n" + exports + "\n")
++        self.write(self.src + "api/implementation.rs", implementation)
++
++    def check(self, expected):
++        output = io.StringIO()
++        with contextlib.redirect_stdout(output):
++            result = constraints.cmd_check(str(self.root), str(self.rules), {})
++        self.assertEqual(result, expected, output.getvalue())
++        return output.getvalue()
++
++    def test_direct_reexport_preserves_function(self):
++        self.baseline("pub fn f(x: u32) -> u32 { x }\n")
++        self.migrate("pub fn f(x: u32) -> u32 { x + 1 }\n")
++        self.assertIn("PRESERVED-API", self.check(0))
++
++    def test_grouped_reexports_preserve_all_items(self):
++        self.baseline("pub fn f() {}\npub fn g() {}\n")
++        self.migrate("pub fn f() {}\npub fn g() {}\n", "pub use implementation::{f, g};")
++        self.check(0)
++
++    def test_alias_preserves_external_name(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn renamed() {}\n", "pub use implementation::renamed as f;")
++        self.check(0)
++
++    def test_glob_reexport_is_resolved(self):
++        self.baseline("pub fn f() {}\npub fn g() {}\n")
++        self.migrate("pub fn f() {}\npub fn g() {}\nfn hidden() {}\n", "pub use implementation::*;")
++        self.check(0)
++
++    def test_multilevel_reexport_is_resolved(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("mod inner;\npub use inner::f;\n")
++        self.write(self.src + "api/implementation/inner.rs", "pub fn f() {}\n")
++        self.check(0)
++
++    def test_tuple_type_and_methods_preserve_public_paths(self):
++        old = "#[repr(transparent)]\npub struct P(u8);\nimpl P { pub fn value(&self) -> u8 { self.0 } }\n"
++        self.baseline(old)
++        self.migrate(old.replace("P(u8)", "P(pub(super) u8)"), "pub use implementation::P;")
++        self.check(0)
++
++    def test_signature_change_is_blocked(self):
++        self.baseline("pub fn f(x: u32) -> u32 { x }\n")
++        self.migrate("pub fn f(x: u64) -> u64 { x }\n")
++        self.assertIn("public-api-change", self.check(1))
++
++    def test_deleted_function_is_blocked(self):
++        self.baseline("pub fn f() {}\n")
++        self.write(self.src + "api.rs", "")
++        self.check(1)
++
++    def test_dropped_item_is_not_hidden_by_other_reexport(self):
++        self.baseline("pub fn f() {}\npub fn g() {}\n")
++        self.migrate("pub fn f() {}\n")
++        self.check(1)
++
++    def test_wrong_alias_is_blocked(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn f() {}\n", "pub use implementation::f as other;")
++        self.check(1)
++
++    def test_restricted_reexport_is_blocked(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn f() {}\n", "pub(crate) use implementation::f;")
++        self.check(1)
++
++    def test_private_definition_cannot_be_reexported(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("fn f() {}\n")
++        self.check(1)
++
++    def test_missing_target_is_blocked(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn g() {}\n")
++        self.check(1)
++
++    def test_reexport_cycle_is_blocked(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub use super::f;\n")
++        self.check(1)
++
++    def test_comments_do_not_create_exports(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn f() {}\n", "/* outer /* nested */ pub use implementation::f; */")
++        self.check(1)
++
++    def test_raw_string_does_not_create_exports(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn f() {}\n", 'const NOTE: &str = r#"pub use implementation::f;"#;')
++        self.check(1)
++
++    def test_conditional_export_cannot_replace_unconditional_api(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn f() {}\n", '#[cfg(feature = "optional")]\npub use implementation::f;')
++        self.check(1)
++
++    def test_same_condition_on_module_preserves_api(self):
++        self.baseline('#[cfg(feature = "optional")]\npub fn f() {}\n')
++        self.migrate("pub fn f() {}\n", '#[cfg(feature = "optional")]\npub use implementation::f;', '#[cfg(feature = "optional")]\n')
++        self.check(0)
++
++    def test_changed_type_representation_is_blocked(self):
++        self.baseline("#[repr(transparent)]\npub struct P(u8);\n")
++        self.migrate("#[repr(C)]\npub struct P(u8);\n", "pub use implementation::P;")
++        self.check(1)
++
++    def test_changed_method_is_blocked(self):
++        self.baseline("pub struct P(u8);\nimpl P { pub fn value(&self) -> u8 { self.0 } }\n")
++        self.migrate("pub struct P(u8);\nimpl P { pub fn value(&self) -> u16 { self.0 as u16 } }\n", "pub use implementation::P;")
++        self.check(1)
++
++    def test_import_binding_change_is_blocked(self):
++        self.baseline("use crate::a::T;\npub fn f(x: T) -> T { x }\n", {
++            "a.rs": "pub struct T;\n", "b.rs": "pub struct T;\n"})
++        self.write(self.src + "lib.rs", "pub mod api;\npub mod a;\npub mod b;\n")
++        self.git("add", "--", self.src + "lib.rs")
++        self.git("commit", "-qm", "test module declarations")
++        self.migrate("use crate::b::T;\npub fn f(x: T) -> T { x }\n")
++        self.check(1)
++
++    def test_inline_module_reexport_is_resolved(self):
++        self.baseline("pub fn f() {}\n")
++        self.write(self.src + "api.rs", "mod implementation { pub fn f() {} }\npub use implementation::f;\n")
++        self.check(0)
++
++    def test_path_attribute_is_resolved(self):
++        self.baseline("pub fn f() {}\n")
++        self.write(self.src + "api.rs", '#[path = "implementation.rs"]\nmod implementation;\npub use implementation::f;\n')
++        self.write(self.src + "implementation.rs", "pub fn f() {}\n")
++        self.check(0)
++
++    def test_generic_function_preserves_signature(self):
++        old = "pub fn f<T: Copy>(x: T) -> T { x }\n"
++        self.baseline(old)
++        self.migrate(old)
++        self.check(0)
++
++    def test_generic_type_preserves_methods(self):
++        old = "pub struct P<T>(T);\nimpl<T: Copy> P<T> { pub fn value(&self) -> T { self.0 } }\n"
++        self.baseline(old)
++        self.migrate(old.replace("P<T>(T)", "P<T>(pub(super) T)"), "pub use implementation::P;")
++        self.check(0)
++
++    def test_changed_return_type_is_blocked(self):
++        self.baseline("pub fn f() -> u32 { 0 }\n")
++        self.migrate("pub fn f() -> u64 { 0 }\n")
++        self.check(1)
++
++    def test_changed_generic_bound_is_blocked(self):
++        self.baseline("pub fn f<T: Copy>(x: T) -> T { x }\n")
++        self.migrate("pub fn f<T: Clone>(x: T) -> T { x }\n")
++        self.check(1)
++
++    def test_private_module_alias_cannot_preserve_public_module(self):
++        self.baseline("pub fn f() {}\n")
++        self.write(self.src + "api.rs", "")
++        self.write(self.src + "lib.rs", "mod implementation;\npub use implementation as api;\n")
++        self.write(self.src + "implementation.rs", "pub fn f() {}\n")
++        self.check(1)
++
++    def test_broken_duplicate_export_is_blocked(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn f() {}\n", "pub use missing::f;\npub use implementation::f;")
++        self.check(1)
++
++    def test_unknown_public_attribute_is_not_guessed(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("#[unknown_attribute]\npub fn f() {}\n")
++        self.check(1)
++
++    def test_unmodeled_trait_implementation_is_not_guessed(self):
++        self.baseline("pub struct P;\nimpl Default for P { fn default() -> Self { P } }\n")
++        self.migrate("pub struct P;\n", "pub use implementation::P;")
++        self.check(1)
++
++    def test_unmodeled_impl_macro_is_not_guessed(self):
++        old = "macro_rules! methods { () => { pub fn value(&self) -> u8 { self.0 } } }\npub struct P(u8);\nimpl P { methods!(); }\n"
++        self.baseline(old)
++        self.migrate("pub struct P(u8);\n", "pub use implementation::P;")
++        self.check(1)
++
++    def test_ambiguous_conditional_members_are_not_guessed(self):
++        old = 'pub struct P(u8);\nimpl P { #[cfg(feature = "a")] pub fn value(&self) -> u8 { self.0 } #[cfg(not(feature = "a"))] pub fn value(&self) -> u16 { self.0 as u16 } }\n'
++        self.baseline(old)
++        self.migrate(old.replace("-> u8", "-> u32"), "pub use implementation::P;")
++        self.check(1)
++
++    def test_unresolved_macro_type_is_not_guessed(self):
++        old = "macro_rules! define { () => { type foo = u32; } }\ndefine!();\npub fn f(x: foo) -> foo { x }\n"
++        self.baseline(old)
++        self.migrate("pub fn f(x: foo) -> foo { x }\n")
++        self.check(1)
++
++    def test_whole_file_deletion_remains_blocked(self):
++        self.baseline("pub fn f() {}\n")
++        self.write(self.src + "lib.rs", "pub mod implementation;\npub use implementation::f;\n")
++        self.write(self.src + "implementation.rs", "pub fn f() {}\n")
++        (self.root / (self.src + "api.rs")).unlink()
++        self.assertIn("main-tree-raw-delete", self.check(1))
++
++
++def legacy_self_test(api):
++    in_scope, diff_files = api.in_scope, api.diff_files
++    trash_entry_exists = api.trash_entry_exists
++    command_deletion_segments = api.command_deletion_segments
++    cmd_check, DEFAULT_RULES = api.cmd_check, api.DEFAULT_RULES
++    passed = 0
++    total = 0
++    def ck(name, cond, detail=""):
++        nonlocal passed, total
++        total += 1
++        if cond:
++            passed += 1
++            print(f"ok   {name}")
++        else:
++            print(f"FAIL {name}: {detail}")
++
++    ck("glob ** spans directories", in_scope("crates/a/src/lib.rs", ["crates/**/src/**"]))
++    ck("glob rejects sibling path", not in_scope("crates/a/src2/lib.rs", ["crates/**/src/**"]))
++    with tempfile.TemporaryDirectory() as td:
++        diff_path = os.path.join(td, "change.diff")
++        with open(diff_path, "w", encoding="utf-8", newline="") as fh:
++            fh.write("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n@@ -0,0 +1 @@\n+pub fn x() {}\n"
++                     "--- a/crates/a/tests/t.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-#[test]\n")
++        files = diff_files(td, diff_path)
++        ck("diff parser captures added line",
++           files.get("crates/a/src/lib.rs", {}).get("added") == ["pub fn x() {}"], repr(files))
++        ck("whole-file deletion is marked",
++           files.get("crates/a/tests/t.rs", {}).get("deleted") is True, repr(files))
++        ck("trash entry is required for no-raw-delete",
++           not trash_entry_exists(td, "crates/a/tests/t.rs"))
++        manifest = os.path.join(td, ".journal", "trash", "manifest.json")
++        os.makedirs(os.path.dirname(manifest), exist_ok=True)
++        with open(manifest, "w", encoding="utf-8") as fh:
++            json.dump({"entries": [{"path": "crates/a/tests/t.rs"}]}, fh)
++        ck("trash manifest credits the deleted path",
++           trash_entry_exists(td, "crates/a/tests/t.rs"))
++    ck("command-side rm is classified for deletion",
++       len(command_deletion_segments("rm -rf build")) == 1)
++    with tempfile.TemporaryDirectory() as td:
++        store = os.path.join(td, ".agent")
++        os.makedirs(store, exist_ok=True)
++        rules_path = os.path.join(store, "constraints.json")
++        with open(rules_path, "w", encoding="utf-8") as fh:
++            json.dump(DEFAULT_RULES, fh)
++
++        def check_diff(diff_text, commands="", allow=None, approval_note=""):
++            diff_path = os.path.join(td, "case.diff")
++            with open(diff_path, "w", encoding="utf-8", newline="") as fh:
++                fh.write(diff_text)
++            args = {"diff": diff_path, "commands": commands, "allow": allow or [],
++                    "approval_note": approval_note, "no_prune": False}
++            buf = io.StringIO()
++            with contextlib.redirect_stdout(buf):
++                code = cmd_check(td, rules_path, args)
++            return code, buf.getvalue()
++
++        def ck_e2e(name, diff_text, want_code, want_text, **kw):
++            code, out = check_diff(diff_text, **kw)
++            ok = code == want_code and want_text in out
++            ck(name, ok, f"code={code} want={want_code} text={want_text!r} out={out[:120]!r}")
++
++        unsafe_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
++                       "@@ -0,0 +1,2 @@\n+unsafe { }\n")
++        safety_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
++                       "@@ -0,0 +1,3 @@\n+// SAFETY: caller guarantees\n+unsafe { }\n")
++        println_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
++                        "@@ -0,0 +1,2 @@\n+println!(\"x\");\n")
++        unwrap_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
++                       "@@ -0,0 +1,2 @@\n+let x = foo().unwrap();\n")
++        pub_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
++                    "@@ -1,2 +1 @@\n-pub fn api() {}\n")
++        del_src = ("--- a/crates/a/src/old.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-fn old() {}\n")
++        del_test = ("--- a/crates/a/tests/t.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-#[test]\n")
++
++        ck_e2e("unsafe without SAFETY note blocks", unsafe_diff, 1, "unsafe-needs-safety-note")
++        ck_e2e("unsafe with SAFETY note passes", safety_diff, 0, "pass (")
++        ck_e2e("println! in src blocks", println_diff, 1, "no-debug-output")
++        ck_e2e("unwrap in src warns but passes", unwrap_diff, 0, "WARN [no-new-unwrap]")
++        ck_e2e("removed pub fn blocks", pub_diff, 1, "public-api-change")
++        ck_e2e("whole test-file deletion blocks", del_test, 1, "no-test-deletion")
++        ck_e2e("raw source deletion blocks without trash entry", del_src, 1, "no-raw-delete")
++        ck_e2e("raw rm command blocks", "", 1, "命令侧裸删", commands="rm -rf build")
++        manifest = os.path.join(td, ".journal", "trash", "manifest.json")
++        os.makedirs(os.path.dirname(manifest), exist_ok=True)
++        with open(manifest, "w", encoding="utf-8") as fh:
++            json.dump({"entries": [{"path": "crates/a/src/old.rs"}]}, fh)
++        ck_e2e("trash entry lets raw source deletion pass", del_src, 0, "pass (")
++        with open(rules_path, "w", encoding="utf-8") as fh:
++            json.dump([], fh)
++        ck_e2e("emptied rule table still restores kernel rules", unsafe_diff, 1,
++               "kernel rule(s) absent")
++
++    print(f"constraints self-test: {passed}/{total}")
++    return 0 if passed == total else 1
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tools/tests/test_refactor_guard.py b/tools/tests/test_refactor_guard.py
+new file mode 100644
+index 00000000..9ec787f9
+--- /dev/null
++++ b/tools/tests/test_refactor_guard.py
+@@ -0,0 +1,116 @@
++import contextlib
++import io
++import pathlib
++import sys
++import tempfile
++import unittest
++
++sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
++import refactor_guard
++
++
++class PreflightTests(unittest.TestCase):
++    def setUp(self):
++        self.tmp = tempfile.TemporaryDirectory()
++        self.addCleanup(self.tmp.cleanup)
++        self.root = pathlib.Path(self.tmp.name)
++        self.crate = self.root / "crates" / "trit-orch"
++        self.write("Cargo.toml", '[package]\nname = "trit-orch"\nversion = "0.1.0"\nedition = "2024"\n')
++        self.write("src/lib.rs", "")
++
++    def write(self, path, text):
++        target = self.crate / path
++        target.parent.mkdir(parents=True, exist_ok=True)
++        target.write_text(text, encoding="utf-8")
++
++    def check(self, expected):
++        output = io.StringIO()
++        with contextlib.redirect_stdout(output):
++            code = refactor_guard.preflight(str(self.root), "trit-orch")
++        self.assertEqual(code, expected, output.getvalue())
++        return output.getvalue()
++
++    def explicit_root(self):
++        self.write("Cargo.toml", '[package]\nname = "trit-orch"\nversion = "0.1.0"\nedition = "2024"\nautotests = false\n\n[[test]]\nname = "kernel"\npath = "tests/kernel/main.rs"\n')
++        self.write("tests/kernel/main.rs", "")
++
++    def test_standalone_test_without_main(self):
++        self.write("tests/admission.rs", "#[test] fn admission() {}\n")
++        self.check(0)
++
++    def test_multiple_automatic_roots(self):
++        self.write("tests/admission.rs", "#[test] fn admission() {}\n")
++        self.write("tests/budget.rs", "#[test] fn budget() {}\n")
++        self.check(0)
++
++    def test_automatic_directory_root(self):
++        self.write("tests/kernel/main.rs", "mod suite;\n")
++        self.write("tests/kernel/suite.rs", "#[test] fn suite() {}\n")
++        self.check(0)
++
++    def test_disabled_autotests_does_not_admit_orphan_root(self):
++        self.explicit_root()
++        self.write("tests/orphan.rs", "#[test] fn orphan() {}\n")
++        self.assertIn("unreachable test file", self.check(1))
++
++    def test_explicit_nonstandard_root(self):
++        self.write("Cargo.toml", '[package]\nname = "trit-orch"\nversion = "0.1.0"\nedition = "2024"\nautotests = false\n\n[[test]]\nname = "kernel"\npath = "tests/kernel/entry.rs"\n')
++        self.write("tests/kernel/entry.rs", "mod suite;\n")
++        self.write("tests/kernel/suite.rs", "#[test] fn suite() {}\n")
++        self.check(0)
++
++    def test_nested_module_directory(self):
++        self.explicit_root()
++        self.write("tests/kernel/main.rs", "mod suite;\n")
++        self.write("tests/kernel/suite.rs", "mod nested;\n")
++        self.write("tests/kernel/suite/nested.rs", "#[test] fn nested() {}\n")
++        self.check(0)
++
++    def test_path_attributes_and_parent_paths(self):
++        self.write("tests/finish.rs", '#[path = "finish/core.rs"]\nmod core;\n')
++        self.write("tests/finish/core.rs", '#[path = "../support/mod.rs"]\nmod support;\n')
++        self.write("tests/support/mod.rs", "#[test] fn support() {}\n")
++        self.check(0)
++
++    def test_path_attribute_after_other_attribute(self):
++        self.write("tests/finish.rs", '#[cfg(all())]\n#[path = "finish/core.rs"]\nmod core;\n')
++        self.write("tests/finish/core.rs", "#[test] fn core() {}\n")
++        self.check(0)
++
++    def test_missing_module_remains_rejected(self):
++        self.write("tests/admission.rs", "mod ghost;\n")
++        self.assertIn("mod ghost", self.check(1))
++
++    def test_missing_path_remains_rejected(self):
++        self.write("tests/admission.rs", '#[path = "missing.rs"]\nmod ghost;\n')
++        self.assertIn("mod ghost", self.check(1))
++
++    def test_unreachable_nested_test_remains_rejected(self):
++        self.write("tests/admission.rs", "#[test] fn admission() {}\n")
++        self.write("tests/unused/orphan.rs", "#[test] fn orphan() {}\n")
++        self.assertIn("unused/orphan.rs", self.check(1))
++
++    def test_unreachable_mod_file_remains_rejected(self):
++        self.write("tests/admission.rs", "#[test] fn admission() {}\n")
++        self.write("tests/unused/mod.rs", "#[test] fn orphan() {}\n")
++        self.assertIn("unused/mod.rs", self.check(1))
++
++    def test_invalid_manifest_fails_closed(self):
++        self.write("Cargo.toml", "[package\n")
++        self.write("tests/kernel/main.rs", "")
++        self.check(2)
++
++    def test_manifestless_module_fixture(self):
++        with tempfile.TemporaryDirectory() as temporary:
++            tests = pathlib.Path(temporary) / "crates/trit-orch/tests/kernel"
++            tests.mkdir(parents=True)
++            (tests / "main.rs").write_text("mod suite;\n", encoding="utf-8")
++            (tests / "suite.rs").write_text("#[test] fn suite() {}\n", encoding="utf-8")
++            with contextlib.redirect_stdout(io.StringIO()):
++                self.assertEqual(refactor_guard.preflight(temporary, "trit-orch"), 0)
++                (tests / "orphan.rs").write_text("#[test] fn orphan() {}\n", encoding="utf-8")
++                self.assertEqual(refactor_guard.preflight(temporary, "trit-orch"), 1)
++
++
++if __name__ == "__main__":
++    unittest.main()

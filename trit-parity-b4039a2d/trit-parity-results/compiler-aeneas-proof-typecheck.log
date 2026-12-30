@@ -1,0 +1,98 @@
+# Compile archived ExtractLocalProof.lean against concrete model
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractLocalProof.lean:26:8: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractLocalProof.lean:36:8: warning: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractLocalProof.lean:150:22: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractLocalProof.lean:223:15: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractLocalProof.lean:223:27: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractLocalProof.lean:301:21: warning: This simp argument is unused:
+  hi
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hnum, decide_true, Bool.true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractLocalProof.lean:324:15: warning: This simp argument is unused:
+  hnum
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hi, decide_true, Bool.true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractLocalProof.lean:395:62: warning: This simp argument is unused:
+  Bool.false_eq_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [rowOfBits, cons, Fin.cases_zero, ↓reduceIte]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractLocalProof.lean:411:20: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractLocalProof.lean:506:10: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractLocalProof.lean:517:10: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractLocalProof.lean:540:10: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractLocalProof.lean:550:10: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractLocalProof.lean:583:31: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+# ExtractLocalProof exit=0
+# Compile archived ExtractPackedProof.lean against concrete model and carry proof
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractPackedProof.lean:60:2: warning: Unused tactic linter: `change x.bv.toNat % three.bv.toNat = x.val % 3` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractPackedProof.lean:269:4: warning: Unused tactic linter: `change
+  Std.bind (acc + x2)
+      (fun i3 =>
+        Std.bind (ok x4)
+          (fun i4 =>
+            Std.bind (i3 + i4)
+              (fun i5 => Std.bind (i5 + twoUsize) (fun i6 => Std.bind (i6 % threeUsize) (fun acc1 => ok acc1))))) =
+    ok r` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractPackedProof.lean:275:4: warning: Unused tactic linter: `change
+  Std.bind (acc + x2)
+      (fun i3 =>
+        Std.bind (i3 + x4)
+          (fun i5 => Std.bind (i5 + twoUsize) (fun i6 => Std.bind (i6 % threeUsize) (fun acc1 => ok acc1)))) =
+    ok r` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractPackedProof.lean:529:18: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/ExtractPackedProof.lean:533:18: warning: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+# ExtractPackedProof exit=0

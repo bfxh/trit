@@ -1,0 +1,147 @@
+WORKDIR: E:\tmp\trit-parity-20261222.B0tOpE
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe tools/agent_verify.py -Root . -Changed crates/trit-core/src/pack.rs,crates/trit-core/src/pack/pack_alloc.rs,crates/trit-core/src/pack/pack_decode.rs,crates/trit-core/src/pack/pack_encode.rs,crates/trit-core/src/value.rs,crates/trit-mdd/examples/mod3_parity.rs,crates/trit-ops/src/pack.rs,docs/README.md,docs/research/TRIT-MOD3-DEGREE.md,docs/research/TRIT-PARITY.md,lean/TritFormal.lean,lean/TritFormal/TritMod3.lean,lean/TritFormal/TritParity.lean,lean/TritFormal/TritSketch.lean,scripts/god_object_surface.json,scripts/module_budget_baseline.json,tools/refactor_guard.py,tools/selftest.ps1,tools/tests/test_refactor_guard.py -Lang rust -DryRun --brief -Receipt C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-parity-results\2026-12-22-agent-verify-git.json
+memory: 未初始化（项目没有 .agent/memory），跳过
+  timeline: 5 条到期，需要重新确认（不是自动关闭）
+    [limitation/open] lac1ec29f Node 适配器只在 fixture 上验证过
+        首次 2026-11-19  已存活 32.6d  发生 1 次  上次 2026-11-19
+    [boundary/open] b27761469 Rust 受影响分析只到包级，改一个模块要跑整包
+        首次 2026-11-19  已存活 32.6d  发生 1 次  上次 2026-11-19
+    [risk/open] r4c77dcdf 跨语言调用边未建模，只能靠 -AssumeIsolated 声明
+        首次 2026-11-19  已存活 32.6d  发生 1 次  上次 2026-11-19
+    [boundary/open] b540d8a40 policy 是命令分类器，不是内核沙箱
+        首次 2026-11-19  已存活 32.6d  发生 1 次  上次 2026-11-19
+    [limitation/open] l4839d875 journal 只覆盖 Root 之下的树
+        首次 2026-11-19  已存活 32.6d  发生 1 次  上次 2026-11-19
+  提示：到期项要么 resolve（带证据），要么 touch（还是存在），要么 accept（本轮不做但给定新期限）
+checks: PASS C001 rail/sidechannel 不用 panic 处理外部网表
+checks: PASS C002 parse_design 返回 Result 且用具名 RailDesign
+checks: PASS C003 版权门禁不得用 rev-list -n 50 判定待推送
+checks: PASS C004 版权门禁的排除集必须写在 --not 之后
+checks: PASS C005 检查器自身的机制自测（17 条）
+checks: PASS C006 lexer 边界断言的测试不许被删
+checks: SKIP C007 lexer 对任意 Unicode 不 panic（重型）
+        tier=heavy, use -Tier heavy
+checks: PASS C008 light 短缓冲回归测试不许被删
+checks: SKIP C009 light 长度契约与 resolution 校验（重型）
+        tier=heavy, use -Tier heavy
+checks: PASS C010 OBJ 索引越界的回归测试不许被删
+checks: SKIP C011 OBJ 索引越界返回 Err 而不是 panic（重型）
+        tier=heavy, use -Tier heavy
+checks: PASS C012 清单路径越界的回归测试不许被删
+checks: PASS C013 .npy 头越界的回归测试不许被删（i32）
+checks: PASS C014 .npy 头越界的回归测试不许被删（f32）
+checks: PASS C015 断点按声明数分配的回归测试不许被删
+checks: PASS C016 patch 合成源图长度契约的回归测试不许被删
+checks: PASS C017 视角 ids/depth 长度契约的回归测试不许被删
+checks: PASS C018 点云建栅格尺寸上限的回归测试不许被删
+checks: PASS C019 CLI --size 上限的回归测试不许被删
+checks: PASS C020 diffuse 特征 xt 长度契约的契约测试不许被删
+checks: PASS C021 tconv 卷积前向输入契约的契约测试不许被删
+checks: PASS C022 VDen 输入通道数与真实前向一致的契约测试不许被删
+checks: PASS C023 GLB 分块长度溢出的回归测试不许被删
+checks: PASS C024 Net::input 的 img 长度必须等于 w×h
+checks: PASS C025 GLB 总长超 u32 上限必须拒，不许静默截断
+checks: PASS C026 tpc 声明的层数/通道必须在分配前有上限
+checks: PASS C027 PLY 顶点数×步长必须 checked_mul
+checks: PASS C028 depth 采样窗口必须在分配前判越界
+checks: PASS C029 后端 res 必须是 4 的整数倍
+checks: PASS C030 tpc 头部字段一律先查上限再用
+checks: PASS C031 权重张量先与真实长度对账再分配
+checks: PASS C032 图集边长在分配层设上限，像素边长夹到图集内
+checks: PASS C033 宽度参数在缩放前校验，且不挂 gpu feature
+checks: PASS C034 深度平面位数先判上限，级数不用裸 pow
+checks: PASS C035 预览拼图宽高与像素数先 checked 再分配
+checks: PASS C036 MatNet 隐藏宽度先判上限再分配
+checks: PASS C037 Mlp 构造走同一隐藏宽度上限并判乘法溢出
+checks: PASS C038 PatchMlp 补丁边长先判奇数与上限再算特征维
+checks: PASS C039 texgen2 的 --size 复用 texgen 的上限守卫
+checks: PASS C040 w×h 像素数上限先判后分配
+checks: PASS C041 tex-quilt 的 --size 走 side::check
+checks: PASS C042 meshtex 的 --quilt-size 走 side::check
+checks: PASS C043 公开树的隐私门禁接到 CI 里
+checks: PASS C044 res 的平方必须先加宽再乘（禁 u32 裸乘）
+checks: PASS C045 基准锁文件 zip ≥ 9.0.5（GHSA-m665-v7pm-7grj / GHSA-8hxf-qr8p-62x4 修复线）
+checks: PASS C046 术语契约 check：锚点漂移/混用/孤儿三类漂移门禁级（L117）
+checks: PASS C047 容量租约：硬件探针/跨项目 TTL/派发前准入与 CAPACITY CONTRACT（L157）
+checks: PASS C048 入口文字污染门自测（59/59）
+checks: PASS C049 workspace 沙盒自测（43/43，含宿主写/链接/超时/忽略文件/.git 指纹）
+checks: PASS C050 子智能体派发自测（25/25，含 dry-run/链接/junction/二进制抽取）
+checks: PASS C051 fetch_guard 无网络自测（21 条 SSRF/重定向断言）
+checks: PASS C052 trit-orch/trit-ops Rust 测试（claim 域/trace 并发/interval 零宽）
+checks: PASS C053 trit-eval/trit-redteam/trit-machines Rust 测试（三值求值/CRC/Jz）
+checks: PASS C054 journal 损坏 manifest 的 AM25/AM25b/AM26 断言必须在
+checks: PASS C055 doctor 的 AI30–AI35 第七面断言必须在
+checks: PASS C056 claims 聚合糊弄的 AJ 组断言必须在
+checks: PASS C057 number derivation 重执行的 AK 组断言必须在
+checks: PASS C058 回执前缀稳定的 AL 组断言必须在
+checks: PASS C059 journal-end 三分支的 AF4 断言必须在
+checks: PASS C060 attest 收编双账的 AG6 断言必须在
+checks: PASS C061 signal 默认路径的 AA12 断言必须在
+checks: PASS C062 declutter 模板插值的 AB10 断言必须在
+checks: PASS C063 40 例并发沙盒的 AN3 断言必须在
+checks: PASS C064 核心步骤顺序的 I2b 修正断言必须在
+checks: PASS C065 本机路径拒收的 AC3/AC3b 断言必须在
+checks: PASS C066 worktree 隐藏 .git 的 W18f 断言必须在
+checks: PASS C067 cognition/collect 隐私闸的 AE14 断言必须在
+checks: SKIP C068 完整 selftest（675 断言；heavy，本机/显式 -Tier heavy 运行）
+        tier=heavy, use -Tier heavy
+checks: PASS C069 gemv_* 入口校验权重/激活/输出形状（Q4_0 要求 cols 32 对齐）
+checks: PASS C070 bipolar_dot 的长度由 PackedBipolar 携带（无法谎报 len）
+checks: PASS C071 DPLL 计数用饱和乘加并记录 overflows
+checks: PASS C072 mmap 截断复核 recheck_len 与 Truncated
+checks: PASS C073 5 个 CLI 的分配上界守卫
+checks: PASS C074 1M/850K/700K 上下文压缩：锚点、抽取摘要与 fail-closed
+checks: PASS C075 搜索结果相关性/安全/权威/新鲜度/去重/token 预算与自动推理强度
+checks: PASS C076 上下文预算 × 搜索策略接缝：证据保留、同一项目设置、溢出 fail-closed
+checks: PASS C077 目标/需求/产物/证据/变更对齐门：单根目标树（v2/v3）、每个 goal 必须被需求父链覆盖、父链、悬空引用、哈希/locator、未挂变更、声明变更必须实际发生、non-goal 路径/对象级排除/声明范围、矛盾、scaffold 空骨架、run 后漂移复核、v3 证据绑定实际 run 命令
+checks: PASS C078 稳定性/抖动探针：重复执行项目命令，按退出码混判、输出指纹和耗时比分出 flaky、nondeterministic、jittery、稳定失败与 unknown；warmup 预热排除冷启动但保留预热失败；接进 agent_verify 时清单命令先过 policy，unknown 不放行
+checks: PASS C079 交接包 DeliveryReceipt 四态账本（Rust）：sent/delivered/read/acted 顺序、actor、acted 证据、包哈希绑定、gate 只 attach 到 delivered、check 只读预检
+checks: SKIP C080 Windows 跨进程台账锁：delete-pending 的 PermissionDenied 按争用重试，真实 ACL 拒绝 fail-closed
+        tier=heavy, use -Tier heavy
+checks: PASS C081 trit-train 位平面反向 dX = Wᵀdy：双导轨掩码内核、标量对拍与 AVX2 尾列回退
+checks: PASS C082 trit-train 位平面训练步：一次 pack、前向 row_dot、dW 融合更新与标量对拍
+checks: PASS C083 trit-train Adam 行级 dW 融合与 pack q 字节写回
+checks: PASS C084 trit-train 惰性 q 缓存：训练步只写双导轨，q() 首次解码
+checks: PASS C085 trit-train SGD 训练步复用前向 qdot
+checks: PASS C086 trit-train pack 按 64 列 word 写合并
+checks: PASS C087 trit-train row_dot 固定累加器展开
+checks: PASS C088 trit-train SGD 前向量化点积融合
+checks: PASS C089 trit-train 反向 dX+qdot 量化单遍
+checks: PASS C090 trit-train 带梯度 SGD dX/qdot/dW 单遍
+checks: PASS C091 trit-train Adam 训练步量化/dX/qdot/dW 单遍
+checks: PASS C092 trit-train Soft STE 门控去掉 ordered 掩码
+checks: PASS C093 trit-train train_step 前向/MSE/dW/scale 逐行融合
+checks: PASS C094 trit-train Adam q 符号阈值替代量化除法
+checks: PASS C095 trit-train 前向/带梯度 SGD 复用 q 符号阈值
+checks: PASS C096 trit-train SGD 整步 AVX2 调度外提
+checks: PASS C097 gitflow 自测（含 branch protect 的 PUT payload 形状：required_signatures 必须是布尔）
+checks: PASS C098 self_update 先审后落：载荷 cargo 配置不进门、落地前点名
+checks: PASS C101 merge_gate 自测（台账↔服务端对账：contexts/strict/tag 签名/保护开关）
+checks: PASS C102 json-union 驱动自测（三本棘轮 + 两本追加型台账三方并 + 真起 git 仓接线）
+checks: PASS C100 trit-data 外部重写器：stdout/stderr 不是 UTF-8 时诚实报错，不再冒充 empty
+checks: FAIL C099 变异登记表体检：锚点必须指得到一个文件且唯一（拆分搬走的路径不再静默跳过）
+        exit 1 (expected 0)   trit-core.json :: codec: 打包丢掉位权: 锚点在 crates/trit-core/src/pack.rs 里出现 0 次（代码搬走了或改写了） |   trit-core.json :: codec: 非法字节边界写成大于: 锚点在 crates/trit-core/src/pack/pack_alloc.rs 里出现 0 次（代码搬走了或改写了） | 修法：把 `f
+checks: PASS C105 变异门自己的完成状态：进度落进锁目录 + 收尾逐文件核对复原
+checks: PASS C104 幽灵 check 判定与单 job 重跑（job 已 success 而 check 挂 pending 时不许一路等到超时）
+checks: PASS C103 self_update 落地后台账收紧（--refresh-ledgers）与依赖只报数（--deps-report）
+checks: PASS C106 等待器不以无界 watch 为闸门（幽灵 check 时也要轮到探查）+ 探查时机看 run 完没完 + 每轮读数落盘
+checks: PASS C107 S/S+ 任务证据包硬门（证据包字段/哈希/Lean 证明/routing/benchmark/artifact；与 task_evidence.py --selftest 绑定）
+checks: PASS C108 按角色模型路由与回执绑定（角色/任务卡哈希/secret 拒绝/失败不静默成功；tools/model_router.py --self-test）
+checks: PASS C109 交接包结构与树状态门（空字段/过期/本机路径拒绝；tools/handoff.py --self-test）
+checks: PASS C110 安全扫描门（quick 静态/依赖/privacy/secrets fail-closed；tools/security_gate.py --self-test）
+checks: PASS C111 LSP 注册表与安装 allowlist（tools/lsp_registry.py --self-test）
+checks: PASS C112 审计回执折叠与报告哈希校验（tools/agent_audit.py --self-test）
+checks: PASS C113 回执指标聚合与成本读数（tools/agent_metrics.py -SelfTest）
+checks: PASS C114 超时杀进程树（不留下占资源的孙进程；tools/proc_tree.py --self-test）
+checks: PASS C115 PTC 命令驱动 preflight/verify/回执（tools/cmd_driver.py -SelfTest）
+checks: PASS C116 入口红队语料回归（0 漏检、overblock 可见；tools/guard_redteam.py --strict）
+checks: PASS C117 diff 侧禁止操作门（裸删/主库删除/测试删除/新增 unsafe 说明；tools/constraints.py --self-test）
+checks: PASS C118 命令侧策略门（删除/破坏性 git/网络/warn 规则；tools/policy.py --self-test）
+checks: PASS C119 任务会话状态机：预算、暂停=censored、恢复与拒绝覆盖（tools/resume.py --self-test）
+checks: PASS C120 事件账本与疲劳/结果标签统计（tools/watch.py --self-test）
+checks: PASS C121 回收站移动/恢复/双确认销毁与边界拒绝（tools/trash.py --self-test）
+checks: PASS C122 编排回执 ASCII/compact/delta 与策略证据形状（tools/agent_verify.py --self-test）
+checks: 116 passed, 1 failed, 5 skipped
+agent-verify: 拒绝 -- 已固化的检查判红，这条缺陷又回来了
+
+EXIT: 1

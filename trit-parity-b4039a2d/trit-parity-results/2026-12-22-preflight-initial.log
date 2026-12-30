@@ -1,0 +1,131 @@
+{
+  "assumptions": [
+    "cpu: one logical core reserved for the OS; subtract floor(load1) when loadavg exists",
+    "memory: keep up to 1 GiB (or 1/8 available) for the OS/other work",
+    "gpu: nvidia-smi count, 0 when the probe is unavailable; a positive request is refused then",
+    "disk: free space of the lease state filesystem, not a scratch-volume reservation",
+    "io: advisory slots, not a syscall/bandwidth measurement",
+    "not a cgroup/Job Object; leases are advisory until the caller enforces them"
+  ],
+  "capacity": {
+    "cpu_workers": 23,
+    "disk_mb": 14483,
+    "gpu": 1,
+    "io_units": 16,
+    "memory_mb": 2996
+  },
+  "cpu": {
+    "capacity_workers": 23,
+    "load1": 0.0,
+    "load_source": "psutil",
+    "logical": 24,
+    "reserved_for_os": 1
+  },
+  "disk": {
+    "free_mb": 14483
+  },
+  "gpu": {
+    "count": 1,
+    "source": "nvidia-smi"
+  },
+  "host": "白凤修鹤",
+  "io": {
+    "capacity_units": 16,
+    "source": "default-advisory"
+  },
+  "memory": {
+    "available_mb": 3423,
+    "capacity_mb": 2996,
+    "reserve_mb": 427,
+    "total_mb": 15748
+  },
+  "pid": 14020,
+  "platform": "win32",
+  "probed_at": 1797895734,
+  "status": "ok"
+}
+preflight: FAIL unreachable test file (never compiled): admission.rs
+preflight: FAIL unreachable test file (never compiled): budget.rs
+preflight: FAIL unreachable test file (never compiled): capability.rs
+preflight: FAIL unreachable test file (never compiled): capability_targets.rs
+preflight: FAIL unreachable test file (never compiled): claim_case.rs
+preflight: FAIL unreachable test file (never compiled): claim_edges.rs
+preflight: FAIL unreachable test file (never compiled): claim_gate_parity.rs
+preflight: FAIL unreachable test file (never compiled): claim_limit.rs
+preflight: FAIL unreachable test file (never compiled): cli.rs
+preflight: FAIL unreachable test file (never compiled): cli_trace.rs
+preflight: FAIL unreachable test file (never compiled): cli_trace_tritdb.rs
+preflight: FAIL unreachable test file (never compiled): context.rs
+preflight: FAIL unreachable test file (never compiled): coordination.rs
+preflight: FAIL unreachable test file (never compiled): core.rs
+preflight: FAIL unreachable test file (never compiled): counts.rs
+preflight: FAIL unreachable test file (never compiled): delivery.rs
+preflight: FAIL unreachable test file (never compiled): delivery_check.rs
+preflight: FAIL unreachable test file (never compiled): delivery_cli.rs
+preflight: FAIL unreachable test file (never compiled): dispatch_dedup.rs
+preflight: FAIL unreachable test file (never compiled): durable.rs
+preflight: FAIL unreachable test file (never compiled): durable_backup.rs
+preflight: FAIL unreachable test file (never compiled): effects.rs
+preflight: FAIL unreachable test file (never compiled): evidence.rs
+preflight: FAIL unreachable test file (never compiled): finish.rs
+preflight: FAIL unreachable test file (never compiled): finish_receipts.rs
+preflight: FAIL unreachable test file (never compiled): finish_threshold.rs
+preflight: FAIL unreachable test file (never compiled): handoff_signature.rs
+preflight: FAIL unreachable test file (never compiled): ledger_cross_process.rs
+preflight: FAIL unreachable test file (never compiled): lifecycle.rs
+preflight: FAIL unreachable test file (never compiled): obligations.rs
+preflight: FAIL unreachable test file (never compiled): patch.rs
+preflight: FAIL unreachable test file (never compiled): plan_matrix.rs
+preflight: FAIL unreachable test file (never compiled): progress.rs
+preflight: FAIL unreachable test file (never compiled): receipt_conflict.rs
+preflight: FAIL unreachable test file (never compiled): receipt_matrix.rs
+preflight: FAIL unreachable test file (never compiled): receipt_plan.rs
+preflight: FAIL unreachable test file (never compiled): receipt_task_threshold.rs
+preflight: FAIL unreachable test file (never compiled): receipt_threshold.rs
+preflight: FAIL unreachable test file (never compiled): recovery.rs
+preflight: FAIL unreachable test file (never compiled): route.rs
+preflight: FAIL unreachable test file (never compiled): shadow.rs
+preflight: FAIL unreachable test file (never compiled): shadow_anchor.rs
+preflight: FAIL unreachable test file (never compiled): storage_links.rs
+preflight: FAIL unreachable test file (never compiled): store.rs
+preflight: FAIL unreachable test file (never compiled): ternary_matrix.rs
+preflight: FAIL unreachable test file (never compiled): test_digest.rs
+preflight: FAIL unreachable test file (never compiled): trace.rs
+preflight: FAIL unreachable test file (never compiled): trace_anchor.rs
+preflight: FAIL unreachable test file (never compiled): trace_anchor_strict.rs
+preflight: FAIL unreachable test file (never compiled): trace_canonical.rs
+preflight: FAIL unreachable test file (never compiled): trace_cas.rs
+preflight: FAIL unreachable test file (never compiled): trace_ecc.rs
+preflight: FAIL unreachable test file (never compiled): trace_event_store.rs
+preflight: FAIL unreachable test file (never compiled): trace_invariants.rs
+preflight: FAIL unreachable test file (never compiled): trace_legacy.rs
+preflight: FAIL unreachable test file (never compiled): trace_links.rs
+preflight: FAIL unreachable test file (never compiled): trace_maintenance.rs
+preflight: FAIL unreachable test file (never compiled): trace_multi.rs
+preflight: FAIL unreachable test file (never compiled): trace_recover.rs
+preflight: FAIL unreachable test file (never compiled): trace_reseal.rs
+preflight: FAIL unreachable test file (never compiled): trace_sql.rs
+preflight: FAIL unreachable test file (never compiled): trace_stamp.rs
+preflight: FAIL unreachable test file (never compiled): trace_storage_stability.rs
+preflight: FAIL unreachable test file (never compiled): trace_tail_gap.rs
+preflight: FAIL unreachable test file (never compiled): trace_time.rs
+preflight: FAIL unreachable test file (never compiled): trace_tritdb.rs
+preflight: FAIL unreachable test file (never compiled): unauthorized_finish.rs
+preflight: FAIL unreachable test file (never compiled): coordination/core.rs
+preflight: FAIL unreachable test file (never compiled): durable/core.rs
+preflight: FAIL unreachable test file (never compiled): finish/core.rs
+preflight: FAIL unreachable test file (never compiled): finish_receipts/core.rs
+preflight: FAIL unreachable test file (never compiled): finish_receipts/plan.rs
+preflight: FAIL unreachable test file (never compiled): finish_receipts/threshold.rs
+preflight: FAIL unreachable test file (never compiled): ledger_cross_process/support.rs
+preflight: FAIL unreachable test file (never compiled): obligations/core.rs
+preflight: FAIL unreachable test file (never compiled): receipt_matrix/core.rs
+preflight: FAIL unreachable test file (never compiled): store/core.rs
+preflight: FAIL unreachable test file (never compiled): trace_cas/core.rs
+preflight: FAIL unreachable test file (never compiled): trace_cas/delta.rs
+preflight: FAIL unreachable test file (never compiled): trace_ecc/core.rs
+preflight: FAIL unreachable test file (never compiled): trace_event_store/core.rs
+preflight: FAIL unreachable test file (never compiled): trace_invariants/core.rs
+preflight: FAIL unreachable test file (never compiled): trace_sql/core.rs
+preflight: FAIL unreachable test file (never compiled): trace_storage_stability/core.rs
+preflight: 拒绝落盘

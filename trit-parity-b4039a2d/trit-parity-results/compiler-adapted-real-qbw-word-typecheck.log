@@ -1,0 +1,31 @@
+=== ExtractAdaptedRealQbwWord typecheck ===
+D:\tmp\trit-parity-tools-20261222\adapted-real-qbw-check\ExtractAdaptedRealQbwWord.lean:81:4: warning: Unused tactic linter: `change _ = heapBitAt (localWords planes.val) i` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-qbw-check\ExtractAdaptedRealQbwWord.lean:119:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-qbw-check\ExtractAdaptedRealQbwWord.lean:150:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-qbw-check\ExtractAdaptedRealQbwWord.lean:110:28: warning: This simp argument is unused:
+  alloc.vec.Vec.len_val
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [UScalar.le_equiv, hword_ones]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-qbw-check\ExtractAdaptedRealQbwWord.lean:190:6: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-qbw-check\ExtractAdaptedRealQbwWord.lean:187:28: warning: This simp argument is unused:
+  alloc.vec.Vec.len_val
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [UScalar.le_equiv, hgeones]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+EXIT=0

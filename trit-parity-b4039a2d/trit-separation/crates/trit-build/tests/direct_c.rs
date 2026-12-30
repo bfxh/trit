@@ -1,0 +1,130 @@
+//! `--backend direct|both` 的端到端判据：产物形状、与查表后端逐字节对拍、
+//! 缓存键、Verilog 边界，以及 `--verify-c` 的 cc 编译对拍（Unix）。
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+fn bin() -> PathBuf {
+    PathBuf::from(env!("CARGO_BIN_EXE_trit-build"))
+}
+
+fn scratch(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!(
+        "trit-build-direct-{}-{}-{}",
+        name,
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0)
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("创建临时目录");
+    dir
+}
+
+fn build(dir: &Path, name: &str, source: &str, extra: &[&str]) -> (String, String, i32) {
+    let path = dir.join(format!("{name}.tri"));
+    fs::write(&path, format!("{source}\n")).expect("写源文件");
+    run(dir, name, &path, extra)
+}
+
+fn run(dir: &Path, name: &str, source: &Path, extra: &[&str]) -> (String, String, i32) {
+    let out = dir.join(format!("{name}-out"));
+    let mut args = vec![
+        source.to_str().unwrap().to_string(),
+        "--out".to_string(),
+        out.to_str().unwrap().to_string(),
+    ];
+    args.extend(extra.iter().map(|item| item.to_string()));
+    let output = Command::new(bin())
+        .args(&args)
+        .output()
+        .expect("运行 trit-build");
+    (
+        String::from_utf8_lossy(&output.stdout).into_owned(),
+        String::from_utf8_lossy(&output.stderr).into_owned(),
+        output.status.code().unwrap_or(-1),
+    )
+}
+
+fn manifest(dir: &Path, name: &str) -> serde_json::Value {
+    let text =
+        fs::read_to_string(dir.join(format!("{name}-out/build.json"))).expect("读 build.json");
+    serde_json::from_str(&text).expect("build.json 应是合法 JSON")
+}
+
+#[test]
+fn direct_backend_writes_linear_c_and_skips_table() {
+    let dir = scratch("direct");
+    let (stdout, stderr, code) = build(
+        &dir,
+        "d",
+        "((a => b) <=> (!a | b)) ^ c",
+        &["--backend", "direct"],
+    );
+    assert_eq!(code, 0, "{stderr}");
+    let summary: serde_json::Value = serde_json::from_str(stdout.trim()).expect("stdout 是 JSON");
+    assert_eq!(summary["options"]["backend"], "direct", "{summary}");
+    assert!(summary["outputs"].get("direct.c").is_some(), "{summary}");
+    assert!(summary["outputs"].get("lookup.c").is_none(), "{summary}");
+
+    let source = fs::read_to_string(dir.join("d-out/direct.c")).expect("读 direct.c");
+    assert!(source.contains("C f(C*v,int n){"), "{source}");
+    assert!(
+        !source.contains("TRIT_TABLE"),
+        "直算不该带 3^n 表：{source}"
+    );
+    assert!(
+        !dir.join("d-out/lookup.c").exists(),
+        "direct 后端不该写 lookup.c"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[cfg(unix)]
+#[test]
+fn verify_c_cache_hit_reruns_check_without_rebuild() {
+    let dir = scratch("verify-c-cache");
+    let source = dir.join("v.tri");
+    fs::write(&source, "a & b\n").expect("写源文件");
+
+    let (_, stderr, code) = run(&dir, "v", &source, &["--backend", "both"]);
+    assert_eq!(code, 0, "{stderr}");
+    // 同一产物（backend both）第二次只请求 C 对拍：应命中缓存，再补跑验证。
+    let (stdout, stderr, code) = run(&dir, "v", &source, &["--verify-c"]);
+    assert_eq!(code, 0, "{stderr}");
+    assert!(stdout.contains("\"cached\":true"), "{stdout}");
+    let manifest = manifest(&dir, "v");
+    let result = manifest["verified"]["c"]["result"]
+        .as_str()
+        .expect("verified.c.result");
+    assert!(result.starts_with("ok rows=9"), "{manifest}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn both_backends_agree_on_truth_table_and_blob() {
+    let dir = scratch("both");
+    let source = "(a ^ b) & (c | !d) | (a <=> d)";
+    let (_, stderr, code) = build(&dir, "table", source, &["--backend", "table", "--full"]);
+    assert_eq!(code, 0, "{stderr}");
+    let (_, stderr, code) = build(&dir, "both", source, &["--backend", "both"]);
+    assert_eq!(code, 0, "{stderr}");
+
+    for name in ["truth.csv", "truth.tritbin"] {
+        assert_eq!(
+            fs::read(dir.join(format!("table-out/{name}"))).unwrap(),
+            fs::read(dir.join(format!("both-out/{name}"))).unwrap(),
+            "{name} 必须与后端无关"
+        );
+    }
+    assert!(dir.join("both-out/lookup.c").exists());
+    assert!(dir.join("both-out/direct.c").exists());
+    assert_eq!(manifest(&dir, "both")["options"]["backend"], "both");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[path = "direct_c/cache_key.rs"]
+mod cache_key;

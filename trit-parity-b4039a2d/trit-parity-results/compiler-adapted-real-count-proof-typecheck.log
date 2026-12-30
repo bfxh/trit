@@ -1,0 +1,5 @@
+=== ExtractAdaptedRealCountProof typecheck ===
+D:\tmp\trit-parity-tools-20261222\adapted-real-count-check\ExtractAdaptedRealCountProof.lean:62:10: warning: Unused tactic linter: `change planes.val.length - (0#usize).val = planes.val.length` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+EXIT=0

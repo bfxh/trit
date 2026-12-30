@@ -1,0 +1,101 @@
+{
+  "date": "2026-12-23",
+  "stage": "Bounded single-operation pilot: set/try_set concrete std models and refinement against HeapVec setAt/trySet/mut* wrappers",
+  "scope": {
+    "operation": "TriVec::try_set and TriVec::set",
+    "fixture": "trit-parity-results/compiler-bulk-set-aeneas-probe.rs",
+    "extracted_raw_model": "trit-parity-results/compiler-bulk-set-aeneas-probe.lean",
+    "concrete_model": "trit-parity-results/compiler-aeneas-proof/ExtractBulkSetConcrete.lean",
+    "bounds": [
+      "Only try_set and set are covered by this pilot; other TriVec operations remain separate pilots or unmechanized.",
+      "The fixture is a simplified copy of bulk.rs try_set/set plus a local Ternary enum and Display for TriVecError (panic message text uses a placeholder Display implementation), not a full extraction of trit-core.",
+      "The raw Aeneas model emits three external axioms (Option.get_or_insert_with, Result.unwrap_or_else, slice Iter::all); all three are replaced by hand-written concrete models in ExtractBulkSetConcrete.lean. None of these models or Aeneas's other std definitions are proved equivalent to actual Rust core/alloc implementations.",
+      "In-bounds list/model equality requires SetLocalInv self: self.ones.val.length = wordCount self.len.val and, when unknowns = some planes, planes.val.length = self.ones.val.length.",
+      "The &mut self write-back consistency is stated against the existing pure functional MutOutcome/mutTrySet/mutSet wrappers; Rust borrowing/aliasing, Stacked Borrows and Vec capacity/reallocation are not modeled.",
+      "set out-of-range is an abstract Aeneas fail .panic; actual panic formatting/unwind/abort runtime is not modeled.",
+      "Aeneas/Charon translation soundness and full rustc/LLVM/hardware compilation refinement remain unproved.",
+      "Package-dependency extraction TriVec axioms remain untouched."
+    ]
+  },
+  "proof_files": {
+    "concrete_model": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkSetConcrete.lean",
+      "sha256": "fd2e714b4b44e6bb707308e4fe4a0c6ac2ebf40f402f7ea43a87c23cfd7e9d9e",
+      "note": "Generated ExtractBulkSet model with all three std axioms replaced by concrete optionGetOrInsertWith, resultUnwrapOrElse and sliceIterAllModel/sliceIterAllAux; no axiom declarations remain."
+    },
+    "helpers": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkSetHelpers.lean",
+      "sha256": "fc03e55ce91b188112e1da0646df0d14c7786701de49c14d177f3b2912e0bdd5",
+      "module": "ExtractBulkSetHelpers",
+      "note": "Scalar/vector/iterator/all-model helpers and conversion definitions; kept as a separate module to keep each module within the 800-line budget."
+    },
+    "proof": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkFromSet.lean",
+      "sha256": "0cb23416bd222b416056346ab688fcdc5b7c391eed847cd3d4785fb21c4e3c87",
+      "module": "ExtractBulkFromSet",
+      "imports": ["ExtractBulkSetHelpers"],
+      "no_sorry_or_admit": true
+    }
+  },
+  "replaced_std_axioms": [
+    {
+      "axiom": "core.option.Option.get_or_insert_with",
+      "concrete_model": "extract_bulk_set.optionGetOrInsertWith",
+      "description": "some x returns ok (x, fun x' => some x'); none calls the FnOnce and returns ok (v, fun x' => some x').",
+      "proof_theorems": ["try_set_closure2_zeros", "option_get_or_insert_with_none", "option_get_or_insert_with_some", "try_set_get_or_insert_none", "try_set_get_or_insert_some"]
+    },
+    {
+      "axiom": "core.result.Result.unwrap_or_else",
+      "concrete_model": "extract_bulk_set.resultUnwrapOrElse",
+      "description": "Ok v returns ok v; Err e calls the FnOnce argument on e.",
+      "proof_theorems": ["set_unwrap_ok", "set_unwrap_err", "set_closure_call_once_panic"]
+    },
+    {
+      "axiom": "core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all",
+      "concrete_model": "extract_bulk_set.sliceIterAllModel / sliceIterAllAux",
+      "description": "Iterates the remaining slice elements in order, threading FnMut state, returning false at the first failing predicate and true otherwise; returns the iterator placeholder.",
+      "proof_theorems": ["sliceIterAllAux_unit_zero", "sliceIterAllModel_closure", "sliceIterAllModel_closure1"]
+    }
+  ],
+  "main_theorems": {
+    "try_set_lt": "For in-bounds i < self.len.val and SetLocalInv self, try_set returns ok (Ok (), self1) with convSetTriVec self1 = (convSetTriVec self).setAt i.val (convSetTernary value).",
+    "try_set_refines": "For SetLocalInv self, exists (r, self1) with try_set self i value = ok (r, self1); if r = Ok () then i < len, convSetTriVec self1 = setAt, HeapVec.trySet = some, and mutTrySet = .ok self1; if r = Err e then i >= len, convSetTriVec self1 = convSetTriVec self, convSetError e = indexOutOfRange, HeapVec.trySet = none, and mutTrySet = .fail self.",
+    "set_refines_lt": "For in-bounds i < self.len.val and SetLocalInv self, set returns ok self1 with convSetTriVec self1 = setAt and mutSet = .ok (convSetTriVec self1).",
+    "set_refines_ge": "For out-of-bounds self.len.val <= i.val, set returns fail .panic and mutSet = .panicked (convSetTriVec self) (indexOutOfRange i.val self.len.val)."
+  },
+  "supporting_theorems": {
+    "concrete_helpers": [
+      "rem64_eq", "shiftedOne_eq_twoPow", "div64_eq", "from_elem_ok", "vec_index_mut_eq",
+      "vec_and_cont", "vec_or_cont", "localWords_set_and_conv", "localWords_set_or_conv",
+      "try_set_clear_cont", "try_set_unknown_cont", "localWords_replicate_zero",
+      "u64_decide_zero_iff_bv", "word_bv_eq_heapWordAt"
+    ],
+    "loop_or_all_helpers": [
+      "try_set_closure_call_mut", "try_set_closure1_call_mut",
+      "sliceIterAllAux_unit_zero", "sliceIterAllModel_closure", "sliceIterAllModel_closure1"
+    ],
+    "set_panic_helpers": ["set_closure_call_once_panic", "set_unwrap_ok", "set_unwrap_err"]
+  },
+  "verification": {
+    "concrete_typecheck_log": "trit-parity-results/compiler-bulk-set-concrete-typecheck.log",
+    "concrete_typecheck_exit": 0,
+    "helpers_typecheck_log": "trit-parity-results/compiler-bulk-set-helpers-typecheck.log",
+    "helpers_typecheck_exit": 0,
+    "proof_typecheck_log": "trit-parity-results/compiler-bulk-from-set-typecheck.log",
+    "proof_typecheck_exit": 0,
+    "axioms_log": "trit-parity-results/compiler-bulk-from-set-axioms.log",
+    "axioms_exit": 0,
+    "axioms": ["propext", "Classical.choice", "Quot.sound"]
+  },
+  "remaining_gaps": [
+    "No mechanized refinement for other TriVec operations or for the real bulk.rs crate.",
+    "No proof that optionGetOrInsertWith, resultUnwrapOrElse, sliceIterAllModel or Aeneas std definitions match actual Rust core/alloc implementations.",
+    "No proof of Aeneas/Charon translation semantics from Rust to Lean.",
+    "No Rust borrow checker/Stacked Borrows/aliasing model; MutOutcome/mut* wrappers are pure functional write-back sequencing only.",
+    "No Vec heap allocation/capacity/reallocation model; Vec is a list wrapper.",
+    "No real panic formatting/unwind/abort runtime model; set out-of-range is abstract fail .panic.",
+    "In-bounds model equality needs SetLocalInv (word count and unknown-plane length invariants).",
+    "No full rustc/LLVM/hardware compilation-chain refinement.",
+    "Package-dependency extraction TriVec axioms remain untouched."
+  ]
+}

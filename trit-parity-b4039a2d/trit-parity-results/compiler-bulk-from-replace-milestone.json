@@ -1,0 +1,84 @@
+{
+  "date": "2026-12-23",
+  "stage": "Bounded single-operation pilot: replace_unknowns concrete slice-Iter::all model and refinement against HeapVec.replaceUnknownsHeap",
+  "scope": {
+    "operation": "TriVec::replace_unknowns",
+    "fixture": "trit-parity-results/compiler-bulk-replace-aeneas-probe.rs",
+    "extracted_raw_model": "trit-parity-results/compiler-bulk-replace-aeneas-probe.lean",
+    "raw_extract_log": "trit-parity-results/compiler-bulk-replace-aeneas-probe.log",
+    "raw_typecheck_log": "trit-parity-results/compiler-bulk-replace-raw-typecheck.log",
+    "concrete_model": "trit-parity-results/compiler-aeneas-proof/ExtractBulkReplaceConcrete.lean",
+    "bounds": [
+      "Only the standalone TriVec::replace_unknowns helper is covered by this pilot; the fixture makes the bulk.rs private method public so it can be extracted, and does not cover other TriVec operations.",
+      "The raw Aeneas model declares one external axiom, the slice Iter::all axiom; the concrete copy replaces it with hand-written sliceIterAllAux/sliceIterAllModel and leaves no axiom declarations. That model and the Aeneas std definitions (Vec.deref, Slice.iter, etc.) are not proved equivalent to actual Rust core/alloc implementations.",
+      "replace_unknowns has no failure or panic branch and no shape precondition; the refinement states that len/ones are preserved and the converted unknowns equal the existing pure HeapVec.replaceUnknownsHeap model, which normalizes an all-zero planes vector back to none.",
+      "The &mut self write-back consistency is modeled by the pure functional state update HeapVec.replaceUnknownsHeap; Rust borrowing/aliasing, Stacked Borrows and Vec capacity/reallocation are not modeled.",
+      "Aeneas/Charon translation soundness and full rustc/LLVM/hardware compilation refinement remain unproved.",
+      "Package-dependency extraction TriVec axioms remain untouched."
+    ]
+  },
+  "proof_files": {
+    "concrete_model": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkReplaceConcrete.lean",
+      "sha256": "c321f1f2f008f97f1f04b4e06549088e7386f285f4172222825bad43ca4e29ab",
+      "note": "Generated ExtractBulkReplace model with sliceIterAllAux/sliceIterAllModel replacing the single slice Iter::all axiom; no axiom declarations remain."
+    },
+    "proof": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkFromReplace.lean",
+      "sha256": "f4239cc5a809f2b361a5205a0ed6ae4e5a66e6df60df0d3dd6d6c87f1454da97",
+      "module": "ExtractBulkFromReplace",
+      "imports": [
+        "ExtractBulkReplaceConcrete",
+        "ExtractBulkFromBools"
+      ],
+      "no_sorry_or_admit": true
+    }
+  },
+  "replaced_std_axioms": [
+    {
+      "axiom": "core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all",
+      "concrete_model": "extract_bulk_replace.sliceIterAllAux / sliceIterAllModel",
+      "description": "Iterates remaining slice elements in order, threading FnMut state, returning false at first failing predicate and true otherwise.",
+      "proof_theorems": [
+        "sliceIterAllAux_unit_zero",
+        "replace_unknowns_closure_call_mut",
+        "replace_unknowns_model"
+      ]
+    }
+  ],
+  "main_theorems": {
+    "replace_unknowns_refines": "For any local TriVec self and planes vector, exists self1 with replace_unknowns self planes = ok self1, self1.len = self.len, self1.ones = self.ones, and convReplaceTriVec self1 = HeapVec.replaceUnknownsHeap (convReplaceTriVec self) (localWords planes.val)."
+  },
+  "supporting_theorems": {
+    "concrete_helpers": [
+      "u64_decide_zero_iff_bv",
+      "replace_unknowns_closure_call_mut",
+      "sliceIterAllAux_unit_zero",
+      "replace_unknowns_model"
+    ]
+  },
+  "verification": {
+    "raw_typecheck_log": "trit-parity-results/compiler-bulk-replace-raw-typecheck.log",
+    "raw_typecheck_exit": 0,
+    "concrete_typecheck_log": "trit-parity-results/compiler-bulk-replace-concrete-typecheck.log",
+    "concrete_typecheck_exit": 0,
+    "proof_typecheck_log": "trit-parity-results/compiler-bulk-from-replace-typecheck.log",
+    "proof_typecheck_exit": 0,
+    "axioms_log": "trit-parity-results/compiler-bulk-from-replace-axioms.log",
+    "axioms_exit": 0,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "remaining_gaps": [
+    "No mechanized refinement for other TriVec operations or the real bulk.rs crate.",
+    "No proof that sliceIterAllAux/sliceIterAllModel or Aeneas std definitions match actual Rust core/alloc implementations.",
+    "No proof of Aeneas/Charon translation semantics from Rust to Lean.",
+    "No Rust borrow checker/Stacked Borrows/aliasing model; replaceUnknownsHeap is pure functional write-back only.",
+    "No Vec heap allocation/capacity/reallocation model; Vec is a list wrapper.",
+    "No full rustc/LLVM/hardware compilation-chain refinement.",
+    "Package-dependency extraction TriVec axioms remain untouched."
+  ]
+}

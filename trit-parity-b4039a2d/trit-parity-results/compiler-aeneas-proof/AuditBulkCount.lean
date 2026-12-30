@@ -1,0 +1,15 @@
+import ExtractBulkFromCount
+#print axioms extract_bulk_count.TriVec.impl.len
+#print axioms extract_bulk_count.TriVec.is_empty
+#print axioms extract_bulk_count.TriVec.words
+#print axioms extract_bulk_count.TriVec.count_unknowns
+#print axioms extract_bulk_count.core.num.U64.count_ones
+#print axioms extract_bulk_count.core.option.Option.as_ref
+#print axioms ExtractBulkFromCount.len_refines
+#print axioms ExtractBulkFromCount.is_empty_refines
+#print axioms ExtractBulkFromCount.words_refines
+#print axioms ExtractBulkFromCount.count_unknowns_refines
+#print axioms ExtractBulkFromCount.count_unknowns_refines_packed
+#print axioms ExtractBulkFromCount.countUnknowns_le_of_wellFormed
+#print axioms ExtractBulkFromCount.count_unknowns_refines_of_wellFormed
+#print axioms ExtractBulkFromCount.count_unknowns_refines_packed_of_wellFormed

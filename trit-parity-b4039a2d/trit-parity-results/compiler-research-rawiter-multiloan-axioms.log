@@ -1,0 +1,43 @@
+=== AuditRawIterMutMultiLoan typecheck ===
+'RawIterModel.nthOpt_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RawIterModel.nthOpt_set_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RawIterModel.nthOpt_set_ne' depends on axioms: [propext, Quot.sound]
+'RawIterModel.rawNext_none_of_exhausted' depends on axioms: [propext, Quot.sound]
+'RawIterModel.rawNext_some_spec' depends on axioms: [propext]
+'RawIterModel.rawNext_preserves_wf' depends on axioms: [propext, Quot.sound]
+'RawIterModel.rawNext_none_keeps_it_le' depends on axioms: [propext, Quot.sound]
+'RawIterModel.derefWrite_record_fields' depends on axioms: [propext]
+'RawIterModel.derefWrite_dead_none' depends on axioms: [propext]
+'RawIterModel.derefWrite_wrong_alloc_none' depends on axioms: [propext]
+'RawIterModel.derefWrite_oob_none' depends on axioms: [propext, Quot.sound]
+'RawIterModel.derefWrite_preserves_other_handle_read' depends on axioms: [propext, Quot.sound]
+'RawIterModel.rawIterCollect_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RawIterModel.rawIterCollect_fresh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RawIterModel.writeAll_length' depends on axioms: [propext]
+'RawIterModel.writeAll_allocId' does not depend on any axioms
+'RawIterModel.writeAll_live' does not depend on any axioms
+'RawIterModel.writeAll_untouched' depends on axioms: [propext, Quot.sound]
+'RawIterModel.writeAll_reads_assigned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RawIterModel.derefWrite_eq_some' depends on axioms: [propext]
+'RawIterModel.derefWriteSeq_eq_writeAll' depends on axioms: [propext]
+'RawIterModel.raw_iter_multi_loan_disjoint_writeback' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RawIterModel.AeneasBridge.aenBack_some_fields' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RawIterModel.AeneasBridge.bodyOnce_sim' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RawIterModel.AeneasBridge.loop_sim' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RawIterModel.AeneasBridge.raw_loop_eq_aeneas_enumerate_iterMut' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'RawIterModel.AeneasBridge.raw_not_loop_eq_aeneas_not_iterMut' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'RawIterModel.rawNext' does not depend on any axioms
+'RawIterModel.derefRead' does not depend on any axioms
+'RawIterModel.derefWrite' does not depend on any axioms
+'RawIterModel.rawIterCollect' does not depend on any axioms
+'RawIterModel.writeAll' does not depend on any axioms
+'RawIterModel.derefWriteSeq' does not depend on any axioms
+'RawIterModel.AeneasBridge.rawBodyOnce' does not depend on any axioms
+'RawIterModel.AeneasBridge.aeneasBodyOnceR' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RawIterModel.AeneasBridge.rawLoopState' does not depend on any axioms
+'RawIterModel.AeneasBridge.aeneasLoopStateR' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

@@ -1,0 +1,10 @@
+# verify 报告里允许 skip 的项：每行 `name|理由前缀`。
+#
+# 规则：
+# - 只对 required=false 的引擎有意义；required=true 的 skip 一律判红（没跑不算绿）。
+# - 名字必须与报告里的 engines[].name 完全一致；理由前缀必须与 reason 开头一致。
+# - 加一行要写清「为什么可以跳过」与复查条件；没有复查条件的条目不要加。
+# - `--strict`（发布前 / 本地全量）不认这张名单，任何 skip 都红。
+#
+# 示例（当前没有需要长期跳过的引擎，先留空）：
+# kani.local|kani 未安装（Windows 本机；CI 的 ubuntu job 必跑）

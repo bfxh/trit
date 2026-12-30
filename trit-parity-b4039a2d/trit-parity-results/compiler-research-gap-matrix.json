@@ -1,0 +1,613 @@
+{
+  "date": "2026-12-29",
+  "stage": "Research-grade route: local flat-heap/borrow/provenance probes, real trit-core TriVec extraction bridge, and package-axiom elimination probe",
+  "disclaimer": "This artifact is a decomposition/status matrix plus bounded local probes. It does NOT prove Aeneas/Charon translation soundness, Rust core/alloc implementation equivalence, Stacked Borrows/Tree Borrows, rustc/LLVM/hardware compilation correctness, or end-to-end refinement of real bulk.rs.",
+  "translation_boundary_inventory": [
+    {
+      "model": "bulk_try_from_binary",
+      "path": "trit-parity-results/compiler-bulk-aeneas-probe.lean",
+      "sha256": "bb340927e26b1bcbfa157082c1b9b32f74780d78d89dc8e955e873bb3730a105",
+      "external_axiom_count": 2,
+      "external_axioms": [
+        "axiom core.slice.Slice.last_mut",
+        "axiom alloc.vec.Vec.truncate"
+      ]
+    },
+    {
+      "model": "bulk_from_ternary",
+      "path": "trit-parity-results/compiler-bulk-ternary-aeneas-probe.lean",
+      "sha256": "9f7f7b929a66d1579366ea250749302e64f6c3ec29fffb3bc0e72b575e0d1480",
+      "external_axiom_count": 1,
+      "external_axioms": [
+        "axiom core.option.Option.get_or_insert_with"
+      ]
+    },
+    {
+      "model": "bulk_set",
+      "path": "trit-parity-results/compiler-bulk-set-aeneas-probe.lean",
+      "sha256": "e18ec030548579b288fa87fabead1b83bc2f5a49fdc366a614a8cdaeed563c26",
+      "external_axiom_count": 3,
+      "external_axioms": [
+        "axiom core.option.Option.get_or_insert_with",
+        "axiom core.result.Result.unwrap_or_else",
+        "axiom core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all"
+      ]
+    },
+    {
+      "model": "bulk_not",
+      "path": "trit-parity-results/compiler-bulk-not-aeneas-probe.lean",
+      "sha256": "0a26e61166705cdf1d0113ae9842e09a97caed822cf0dd9e7e62dd1e8caeff75",
+      "external_axiom_count": 2,
+      "external_axioms": [
+        "axiom core.option.Option.as_ref {T : Type _} : Option T → Result (Option T)",
+        "axiom core.option.Option.map_or"
+      ]
+    },
+    {
+      "model": "bulk_assign",
+      "path": "trit-parity-results/compiler-bulk-assign-aeneas-probe.lean",
+      "sha256": "004b5b5f097876514210d1c32894f27d5a70da00b0587a05daf61300abc1caf9",
+      "external_axiom_count": 4,
+      "external_axioms": [
+        "axiom core.iter.traits.iterator.Iterator.all.default",
+        "axiom core.option.Option.as_ref {T : Type _} : Option T → Result (Option T)",
+        "axiom core.option.Option.map_or",
+        "axiom core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all"
+      ]
+    },
+    {
+      "model": "bulk_replace",
+      "path": "trit-parity-results/compiler-bulk-replace-aeneas-probe.lean",
+      "sha256": "73c4b74bd53e5860f5cf42f61f92eb27e16813dcd81cc5819adc0bbf5f926ee1",
+      "external_axiom_count": 1,
+      "external_axioms": [
+        "axiom core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all"
+      ]
+    },
+    {
+      "model": "bulk_query",
+      "path": "trit-parity-results/compiler-bulk-query-aeneas-probe.lean",
+      "sha256": "1c6aaa0d39b9959a3e4789a2f7dede045e288df49ca9234884ee3a19ceab6b7b",
+      "external_axiom_count": 8,
+      "external_axioms": [
+        "axiom core.iter.traits.iterator.Iterator.all.default",
+        "axiom core.option.Option.is_none_or",
+        "axiom core.option.Option.as_ref {T : Type _} : Option T → Result (Option T)",
+        "axiom core.option.Option.map_or",
+        "axiom core.result.Result.unwrap_or_else",
+        "axiom core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all",
+        "axiom core.slice.Slice.last_mut",
+        "axiom alloc.vec.Vec.truncate"
+      ]
+    },
+    {
+      "model": "bulk_count",
+      "path": "trit-parity-results/compiler-bulk-count-aeneas-probe.lean",
+      "sha256": "35b8176965f679939b982cf0e18148acf43c0dfdd031e3d9f34869bc3b19ac41",
+      "external_axiom_count": 2,
+      "external_axioms": [
+        "axiom core.num.U64.count_ones : Std.U64 → Result Std.U32",
+        "axiom core.option.Option.as_ref {T : Type _} : Option T → Result (Option T)"
+      ]
+    },
+    {
+      "model": "bulk_readers",
+      "path": "trit-parity-results/compiler-bulk-readers-aeneas-probe.lean",
+      "sha256": "0116e7d0fc148033a523fb0b99def73c7894c505984f756ec502c02003d5ec5f",
+      "external_axiom_count": 4,
+      "external_axioms": [
+        "axiom core.option.Option.as_ref {T : Type _} : Option T → Result (Option T)",
+        "axiom core.option.Option.map_or",
+        "axiom core.result.Result.unwrap_or_else",
+        "axiom alloc.vec.Vec.as_slice"
+      ]
+    },
+    {
+      "model": "package_packed",
+      "path": "trit-parity-results/compiler-aeneas-package.lean",
+      "sha256": "700b62b7c3e14b64e5ed33761b7cff4d2905d7fbcb55fe14462e5562e92fed29",
+      "external_axiom_count": 5,
+      "external_axioms": [
+        "axiom core.num.U64.count_ones : Std.U64 → Result Std.U32",
+        "axiom core.option.Option.map_or",
+        "axiom trit_core.bulk.TriVec : Type",
+        "axiom trit_core.bulk.TriVec.ones",
+        "axiom trit_core.bulk.TriVec.unknowns"
+      ]
+    },
+    {
+      "model": "package_packed_real_raw",
+      "path": "trit-parity-results/compiler-aeneas-package-real-raw.lean",
+      "sha256": "d7570c0925188a8e2df8b1c27a367a358c65fdaae5886881284a441a4de9d1b0",
+      "external_axiom_count": 3,
+      "external_axioms": [
+        "axiom core.num.U64.count_ones",
+        "axiom core.option.Option.map_or",
+        "axiom core.option.Option.as_deref"
+      ]
+    },
+    {
+      "model": "package_packed_real_ops_raw",
+      "path": "trit-parity-results/compiler-aeneas-package-real-ops-raw.lean",
+      "sha256": "f4e5e0f4cd1e11391729c263984ccbbce65f9beae47e9f2b12f887d3d6735dcb",
+      "external_axiom_count": 0,
+      "external_axioms": []
+    },
+    {
+      "model": "package_packed_real_tryget_raw",
+      "path": "trit-parity-results/compiler-aeneas-package-real-tryget-raw.lean",
+      "sha256": "d412a66bf47e4a4c4dc7ffc8d8bef92c71a3ea706d24f285d689fb1fd94889a7",
+      "external_axiom_count": 2,
+      "external_axioms": [
+        "axiom core.option.Option.as_ref",
+        "axiom core.option.Option.map_or"
+      ]
+    },
+    {
+      "model": "package_real_trybinary_raw",
+      "path": "trit-parity-results/compiler-aeneas-package-real-trybinary-raw.lean",
+      "sha256": "a7b824f904d22718a14dc4317080edad123b486567446119d3d53bf371c90f43",
+      "external_axiom_count": 2,
+      "external_axioms": [
+        "axiom core.slice.Slice.last_mut",
+        "axiom alloc.vec.Vec.truncate"
+      ]
+    },
+    {
+      "model": "package_real_frombinary_raw",
+      "path": "trit-parity-results/compiler-aeneas-package-real-frombinary-raw.lean",
+      "sha256": "aa892d5d16631c9a10daf639b13c1451f4c9aab374c6eddeab2440c98c7eccba",
+      "external_axiom_count": 4,
+      "external_axioms": [
+        "axiom Shared0T.Insts.CoreFmtDisplay.fmt",
+        "axiom core.result.Result.unwrap_or_else",
+        "axiom core.slice.Slice.last_mut",
+        "axiom alloc.vec.Vec.truncate"
+      ]
+    },
+    {
+      "model": "package_real_get_raw",
+      "path": "trit-parity-results/compiler-aeneas-package-real-get-raw.lean",
+      "sha256": "346d52d6418b3aa681abe79c7327d7a149fd24ca28a4d547d245710ee3a1ad07",
+      "external_axiom_count": 4,
+      "external_axioms": [
+        "axiom Shared0T.Insts.CoreFmtDisplay.fmt",
+        "axiom core.option.Option.as_ref",
+        "axiom core.option.Option.map_or",
+        "axiom core.result.Result.unwrap_or_else"
+      ]
+    },
+    {
+      "model": "package_real_tryset_raw",
+      "path": "trit-parity-results/compiler-aeneas-package-real-tryset-raw.lean",
+      "sha256": "c20ea4f7aae8fa0c2ddbe33d05d8bf10c6bd9d8555994609d5b8c3d156cddbce",
+      "external_axiom_count": 2,
+      "external_axioms": [
+        "axiom core.option.Option.get_or_insert_with",
+        "axiom slice Iterator::all"
+      ]
+    },
+    {
+      "model": "package_real_assign_partial_raw",
+      "path": "trit-parity-results/compiler-aeneas-package-real-assign-partial.lean",
+      "sha256": "d772edb5ef21de293fe1ec76619e8c844f0e05bdfa1fc0e6326313f58fe25437",
+      "external_axiom_count": 4,
+      "external_axioms": [
+        "axiom core.iter.traits.iterator.Iterator.all.default",
+        "axiom core.option.Option.as_ref",
+        "axiom core.option.Option.map_or",
+        "axiom slice Iterator::all"
+      ],
+      "partial_aeneas_output": true,
+      "literal_sorry_bodies": 2,
+      "lean_exit": 0,
+      "lean_sorry_warnings": 2,
+      "used_in_proofs": false
+    },
+    {
+      "model": "package_real_not_raw",
+      "path": "trit-parity-results/compiler-aeneas-package-real-not-raw.lean",
+      "sha256": "dadf0fdf2182207899530a9d23155760127431f4711f0058ba33665717401ded",
+      "external_axiom_count": 2,
+      "external_axioms": [
+        "axiom core.option.Option.as_ref",
+        "axiom core.option.Option.map_or"
+      ],
+      "lean_exit": 1,
+      "literal_sorry": false,
+      "synthetic_sorry_recovery_warnings": 1,
+      "used_in_proofs": false
+    },
+    {
+      "model": "local_real_set_raw",
+      "path": "trit-parity-results/compiler-aeneas-local-real-set-raw.lean",
+      "sha256": "88bf03adf74514708587b74c25befb524ead495ca437cdfa140cbd6787121d2a",
+      "external_axiom_count": 5,
+      "external_axioms": [
+        "axiom Shared0T.Insts.CoreFmtDisplay.fmt",
+        "axiom core.option.Option.get_or_insert_with",
+        "axiom core.result.Result.unwrap_or_else",
+        "axiom core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all",
+        "axiom Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display"
+      ]
+    },
+    {
+      "model": "local_real_not_raw",
+      "path": "trit-parity-results/compiler-aeneas-local-real-not-raw.lean",
+      "sha256": "1b65e374be43dfa866378d824a3ec368ef8c58fb99be418b0bb4e8680d042e5f",
+      "external_axiom_count": 2,
+      "external_axioms": [
+        "axiom core.option.Option.as_ref {T : Type _} : Option T → Result (Option T)",
+        "axiom core.option.Option.map_or"
+      ]
+    },
+    {
+      "model": "local_adapted_assign_raw",
+      "path": "trit-parity-results/compiler-aeneas-local-adapted-assign-raw.lean",
+      "sha256": "6d0c205375723a97a9961d82747ae9d2c39b92b1ad99e1b0991806169507e0e5",
+      "external_axiom_count": 4,
+      "external_axioms": [
+        "axiom core.iter.traits.iterator.Iterator.all.default",
+        "axiom core.option.Option.as_ref {T : Type _} : Option T → Result (Option T)",
+        "axiom core.option.Option.map_or",
+        "axiom core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all"
+      ]
+    },
+    {
+      "model": "local_real_bools_raw",
+      "path": "trit-parity-results/compiler-aeneas-local-real-bools-raw.lean",
+      "sha256": "1278a13cb836d0fc91ce40bfe6f95096e1290aacbd2cfd8fa741ebf10e59397b",
+      "external_axiom_count": 0,
+      "external_axioms": []
+    },
+    {
+      "model": "local_real_ternary_raw",
+      "path": "trit-parity-results/compiler-aeneas-local-real-ternary-raw.lean",
+      "sha256": "fe73dd49e432deec5210f2652bb04ba43b8134fd8bd3353e60edc6cc96824a5e",
+      "external_axiom_count": 1,
+      "external_axioms": [
+        "axiom core.option.Option.get_or_insert_with"
+      ]
+    },
+    {
+      "model": "local_real_qbw_raw",
+      "path": "trit-parity-results/compiler-aeneas-local-real-qbw-raw.lean",
+      "sha256": "a0953924e37a3fb12ea5787a6f25180d09ca99487492409146aad46d48de864e",
+      "external_axiom_count": 8,
+      "external_axioms": [
+        "axiom Shared0T.Insts.CoreFmtDisplay.fmt",
+        "axiom core.iter.traits.iterator.Iterator.all.default",
+        "axiom core.option.Option.is_none_or",
+        "axiom core.option.Option.as_ref {T : Type _} : Option T → Result (Option T)",
+        "axiom core.option.Option.map_or",
+        "axiom core.result.Result.unwrap_or_else",
+        "axiom core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all",
+        "axiom Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display"
+      ],
+      "raw_typecheck_exit": 0,
+      "note": "Raw typecheck EXIT=0, 0 warnings (8 external axioms); Round22 concrete replaces all (0 axiom/sorry)."
+    },
+    {
+      "model": "local_adapted_count_raw",
+      "path": "trit-parity-results/compiler-aeneas-local-adapted-count-raw.lean",
+      "sha256": "7520a7ef60335bdb3a56cfc248fba9582350a8c3523267bfcc79b76a810bc1c0",
+      "external_axiom_count": 2,
+      "external_axioms": [
+        "axiom core.num.U64.count_ones : Std.U64 → Result Std.U32",
+        "axiom core.option.Option.as_ref {T : Type _} : Option T → Result (Option T)"
+      ],
+      "raw_typecheck_exit": 0,
+      "note": "Raw typecheck EXIT=0, 0 warnings (2 external axioms); extracted from minimal count_unknowns loop rewrite copy (diff delivered)."
+    }
+  ],
+  "workstreams": {
+    "aeneas_charon_translation_semantics": {
+      "status": "open_no_translator_soundness_proof",
+      "what_exists": [
+        "Charon/Aeneas were built in isolated scratch and tool hashes recorded in compiler-tool-hashes.log.",
+        "Raw extracted Lean models typecheck for most fixtures (except historical not and prior readers DerefVec issue; readers current fixture typechecks).",
+        "Concrete-model refinements prove extracted Lean terms equal HeapVec/Packed/MutOutcome models under e.g. ReadLocalInv/TailZero.",
+        "Fixture adaptations are catalogued in raw model inventory and in compiler-aeneas-refinement-interface.md (scope/assumptions).",
+        "Round24: VerbatimCoreFmtSubstProof elaborates 18 identifier-mapped verbatim Aeneas def blocks (TriVecError.fmt, word/get/try_word/try_get closures and functions) against concrete VerbatimSubst.core.fmt types with 0 axiom declarations and standard-3 axiom audit (32 items), proving exact formatted bytes on verbatim bodies and pointwise equality with prior trit_core concrete models; provenance JSON with 18-entry replay delivered.",
+        "Round26: Formal .mir parser (MirTokenParser + MirAsciiParser: List Nat ASCII code lines, explicit grammar, no silent skipping of unknown lines) proved by kernel by decide chunk theorems (28+14 chunks) and parseLinesC_append_eq composition that parseMirLinesC on exact real .mir lines yields ASTs FU/FR (parse_mir_lines_u_ok / parse_mir_lines_r_ok; axioms [propext] only). Script+SHA-256 verify ASCII List Nat lines equal pure-LF .mir slices byte-for-byte. Interpreter semantics is still our own MirFull.evalBlocks, not Charon/Aeneas translation soundness.",
+        "Round27: Exhaustive kernel `String` line parser bridge: parseMirStringLines maps each String line via `s.toList.map Char.toNat` (proved by kernel `by decide` on all 497 lines' String literals -> exact List Nat codes) and equals proven parseMirLinesC (parse_mir_string_lines_u_ok/r_ok). Official Miri 0.1.0 (739adecd44) installed online with user authorization and run on real unmodified vs rewrite count_unknowns (empirical cross-check). Still NOT Charon/Aeneas translation soundness or formal equivalence with official Miri semantics.",
+        "Round28: Whole-String internal line splitting proved in Lean kernel (parseMirWholeString with internal splitCodesNL; universal symbolic splitCodesNL_flattenWithNl and parseMirWholeString_join_generic for any newline-free List String) closing R27 List String line-split boundary for count_unknowns (parse_mir_whole_u_ok/r_ok -> whole_string_mir_*). Kernel not parser also proved for List (List Nat), List String, and one whole String to NOT_FN, with Call lines kernel-proved rejected (store_parser_rejects_call_line). Still inside our explicit fragment interpreter semantics, NOT Charon/Aeneas translation soundness.",
+        "Round29: On UNMODIFIED trit-separation source (workspace file hashes verified unchanged and byte-identical to delivery manifest), Charon (0.1.343) produced LLBC for count_unknowns and readers len/is_empty/words/try_get, and Aeneas (nightly-2026.12.22-6aaefc2, -split-files -filter-trait-methods -subdir) produced Types.lean/Funs.lean (byte-identical to fresh Aeneas rerun). Concrete FunsExternal def models (0 axiom declarations) supplemented missing std models (map/sum/as_ref/map_or/count_ones). Proved WP.spec specifications: UnmodCountSpec.count_unknowns_spec (via loop.spec_decr_nat, popSumOpt bound < 2^usize.numBits) and UnmodReadersSpec len_eq/is_empty_eq/words_eq/try_get_oob/try_get_inbounds. All #print axioms within STD3."
+      ],
+      "what_is_not_proved": [
+        "No semantics for Rust source, MIR, LLVM IR, or Aeneas/Charon translation rules is formalized or proved sound.",
+        "Fixture rewrites (assign match-to-branches, count index loop, readers match/as_slice, not adapters, Display placeholders) are not proved translation-preserving.",
+        "Aeneas std definitions and hand-written replacements are not proved equivalent to real Rust core/alloc.",
+        "Round24 verbatim namespace-substituted elaboration still relies on Charon/Aeneas having produced the raw bodies and still does not prove Charon/Aeneas translation soundness or real core::fmt equivalence; MirFrag and LlvmFrag interpreters are hand-transcribed/abstraction ASTs, not verified compilers or MIR/LLVM parsers with proved correctness.",
+        "Round25 MIR-level interpreter fragment proofs (`CountIteratorMirEquiv`) are formal equivalence theorems inside our own `evalBlocks` semantics on ASTs corresponding to rustc-emitted MIR, and therefore do not prove Charon/Aeneas translation soundness or unmodified-source Aeneas extraction fidelity; `and_assign`/`or_assign` real-MIR closure equivalence and unmodified-source Charon extraction pushback remain open.",
+        "Round26 still does NOT prove Charon/Aeneas translation soundness or official Rust/MIR semantics equivalence: parser kernel proofs are over List (List Nat) ASCII lines (String.toList bridge checked by script+SHA-256, not kernel theorem); parser only accepts a strict MIR line grammar (unsupported syntax returns none).",
+        "Round27 official Miri runs are empirical runtime checks (2000 cases per borrow model), not formal equivalence proofs with official Miri semantics. `parseMirStringLines` takes List String (per-line String lines) rather than a single whole String with a kernel-proven line-splitting function.",
+        "Round28 still does not prove Charon/Aeneas translator soundness, rustc MIR inliner soundness, general parser soundness for all MIR syntax (store fragment explicitly excludes Call), or unmodified-source Charon/Aeneas pushback. Correspondence between .lean String literals and disk .mir bytes is verified by Python sha256/byte scripts (per-line String.toList conversion and internal splitCodesNL are kernel-proved).",
+        "Round29: Unmodified-source Charon -> Aeneas direct pushback STILL FAILS on and_assign/or_assign themselves: Charon LLBC EXIT=0, Aeneas EXIT=1 with 'Could not match the contexts' at bulk.rs 341:25-352:17 and 382:25-393:17 (match alg inside loop; interp/Interp.ml:684), reproduced fresh. WP.spec proofs are in Aeneas Result/ITree semantics over concrete FunsExternal models (models not proved from Rust std source). MIR-side equivalence is in MirAlloc.evalBlocks semantics and does not prove Charon/Aeneas translator soundness or rustc inliner soundness."
+      ],
+      "next_milestones": [
+        "Select a minimal Rust expression/statement subset and state its operational semantics and Charon MIR fragment.",
+        "State and prove (or isolate as a checked translation certificate) soundness of the Aeneas rule set for that subset.",
+        "For each fixture adaptation, provide a source-level equivalence proof in the chosen Rust semantics rather than prose.",
+        "Extend formal parser grammar coverage and prove/close String input bridge if desired; connect unmodified source directly to Charon/Aeneas extraction rather than interpreter fragments.",
+        "Round28 optional next: generalize parser soundness lemmas or close and_assign/or_assign heap-allocator Call models if explicit allocator semantics is adopted; unmodified-source Charon/Aeneas pushback remains independent.",
+        "Round29 optional next: close Aeneas context-match limitation on unmodified and_assign/or_assign without source rewriting (or formalize Charon/Aeneas translation soundness fragment), or prove symbolic forall normal-path loop invariant for and_assign/or_assign in MirAlloc semantics."
+      ]
+    },
+    "vec_memory_and_borrow_model": {
+      "status": "partial_local_tree_borrow_allocator_provenance_abi_models_not_full_SB_TB",
+      "probe_file": {
+        "path": "trit-parity-results/compiler-aeneas-proof/ResearchVecMemoryProbe.lean",
+        "sha256": "e1039b9448d7320b67d9cc4ef742ddd94955f2d4c98689400696456a612d2939"
+      },
+      "proved": [
+        "Flat heap model Heap = Nat -> Option (List Word), Vec = {addr,len,cap}, Vec.Wf, Vec.view.",
+        "Vec.view_length, Vec.index_view, Vec.writeCell_wf.",
+        "Vec.push_within_cap: in-capacity push preserves Wf and appends x to view.",
+        "Vec.truncate_wf / Vec.truncate_view: truncation preserves Wf and takes prefix.",
+        "Vec.grow_push: exact-size reallocation to fresh address preserves view prefix + [x].",
+        "Simple Perm state machine: exclusive blocks shared, shared blocks exclusive, acquire/release roundtrips.",
+        "ResearchVecRelationProbe defines Repr h v av between flat heap Vec and Aeneas alloc.vec.Vec Std.U64 (mapped via U64.bv), and proves repr_deref, repr_index, repr_push_within_cap, repr_growth_alloc, SliceRepr/repr_slice, repr_index_mut, repr_truncate, repr_deref_mut, repr_last_mut and helper getLast_bv_eq_getD. repr_truncate/repr_last_mut are proved against extract_bulk_query concrete fixture models (vecTruncate = List.take, sliceLastMut = List.getLast/set), not real alloc/core implementations.",
+        "ResearchBorrowProvenanceProbe adds a local LIFO borrow-stack/provenance/allocator model: Block{allocId,cells}, Ptr{addr,allocId,tag}, per-address BorrowStack, Mem.Wf freshness/tag invariant, alloc/dealloc, pushBorrow/popBorrow, read/write. It proves 30 lemmas including alloc freshness and allocId non-reuse, dealloc preservation, write denied on provenance mismatch or non-exclusive/mismatched tag, push blocks old-tag reads/writes, push/pop restoration, and read-after-write.",
+        "ResearchStackedBorrowsProbe models a Stacked Borrows-style stack with unique/sharedRW/sharedRO/disabled permissions, guarded (protected) items, read/write access by tag, write disabling items above the accessed tag, retag push and pop. It proves 18 lemmas including unique/sharedRW write ok, sharedRO/disabled write denial, disabled read denial, write disables above, read above after write denied, retag_unique/sharedRO behavior, guarded pop denial, unguarded pop, retag_pop_restores, and access read/write length preservation.",
+        "Round23 parent-link borrow tree model: BTreeWf (tag uniqueness + parent validity) preserved by access and retag; disabled target/ancestor rejection; strict-ancestor preservation (parent reactivation); off-path write updates (active survives, frozen non-cell disabled, frozen UnsafeCell cell stays frozen); 6 kernel-checked executable scenarios (disjoint active branch coexistence, shared sibling invalidation, parent-child alternating reactivation, two-phase reserved read/activation, UnsafeCell interior mutability, retag two-phase insertion). Audit standard axioms only.",
+        "Round23 sized allocator + allocId provenance model: WfM invariants preserved by bump alloc, dealloc, ptrWrite and slot reuse; dealloc use-after-free ptrRead/ptrWrite rejection; ptrWrite/ptrRead exact readback and bounds rejection; address reuse with new allocId proved to reject old allocId pointer despite old numeric address lying inside new live block (address_reuse_provenance_separation). Audit standard axioms only.",
+        "Round23 repr(C) struct layout model: cStructLayout_spec proves total size % maxAlign = 0, pairwise ordered field non-overlap, per-slot alignment and bounds; 3 closed layout instances proved by decide with 0 axioms and cross-checked equal to Lean #eval and real rustc size_of/align_of/offset_of! (ABI_CROSSCHECK_OK).",
+        "Round24 Module C1: raw-pointer multi-loan cursor model RawIterMut/RawRef/RawSliceMem (allocId provenance, live flag, cur/endAddr, rawNext advances cursor without ending prior loans). Proves rawIterCollect_fresh yields pairwise-distinct in-bounds addresses and raw_iter_multi_loan_disjoint_writeback (line 372): simultaneous live handles written via sequential derefWriteSeq all succeed, every handle reads back its assigned value, every other in-bounds address and every address >= endAddr unchanged; dead/wrong-allocId/OOB derefWrite rejected. Also proves exact n-step bridge to Aeneas enumerate(IterMut) deferred back-closure loop model (importing Round 23 IterMutModelProof) under sequential write-before-next discipline and count non-overflow (raw_loop_eq_aeneas_enumerate_iterMut line 642, plus ~~~ not specialization). Audit 37 items all standard 3 axioms.",
+        "Round24 Module C2: CapVec (allocId, base, len, cap) capacity/reallocation model directly on proven Round 23 byte allocator BorrowAllocProof.MState (WfM). Proves vecNew_spec, vecPush_in_place_spec (len<cap in-place ptrWrite preserving allocId/base/cap, nextId/nextBase and all other allocations' ptrRead, logical bytes old++elem), vecPush_realloc_spec (len=cap alloc fresh (2cap+1)*sz block, copy, write element, dealloc old: old allocId ptrRead/ptrWrite = none for all lengths/values via use_after_free theorems, new allocId != old), vecPushList_spec (line 395: arbitrary push sequence yields concatenated elems.flatten and preserves WfM/VecWf), vecTruncate_spec (keeps allocId/base/cap and heap m unchanged) and truncate_then_push_in_place. Audit 19 items all standard 3 axioms (6 pure defs 0 axioms).",
+        "Round24 native corroboration (empirical, safe Rust + disjoint raw pointer writes, rustc 1.102.0-nightly release -O, BUILD_EXIT=0, RUN_EXIT=0, R24_NATIVE_ALL_PASS, 0 compiler warnings): 100,000 simultaneous Vec<&mut u64> from one IterMut random-order writeback cases, 100,000 raw cursor cases, 200,000 Vec truncate cases (198,667 in-place pushes below cap all preserving as_ptr/capacity, 1,333 full pushes growing capacity), 20,000 Vec push sequences (789,872 push steps checked vs list model), and 3,000,000 std function model cross-checks. Empirical only, not formal std/alloc equivalence.",
+        "Round26: Explicit byte-address memory/pointer model in MirFull.evalBlocks (mem : List (Nat × MVal), PRef byte baseAddr + interior field/variant path, fat pointer dataAddr/len, Transmute/PtrToPtr/Offset/ptr_offset_from_unsigned semantics) used to prove count_unknowns on real inlined MIR; unallocated slice element read (len field 5 with only 2 words in mem) proven by rfl to yield .ub 900003 for both real FU and FR; real FR assume(len <= 2^60-1) violation (len field 2^60) proven by rfl to yield .ub 900002; cross-function panic unwinding executes cleanup blocks and dropS/dropT with ordered traces (by rfl, .panicked with exact trace) distinguished from .ub and .outOfBudget. Still NOT Stacked/Tree Borrows or allocator/mut-store semantics.",
+        "Round27 (empirical official Miri cross-check, NOT a Lean proof): official miri 0.1.0 (739adecd44 2026-11-24) run on real unmodified trit-core-orig and rewritten count-real-ws trit-core count_unknowns: 2000 cases PASS with exit 0 under BOTH Stacked Borrows (default isolation ON) and Tree Borrows (-Zmiri-tree-borrows) (both Some=1409 and None=591 unknowns branches covered, no UB). Intentional OOB pointer read negative controls caught by official Miri as `Undefined Behavior` with raw exit 1 under both SB and TB.",
+        "Round28 (Lean kernel formal proof on explicit byte-address writable mem in MirStore.evalBlocks, NOT empirical-only): built writable mem model with local field updates and pointer stores through `(*p)` into mem association list (`lookupL_set_self`/`_ne` frame laws). Kernel-parsed real inlined `TriVec::not` MIR (bulk.rs:317-323; 473 LF lines, sha256 d1c65f..., 19 blocks, 65 assignP, 0 Call) from ASCII codes, List String, and one whole String to NOT_FN. Proved `not_fn_mem_post` and whole-String end-to-end `parsed_not_whole_string_mem_post`: returns unit `.prod []`, every `ones[j]` word becomes exact `(!(ow | x)) & mask` (mask = last_mask/mask_of from bulk.rs), and EVERY address outside ones slice words (TriVec struct at T, all unknowns words, other memory) keeps exact initial `lookupL` value. Also proved bounds panic `not_fn_panics_when_unknowns_empty` (unknowns = Some [] with nonempty ones panics at PC_ASSERT_BASE + 10 via real bb10 bounds assert). Assumes address disjointness and ones.length <= unknowns.len, explicit fuel bound.",
+        "Round29 (Lean kernel proofs in MirAlloc.evalBlocks with explicit MState mem/live/nextPtr/allocLog/freeLog model, NOT empirical-only): (1) Universal symbolic forall proofs: HeapInv 5-field invariant preserved by mallocBlock/freeBlock with exact live/freeLog/mem frame specs (mallocBlock_spec/freeBlock_spec, freeBlock_live_not_mem_after); Drop glue doDrop specs (None no-op local update, double-free/invalid-free -> UB_FREE_INVALID with state unchanged, live Vec frees cap*8 bytes and preserves HeapInv); growOneCap = max(2*cap,4) formula/growth/bounds + 13 native capacities by decide; fuel monotonicity evalBlocks_mono; UNIVERSAL shape-error theorems (parsed_and/or_shape_err_whole_string, parsedWholeString_shape_err) proving for ALL lenW1 != lenW2, algTag, extraMem/live/nextPtr/logs and fuel>=3 that real whole-String parsed MIR returns Result::Err(ShapeError left/right) with ENTIRE MState unchanged (zero alloc/free/write). (2) Real unmodified th1000 MIR slices for and_assign/or_assign (1546 lines each, 66 blocks, 175 assignP + 4 assume, 6 callA with replace_unknowns executed via cross-fn MIR Call to parsed REPL_FN 15 blocks, plus __rust_alloc, grow_one, handle_error, cold_path, no_alloc_shim) and repl (274 lines) kernel-parsed from codes, List String, and whole String (281 chunk by decide + 3366 per-line String by decide + congrArg whole-String bridges). (3) 128 native-constructible corpus cases (99 Ok / 29 shape-err; 44 keep_some, 33 both_bin_none, 22 fold_to_none) each kernel-proved `checkCaseB = true` by decide -> checkCaseB_sound -> RunGoodOn on PROG -> RunGoodOn on whole-String parsed PROG via evalParsedFromWhole_eq, checking exact ones/unknowns/Result/other-frame and heapAccountingProp (leak-free/double-free-free list accounting and exact allocLog length). Clean 83-module from-source rebuild EXIT=0 0 warnings; all theorem declarations of 70 new Track1 modules + all Track2 specs/FunsExternal models audited #print axioms subset of STD3 (0 sorryAx)."
+      ],
+      "not_proved": [
+        "Relation probe covers deref/deref_mut/index/index_mut writeback/push/truncate and concrete Slice.last_mut read/writeback; repr_truncate and repr_last_mut are proved against extract_bulk_query concrete fixture models (vecTruncate = List.take, sliceLastMut = List.getLast/set), not real alloc/core implementations.",
+        "Borrow/provenance probe is a simplified LIFO top-of-stack model with deterministic fresh addr/allocId; it is not full Stacked Borrows or Tree Borrows (no retagging, protection, two-phase borrows, interior mutability, tree reactivation, raw-pointer provenance), and allocator layout/ABI is not modeled.",
+        "Stacked Borrows-style probe adds multiple stack items, topmost tag lookup, write-disables-above, retag push and guarded pop, but is still a local simplified model: no full Stacked Borrows rules, no Tree Borrows, no two-phase borrows, UnsafeCell/raw pointers, allocation/deallocation semantics, or machine execution.",
+        "U64.bv mapping is model-level; no machine execution model or real core/alloc equivalence.",
+        "Round23 borrow tree is a local model inspired by Tree Borrows features, NOT official Miri Tree Borrows or Stacked Borrows and NOT proved equivalent to Miri; no protectors/function-boundary rules, full UnsafeCell/concurrency aliasing model, or dynamic raw-pointer-to-tag derivation proof.",
+        "Round23 allocator/provenance model is abstract (Nat byte cells, bump alloc + in-place slot reactivation keeping bytes), without real GlobalAlloc/malloc/realloc semantics, integer-pointer cast provenance rules, or concurrency.",
+        "ABI layout results are for simple repr(C) field placement plus observational repr(Rust) size_of/align_of values only; full Rust ABI (calling conventions/register classification, repr(Rust) algorithm guarantees, packed/niche layouts) is NOT proved.",
+        "std slice::IterMut simultaneous multi-item &mut loans (verified allowed by rustc in Round23 bcA EXIT=0) and its internal raw-pointer disjointness invariant are not formalized; Round23 LoanState models single-outstanding-loan lending/for-body contracts only.",
+        "Round24 RawIterModel boundary: raw pointers are abstract records with explicit allocId/live checks returning Option (real Rust raw pointers carry no runtime liveness tag and UB is not modeled by none); not official Stacked/Tree Borrows or Miri semantics. Bridge to Aeneas enumerate(IterMut) back-closure loop is proved only for sequential write-before-next discipline; arbitrary temporal interleavings of writes through many outstanding loans relative to further next calls are not proved equivalent to Aeneas's deferred back-closure model (and Aeneas's IterMut model itself is a list-backed abstraction, not std machine code).",
+        "Round24 CapVec boundary: models alloc-new-block + copy + dealloc-old-block growth (fresh allocId); real RawVec/alloc::realloc in-place block extension branch, Layout/isize::MAX capacity overflow panic, OOM abort, ZST case, and u64 little-endian byte encode/decode are not modeled; allocator is abstract MState bump allocator, not real GlobalAlloc/malloc/realloc machine code.",
+        "Round26 memory model is read-only MVal-slot association list with Nat linear addresses and fixed u64 stride 8 for Offset; no memory writes, allocation/deallocation provenance, Drop trait glue execution (only slot-drop trace recording), or official Miri SB/TB retagging/protection model. Official miri component is not installed in the offline toolchain (verified in compiler-research-r26-miri-availability.log), so only -Z ub-checks=yes native runs and CTFE were executed as compiler-level cross-checks.",
+        "Round27 official Miri evidence is runtime empirical testing on 2000 cases, not a formal Stacked/Tree Borrows model inside Lean and not exhaustive UB freedom for all inputs. Our formal Lean memory/unwind fragment still has read-only MVal-slot memory without provenance tags and without executing Drop glue.",
+        "Round28 writable-mem result covers `TriVec::not` (zero Call, zero heap allocation, in-place pointer store to existing ones words) inside MirStore.evalBlocks. `and_assign`/`or_assign` still require `Vec` heap allocation (`Vec::with_capacity`/`push`/`replace_unknowns`) models with Call terminators, allocator semantics and Drop glue, and their MIR equivalence — NOT done. Borrow checking/provenance tags (SB/TB formal model inside Lean) not added; official Miri SB/TB evidence remains R27 empirical runtime tests.",
+        "Round29 still NOT proved: universal symbolic forall normal-path Ok loop invariant for and_assign/or_assign over arbitrary lengths/word values (normal-path Ok equivalence is kernel `by decide` verified on 128 explicit cases plus earlier smoke cases, and native differential/Miri empirically); formal Rust std/OS allocator implementation correctness (MirAlloc uses explicit abstract bump allocator and default-abort handle_error model); formal SB/TB/provenance model inside Lean (official Miri SB/TB with leak checks enabled passed on 1064 runs each, native 20264 runs, but those are empirical dynamic checks). Unmodified Aeneas direct extraction of and_assign/or_assign still fails (see aeneas_charon_translation_semantics)."
+      ],
+      "next_milestones": [
+        "Replace simplified borrow models with relations to real core/alloc and a faithful Stacked Borrows/Tree Borrows model including retagging/protection/provenance/allocator semantics.",
+        "Next writable-mem step would be explicit `Vec` allocator/push Call semantics for `and_assign`/`or_assign` (requires user-approved model scope) — currently left honestly open.",
+        "Next MIR-side milestone if selected: prove symbolic forall normal-path loop invariant for and_assign/or_assign in MirAlloc semantics (loop invariant over word index w relating ones/unknowns words and heap allocation state), extending the 128-case kernel corpus result to all lengths."
+      ],
+      "relation_probe_file": {
+        "path": "trit-parity-results/compiler-aeneas-proof/ResearchVecRelationProbe.lean",
+        "sha256": "19d87bffa7bae314c69e30e4842c5a8333b02ddaa18164205f52a923a69bb0e7"
+      },
+      "borrow_provenance_probe_file": {
+        "path": "trit-parity-results/compiler-aeneas-proof/ResearchBorrowProvenanceProbe.lean",
+        "sha256": "8cfb1f89330d0afe772ce937505dae9c195cb7452b76a37b625944d6e1c69fe4"
+      },
+      "stacked_borrows_probe_file": {
+        "path": "trit-parity-results/compiler-aeneas-proof/ResearchStackedBorrowsProbe.lean",
+        "sha256": "aa39e68da4297f21aca0d666bba9f2fe86e881a71305c4ab4810a7b131dc59ea"
+      },
+      "round23_model_file": "trit-parity-results/compiler-aeneas-proof/BorrowTreeAllocLayoutProofs.lean",
+      "round23_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round23_std_borrow_allocator_research)",
+      "round24_rawiter_file": "trit-parity-results/compiler-aeneas-proof/RawIterMutMultiLoanProofs.lean",
+      "round24_capvec_file": "trit-parity-results/compiler-aeneas-proof/VecReallocAllocProofs.lean",
+      "round24_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round24_formal_semantics_equiv_and_rawiter_capvec)",
+      "round26_mem_ptr_file": "trit-parity-results/compiler-aeneas-proof/MirFullResults.lean",
+      "round26_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round26_formal_mir_parse_ptr_unwind)",
+      "round27_official_miri_logs": "trit-parity-results/compiler-research-r27-miri-sb-differential.log; trit-parity-results/compiler-research-r27-miri-tb-differential.log",
+      "round27_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round27_official_miri_and_string_bridge)",
+      "round28_not_slice_file": "trit-parity-results/compiler-research-r28-triVec-not-inlined.mir",
+      "round28_mem_model_file": "trit-parity-results/compiler-aeneas-proof/MirStoreSemantics.lean",
+      "round28_results_file": "trit-parity-results/compiler-aeneas-proof/MirStoreNotResults.lean",
+      "round28_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round28_whole_string_and_writable_mem_not)",
+      "round29_and_slice_file": "trit-parity-results/compiler-research-r29-and-inlined.mir",
+      "round29_or_slice_file": "trit-parity-results/compiler-research-r29-or-inlined.mir",
+      "round29_repl_slice_file": "trit-parity-results/compiler-research-r29-replace-unknowns-inlined.mir",
+      "round29_alloc_model_file": "trit-parity-results/compiler-aeneas-proof/MirAllocSemantics.lean",
+      "round29_heap_lemmas_file": "trit-parity-results/compiler-aeneas-proof/MirAllocHeapLemmas.lean",
+      "round29_shape_err_file": "trit-parity-results/compiler-aeneas-proof/MirAllocSymShape.lean",
+      "round29_corpus_umbrella_file": "trit-parity-results/compiler-aeneas-proof/MirAllocCorpus.lean",
+      "round29_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round29_mir_heap_allocator_and_unmod_aeneas)",
+      "round30_and_forall_top_file": "trit-parity-results/compiler-aeneas-proof/MirAllocAndForallTop.lean",
+      "round30_std_chain_model_file": "trit-parity-results/compiler-aeneas-proof/MirAllocStdChainModel.lean",
+      "round30_std_chain_llbc_file": "trit-parity-results/compiler-research-r30-std-alloc-chain-v3-nodedup.llbc",
+      "round30_std_chain_provenance_json": "trit-parity-results/compiler-research-r30-std-chain-provenance.json",
+      "round30_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round30_allocator_std_chain_and_and_assign_forall)",
+      "round31_refined_model_file": "trit-parity-results/compiler-aeneas-proof/MirAllocStdModelRefined.lean",
+      "round31_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round31_or_assign_and_total_assign_and_refined_model)",
+      "round32_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round32_stdosffi2_dual_eval_shape_exact_and_unmod_charon_aeneas_evidence)",
+      "round33_c_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round33_c_oob_length_and_algTag_full_outcome_classification)",
+      "round34_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round34_explicit_outcome_equalities_and_arbitrary_init_spec)",
+      "round35_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round35_revised_d1_parse_and_ceval_sim)",
+      "round36_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round36_replace_unknowns_total_and_inloop_unroll)",
+      "round37_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round37_cEval_main_loop_chains_and_hbr_open)"
+    },
+    "full_compilation_chain": {
+      "status": "open_leaf_artifact_certificate_only",
+      "existing_evidence": [
+        "trit-parity-results/compiler-artifact-acceptance.json records carry_word source-binding, COFF/assembly certificate and negative tests.",
+        "trit-parity-results/compiler-aeneas-extraction-acceptance.json records package extraction source checks and remaining trusted/unproved items.",
+        "Round23 compiler-text observations: LLVM IR for count_ones uses llvm.ctpop.i64 (map_or/is_none_or use select), real unmodified TriVec::not MIR (321 lines) uses std::slice::IterMut and Enumerate (artifacts delivered with exit 0 logs). Textual observations only, not semantic preservation proofs.",
+        "Round30 (二十九续): clean serial from-source rebuild in fresh F: dir with clean/out first on LEAN_PATH and Job Object 6144 MB cap: 43 new R30 library modules compiled with -o to .olean plus 4 separate AuditMirAllocR30Part1..4.lean scripts typechecked/executed (47 Lean invocations all EXIT=0, 0 warnings); 71 R29 dependency .lean files sha256-verified against R29 SHA256SUMS. 1042 #print axioms directives covering EVERY theorem of all 43 R30 modules: 0 sorryAx, all axiom sets within {propext, Classical.choice, Quot.sound}. Universal symbolic forall c : CaseInput normal-Ok theorems proved for and_assign (and_assign_forall_ok_evalFn / and_assign_forall_runGood / and_assign_forall_parsed_ok, linear fuel 120*ones1.length+552; or_assign universal loop theorem NOT proved this round). Track B proved real Charon std ULLBC chains down to extern FFI symbols under explicit FFI hypotheses plus non-vacuous pure model stdOsFFI/stdOsConfig (7 unconditional model chain theorems) and AllocContract/bookkeeping bridges; extern OS implementations themselves not proved from source.",
+        "Round31 (三十续): clean serial from-source rebuild in fresh F: dir (clean/out first on LEAN_PATH, hash-pinned R30 clean olean deps and hash-verified R29 deps; Job Object 6144 MB): 18 new R31 library modules with -o and 2 AuditMirAllocR31Part1..2 scripts = 20 Lean invocations all EXIT=0 0 warnings; 434 #print axioms directives over EVERY R31 theorem: 0 sorryAx, all within {propext, Classical.choice, Quot.sound}. Proved or_assign universal normal-path Ok forall theorems and shape-agnostic unified RunGoodOn/RunGood/evalParsedFromWhole theorems for both and_assign and or_assign, plus refined stdOsFFI2 pure model and StdAllocFFIContracts non-vacuous contract/chain theorems. Cross-interpreter full simulation, SB/TB in Lean, and OS C source proofs remain open.",
+        "Round32 (三十二续): clean serial from-source rebuild in fresh F: dir (LEAN_PATH clean out first + hash-pinned R31 clean olean (18) + R30 v3 clean olean (43) + hash-verified R29 deps (71); Job Object 6144 MB): 8 new R32 library modules with -o + 2 AuditMirAllocR32Part1..2 scripts = 10 module/audit invocations + 1 EnvFullNamesCheck = 11 Lean processes all EXIT=0 0 warnings; 67 #print axioms directives over EVERY R32 theorem: 0 sorryAx, all within {propext, Classical.choice, Quot.sound}. Proved A: synchronous dual evalBlocks/evalFn executing stdOsFFI2 via real S_PROG sevalFn alloc/dealloc chains with MState Outcome identical to original, SRel heap bookkeeping simulation on all outcomes and exact SState.calls trace, transferring RunGoodOn and checkOutcomeB=true and evalParsedFromWhole equality; and B: exact shape-error Outcome equations (sFin = s) on arbitrary header-bearing s, s0Of and evalParsedFromWhole without InitFitOk/capacity/hn12/halg/hu assumptions. D2 archived real unmodified-source Charon LLBC artifacts and 21 Aeneas run logs (preset-aeneas LLBC still fails match-alg context, ULLBC exit 0 emits axiom stubs). Full C OOB-length classification, revised D1 parser+modeling-map bridge, and E SB provenance interpreter remain open for next-round selection.",
+        "Round33-C: clean serial from-source rebuild in fresh F: dir (LEAN_PATH clean out first + hash-pinned R32 clean olean (8) + R31 clean olean (18) + R30 v3 clean olean (43) + hash-verified R29 deps (71); Job Object 6144 MB, serial 1): 37 new R33 library modules with -o + 4 AuditMirAllocR33Part scripts = 41 module/audit invocations + 1 EnvFullNamesCheck = 42 Lean processes all EXIT=0 0 warnings; 462 #print axioms directives over EVERY R33 theorem: 0 sorryAx, all within {propext, Classical.choice, Quot.sound}. Proved full Outcome classification for and/or_assign on MirAlloc evalFn and evalParsedFromWhole removing hn12 (ones1.length <= ones2.length), hu1l, hu2l and halg (algTag < 3): first-failure loop prefix (parametric loop_to at N) + exact block-7-to-panic chains through block 23/21/22 cleanup and block 20 resume give exact .panicked PC 7043/7046/7050 with exact cblocks/drops, block 55 oth -> block 1 unreachable gives exact .ub UB_UNREACH=900001 for algTag >= 3 (algTag < 2^64 non-wrap bound kept) when loop entered and all pre-55 bounds at w=0 pass, ones1.length=0 exits at block 7 giving normal RunGoodOn for any algTag; shape mismatch gives R32 exact Err Outcome equation. InitFitOk fixed slot spacing and u64 length/capacity bounds remain (mathematically necessary on fixed s0Of layout). Revised D1 parser+modeling-map bridge and E SB provenance interpreter remain open options not started.",
+        "Round34 (Options 1+2): clean serial from-source rebuild in fresh F: dir (LEAN_PATH clean out only + hash-pinned R33 clean olean (37) + R32 clean olean (8) + R31 clean olean (18) + R30 v3 clean olean (43) + hash-verified R29 deps (71); Job Object 6144 MB, serial 1): 47 new R34 library modules with -o + 6 AuditMirAllocR34Part scripts = 53 module/audit invocations + 1 EnvFullNamesCheck = 54 Lean processes all EXIT=0 0 warnings; 583 #print axioms directives over EVERY R34 theorem: 0 sorryAx, all within {propext, Classical.choice, Quot.sound}. Option 1: explicit pure MState Outcome constructor equalities on evalFn and evalParsedFromWhole (0 RunGoodOn, 0 okFieldsProp, 0 exists in theorem statements) for normal Ok, OOB .panicked PC 7043/7046/7050 [23] drops and algTag>=3 .ub UB_UNREACH, via loopStateAt pure fold and exact post theorems. Option 2: arbitrary initial MState s under explicit 15-conjunct InitStateSpec (non-vacuous via initStateSpec_s0Of under InitFitOk), plus machine-proved badMemS (mem=[]) exact .ub UB_BADVAL (900003) equation and negation of zero-assumption uniform Ok on arbitrary s. InitFitOk, u64 bounds and halg64 (algTag < 2^64, not < 3) kept; hn12/hu1l/hu2l/halg remain removed. Option 3 (D1-revised parser + modeling map) and Option 4 (E SB provenance) remain unstarted for separate whole rounds.",
+        "Round35 (三十五续, revised D1 = B1/甲 + A1): clean serial from-source rebuild in fresh F: dir F:\\r35-clean-rebuild-20261227 with clean/out first on LEAN_PATH and Job Object 6144 MB cap: 474 new R35 modules (463 parse-side: 351 R35ALeaf* leaves + 81 R35ATask0..80 + R35ALeavesAll + MirCharonAllBodyParse(37 thms) + MirCharonAstBridge(24) + 29 toolchain/parser modules; 11 sim-side cEval modules) compiled with -o to .olean plus 36 separate AuditR35SimParsePart1..36.lean scripts typechecked/executed (510 Lean invocations all EXIT=0, 0 warnings) and 1 EnvFullNamesCheck (count=17938); 17938 #print axioms directives covering EVERY theorem of all 474 modules: 0 sorryAx, all axiom sets within {propext, Classical.choice, Quot.sound}. Parse side: for 12 function bodies (did 12,13,23,25,34,36 + closures 40,41,155,156,191,212) on the real unmodified-LLBC byte slice, cBody 1000000 (charonSliceBuf_didX extra) = some (R35TAST_k, 125 :: extra) for ALL extra; charon_all_12_bodies_parse conjunction; span/borrowck/comments skipped with real skipJson validation (MirCharonSkipValidation, 100 thms). Sim side: pure Charon AST interpreter cEval (cEvalStep/cEvalBody/cOutcomeOfFrame) with EvalSpec rule library and fuel lemma cEvalBody_at_fuel_of_evalSpec; general-input simulations of last_mask/mask_of/check_shape/replace_unknowns and the 6 closure bodies; iterAll191_all_true/iterAll191_not_all; shape-mismatch and badMemS Outcome bridges to evalFn for and_assign/or_assign. Main-loop w invariant of and/or_assign left for R36.",
+        "Round36 (三十六续): 2 new sim modules (MirCharonSimRUTotal 1 thm, MirCharonSimLoopStep 5 thms); clean compile of both in fresh F:\\r36-clean-rebuild-20261227\\out (0 warnings); full sim axiom audit 13 modules / 265 theorems all STD3, 0 sorryAx. ru_exact_total = unconditional (total) exact Outcome.ok equality for charonAst_did34 (replace_unknowns); MirCharonSimLoopStep = cEval inLoop one-step unfolding (cont/break/next), w-step unrolling (cEvalF_inLoop_unroll) and unroll+exit (cEvalF_inLoop_terminates). and_assign/or_assign main-loop w invariant body still NOT proved (unchanged boundary, R37).",
+        "Round37 (三十七续): 133 formal-named sim modules (686 theorem declarations, 641 distinct full names); clean rebuild of 133 modules in F:\\r37-clean-rebuild-20261229 (0 warnings); full sim axiom audit all STD3, 0 sorryAx. cEval-side did12/did13 main-loop chains complete (and_total_*/or_total_*, init_dispatch_total/or_init_dispatch_total, CaseInput wrappers), unified import MirCharonSimAndOrAll. main_loop_w_invariant_proved := true on cEval side; whole_function_evalfn_bridge_proved = false (hbr premise still open: general hbr bridge, n1=0 empty path, outcomeState(evalBlocks REPL_FN) term equality)."
+      ],
+      "not_proved": [
+        "No rustc MIR -> LLVM IR -> target machine-code semantic preservation proof.",
+        "No proof for packed loop, TriVec operations, ABI, panic/unwind, allocator, OS loader, or machine execution model.",
+        "Only a leaf carry_word artifact is covered conditionally by existing certificate."
+      ],
+      "next_milestones": [
+        "Pick one leaf function with a formal source semantics and define a target machine/COFF semantics.",
+        "Prove or check a per-instruction/block simulation for that leaf, then expand to packed loop.",
+        "Define explicit trusted boundaries for rustc/LLVM/assembler/linker/loader; do not claim full-chain refinement."
+      ],
+      "round30_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round30_allocator_std_chain_and_and_assign_forall)",
+      "round31_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round31_or_assign_and_total_assign_and_refined_model)",
+      "round32_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round32_stdosffi2_dual_eval_shape_exact_and_unmod_charon_aeneas_evidence)",
+      "round33_c_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round33_c_oob_length_and_algTag_full_outcome_classification)",
+      "round34_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round34_explicit_outcome_equalities_and_arbitrary_init_spec)",
+      "round35_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round35_revised_d1_parse_and_ceval_sim)",
+      "round36_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round36_replace_unknowns_total_and_inloop_unroll)",
+      "round37_evidence_bridge": "trit-parity-results/compiler-research-r37-verification-summary.json",
+      "main_loop_w_invariant_proved": true,
+      "main_loop_w_invariant_proved_scope": "cEval-side did12+did13",
+      "whole_function_evalfn_bridge_proved": false
+    },
+    "package_dependency_axioms": {
+      "status": "bounded_real_dependency_extraction_and_bridge",
+      "raw_model": "trit-parity-results/compiler-aeneas-package.lean",
+      "raw_axioms": [
+        "core.num.U64.count_ones",
+        "core.option.Option.map_or",
+        "trit_core.bulk.TriVec",
+        "trit_core.bulk.TriVec.ones",
+        "trit_core.bulk.TriVec.unknowns"
+      ],
+      "concrete_model": {
+        "path": "trit-parity-results/compiler-aeneas-proof/ExtractPackedPackageConcrete.lean",
+        "sha256": "5b2c174625d013d06121a83448383b0d576a6b94a620ec570116d6125327e45e"
+      },
+      "proof_file": {
+        "path": "trit-parity-results/compiler-aeneas-proof/ExtractPackedPackageProof.lean",
+        "sha256": "a7368474bc3c93fffa9749656b19875e2122d7b4aca01d0abef8dab771dfe56f"
+      },
+      "replacement_summary": "Replaced count_ones/map_or by extract_local concrete aliases; replaced trit_core.bulk.TriVec by extract_local.TriVec and its ones/unknowns accessors by extract_local concrete methods; no axiom declarations remain in the concrete package copy.",
+      "proved": [
+        "ExtractPackedPackageProof.carry_word_correct (via ExtractLocalProof.carry_word_correct and carry_word_eq).",
+        "ExtractPackedPackageProof.packed_eq / entry_eq: package packed/entry equals extract_local.packed on extract_local.TriVec.",
+        "ExtractPackedPackageProof.entry_correct: package entry returns r with r.val = packedFold (Vec.deref x.ones) unknownsSlice 0 0 under existing hlen/hdisj preconditions.",
+        "Selective Charon extraction from the real trit-core crate produced a concrete trit_core.bulk.TriVec structure and real ones/unknowns bodies in compiler-aeneas-package-real-raw.lean (3 remaining std axioms, plus one Aeneas-generated DerefVec explicit @ issue fixed in the concrete copy).",
+        "ExtractPackedRealProof defines toLocal and proves TriVec_ones_eq/TriVec_unknowns_eq, packed_eq/entry_eq, unknowns_slice_eq/ones_slice_eq and entry_correct for the real extracted TriVec/entry against extract_local and packedFold under hlen/hdisj; audit uses only standard axioms.",
+        "Additional selective real extraction of trit_core::bulk::TriVec len/is_empty/words produced compiler-aeneas-package-real-ops-raw.lean with 0 external axioms.",
+        "ExtractPackedRealOpsProof proves real_len_eq_local, real_len_val, real_is_empty_eq and real_words_val for the real extracted len/is_empty/words bodies.",
+        "Selective real extraction of trit_core::bulk::TriVec::try_get (with real TriVecError/Ternary) and ExtractPackedRealTryGetProof.real_try_get_refines prove real extracted try_get maps to tryGet on convRealTriVec.toPacked under RealReadLocalInv, reusing ExtractBulkFromQuery.try_get_refines; audit uses only standard axioms.",
+        "Real try_from_binary extracted from trit-core (2 raw axioms last_mut/truncate) bridged to heapTryFromBinary by ExtractPackedRealTryBinaryProof.real_try_from_binary_refines with standard axioms only.",
+        "Real from_binary (with real Display/panic closure) refined by ExtractPackedRealFromBinaryProof.real_from_binary_refines to returned/panicked heapFromBinary; audit explicitly lists extract_packed.Shared0T.Insts.CoreFmtDisplay.fmt in addition to standard 3.",
+        "Real get and try_get co-extracted; ExtractPackedRealGetProof proves real_get_lt and real_get_ge_panic (audit also lists Display.fmt due panic closure constant in proof terms) and real_try_get_refines (standard 3 only).",
+        "Private replace_unknowns body (from partial assign extraction) selected cleanly into 0-axiom/0-sorry concrete model and proved to HeapVec.replaceUnknownsHeap by ExtractPackedRealReplaceProof.real_replace_unknowns_refines (standard 3).",
+        "Real try_set raw typechecks (2 axioms) and concrete eliminates them (0 axiom); out-of-bounds real_try_set_ge_err proved with standard axioms.",
+        "Round21 (unmodified bulk.rs source) local extraction of try_set and set proved by ExtractAdaptedRealSet.try_set_refines, set_refines_lt, set_refines_ge against setAt/trySet/mutTrySet/setAt/mutSet/fail panic; concrete 0 axiom/sorry, audit standard 3 only.",
+        "Round21 (unmodified bulk.rs source) local extraction of not with Lean enumerateIterMut* compatibility adapters proved by ExtractAdaptedRealNot.not_refines to both HeapVec.not and mutNot; audit standard 3 only.",
+        "Round21 minimally adapted trit-core source copy (only the two `let (o,x)=match alg` blocks inlined per branch; full diff delivered) extracted locally with 0 sorry and proved and_assign_refines_eq/shape_error and or_assign_refines_eq/shape_error to HeapVec and mutAndAssign/mutOrAssign; audit standard 3 only.",
+        "Round21 cleaned &T Display.fmt axiom via faithful delegation DisplayInst.fmt x f in from_binary and get concrete models: both concretes now 0 axiom/sorry and ALL their audited theorems now depend only on standard 3 axioms.",
+        "Round21 additional unmodified-source local extraction: from_bools (0 raw axioms) proved by from_bools_refines to heapFromBools, and from_ternary (1 raw axiom Option.get_or_insert_with replaced) proved by from_ternary_refines to heapFromTernary; audits standard 3 only.",
+        "Round22 (unmodified bulk.rs source, src/ byte-identical to real) local standard-preset extraction of is_binary, to_bools, try_word, word (and local try_get/get) proved on trit_core types by ExtractAdaptedRealQuery.is_binary_refines, to_bools_refines, try_word_refines, word_lt, word_ge_panic, try_get_refines, get_lt, get_ge_panic against Packed/tryWord/TriPlane.wordAt/fail panic; concrete 0 axiom/sorry; audits standard 3 only.",
+        "Round22 minimal source rewrite copy (only count_unknowns iter().map().sum() replaced by if let Some + while index loop; full diff delivered) extracted locally with 0 sorry, concrete 0 axiom/sorry replacing count_ones (popcount64) and Option.as_ref; proved count_unknowns_refines / _packed / _of_wellFormed / _packed_of_wellFormed to HeapVec.countUnknowns and Packed.countUnknowns plus len_refines/is_empty_refines/words_refines; audits standard 3 only.",
+        "Round22 scoped pure-model rewrite equivalence lemmas (explicitly NOT Rust MIR semantics equivalence): CountRewriteEquiv (index loop sum = list map(popcount64).sum and model corollaries) and AssignBlockRewriteEquiv (let (o,x)=match alg block vs per-branch assignment block on trit_core.algebra.Algebra); all audited with only standard axioms.",
+        "Round22 full bulk.rs real-crate model coverage: all 21 public methods (correcting earlier conversational miscount of 20) plus private replace_unknowns now have real-crate extracted-model refinement theorems whose audits use only propext/Classical.choice/Quot.sound.",
+        "Round23 verbatim-copied concrete std models (Option.as_ref/map_or/is_none_or, get_or_insert_with, unwrap_or_else, slice Iter.all, vecTruncate, sliceLastMut, popcount64) given formal specification lemmas: lazy non-evaluation even with panicking closures, is_none_or = map_or(true) on pure closures, general sliceIterAllModel for arbitrary cursor it.i and pure predicates to List.all, truncate contract, sliceLastMut full back writeback/index contract, and pure-induction bridge popcount64 = BitVec.cpop.toNat (standard axioms only, no bv_decide native axiom). Parallel rich ByteArray fmt model calls Display.fmt and decodes exact Aeneas template bytecode; proves exact Chinese formatted bytes and fail .panic + recovered message bytes (standard 3 axioms).",
+        "Round23 native differential evidence on real compiled unmodified trit-core src (20 files byte-identical to real; rustc nightly 1.102.0 release --offline): 19,300,000 total cases with 0 mismatches (and_assign 1,000,001 and or_assign 999,999 unmodified vs minimal rewrite vs spec; count_unknowns 2,000,000 loop rewrite; not 2,000,000 real IterMut vs adapter loop; plus std/fmt model differential suites). Log compiler-research-native-diff-harness.log RUN_EXIT=0 HARNESS_ALL_PASS. Empirical evidence, not Rust-semantics proof.",
+        "Round24 (二十三续) Module A: namespace-substituted concrete core.fmt inside namespace VerbatimSubst (Formatter concrete ByteArray buffer, write_str/write_fmt append bytes, rt.Argument.new_display calls Display.fmt, Arguments.new renders decoded template bytecode, DisplayUsize.fmt formats decimal bytes) with 18 verbatim Aeneas def blocks from TritCoreQbwRaw.lean (identifier-mapped with 18-entry provenance replay verified, 0 axioms in module). Proves verbatim TriVecError.fmt formats exact expBytes bytes, concrete new_display + Arguments.new on [192,0] produce exact panic message bytes (v_panic_format_sequence_exact) while verbatim word/get closures still evaluate to fail .panic, pointwise equality with trit_core word/try_word/get/try_get models and transferred word/get refinement and panic specs. Audit 32 items all subset of standard 3 axioms.",
+        "Round24 Module B: fuel-free structural MIR fragment interpreter MirFrag (MCode execThen/switchTag/done over BitVec 64 locals and explicit memory fields, Option bounds-panic on selfOnes write) proves all-n loop-body equivalence for scalar match-join vs per-branch assignment/in-branch writeback CFGs (assign_loop_obs_equiv line 375, observed selfOnes and newUnk, bound loopW+n<=selfOnes.length) and accumulate/increment block merge for count loop bodies (count_loop_obs_equiv line 461, all n and all states, includes countAcc). Bitwise formulas match bulk.rs and_assign/or_assign loop bodies (Bochvar tag 2, Kleene|Lukasiewicz tags 0,1, mask div_ceil 64). Audit 17 items: 13 theorems standard 3 axioms, 4 CFG defs 0 axioms.",
+        "Round24 Module C3: formal small-step basic-block LLVM fragment interpreter LlvmFrag (typed LVal, ctpop/trunc/mul/add/shl/xor/icmp/gep/select, store/load, predecessor-sensitive phi, allocaBind, br/jmp/ret, runCfg) on ASTs transcribed from manifested probe .ll files (default and +popcnt function IR byte-identical sha256 d8418102...) proves interpreter-level equivalence for all 5 probes to StdRichFmtProof models: count_ones = popcount64 (line 440), map_or select (line 467), is_none_or select/xor (line 503), unwrap_or_else branchless add under tag<2 range metadata (line 540), and full slice_all 3-block loop with PHIs, GEP pointers and loads equals sliceIterAllModel for all word lists under s.1 < 2^60 range and stack/slice non-overlap (line 887). Audit 26 items all standard 3 axioms.",
+        "Round25 (二十四续, Option B): budgeted structural MIR-like block interpreter `evalBlocks` with uniform closure/function `Call` semantics (values include closure env `clos fid caps` and capture projection, `slice::Iter` remaining-window value, raw slice fat-pointer value, discriminant/`switchInt`/`assume`/`assert`/wrapping `usize` `Add`/`ctpop`/`IntToInt`). Proved on ASTs corresponding to real rustc-emitted MIR (block labels and non-Storage statement counts programmatically verified against manifested unmodified `.mir` lines 29106-29286 and newly exported rewritten `.mir` `CARGO_MIR_EXIT=0`, with explicit pointer-construction fold accounting) that unmodified `map_or`/`Iter::fold`/`map_fold`/`Sum`/`ctpop` iterator+closure chain (`fnMainUnmod` + real local closures + `rust-src`-modeled std MFunc ASTs) and rewritten `while` 10-block MIR (`fnMainRewrite` with `assume` and `assert` bounds check) evaluate to the exact same `.val (.u (unknownsSum uo))` for all inputs with `xs.length <= 2^60 - 1` (rustc's own emitted `assume` bound) at sufficient budget (`count_unknowns_mir_rewrite_equiv` line 1410), and under non-wrapping `sum < 2^64` to exact `Nat` popcount sum `.toNat` (`count_unknowns_mir_toNat_spec` line 1473). `fnSliceIterFold` do-while closure loop proved by induction on remaining slice (`iter_fold_loop`/`spec_iter_fold`). Module 1485 lines, 26 audited items all subset of standard 3 axioms (5 items 0 axioms), EXIT=0, 0 warnings, 0 axiom/sorry/admit.",
+        "Round26 (二十五续): Package-level real MIR rewrite equivalence advanced using rustc's own MIR inliner output (-Z inline-mir=yes) on unmodified trit-core-orig and rewritten count-real-ws trit-core: all std iterator/Option/closure bodies inlined by rustc itself (not hand-modeled rust-src ASTs), remaining Calls only ctpop and ptr_offset_from_unsigned intrinsics. Formal .mir parser kernel proofs (parse_mir_lines_u_ok/parse_mir_lines_r_ok) plus MirFull.evalBlocks proofs establish parsed_count_unknowns_equiv (equal .ok results under sum < 2^64 and len <= 2^60-1), parsed_count_unknowns_nat_exact (exact Nat popcount sum), and parsed_rewrite_nat_mod_unconditional (rewrite toNat = natPopList % 2^64 without sum bound). Empirical cross-checks: -Z ub-checks=yes -C overflow-checks=yes runs (2M cross-crate + harness 2M count_unknowns + HARNESS_ALL_PASS, all EXIT=0) and rustc CTFE 1620 const assertions (rustc EXIT=0). 34-item #print axioms audit all within STD3, 0 sorryAx, 0 _native.",
+        "Round27 (二十六续): Closed R26 String-vs-ASCII-list parser input boundary at the per-line String level: `parseMirStringLines` (String lines -> `s.toList.map Char.toNat` -> proven parseMirLinesC) proved by 497 kernel `by decide` theorems + 42 chunk map lemmas to parse the exact real `.mir` lines to FU/FR, giving string_mir_count_unknowns_equiv, string_mir_nat_exact, and string_mir_rewrite_nat_mod directly on String-line parse results. Clean 19-file from-source rebuild (extra_paths=None) all EXIT=0 0 warnings; 583 #print axioms items (34 R26 + 549 R27, all 497 per-line theorems individually audited) all within STD3, 0 sorryAx. Official Miri SB and TB runs and `-Z ub-checks` / CTFE cross-checks all consistent.",
+        "Round28 (二十七续): (1) Closed R27 whole-String line-split boundary for count_unknowns via parseMirWholeString (internal splitCodesNL) with universal symbolic lemmas splitCodesNL_flattenWithNl/parseMirWholeString_join_generic and whole_string_mir_count_unknowns_equiv/nat_exact/rewrite_nat_mod (avoiding String.toList on concatenated whole String via String.toList_append). (2) Built writable mem store interpreter MirStore and proved real TriVec::not postcondition and memory frame on mem (not_fn_mem_post etc.) plus genuine bounds panic on empty unknowns, from kernel by decide parsed AST NOT_FN (ASCII codes, List String, and one whole String). Clean 32-module from-source rebuild (extra_paths=None, Job Object 6 GiB cap, 17 R26/R27 manifest-verified .lean deps + 14 new code modules + 1 audit module) all EXIT=0 0 warnings; 627 #print axioms items all within STD3 (incl. all 473 not per-line String by decide theorems and all 40 chunk parse theorems), 0 sorryAx, 0 native axioms.",
+        "Round29 (二十八续): clean from-source rebuild of 83 modules (1 manifest-verified MirStrCore dep + 70 Track1 modules + 8 Track2 Aeneas source/spec files + 4 separate axiom-audit modules) in fresh empty dir with LEAN_PATH restricted to clean/out and AENEAS_LIB (Aeneas toolchain library) and Windows Job Object 6144 MB cap: all 83 EXIT=0, 0 warnings, 0 errors, max module peak well below 6144 MB. #print axioms audit covers ALL theorem declarations of all 70 new Track 1 modules and all Track 2 spec theorems plus all FunsExternal model defs and key generated functions: every report subset of STD3 {propext, Classical.choice, Quot.sound}, 0 sorryAx, 0 native/ofReduce axioms. 82 delivered .lean files have 0 forbidden tokens outside comments, pure LF, byte-identical to clean-rebuilt sources (compiler-research-r29-source-and-model-verify.log)."
+      ],
+      "not_proved": [
+        "No Aeneas/Charon translation soundness proof for any extraction; source adaptations remain explicit boundaries: and_assign/or_assign proof uses minimally rewritten bulk.rs copy (`let (o,x)=match alg` inlined per branch, full diff recorded) and not proof uses Lean-level enumerateIterMut* compatibility adapters on the unmodified-source model.",
+        "Hand-written concrete std models (Option/Result/truncate/last_mut/Iter.all/&T Display delegation) are not proved equivalent to real core/alloc implementations; Aeneas fmt models (Argument/Arguments = Unit, new_display returning ok ()) do not format strings.",
+        "Raw local extraction models for set/not/from_ternary have dotted lowercase-module constructor patterns (`| value.Ternary.X`) that Lean rejects directly; concrete copies fix them syntactically (`| .X`, same constructors). Raw not additionally fails `IterMut` signature checks (EXIT=1).",
+        "Model-level extraction/refinement now covers all 21 public methods of real bulk.rs plus private replace_unknowns, but source boundaries remain: 3 public methods (and_assign, or_assign, count_unknowns) are proved on minimally rewritten source copies; not uses Lean enumerateIterMut* model adapters on unmodified source (raw not fails typecheck on IterMut); set/try_set/from_ternary raw local outputs had dotted lowercase-module constructor pattern syntax handled in concrete copies (QBW and count raws typecheck EXIT=0 directly). None of these is proved source-equivalent in Rust/MIR semantics.",
+        "No ABI/layout/allocator/provenance/Stacked Borrows/Tree Borrows or rustc/LLVM/machine-code semantics proof.",
+        "Round22 rewrite-equivalence theorems (CountRewriteEquiv, AssignBlockRewriteEquiv) prove pure Lean list/expression model equivalence only; they do not prove equivalence of real Rust `let (o,x)=match alg` or `iter().map().sum()` execution in a Rust/MIR semantics, and do not prove the Lean enumerateIterMut* adapters equivalent to real Rust mutable slice iteration semantics.",
+        "Round23 std model results prove properties OF our models and bridge popcount64 to Lean BitVec.cpop; they do NOT prove equivalence to real core/alloc implementations. Aeneas prelude fmt stubs (Formatter opaque, write_str/write_fmt no-ops, DisplayUsize.fmt no-op) remain in Aeneas prelude (rich model is parallel); native differential tests (19.3M cases) and LLVM IR excerpts are empirical/textual evidence, not formal std/LLVM semantics equivalence.",
+        "Round23 native differential tests (19,300,000 cases, 0 mismatches) and real borrowck/LLVM/MIR evidence do not prove Rust/MIR-level source rewrite equivalence or IterMut adapter equivalence; and_assign/or_assign/count_unknowns proofs still rest on minimal source rewrite copies and not on Lean enumerateIterMut* adapters.",
+        "Round24 Module A boundary: namespace-substituted concrete core.fmt elaboration inside VerbatimSubst does NOT replace Aeneas's compiled prelude stubs and does NOT prove equivalence to real core::fmt implementation or machine code; Formatter lacks lifetimes/Write trait objects/format spec options; panic remains abstract fail .panic with message bytes proved in trace theorem only; Charon/Aeneas translation soundness still unproved.",
+        "Round24 Module B boundary: MirFrag programs are hand-built scalar loop-body abstractions, NOT parsed rustc MIR; real MIR of and_assign/or_assign/count_unknowns uses zip/map/sum iterator combinators and closures (manifested trit-core-orig-full.mir lines 29106, 30098, 31147) which MirFrag abstracts into per-word expressions/statements; runLoopN takes external n rather than dynamic loop-guard branch; obsFields excludes post-loop replace_unknowns and pre-loop capacity allocation. Equivalence is proved inside MirFrag semantics only, NOT official rustc MIR semantics or source-to-MIR compiler correctness.",
+        "Round24 Module C3 boundary: LlvmFrag is our own formal LLVM fragment interpreter (no poison/undef, association-list exact-address memory with no sub-word loads/endianness packing, lifetime intrinsics and sideeffect asm black_box barrier modeled as nopInst identity fence, GEP nuw modeled as Nat addition); equivalence to official LLVM LangRef/Alive2 semantics, LLVM backend lowering (ctpop -> machine popcnt) and machine-code execution is NOT proved.",
+        "Round25 Option B boundary: equivalence holds inside our budgeted MIR-like block interpreter `evalBlocks` on hand-transcribed ASTs checked for block labels/non-Storage statement counts (not a verified .mir parser or official rustc/Miri semantics). External core std functions modeled as ASTs from cited rust-src source bodies (not full extracted MIR of std generics); pointer NonNull/Transmute/Offset construction abstracted to slice windows; panic/unwind modeled as terminal error codes (never reached on proved `.val` runs). Still NOT completed: analogous real-MIR iterator/closure equivalence for `and_assign`/`or_assign` `zip` closures and `replace_unknowns`, and pushing unmodified-source `count_unknowns` through Charon/Aeneas into Lean Aeneas-model refinement (`bulk.rs` unmodified Lean `count_unknowns` refinement still via minimal rewrite copy; Charon/Aeneas soundness unproved).",
+        "Round25 historical documentation link cleanup note: `VERIFICATION.md` 13 legacy relative-link instances with duplicated `trit-parity-results/` prefix were fixed to point to existing manifested files (link URLs only, historical prose unchanged); 0 broken relative links remain in `VERIFICATION.md`.",
+        "Round26 important refinement: real inlined unmodified Sum uses AddWithOverflow + assert(!overflow) (inherited overflow checks) while release while-rewrite uses wrapping Add — they differ on mathematical sum overflow (FU panics .panicked 7012 vs FR wraps; both proved on real blocks). Also still not proven: official Miri/rustc semantics equivalence (Miri not installed), rustc MIR inliner soundness, parser String<->List Nat bridge in kernel, drop trait glue execution, and_assign/or_assign closure MIR equivalence, and unmodified-source Charon/Aeneas extraction pushback to unmodified Lean count_unknowns.",
+        "Round27 remaining boundaries: official Miri differential is empirical (2000 cases per borrow model), overflow arithmetic under Miri tested on exact arithmetic intrinsics/release + rather than a physically impossible 2^58-word slice (block-level overflow divergence proved formally on real bb12/bb9 ASTs); `parseMirStringLines` consumes List String rather than one whole String via kernel-proven line splitter; still no Charon/Aeneas translator soundness, no and_assign/or_assign closure MIR equivalence, no unmodified-source Charon/Aeneas pushback.",
+        "Round28 remaining boundaries: and_assign/or_assign Vec heap allocator Call models and MIR equivalence not done; equivalence remains within MirFull.evalBlocks (count_unknowns) and MirStore.evalBlocks (not) fragment semantics without Charon/Aeneas translator soundness or rustc inliner soundness proofs; unmodified-source Charon/Aeneas pushback not done; store fragment excludes Call (kernel-proved rejected).",
+        "Round29 remaining boundaries: Aeneas FunsExternal external models (Iterator.map/sum, Option.as_ref/map_or, count_ones) and MirAlloc abstract allocator/handle_error default-abort models are concrete model definitions, not proofs from Rust std source; equivalence holds in respective fragment semantics (MirAlloc.evalBlocks and Aeneas WP.spec on ITree Result) without Charon/Aeneas or rustc inliner soundness; unmodified Aeneas extraction of and_assign/or_assign still fails (AENEAS_EXIT=1, match context merge)."
+      ],
+      "next_milestones": [
+        "Prove or certify Aeneas/Charon translation rules for a source/MIR fragment and std operation models.",
+        "Extend real extraction to other trit-core bulk.rs operations and connect to borrow/provenance/allocator/machine models.",
+        "Next candidates: and_assign/or_assign real MIR closure/inlined equivalence under the parser+pointer+Outcome framework, and/or Charon/Aeneas unmodified-source extraction for count_unknowns.",
+        "Next: either extend to writable mem for and_assign/or_assign MIR equivalence, or add kernel line-splitting from whole String if desired (note large String.toList kernel blowup).",
+        "Next milestone if continuing selected boundary 2's remainder: design an explicit, honest `Vec` allocator/`push` Call model (or prove explicit unproven boundaries) for `and_assign`/`or_assign`, with no fake allocator axioms.",
+        "Next axiom/assumption reduction milestone: replace concrete FunsExternal std models with Aeneas official std models where available or prove model-to-std contract refinements; keep allocator model assumptions explicit and 0-axiom in Lean."
+      ],
+      "source_alignment_file": "trit-parity-results/compiler-research-dependency-alignment.json",
+      "real_extraction_bridge_file": "trit-parity-results/compiler-research-real-dependency-bridge.json",
+      "real_raw_model": {
+        "path": "trit-parity-results/compiler-aeneas-package-real-raw.lean",
+        "sha256": "d7570c0925188a8e2df8b1c27a367a358c65fdaae5886881284a441a4de9d1b0"
+      },
+      "real_concrete_model": {
+        "path": "trit-parity-results/compiler-aeneas-proof/ExtractPackedRealConcrete.lean",
+        "sha256": "4c1d96f3307fb6060129fc4f35b1b49e8e21fbfe658f1505e6ec75a50736f0f3"
+      },
+      "real_proof_file": {
+        "path": "trit-parity-results/compiler-aeneas-proof/ExtractPackedRealProof.lean",
+        "sha256": "06963cc330af66c8e8b155cf7127295f6b60212ca33821bc10b64a5ef0264beb"
+      },
+      "real_ops_raw_model": {
+        "path": "trit-parity-results/compiler-aeneas-package-real-ops-raw.lean",
+        "sha256": "f4e5e0f4cd1e11391729c263984ccbbce65f9beae47e9f2b12f887d3d6735dcb"
+      },
+      "real_ops_proof_file": {
+        "path": "trit-parity-results/compiler-aeneas-proof/ExtractPackedRealOpsProof.lean",
+        "sha256": "f5b1c04f4f2d5405b24450d2b63f7cf4bee4acfb7e0881815161c39fe22847a7"
+      },
+      "real_try_get_raw_model": {
+        "path": "trit-parity-results/compiler-aeneas-package-real-tryget-raw.lean",
+        "sha256": "d412a66bf47e4a4c4dc7ffc8d8bef92c71a3ea706d24f285d689fb1fd94889a7"
+      },
+      "real_try_get_proof_file": {
+        "path": "trit-parity-results/compiler-aeneas-proof/ExtractPackedRealTryGetProof.lean",
+        "sha256": "bb801730b908ffda05a09c29ecdd025011be3191a2fff567a020ebb0a4ba56c3"
+      },
+      "real_operations_round20_file": "trit-parity-results/compiler-research-real-dependency-bridge.json",
+      "round21_real_operations_file": "trit-parity-results/compiler-research-real-dependency-bridge.json",
+      "round22_real_operations_file": "trit-parity-results/compiler-research-real-dependency-bridge.json",
+      "bulk_rs_method_coverage_round22": {
+        "public_methods_total": 21,
+        "private_methods_total": 1,
+        "all_have_real_extracted_model_refinements_audited_standard_3_only": true,
+        "unmodified_source_public_methods": 18,
+        "minimal_source_rewrite_copy_public_methods": [
+          "and_assign",
+          "or_assign",
+          "count_unknowns"
+        ],
+        "important_qualification": "Model-level coverage after explicit concrete std model replacements, Display delegation/fmt Unit abstractions, Lean IterMut adapters on not, and minimal source rewrites on 3 methods. Not a translation-soundness or Rust-source-semantics end-to-end proof."
+      },
+      "round23_std_model_file": "trit-parity-results/compiler-aeneas-proof/StdRichFmtProofs.lean",
+      "round24_verbatim_fmt_subst_file": "trit-parity-results/compiler-aeneas-proof/VerbatimCoreFmtSubstProof.lean",
+      "round24_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round24_formal_semantics_equiv_and_rawiter_capvec)",
+      "round25_count_mir_iter_file": "trit-parity-results/compiler-aeneas-proof/CountIteratorMirEquiv.lean",
+      "round25_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round25_optionB_mir_iterator_closure_equiv)",
+      "round26_mir_full_results_file": "trit-parity-results/compiler-aeneas-proof/MirFullResults.lean",
+      "round26_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round26_formal_mir_parse_ptr_unwind)",
+      "round27_string_bridge_file": "trit-parity-results/compiler-aeneas-proof/MirStringBridge.lean",
+      "round27_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round27_official_miri_and_string_bridge)",
+      "round28_mem_results_file": "trit-parity-results/compiler-aeneas-proof/MirStoreNotResults.lean",
+      "round28_whole_string_file": "trit-parity-results/compiler-aeneas-proof/MirWholeStringBridge.lean",
+      "round28_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round28_whole_string_and_writable_mem_not)",
+      "round29_semantics_file": "trit-parity-results/compiler-aeneas-proof/MirAllocSemantics.lean",
+      "round29_sym_shape_file": "trit-parity-results/compiler-aeneas-proof/MirAllocSymShape.lean",
+      "round29_count_spec_file": "trit-parity-results/compiler-aeneas-proof/UnmodCountAeneasSpec.lean",
+      "round29_readers_spec_file": "trit-parity-results/compiler-aeneas-proof/UnmodReadersAeneasSpec.lean",
+      "round29_evidence_bridge": "trit-parity-results/compiler-research-real-dependency-bridge.json (round29_mir_heap_allocator_and_unmod_aeneas)"
+    }
+  }
+}

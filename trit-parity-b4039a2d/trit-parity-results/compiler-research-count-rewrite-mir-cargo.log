@@ -1,0 +1,14 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.230
+   Compiling thiserror v2.0.21
+   Compiling serde v1.0.230
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling trit-core v0.12.0 (/mnt/e/tmp/trit-parity-tools-20261222/count-real-ws/crates/trit-core)
+    Finished `release` profile [optimized] target(s) in 8.15s
+CARGO_MIR_EXIT=0
+MIR_FILE=
+MIR_FILE_SHA256=e1d51c90e59cf5b688d99c49a1ea716ad362b9a2b6dc086c4cb02e2dc199caa6

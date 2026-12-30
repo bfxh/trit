@@ -1,0 +1,4 @@
+=== AuditPackedRealTrySet typecheck ===
+'ExtractPackedRealTrySetProof.real_try_set_wrapper_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractPackedRealTrySetProof.real_try_set_ge_err' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

@@ -1,0 +1,26 @@
+[
+ {
+  "name": "constraints: 文件存在判断反转",
+  "file": "tools/constraints.py",
+  "old": "    if not os.path.exists(path):",
+  "new": "    if os.path.exists(path):",
+  "pkg": "tools/constraints.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ },
+ {
+  "name": "constraints: 公开 API 迁移不验证路径和签名",
+  "file": "tools/constraints.py",
+  "old": "and path in preserved):",
+  "new": "and True):",
+  "pkg": "tools/constraints.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ }
+]

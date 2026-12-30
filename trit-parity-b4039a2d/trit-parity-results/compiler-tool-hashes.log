@@ -1,0 +1,7 @@
+767ca750dffa9f57c9cd27c127d712d56c19ca49e2a0aa3dac4afa6ba6bb0410  /tmp/trit-parity-tools-20261222/target-charon/release/charon
+f2d02c33f9bcfeb83051e6a0b86deecdea41a3267202280dd7c60929b6a44cfb  /tmp/trit-parity-tools-20261222/target-charon/release/charon-driver
+21451315e752b1486898be7fe3c8b0cc8cef9ea2819e4f089783449692610b5a  /tmp/trit-parity-tools-20261222/aeneas-build/aeneas/bin-aeneas
+0.1.343 (bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9)
+Aeneas: verification of Rust programs by translation to pure lambda calculus
+
+Usage: /tmp/trit-parity-tools-20261222/aeneas-build/aeneas/bin-aeneas [OPTIONS] FILE

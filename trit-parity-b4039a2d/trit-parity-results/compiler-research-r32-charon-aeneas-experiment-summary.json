@@ -1,0 +1,271 @@
+{
+  "date": "2026-12-26",
+  "round": 32,
+  "evidence_level_note": "Tool-run and Python script verified facts (NOT Lean kernel theorems). Lean kernel theorems of R32 are separately listed and audited in clean_rebuild_summary.json. Charon/Aeneas external binaries are not proved sound.",
+  "unmodified_source_verification": {
+    "repo_bulk_rs_sha256": "0077cda3ff5ef6089475d0c5b72bffc3aa0eb7b417df8ee45a39b73f09bb4b73",
+    "copy_bulk_rs_sha256_equal": true,
+    "workspace_sha256_before": "e3b2f8900758ca02c45633e73d7486f972b9e8d1992889587006329288d78b5e",
+    "workspace_sha256_after_6_charon_jobs": "e3b2f8900758ca02c45633e73d7486f972b9e8d1992889587006329288d78b5e",
+    "workspace_sha256_after_nodedup_job": "e3b2f8900758ca02c45633e73d7486f972b9e8d1992889587006329288d78b5e",
+    "all_equal": true,
+    "charon_version": "0.1.343 (bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9)",
+    "charon_toolchain": "nightly-2026-11-25",
+    "aeneas_version": "aeneas nightly-2026.12.22-6aaefc2",
+    "source_edit_performed": false,
+    "attributes_added_to_source": false,
+    "workspace_copy_used_in_wsl_tmp": "/tmp/r32-d-extract/ws (tar copy excluding target of repo trit-separation)",
+    "charon_cli_extra_cargo_args": "-p trit-core --lib, CARGO_NET_OFFLINE=true, CARGO_TARGET_DIR=/tmp/r32-d-extract/target"
+  },
+  "charon_jobs_6_plus_nodedup": {
+    "all_6_original_jobs_exit_0": true,
+    "dedup_preset_aeneas_llbc_sha256": "0aa24c1721d95b5252de8a881a75fe5cc33a7ae3c7dc832f5d1f1bde4866ceb1",
+    "dedup_preset_aeneas_matches_R29_archived_andor_unmod_sha256": true,
+    "nodedup_preset_aeneas_llbc_sha256": "5f79621d8c3594722c81e9812fa750d9be24a9b6f84ab56e7ce1725fb156a020",
+    "nodedup_llbc_deduplicated_token_count": 0,
+    "nodedup_llbc_bytes": 1602618,
+    "dedup_llbc_bytes": 974099,
+    "all_charon_job_exit_codes": {
+      "llbc_preset_aeneas": 0,
+      "ullbc_preset_aeneas": 0,
+      "llbc_mir_built": 0,
+      "llbc_mir_promoted": 0,
+      "llbc_old_defaults": 0,
+      "llbc_raw_mir": 0
+    }
+  },
+  "aeneas_runs_total_21": {
+    "matrix_runs": [
+      {
+        "tag": "llbc_preset_aeneas__base",
+        "exit": 1,
+        "ctx_err": 2,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 2,
+        "flags": ""
+      },
+      {
+        "tag": "llbc_preset_aeneas__no_loop_rec",
+        "exit": 1,
+        "ctx_err": 2,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 2,
+        "flags": "-loops-no-rec"
+      },
+      {
+        "tag": "llbc_preset_aeneas__eval_drops",
+        "exit": 1,
+        "ctx_err": 2,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 2,
+        "flags": "-eval-drops"
+      },
+      {
+        "tag": "llbc_preset_aeneas__strict_joins",
+        "exit": 1,
+        "ctx_err": 2,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 2,
+        "flags": "-strict-joins"
+      },
+      {
+        "tag": "llbc_preset_aeneas__splitfilter",
+        "exit": 1,
+        "ctx_err": 2,
+        "fun_files": 2,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 2,
+        "flags": "-split-files -filter-trait-methods"
+      },
+      {
+        "tag": "llbc_old_defaults__base",
+        "exit": 1,
+        "ctx_err": 0,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 0,
+        "flags": ""
+      },
+      {
+        "tag": "llbc_old_defaults__no_loop_rec",
+        "exit": 1,
+        "ctx_err": 0,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 0,
+        "flags": "-loops-no-rec"
+      },
+      {
+        "tag": "llbc_old_defaults__eval_drops",
+        "exit": 1,
+        "ctx_err": 0,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 0,
+        "flags": "-eval-drops"
+      },
+      {
+        "tag": "llbc_old_defaults__strict_joins",
+        "exit": 1,
+        "ctx_err": 0,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 0,
+        "flags": "-strict-joins"
+      },
+      {
+        "tag": "llbc_old_defaults__splitfilter",
+        "exit": 1,
+        "ctx_err": 0,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 0,
+        "flags": "-split-files -filter-trait-methods"
+      },
+      {
+        "tag": "llbc_raw_mir__base",
+        "exit": 1,
+        "ctx_err": 0,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 0,
+        "flags": ""
+      },
+      {
+        "tag": "llbc_raw_mir__no_loop_rec",
+        "exit": 1,
+        "ctx_err": 0,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 0,
+        "flags": "-loops-no-rec"
+      },
+      {
+        "tag": "llbc_raw_mir__eval_drops",
+        "exit": 1,
+        "ctx_err": 0,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 0,
+        "flags": "-eval-drops"
+      },
+      {
+        "tag": "llbc_raw_mir__strict_joins",
+        "exit": 1,
+        "ctx_err": 0,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 0,
+        "flags": "-strict-joins"
+      },
+      {
+        "tag": "llbc_raw_mir__splitfilter",
+        "exit": 1,
+        "ctx_err": 0,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 0,
+        "flags": "-split-files -filter-trait-methods"
+      },
+      {
+        "tag": "ullbc_preset_aeneas__base",
+        "exit": 0,
+        "ctx_err": 0,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 0,
+        "flags": ""
+      },
+      {
+        "tag": "ullbc_preset_aeneas__no_loop_rec",
+        "exit": 0,
+        "ctx_err": 0,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 0,
+        "flags": "-loops-no-rec"
+      },
+      {
+        "tag": "ullbc_preset_aeneas__eval_drops",
+        "exit": 0,
+        "ctx_err": 0,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 0,
+        "flags": "-eval-drops"
+      },
+      {
+        "tag": "ullbc_preset_aeneas__strict_joins",
+        "exit": 0,
+        "ctx_err": 0,
+        "fun_files": 0,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 0,
+        "flags": "-strict-joins"
+      },
+      {
+        "tag": "ullbc_preset_aeneas__splitfilter",
+        "exit": 0,
+        "ctx_err": 0,
+        "fun_files": 2,
+        "has_and_lean": 0,
+        "untranslated_body_warn": 0,
+        "flags": "-split-files -filter-trait-methods"
+      }
+    ],
+    "matrix_count": 20,
+    "nodedup_run": {
+      "exit": 1,
+      "ctx_err": 2,
+      "untranslated_and_or": true,
+      "source_file": "TritCore.lean (partial)"
+    },
+    "summary_by_class": {
+      "preset_aeneas_llbc_runs_count": 11,
+      "preset_aeneas_llbc_all_exit_1_ctx_err_2_no_and_body": true,
+      "old_defaults_and_raw_mir_runs_count": 10,
+      "old_defaults_and_raw_mir_all_rejected_preset_mismatch": true,
+      "ullbc_runs_count": 5,
+      "ullbc_runs_exit_0_but_emit_axiom_stubs_not_bodies": true
+    },
+    "ullbc_axiom_stub_lines": [
+      "axiom bulk.TriVec.and_assign",
+      "axiom bulk.TriVec.or_assign"
+    ],
+    "exact_aeneas_failure_span": "crates/trit-core/src/bulk.rs lines 341:25-352:17 (and_assign match alg) and 382:25-393:17 (or_assign match alg), Interp.ml line 684 'Could not match the contexts'",
+    "note_no_preset_override_used": "old-defaults/raw-mir artifacts report preset field in JSON and Aeneas rejects them before translating bodies; we did not tamper with Charon JSON preset field or options metadata."
+  },
+  "charon_llbc_and_or_script_checked_comparison": {
+    "and_def_id": 12,
+    "or_def_id": 13,
+    "top_level_statements_and": 70,
+    "top_level_statements_or": 70,
+    "aligned_statement_nodes": 574,
+    "stmt_or_block_ids_consistently_mapped_count": 1537,
+    "decl_id_numeric_diff_count": 84,
+    "decl_id_categories": {
+      "('Adt', 13, 15)": 12,
+      "('Adt', 14, 16)": 12,
+      "('statements', 51, 943)": 2,
+      "('statements', 52, 944)": 2,
+      "('statements', 53, 945)": 2,
+      "('statements', 118, 1010)": 2
+    },
+    "string_leaf_diffs_exact": {
+      "BitAnd->BitOr": 6,
+      "BitOr->BitAnd": 3
+    },
+    "other_leaf_or_key_or_length_diffs_count": 0,
+    "interpretation": "Script-verified over all 574 aligned statement kind trees of non-dedup Charon LLBC: all dict key sets and list lengths match (0 mismatches). Only string leaf differences are 9 operator swaps (6 BitAnd->BitOr, 3 BitOr->BitAnd). Numeric id differences are statement/branch/block/decl numbering: 1537 numeric id values match consistently under our induced id/blocks bijection, and the remaining 84 numeric id values are confined to nested on_unwind block ids and per-function closure Adt/TraitImpl decl references (see decl_id_categories). This is a script-verified structural fact, not a Lean theorem.",
+    "decl_id_categories_note": "Tuple keys are (last path segment, charon_and_value, charon_or_value) -> occurrence count across aligned statement traversals."
+  },
+  "why_D1_PROGsyntactic_equality_not_delivered": {
+    "PROG_AND_FN_Blk_mk_count": 66,
+    "PROG_OR_FN_Blk_mk_count": 66,
+    "reason": "MirAlloc PROG is a simplified MIR model AST (Lean type MirAlloc.Func) with custom CallKindA constructors (ctRustAlloc, ctGrowOne, etc.) and built-in semantics, whereas Charon unmodified LLBC is Charon's Structured AST (70 top-level statements with statement IDs and external Fun DeclId calls), not a MirAlloc.Func value. Direct untyped AST equality without an explicit translation/modeling map is not expressible; we refuse to fake such a theorem. D1 revised Lean parser + explicit modeling-map semantic bridge is left as an explicit next-round option with Charon .llbc artifacts now archived in repo."
+  }
+}

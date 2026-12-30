@@ -1,0 +1,339 @@
+WORKDIR: E:\tmp\trit-parity-20261222.B0tOpE
+COMMAND: cargo test --offline --locked -p trit-ops
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+   Compiling trit-fsguard v0.12.0 (E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-fsguard)
+   Compiling trit-log v0.12.0 (E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-log)
+   Compiling trit-ops v0.12.0 (E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-ops)
+    Finished `test` profile [unoptimized] target(s) in 9.95s
+     Running unittests src\lib.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/bf298a6f9b93e260\out\trit_ops-bf298a6f9b93e260.exe)
+
+running 84 tests
+test frame::tests::byte_trit_conversions_roundtrip_all_values ... ok
+test gemv::tests::row_dot_matches_gemv ... ok
+test frame::tests::malformed_lines_are_rejected ... ok
+test gemv::tests::mask_single_row_debug ... ok
+test gemv::tests::lut_auto_uses_split_below_threshold ... ok
+test gemv::tests::zero_row_gives_zero ... ok
+test gf3::tests::digit_conversions_roundtrip ... ok
+test gf3::tests::field_ops_match_standard_digits ... ok
+test gemv::tests::lut_handles_cols_not_multiple_of_five ... ok
+test gemv::tests::scalar_matches_reference ... ok
+test gemv::tests::split_map_matches_divmod_bitwise ... ok
+test interval::tests::division_and_sqrt_domain_fail_closed ... ok
+test interval::tests::construction_sanitizes_nan_inf_and_inversion ... ok
+test gemv::tests::mask_pair_matches_single_bitwise ... ok
+test frame::tests::frames_roundtrip_at_various_lengths_and_codes ... ok
+test interval::tests::constants_bracket_pi_and_e ... ok
+test interval::tests::empty_propagates_through_all_ops_and_equality_works ... ok
+test gemv::tests::lut_matches_scalar ... ok
+test gemv::tests::mask_matches_scalar ... ok
+test interval::tests::exact_tight_cases_match_single_ulp_widening ... ok
+test golay::tests::all_codewords_have_zero_syndrome_and_weight_stats ... ok
+test interval::tests::monotonicity_overflow_exception_is_documented ... ok
+test interval::tests::overflow_and_widen_overflow_fail_closed ... ok
+test pack::tests::rail_rejects_overlapping_planes ... ok
+test interval::tests::property_sqrt_containment_and_monotonicity ... ok
+test interval::tests::zero_width_interval_widens_across_signed_zero_plateau ... ok
+test interval::tests::widening_applies_even_to_exact_results ... ok
+test pack::tests::rail_dot_matches_scalar ... ok
+test pack::tests::rail_rejects_dirty_tail ... ok
+test pack::tests::trytes_reject_out_of_range_code ... ok
+test pack::tests::rail_roundtrips_at_odd_lengths ... ok
+test interval::tests::property_add_containment_and_monotonicity ... ok
+test pack::tests::sparsity_counts_zeros ... ok
+test gemv::tests::lut_split_matches_whole_byte_table ... ok
+test pack::tests::tryte_code_is_base3 ... ok
+test pack::tests::trytes_roundtrip_at_odd_lengths ... ok
+test pool::poison_tests::poisoned_job_slot_still_allows_run ... ok
+test pool::poison_tests::poisoned_run_lock_still_allows_run ... ok
+test pool::rows::shard::tests::shard_arithmetic_saturates_instead_of_overflowing ... ok
+test pool::nested::tests::nested_run_on_another_pool_is_allowed ... ok
+test pool::deadlock::tests::cross_pool_cycle_panics_instead_of_deadlocking ... ok
+test pool::rows::shard::tests::shards_tile_the_whole_range_exactly_once ... ok
+test pool::nested::tests::nested_run_on_same_pool_panics_instead_of_deadlocking ... ok
+test pool::rows::tests::visits_every_row_when_len_is_not_divisible ... ok
+test frame::tests::golay_frame_every_single_trit_error_is_deterministically_healed ... ok
+test interval::tests::property_sub_containment_and_monotonicity ... ok
+test pool::tests::single_thread_pool_still_works ... ok
+test pool::residue_tests::leftover_job_is_dropped_before_the_panic ... ok
+test pool::tests::every_row_visited_exactly_once ... ok
+test pool::lifecycle_tests::pool_outliving_one_round_still_serves_later_rounds ... ok
+test pool::tests::main_thread_panic_propagates_but_waits_for_workers_and_pool_survives ... ok
+test pool::tests::worker_panic_does_not_hang_and_pool_survives ... ok
+test interval::tests::property_mul_containment_and_monotonicity ... ok
+test quant::tests::abs_max_scale_uses_magnitude_and_degenerate_input_falls_back ... ok
+test pool::workers::tests::start_brings_up_one_worker_per_extra_thread ... ok
+test pool::workers::tests::spawn_failure_reaps_already_started_workers ... ok
+test quant::tests::report_is_sane ... ok
+test interval::tests::property_div_containment_and_monotonicity ... ok
+test simd::tests::mask2_matches_single_bitwise ... ok
+test trit::tests::add_saturates ... ok
+test trit::tests::kleene_lattice_is_min_max ... ok
+test trit::tests::mul_is_exact_and_closed ... ok
+test trit::tests::out_of_range_is_rejected ... ok
+test simd::tests::scalar_f32_and_f16_match_avx2 ... ok
+test simd::tests::scalar_q4_matches_avx2 ... ok
+test trit::tests::ternary_mapping_roundtrips ... ok
+test golay::tests::three_errors_always_masquerade_as_repairable_never_as_clean ... ok
+test simd::tests::scalar_mask_matches_avx2 ... ok
+test frame::tests::golay_frame_double_errors_certain_outcomes ... ok
+test pool::lifecycle_tests::dropping_pool_joins_every_worker ... ok
+test quant::tests::optimal_scale_matches_lloyd_max ... ok
+test pool::lifecycle_tests::repeated_create_run_drop_does_not_accumulate_workers ... ok
+test simd::tests::mask_kernel_exhaustive_bytes ... ok
+test golay::tests::random_roundtrips_all_clean ... ok
+test frame::tests::hamming_frames_never_silently_corrupt_on_same_block_doubles ... ok
+test pool::workers::tests::waking_without_a_job_does_not_underflow_pending ... ok
+test gf3::tests::random_roundtrips_all_clean ... ok
+test frame::tests::golay_frame_dual_block_masquerade_residual_is_bounded ... ok
+test gf3::tests::r4_projective_completeness_and_sampled_single_error ... ok
+test frame::tests::golay_frame_single_block_masquerades_are_deterministically_rejected ... ok
+test gf3::tests::extended_hamming_secdec_semantics ... ok
+test golay::tests::full_space_up_to_two_errors_truth_table ... ok
+test gf3::tests::r3_double_error_always_flagged_and_miscorrected ... ok
+test gf3::tests::r3_full_codeword_space_single_error ... ok
+
+test result: ok. 84 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.60s
+
+     Running unittests src\bin\bench.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/dd5dcea77b9d6cf8\out\bench-dd5dcea77b9d6cf8.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\bin\bench_affinity.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/2bc46b0684e4725e\out\bench_affinity-2bc46b0684e4725e.exe)
+
+running 2 tests
+test tests::mask_of_sets_one_bit_per_cpu ... ok
+test tests::parse_cpus_ignores_empty_and_parses_numbers ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\bin\bench_tryte.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/40f5e8f4c5a2fd5b\out\bench_tryte-40f5e8f4c5a2fd5b.exe)
+
+running 5 tests
+test tests::numeric_argument_and_default ... ok
+test tests::missing_argument_value - should panic ... ok
+test tests::invalid_numeric_argument - should panic ... ok
+test tests::random_partial_group ... ok
+test tests::repeated_partial_group ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running unittests src\bin\scorecard.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/08bdebb236cfcdb5\out\scorecard-08bdebb236cfcdb5.exe)
+
+running 6 tests
+test tests_only::civil_from_days_matches_calendar ... ok
+test tests_only::arg_value_returns_following_token ... ok
+test tests_only::spread_needs_three_rounds ... ok
+test tests_only::best_ratio_picks_fastest_non_baseline ... ok
+test tests_only::median_ignores_outlier_round_and_recomputes_rates ... ok
+test tests_only::spread_reports_half_iqr_percent ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\act_quantize.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/4c121b5d6a9fb730\out\act_quantize-4c121b5d6a9fb730.exe)
+
+running 4 tests
+test non_finite_blocks_are_rejected ... ok
+test empty_input_is_valid ... ok
+test unaligned_length_is_rejected ... ok
+test aligned_finite_input_still_quantizes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\alloc_leak.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/96980bd6efc9d5ac\out\alloc_leak-96980bd6efc9d5ac.exe)
+
+running 1 test
+test repeated_pool_lifecycle_returns_to_alloc_baseline ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\burgers_governance.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/11efdba61409e6d7\out\burgers_governance-11efdba61409e6d7.exe)
+
+running 4 tests
+test cfl_violation_rejected_before_start ... ok
+test corrupted_state_flags_energy_invariant_red - should panic ... ok
+test injected_violating_dt_flags_red_midrun - should panic ... ok
+test compliant_run_passes_and_energy_stays_under_analytic_bound ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\frame_length_overflow.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/92fd75e72fc8bd63\out\frame_length_overflow-92fd75e72fc8bd63.exe)
+
+running 1 test
+test length_multiplication_overflow_is_rejected_without_panic ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\frame_non_ascii.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/61ba3b50c8b5d65a\out\frame_non_ascii-61ba3b50c8b5d65a.exe)
+
+running 1 test
+test non_ascii_hex_is_rejected_without_panic ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\ops_numeric.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/26584702424526d8\out\ops_numeric-26584702424526d8.exe)
+
+running 29 tests
+test abs_max_scale_is_the_magnitude_bound_not_the_signed_max ... ok
+test every_scheme_returns_a_positive_finite_scale ... ok
+test empty_input_report_is_zero_not_nan ... ok
+test dequantize_inverts_quantize_within_one_scale ... ok
+test deterministic_weights_reproduce_and_stay_ternary ... ok
+test from_fn_and_from_rows_agree ... ok
+test kleene_connectives_are_min_and_max_over_the_nine_cells ... ok
+test rail_dot_equals_scalar_dot_at_all_lengths ... ok
+test q4_packing_emits_eighteen_bytes_per_block ... ok
+test quantize_clamps_instead_of_overflowing ... ok
+test lukasiewicz_connectives_stay_inside_the_three_values ... ok
+test rail_dot_is_exhaustively_right_at_length_two ... ok
+test f32_gemv_matches_a_naive_triple_loop ... ok
+test prebuilt_and_split_tables_give_the_same_answer ... ok
+test rail_metrics_count_zeros_not_bits ... ok
+test every_kernel_agrees_with_the_scalar_reference ... ok
+test rail_roundtrips_at_every_length_up_to_two_words ... ok
+test sign_of_maps_real_values_and_clamps_zero ... ok
+test trit_addition_saturates_instead_of_carrying ... ok
+test row_dot_matches_the_full_gemv_per_row ... ok
+test trit_and_ternary_roundtrip_both_ways ... ok
+test tryte_encoding_is_positional_base_three ... ok
+test matrix_rows_roundtrip_and_shape_is_exact ... ok
+test report_matches_a_manual_recomputation ... ok
+test rail_rejects_planes_that_would_double_count ... ok
+test trit_multiplication_is_the_full_truth_table ... ok
+test tryte_codes_span_exactly_zero_to_two_hundred_forty_two ... ok
+test tryte_matrix_matches_rail_matrix_on_all_paths ... ok
+test trytes_roundtrip_at_every_length_up_to_twelve_bytes ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\pool_contracts.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/0e1cd8769bd6fa39\out\pool_contracts-0e1cd8769bd6fa39.exe)
+
+running 2 tests
+test pool_is_send_and_sync ... ok
+test par_rows_mut_accepts_send_not_sync_elements ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\pool_cycle_lock_free.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/33cc8bb56ba883d6\out\pool_cycle_lock_free-33cc8bb56ba883d6.exe)
+
+running 1 test
+test single_thread_outer_two_thread_inner_is_allowed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\pool_deadlock_chain.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/022f9a4537a991af\out\pool_deadlock_chain-022f9a4537a991af.exe)
+
+running 1 test
+test cross_pool_chain_without_cycle_is_allowed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\pool_inline_alias.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/c11c90b663c365e2\out\pool_inline_alias-c11c90b663c365e2.exe)
+
+running 1 test
+test two_threads_inline_same_single_pool_is_not_a_cycle ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests\pool_poison.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/860f81f1e7e3be25\out\pool_poison-860f81f1e7e3be25.exe)
+
+running 1 test
+test closure_drop_panic_does_not_poison_the_pool ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\pool_reuse_after_detection.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/e7f23fbe306ca78f\out\pool_reuse_after_detection-e7f23fbe306ca78f.exe)
+
+running 2 tests
+test pool_survives_its_own_nested_panic ... ok
+test pools_survive_their_own_cycle_panic ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\pool_single_cycle.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/3413a449fcf3d72b\out\pool_single_cycle-3413a449fcf3d72b.exe)
+
+running 3 tests
+test mutual_recursion_through_single_thread_pools_is_allowed ... ok
+test cycle_through_single_thread_pool_panics_instead_of_deadlocking ... ok
+test cycle_through_single_thread_chain_panics_instead_of_deadlocking ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\quant_errors.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/45cb91add20b1639\out\quant_errors-45cb91add20b1639.exe)
+
+running 5 tests
+test dequantize_inverts_scale ... ok
+test invalid_scale_is_rejected ... ok
+test finite_inputs_still_work_and_report_is_fallible ... ok
+test non_finite_values_are_rejected ... ok
+test quantize_respects_sign_and_clamps ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\shape_guards.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-ops/3c62966227105ea7\out\shape_guards-3c62966227105ea7.exe)
+
+running 7 tests
+test short_f32_activation_is_rejected - should panic ... ok
+test q4_requires_block_aligned_cols - should panic ... ok
+test correct_shape_still_computes ... ok
+test overflowing_shape_is_rejected - should panic ... ok
+test short_q4_weights_are_rejected - should panic ... ok
+test short_f16_weights_are_rejected - should panic ... ok
+test short_f32_weights_are_rejected - should panic ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests trit_ops
+
+running 1 test
+test crates\trit-ops\src\pool\rows.rs - pool::rows::par_rows_mut (line 36) - compile fail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+
+EXIT: 0

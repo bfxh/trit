@@ -1,0 +1,8 @@
+TritFormal/TritSketch.lean:257:8: error(lean.unknownIdentifier): Unknown constant `Nat.testBit_eq_false_of_lt`
+TritFormal/TritSketch.lean:298:37: warning: This simp argument is unused:
+  e
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Bool.toNat]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

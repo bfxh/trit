@@ -1,0 +1,101 @@
+[
+  {
+    "name": "god-object-corrected",
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-policy",
+      "--test",
+      "god_object_surface"
+    ],
+    "exit": 0,
+    "seconds": 3.5,
+    "log": "2026-12-22-god-object-corrected.log"
+  },
+  {
+    "name": "core-ops-clippy-corrected",
+    "command": [
+      "cargo",
+      "clippy",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-core",
+      "-p",
+      "trit-ops",
+      "--all-targets",
+      "--no-deps",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit": 0,
+    "seconds": 7.05,
+    "log": "2026-12-22-core-ops-clippy-corrected.log"
+  },
+  {
+    "name": "workspace-tests-corrected",
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--workspace",
+      "--locked",
+      "--no-fail-fast"
+    ],
+    "exit": 0,
+    "seconds": 528.21,
+    "log": "2026-12-22-workspace-tests-corrected.log"
+  },
+  {
+    "name": "core-noalloc-corrected",
+    "command": [
+      "cargo",
+      "check",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-core",
+      "--no-default-features"
+    ],
+    "exit": 0,
+    "seconds": 1.11,
+    "log": "2026-12-22-core-noalloc-corrected.log"
+  },
+  {
+    "name": "core-alloc-corrected",
+    "command": [
+      "cargo",
+      "check",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-core",
+      "--no-default-features",
+      "--features",
+      "alloc"
+    ],
+    "exit": 0,
+    "seconds": 0.77,
+    "log": "2026-12-22-core-alloc-corrected.log"
+  },
+  {
+    "name": "example-tests-corrected",
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-mdd",
+      "--example",
+      "mod3_parity"
+    ],
+    "exit": 0,
+    "seconds": 3.21,
+    "log": "2026-12-22-example-tests-corrected.log"
+  }
+]

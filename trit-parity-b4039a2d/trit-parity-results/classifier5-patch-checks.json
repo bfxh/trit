@@ -1,0 +1,21 @@
+{
+  "expansion_patch": {
+    "path": "trit-parity-classifier5-expansion.patch",
+    "base_tree": "ba7ec5fc14a5897fbb3dbf2dd296ecd299849541",
+    "files": 10,
+    "sha256": "df933426ff9bc0aa7c86e48c5c5f2ec2b8207caea07fd6134544505583c27756",
+    "forward_apply_to_previous_tree": true,
+    "reverse_apply_to_new_tree": true,
+    "applied_tree_matches_clone_modulo_git_eol_and_caches": true
+  },
+  "complete_patch": {
+    "path": "trit-parity-classifier5-complete.patch",
+    "base_commit": "b4039a2df19a9f297e69cdd2970dbbb61a4f570d",
+    "sha256": "3b22d1fdb55ade5e131520008b25bbc5b777a479bd881362bdc0c81d3b4de6b9",
+    "forward_apply_to_baseline": true,
+    "reverse_apply_to_new_tree": true
+  },
+  "new_tree": "5a7efbfc45d0f7244dd638feef691818fa8dc207",
+  "index_files": 4655,
+  "no_commit_created": true
+}

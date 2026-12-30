@@ -1,0 +1,125 @@
+{
+  "date": "2026-12-24",
+  "stage": "Bounded readers pilot: word panic wrapper, ones/unknowns accessors and try_word refinement with concrete Option/Deref/Result models",
+  "scope": {
+    "operations": [
+      "TriVec::ones",
+      "TriVec::unknowns",
+      "TriVec::try_word",
+      "TriVec::word"
+    ],
+    "fixture": "trit-parity-results/compiler-bulk-readers-aeneas-probe.rs",
+    "extracted_raw_model": "trit-parity-results/compiler-bulk-readers-aeneas-probe.lean",
+    "raw_extract_log": "trit-parity-results/compiler-bulk-readers-aeneas-probe.log",
+    "raw_typecheck_log": "trit-parity-results/compiler-bulk-readers-raw-typecheck.log",
+    "concrete_model": "trit-parity-results/compiler-aeneas-proof/ExtractBulkReadersConcrete.lean",
+    "bounds": [
+      "Only ones/unknowns/try_word/word are covered; the fixture is a simplified copy of bulk.rs logic with a placeholder TriVecError Display. The unknowns accessor rewrites Option::as_deref into an explicit match using Vec::as_slice; this fixture adaptation avoids an Aeneas-emitted generic DerefVec implicit-argument typecheck failure and is not a translation-semantics proof.",
+      "The raw Aeneas model typechecks (exit 0) and declares four external axioms: Option.as_ref, Option.map_or, Result.unwrap_or_else and alloc.vec.Vec.as_slice. The concrete copy replaces all four with optionAsRef, optionMapOr, resultUnwrapOrElse and Vec.as_slice := ok (Vec.deref v); no axiom declarations remain.",
+      "reader_try_word_refines and reader_word_lt require ReaderLocalInv (ones length = wordCount len, unknowns length parity, active-bit toPacked.WellFormed) and TailZero; reader_word_ge_panic requires ReaderLocalInv and yields abstract fail .panic; actual panic formatting/unwind/abort is not modeled.",
+      "The Option/Vec.as_slice/Vec.deref models, placeholder Display and Aeneas std definitions are not proved equivalent to real Rust core/alloc implementations; return values use Slice/Option Slice mapped to localWords of the HeapVec conversion.",
+      "These are read-only methods with no &mut self/borrow model; Vec capacity/allocation is abstracted by Aeneas lists/Vec wrappers; Aeneas/Charon translation semantics and full compilation-chain refinement remain unproved.",
+      "Package-dependency extraction TriVec axioms remain untouched."
+    ]
+  },
+  "proof_files": {
+    "concrete_model": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkReadersConcrete.lean",
+      "sha256": "8a5339783bf70ab113c0388120d7936db049310c6db5fef27d6846d9d8257648",
+      "note": "Generated ExtractBulkReaders model with optionAsRef/optionMapOr/resultUnwrapOrElse and alloc.vec.Vec.as_slice replaced by concrete helper definitions; no axiom declarations remain."
+    },
+    "proof": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkFromReaders.lean",
+      "sha256": "77483a88b1cd698b855912a168de88a7601538bbf93b0797a37686b8d003c762",
+      "note": "Conversions, ReaderLocalInv, option/closure/lane/try_word helpers, word panic wrapper, ones/unknowns accessor refinements and try_word/word theorems.",
+      "module": "ExtractBulkFromReaders",
+      "no_sorry_or_admit": true
+    },
+    "axiom_audit": {
+      "path": "trit-parity-results/compiler-aeneas-proof/AuditBulkReaders.lean",
+      "sha256": "a1ea7bb7631d49d9995d810e48b17e41c2b08e5d3eb2e13664de2cc23e364ec7",
+      "note": "Axiom audit file for the readers pilot."
+    }
+  },
+  "replaced_std_axioms": [
+    {
+      "axiom": "core.option.Option.as_ref",
+      "concrete_model": "extract_bulk_readers.optionAsRef",
+      "description": "Option values are immutable; returns ok o.",
+      "proof_theorems": [
+        "reader_option_as_ref_eq"
+      ]
+    },
+    {
+      "axiom": "core.option.Option.map_or",
+      "concrete_model": "extract_bulk_readers.optionMapOr",
+      "description": "none => ok d; some x => inst.call_once f x.",
+      "proof_theorems": [
+        "reader_option_map_or_none",
+        "reader_option_map_or_some"
+      ]
+    },
+    {
+      "axiom": "core.result.Result.unwrap_or_else",
+      "concrete_model": "extract_bulk_readers.resultUnwrapOrElse",
+      "description": "Ok v => ok v; Err e => inst.call_once f e.",
+      "proof_theorems": [
+        "reader_unwrap_or_else_ok",
+        "reader_unwrap_or_else_err",
+        "reader_word_closure_call_once_panic"
+      ]
+    },
+    {
+      "axiom": "alloc.vec.Vec.as_slice",
+      "concrete_model": "extract_bulk_readers.alloc.vec.Vec.as_slice",
+      "description": "Returns ok (alloc.vec.Vec.deref v) as the Slice view.",
+      "proof_theorems": [
+        "reader_unknowns_refines"
+      ]
+    }
+  ],
+  "main_theorems": {
+    "reader_ones_refines": "For any self, exists Slice s with impl.ones self = ok s and (convReaderTriVec self).ones = localWords s.val.",
+    "reader_unknowns_refines": "For any self, exists Option (Slice U64) o with impl.unknowns self = ok o and (convReaderTriVec self).unknowns = none/some (localWords s.val) according to o.",
+    "reader_try_word_refines": "For ReaderLocalInv self and TailZero, exists out with try_word self word = ok out and convReaderWordResult out = tryWord (convReaderTriVec self).toPacked word.val.",
+    "reader_word_lt": "For ReaderLocalInv self, TailZero and word < wordCount len, exists b with word self word = ok b and convReaderWordSlice b = wordAt (toPacked) word.val.",
+    "reader_word_ge_panic": "For ReaderLocalInv self and wordCount len <= word, word self word = fail .panic."
+  },
+  "supporting_theorems": [
+    "reader_option_as_ref_eq",
+    "reader_option_map_or_none",
+    "reader_option_map_or_some",
+    "reader_unwrap_or_else_ok",
+    "reader_unwrap_or_else_err",
+    "reader_word_closure_call_once_panic",
+    "reader_try_word_closure_call_index",
+    "reader_ones_lane_eq",
+    "reader_unknown_none_lane_eq",
+    "reader_unknown_some_lane_eq",
+    "reader_try_word_lt",
+    "reader_try_word_ge_err"
+  ],
+  "verification": {
+    "raw_typecheck_log": "trit-parity-results/compiler-bulk-readers-raw-typecheck.log",
+    "raw_typecheck_exit": 0,
+    "raw_typecheck_note": "Raw model typechecks after fixture rewrites unknowns() to match + Vec::as_slice (avoiding Aeneas generic DerefVec argument issue).",
+    "concrete_typecheck_log": "trit-parity-results/compiler-bulk-readers-concrete-typecheck.log",
+    "concrete_typecheck_exit": 0,
+    "proof_typecheck_log": "trit-parity-results/compiler-bulk-from-readers-typecheck.log",
+    "proof_typecheck_exit": 0,
+    "axioms_log": "trit-parity-results/compiler-bulk-from-readers-axioms.log",
+    "axioms_exit": 0,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "remaining_gaps": [
+    "No mechanized refinement for packed/entry or remaining TriVec methods and no full bulk.rs crate extraction.",
+    "The unknowns fixture adapts Option::as_deref to match + Vec::as_slice; no translation-semantics proof.",
+    "No proof that Option/Vec.as_slice/Vec.deref models, Display placeholder or Aeneas std definitions match real Rust core/alloc implementations.",
+    "No Vec heap/borrow/aliasing model; no full rustc/LLVM/hardware compilation-chain refinement.",
+    "Package-dependency extraction TriVec axioms remain untouched."
+  ]
+}

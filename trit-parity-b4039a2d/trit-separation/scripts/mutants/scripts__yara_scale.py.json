@@ -1,0 +1,47 @@
+[
+ {
+  "name": "yara_scale: xorshift 左移 13 改 12",
+  "file": "scripts/yara_scale.py",
+  "old": "        x ^= (x << 13) & 0xFFFFFFFFFFFFFFFF",
+  "new": "        x ^= (x << 12) & 0xFFFFFFFFFFFFFFFF",
+  "pkg": "scripts/yara_scale.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "yara_scale: below(0) 返回 1",
+  "file": "scripts/yara_scale.py",
+  "old": "        return self.next() % n if n else 0",
+  "new": "        return self.next() % n if n else 1",
+  "pkg": "scripts/yara_scale.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "yara_scale: 样本长度下限 64 改 32",
+  "file": "scripts/yara_scale.py",
+  "old": "        size = 64 + rng.below(448)",
+  "new": "        size = 32 + rng.below(448)",
+  "pkg": "scripts/yara_scale.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "yara_scale: 规则形态周期 10 改 9",
+  "file": "scripts/yara_scale.py",
+  "old": "        kind = i % 10",
+  "new": "        kind = i % 9",
+  "pkg": "scripts/yara_scale.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "yara_scale: xor 密钥不随序号变",
+  "file": "scripts/yara_scale.py",
+  "old": "        k = 0x20 + (i % 0x20)",
+  "new": "        k = 0x20",
+  "pkg": "scripts/yara_scale.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

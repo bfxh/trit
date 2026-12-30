@@ -1,0 +1,179 @@
+{
+  "rustc_version": "rustc 1.102.0-nightly (739adecd4 2026-11-24)",
+  "rustc_toolchain": "nightly-2026-11-25",
+  "rustc_cargo_flags": "CARGO_NET_OFFLINE=true cargo +nightly-2026-11-25 rustc --release --offline -p trit-core-orig --manifest-path $WS/Cargo.toml --lib -- -Z inline-mir=yes -Z inline-mir-threshold=1000 -Z inline-mir-hint-threshold=1000 --emit=mir",
+  "rust_source": {
+    "path": "trit-separation/crates/trit-core/src/bulk.rs",
+    "sha256": "0077cda3ff5ef6089475d0c5b72bffc3aa0eb7b417df8ee45a39b73f09bb4b73",
+    "and_assign_lines": "326-364",
+    "or_assign_lines": "367-405",
+    "replace_unknowns_lines": "407-413",
+    "unmodified_source_note": "Rust source was NOT edited. Mir slices come from rustc --emit=mir on unmodified trit-core-orig workspace (native-diff-ws) and Charon/Aeneas batch ran on unmodified trit-separation workspace with byte-identical files (unmod-ws-file-sha256.json)."
+  },
+  "original_full_mir_record": {
+    "source_mir_name": "orig_assign_mir_th1000.mir",
+    "source_sha256": "222ec55a14745b7696767511c91e760432c1445ace48dc1d8e161bbfa14ad71e",
+    "note": "Original dump recorded at slice extraction time; slices verified byte-identical to fresh CARGO_TARGET_DIR rebuild slices below."
+  },
+  "fresh_repro_full_mir": {
+    "cargo_command": "CARGO_NET_OFFLINE=true cargo +nightly-2026-11-25 rustc --release --offline -p trit-core-orig --manifest-path $WS/Cargo.toml --lib -- -Z inline-mir=yes -Z inline-mir-threshold=1000 -Z inline-mir-hint-threshold=1000 --emit=mir",
+    "cargo_target_dir_wsl": "/tmp/r29-mir-exact-repro",
+    "mir_path_wsl": "//tmp/r29-mir-exact-repro/release/build/trit-core-orig/73b47bbcd7902c41/out/trit_core_orig-73b47bbcd7902c41.mir",
+    "mir_bytes": 7038870,
+    "mir_sha256": "6a292f8bb249117fee5c96ecb1eb745f92b868fc11972292e0edd52350df3c2e",
+    "note": "Fresh CARGO_TARGET_DIR rebuild differs from original source_mir sha256 only in target-path-dependent metadata outside the three function slices; all three 1-based inclusive line slices are byte-identical (verified by SHA-256 and byte equality).",
+    "all_three_slices_byte_identical": true
+  },
+  "slices": {
+    "and": {
+      "start_line": 55814,
+      "end_line": 57359,
+      "line_count": 1546,
+      "bytes": 78705,
+      "sha256": "8d902caffa1b553745bcf63be5baa965d06b980538903e12c533a5b5a18f5e61"
+    },
+    "or": {
+      "start_line": 57499,
+      "end_line": 59044,
+      "line_count": 1546,
+      "bytes": 78701,
+      "sha256": "ee951786ad471d89648cfba531b8609da9b484dfff7beefad19ce10676797b36"
+    },
+    "repl": {
+      "start_line": 59184,
+      "end_line": 59457,
+      "line_count": 274,
+      "bytes": 9615,
+      "sha256": "e58ffcd3816d805f324e8d478f4328922a098eaeb908920ec0b5de1bad538e19"
+    }
+  },
+  "delivered_slice_files": {
+    "and": "compiler-research-r29-and-inlined.mir",
+    "or": "compiler-research-r29-or-inlined.mir",
+    "repl": "compiler-research-r29-replace-unknowns-inlined.mir"
+  },
+  "parser_ast_structure": {
+    "and": {
+      "fid": 6000,
+      "params": [
+        1,
+        2,
+        3
+      ],
+      "entry": 0,
+      "blocks": 66,
+      "labels_sorted_min_max": [
+        0,
+        65
+      ],
+      "stmts_total": 179,
+      "stmt_kinds": {
+        "assignP": 175,
+        "assume": 4
+      },
+      "term_kinds": {
+        "switchInt": 19,
+        "unreach": 1,
+        "goto": 31,
+        "assertTerm": 5,
+        "dropT": 2,
+        "callA": 6,
+        "ret": 1,
+        "resume": 1
+      },
+      "call_kinds": {
+        "ctFuncA:6002": 1,
+        "ctNoAllocShim": 1,
+        "ctColdPath": 1,
+        "ctRustAlloc": 1,
+        "ctGrowOne": 1,
+        "ctHandleError": 1
+      },
+      "drop_kinds_stmt_plus_term": {
+        "dkOptVec": 1,
+        "dkVec": 1
+      },
+      "physical_lines_no_trailing_empty": 1546,
+      "bytes": 78705,
+      "sha256": "8d902caffa1b553745bcf63be5baa965d06b980538903e12c533a5b5a18f5e61"
+    },
+    "or": {
+      "fid": 6001,
+      "params": [
+        1,
+        2,
+        3
+      ],
+      "entry": 0,
+      "blocks": 66,
+      "labels_sorted_min_max": [
+        0,
+        65
+      ],
+      "stmts_total": 179,
+      "stmt_kinds": {
+        "assignP": 175,
+        "assume": 4
+      },
+      "term_kinds": {
+        "switchInt": 19,
+        "unreach": 1,
+        "goto": 31,
+        "assertTerm": 5,
+        "dropT": 2,
+        "callA": 6,
+        "ret": 1,
+        "resume": 1
+      },
+      "call_kinds": {
+        "ctFuncA:6002": 1,
+        "ctNoAllocShim": 1,
+        "ctColdPath": 1,
+        "ctRustAlloc": 1,
+        "ctGrowOne": 1,
+        "ctHandleError": 1
+      },
+      "drop_kinds_stmt_plus_term": {
+        "dkOptVec": 1,
+        "dkVec": 1
+      },
+      "physical_lines_no_trailing_empty": 1546,
+      "bytes": 78701,
+      "sha256": "ee951786ad471d89648cfba531b8609da9b484dfff7beefad19ce10676797b36"
+    },
+    "repl": {
+      "fid": 6002,
+      "params": [
+        1,
+        2
+      ],
+      "entry": 0,
+      "blocks": 15,
+      "labels_sorted_min_max": [
+        0,
+        14
+      ],
+      "stmts_total": 37,
+      "stmt_kinds": {
+        "assignP": 37
+      },
+      "term_kinds": {
+        "goto": 5,
+        "switchInt": 4,
+        "ret": 1,
+        "resume": 1,
+        "dropT": 4
+      },
+      "call_kinds": {},
+      "drop_kinds_stmt_plus_term": {
+        "dkVec": 2,
+        "dkOptVec": 2
+      },
+      "physical_lines_no_trailing_empty": 274,
+      "bytes": 9615,
+      "sha256": "e58ffcd3816d805f324e8d478f4328922a098eaeb908920ec0b5de1bad538e19"
+    }
+  },
+  "parser_policy": "Parser handles assignment/assume/drop statements and ret/goto/switchInt/unreachable/resume/assertTerm/dropT/callA terminators; StorageLive/StorageDead markers, let/debug/scope scaffolding lines are skipped by explicit parser fold policy (Python parser and Lean kernel parser ASTs compared canonical S-expression byte-identically).",
+  "lean_python_ast_canonical_match_log": "and: canonical AST exact match (chars=12372) = True\nor: canonical AST exact match (chars=12371) = True\nrepl: canonical AST exact match (chars=2436) = True\nnative diff 744 cases mismatches=0 after cases order fix\nLEAN_PARSER_VS_PYTHON_PARSER_CANONICAL_AST_EXACT_MATCH: 1"
+}

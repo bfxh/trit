@@ -1,0 +1,8 @@
+import ExtractBulkQueryMutRead
+#print axioms extract_bulk_query.TriVec.replace_unknowns
+#print axioms ExtractBulkFromQuery.replace_unknowns_refines
+#print axioms ExtractBulkFromQuery.invHeap_after_replace_unknowns
+#print axioms ExtractBulkFromQuery.try_get_refines_after_replace_unknowns
+#print axioms ExtractBulkFromQuery.try_word_refines_after_replace_unknowns
+#print axioms ExtractBulkFromQuery.is_binary_refines_after_replace_unknowns
+#print axioms ExtractBulkFromQuery.to_bools_refines_after_replace_unknowns

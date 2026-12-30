@@ -1,0 +1,12 @@
+[[92mInfo[39m ] Imported: trit_core.llbc
+[?25lApplied prepasses:  [--------------------------------------------------]  0/44 ⠋Applied prepasses:  [#-------------------------------------------------]  1/44 ⠋Applied prepasses:  [##############------------------------------------] 13/44 ⠋Applied prepasses:  [##################################################] 44/44 ✔️
+[?25h[?25lTranslated globals:  [---------------------------------------------------] 0/0 ⠋Translated globals:  [---------------------------------------------------] 0/0 ✔️
+[?25h[?25lTranslated opaque functions:  [----------------------------------------]  0/18 ⠋Translated opaque functions:  [########################################] 18/18 ✔️
+[?25h[?25lTranslated transparent functions:  [-------------------------------------] 0/2 ⠋Translated transparent functions:  [##################-------------------] 1/2 ⠋Translated transparent functions:  [#####################################] 2/2 ⠙Translated transparent functions:  [#####################################] 2/2 ✔️
+[?25h[?25lTranslated trait declarations:  [--------------------------------------]  0/26 ⠋Translated trait declarations:  [#####---------------------------------]  4/26 ✔️
+[?25h[?25lTranslated trait impls:  [---------------------------------------------]  0/21 ⠋Translated trait impls:  [########-------------------------------------]  4/21 ✔️
+[?25h[?25lPost-processed translated opaque functions:  [-------------------------]  0/18 ⠋Post-processed translated opaque functions:  [#------------------------]  1/18 ⠋Post-processed translated opaque functions:  [#########################] 18/18 ✔️
+[?25h[?25lPost-processed translated transparent functions:  [----------------------] 0/2 ⠋Post-processed translated transparent functions:  [###########-----------] 1/2 ⠋Post-processed translated transparent functions:  [######################] 2/2 ⠋Post-processed translated transparent functions:  [######################] 2/2 ✔️
+[?25h[[92mInfo[39m ] Generated: ./TritCore.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.546546 seconds

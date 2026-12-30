@@ -1,0 +1,9 @@
+=== ExtractPackedPackageProof typecheck ===
+ExtractPackedPackageProof.lean:38:28: warning: This simp argument is unused:
+  closure_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [carry_word_eq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+EXIT=0

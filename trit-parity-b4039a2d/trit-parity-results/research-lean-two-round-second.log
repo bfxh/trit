@@ -1,0 +1,6 @@
+TritFormal/TritSketch.lean:443:56: error: Tactic `decide` proved that the proposition
+  ∀ (a b : D),
+    decodePair (a == 1 ^^ b == 1)
+        (if (a == 1 ^^ b == 1) = true then (a == 2 ^^ b == 2, false) else (a == 2, a == 1 ^^ b == 2)) =
+      a + b
+is false

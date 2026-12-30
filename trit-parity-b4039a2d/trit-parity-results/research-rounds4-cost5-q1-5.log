@@ -1,0 +1,4 @@
+{'name': 'rounds_n4_c5_q15_r1', 'exit': 20, 'vars': 765, 'clauses': 72797, 'seconds': 0.504}
+{'name': 'rounds_n4_c5_q15_r5', 'exit': 20, 'vars': 765, 'clauses': 72797, 'seconds': 0.428}
+{'name': 'rounds_n4_c5_q15_r21', 'exit': 20, 'vars': 765, 'clauses': 72797, 'seconds': 0.434}
+{'name': 'rounds_n4_c5_q15_r85', 'exit': 20, 'vars': 765, 'clauses': 72797, 'seconds': 0.673}

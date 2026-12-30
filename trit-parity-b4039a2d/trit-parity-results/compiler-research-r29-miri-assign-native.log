@@ -1,0 +1,32 @@
+     Locking 10 packages to highest Rust 1.102.0-nightly compatible versions
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.230
+   Compiling thiserror v2.0.21
+   Compiling syn v3.0.10
+   Compiling serde v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.230
+   Compiling trit-core-orig v0.12.0 (/mnt/e/tmp/trit-parity-tools-20261222/native-diff-ws/crates/trit-orig)
+warning: unexpected `cfg` condition name: `kani`
+   --> /mnt/e/tmp/trit-parity-tools-20261222/native-diff-ws/crates/trit-orig/src/algebra.rs:302:7
+    |
+302 | #[cfg(kani)]
+    |       ^^^^
+    |
+    = help: expected names are: `docsrs`, `feature`, and `test` and 34 more
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(kani)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: `trit-core-orig` (lib) generated 1 warning
+   Compiling r29-miri-ws v0.1.0 (/mnt/e/tmp/trit-parity-tools-20261222/r29-evidence/r29-miri-ws)
+    Finished `release` profile [optimized] target(s) in 12.24s
+     Running `/tmp/trit-parity-tools-20261222/r29-native-target/release/assign_pos`
+MIRI_ASSIGN_PASS cases=20000 bb_none=243 fold_to_none=72 kept_some=14925 shape_err=4958
+MIRI_ASSIGN_NATIVE_EXIT=0

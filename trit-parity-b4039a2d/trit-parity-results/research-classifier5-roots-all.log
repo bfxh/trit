@@ -1,0 +1,12 @@
+=== root 1 ===
+n=5 depth=5 top=0 root_mask=1 result=NONE timeout=0 limit_hit=0 seconds=0.057 visited=155844 expanded=2634 memo_hits=210 failed=2419
+=== root 5 ===
+n=5 depth=5 top=0 root_mask=5 result=NONE timeout=0 limit_hit=0 seconds=0.654 visited=2254681 expanded=18307 memo_hits=4484 failed=18165
+=== root 21 ===
+n=5 depth=5 top=0 root_mask=21 result=NONE timeout=0 limit_hit=0 seconds=0.835 visited=2805011 expanded=22545 memo_hits=5917 failed=22246
+=== root 85 ===
+n=5 depth=5 top=0 root_mask=85 result=NONE timeout=0 limit_hit=0 seconds=0.640 visited=2047582 expanded=16541 memo_hits=3526 failed=16365
+=== root 341 ===
+n=5 depth=5 top=0 root_mask=341 result=NONE timeout=0 limit_hit=0 seconds=0.212 visited=700956 expanded=5871 memo_hits=670 failed=5813
+=== root 342 ===
+n=5 depth=5 top=0 root_mask=342 result=NONE timeout=0 limit_hit=0 seconds=0.647 visited=2070916 expanded=16818 memo_hits=3351 failed=16555

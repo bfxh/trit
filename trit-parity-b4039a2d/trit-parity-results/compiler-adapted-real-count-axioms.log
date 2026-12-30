@@ -1,0 +1,20 @@
+=== AuditAdaptedRealCount typecheck ===
+'trit_core.bulk.TriVec.count_unknowns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'trit_core.bulk.TriVec.impl.len' depends on axioms: [propext, Quot.sound]
+'trit_core.bulk.TriVec.is_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'trit_core.bulk.TriVec.words' depends on axioms: [propext, Classical.choice, Quot.sound]
+'trit_core.core.num.U64.count_ones' depends on axioms: [propext, Quot.sound]
+'trit_core.core.option.Option.as_ref' depends on axioms: [propext, Quot.sound]
+'ExtractAdaptedRealCount.len_refines' depends on axioms: [propext, Quot.sound]
+'ExtractAdaptedRealCount.is_empty_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealCount.words_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealCount.count_unknowns_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealCount.count_unknowns_refines_packed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealCount.countUnknowns_le_of_wellFormed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealCount.count_unknowns_refines_of_wellFormed' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ExtractAdaptedRealCount.count_unknowns_refines_packed_of_wellFormed' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+EXIT=0

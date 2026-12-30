@@ -1,0 +1,28 @@
+=== AuditAdaptedRealQbw typecheck ===
+'trit_core.bulk.TriVec.is_binary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'trit_core.bulk.TriVec.to_bools' depends on axioms: [propext, Classical.choice, Quot.sound]
+'trit_core.bulk.TriVec.try_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'trit_core.bulk.TriVec.word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'trit_core.bulk.TriVec.try_get' depends on axioms: [propext, Classical.choice, Quot.sound]
+'trit_core.bulk.TriVec.get' depends on axioms: [propext, Classical.choice, Quot.sound]
+'trit_core.value.Ternary.is_true' depends on axioms: [propext, Quot.sound]
+'trit_core.core.option.Option.as_ref' depends on axioms: [propext, Quot.sound]
+'trit_core.core.option.Option.map_or' depends on axioms: [propext, Quot.sound]
+'trit_core.core.option.Option.is_none_or' depends on axioms: [propext, Quot.sound]
+'trit_core.core.result.Result.unwrap_or_else' depends on axioms: [propext, Quot.sound]
+'trit_core.core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ExtractAdaptedRealQuery.is_binary_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealQuery.to_bools_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealQuery.try_word_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealQuery.try_word_ge_err' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealQuery.try_word_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealQuery.word_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealQuery.word_ge_panic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealQuery.try_get_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealQuery.try_get_ge_err' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealQuery.try_get_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealQuery.get_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealQuery.get_ge_panic' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

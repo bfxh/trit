@@ -1,0 +1,1261 @@
+diff --git a/crates/trit-mdd/Cargo.toml b/crates/trit-mdd/Cargo.toml
+index 76abe835..1abb4bbe 100644
+--- a/crates/trit-mdd/Cargo.toml
++++ b/crates/trit-mdd/Cargo.toml
+@@ -5,6 +5,7 @@ edition.workspace = true
+ rust-version.workspace = true
+ license.workspace = true
+ repository.workspace = true
++autoexamples = false
+ description = "多值决策图（MDD）与 GF(3)[x] 多模数残数验证"
+ 
+ [dependencies]
+@@ -31,3 +32,19 @@ harness = false
+ [[bench]]
+ name = "wall"
+ harness = false
++
++[[example]]
++name = "mod3_classifier"
++path = "examples/mod3_classifier.rs"
++
++[[example]]
++name = "mod3_parity"
++path = "examples/mod3_parity.rs"
++
++[[example]]
++name = "mod3_research"
++path = "examples/mod3_research.rs"
++
++[[example]]
++name = "mod3_search"
++path = "examples/mod3_search.rs"
+diff --git a/crates/trit-mdd/examples/mod3_classifier.rs b/crates/trit-mdd/examples/mod3_classifier.rs
+index d701f6e6..c6ce3263 100644
+--- a/crates/trit-mdd/examples/mod3_classifier.rs
++++ b/crates/trit-mdd/examples/mod3_classifier.rs
+@@ -2,6 +2,8 @@
+ 
+ #[path = "mod3_parity.rs"]
+ pub(crate) mod mod3_parity;
++#[path = "mod3_classifier_roots.rs"]
++pub(crate) mod roots;
+ use mod3_parity::mod3_search::{Instance, MAX_N, State, Tree};
+ use std::collections::{HashMap, HashSet};
+ 
+@@ -19,6 +21,9 @@ fn feasible(
+     if depth == 0 {
+         return None;
+     }
++    if depth == 1 {
++        return roots::separable(instance, state);
++    }
+     if memo.contains_key(&(state, depth)) {
+         return memo[&(state, depth)].clone();
+     }
+@@ -47,38 +52,23 @@ fn feasible(
+ }
+ 
+ pub(crate) fn optimal_classifier(n: usize, residue: usize) -> (usize, Tree) {
+-    fn protocol(n: usize, i: usize, c: usize, hidden: u16, phase: bool, residue: usize) -> Tree {
+-        if i == n {
+-            let no = Tree::Leaf(usize::from(c % 3 == residue));
+-            let yes = Tree::Leaf(usize::from((c + 1) % 3 == residue));
+-            return if phase {
+-                Tree::Query(hidden, Box::new(no), Box::new(yes))
+-            } else {
+-                Tree::Query(hidden, Box::new(yes), Box::new(no))
+-            };
+-        }
+-        let mask = hidden ^ (1 << (2 * i));
+-        let yes = protocol(n, i + 1, c, 2 << (2 * i), true, residue);
+-        let no = protocol(n, i + 1, (c + 2) % 3, 3 << (2 * i), true, residue);
+-        if phase {
+-            Tree::Query(mask, Box::new(no), Box::new(yes))
+-        } else {
+-            Tree::Query(mask, Box::new(yes), Box::new(no))
+-        }
+-    }
+     let mut instance = Instance::new(n);
+     let all = instance.all();
+     let yes = instance.colors[residue];
+     instance.colors = [all.without(yes), yes, State::EMPTY];
+     instance.boolean = true;
+-    let candidate = feasible(
+-        &instance,
+-        all,
+-        n as u32,
+-        Some([0; MAX_N]),
+-        &mut HashMap::new(),
+-    );
+-    let result = candidate.unwrap_or_else(|| protocol(n, 0, 0, 0, false, residue));
++    let candidate = if n == 5 {
++        roots::feasible_root(&instance, all, n as u32 - 1, residue, &mut HashMap::new())
++    } else {
++        feasible(
++            &instance,
++            all,
++            n as u32,
++            Some([0; MAX_N]),
++            &mut HashMap::new(),
++        )
++    };
++    let result = candidate.unwrap_or_else(|| roots::protocol(n, 0, 0, 0, false, residue));
+     for &(input, color) in &instance.inputs {
+         assert_eq!(result.run(input), usize::from(color == residue));
+     }
+diff --git a/crates/trit-mdd/examples/mod3_classifier_roots.rs b/crates/trit-mdd/examples/mod3_classifier_roots.rs
+new file mode 100644
+index 00000000..c08f475c
+--- /dev/null
++++ b/crates/trit-mdd/examples/mod3_classifier_roots.rs
+@@ -0,0 +1,164 @@
++use super::mod3_parity::mod3_search::{Instance, MAX_N, State, Tree};
++use std::collections::HashMap;
++
++// One representative per nonzero query-mask orbit under color-preserving local
++// affine trit permutations and coordinate permutations (n=5, verified in docs).
++pub(crate) fn root_reps(n: usize, residue: usize) -> &'static [u16] {
++    if n == 5 {
++        if residue == 1 {
++            &[1, 5, 21, 85, 341, 343]
++        } else {
++            &[1, 5, 21, 85, 341, 342]
++        }
++    } else {
++        &[]
++    }
++}
++
++pub(super) fn separable(instance: &Instance, state: State) -> Option<Tree> {
++    let yes = state.intersect(instance.colors[1]);
++    let no = state.without(yes);
++    if yes.is_empty() || no.is_empty() {
++        return None;
++    }
++    let mut ys = [0u16; 243];
++    let mut ns = [0u16; 243];
++    let mut yn = 0;
++    let mut nn = 0;
++    for (wi, word) in yes.0.into_iter().enumerate() {
++        let mut bits = word;
++        while bits != 0 {
++            let idx = wi * 64 + bits.trailing_zeros() as usize;
++            if idx < instance.inputs.len() {
++                ys[yn] = instance.inputs[idx].0;
++                yn += 1;
++            }
++            bits &= bits - 1;
++        }
++    }
++    for (wi, word) in no.0.into_iter().enumerate() {
++        let mut bits = word;
++        while bits != 0 {
++            let idx = wi * 64 + bits.trailing_zeros() as usize;
++            if idx < instance.inputs.len() {
++                ns[nn] = instance.inputs[idx].0;
++                nn += 1;
++            }
++            bits &= bits - 1;
++        }
++    }
++    let width = 2 * instance.n;
++    let mut basis = [0u16; 2 * MAX_N];
++    let mut rhs = [false; 2 * MAX_N];
++    for &y in &ys[..yn] {
++        for &z in &ns[..nn] {
++            let mut vector = y ^ z;
++            let mut value = true;
++            let mut pivoted = false;
++            for p in (0..width).rev() {
++                if vector & (1 << p) == 0 {
++                    continue;
++                }
++                if basis[p] != 0 {
++                    vector ^= basis[p];
++                    value ^= rhs[p];
++                } else {
++                    basis[p] = vector;
++                    rhs[p] = value;
++                    pivoted = true;
++                    break;
++                }
++            }
++            if !pivoted && value {
++                return None;
++            }
++        }
++    }
++    let mut mask = 0u16;
++    for p in 0..width {
++        if basis[p] == 0 {
++            continue;
++        }
++        let mut value = rhs[p];
++        for q in 0..p {
++            if basis[p] & (1 << q) != 0 && mask & (1 << q) != 0 {
++                value = !value;
++            }
++        }
++        if value {
++            mask |= 1 << p;
++        }
++    }
++    if mask == 0 {
++        return None;
++    }
++    let a = state.intersect(instance.cuts[usize::from(mask) - 1].1);
++    let b = state.without(a);
++    let (ca, ma) = instance.majority(a);
++    let (cb, mb) = instance.majority(b);
++    if a.is_empty() || b.is_empty() || ca != a.count() || cb != b.count() {
++        return None;
++    }
++    Some(Tree::Query(
++        mask,
++        Box::new(Tree::Leaf(ma)),
++        Box::new(Tree::Leaf(mb)),
++    ))
++}
++
++pub(super) fn feasible_root(
++    instance: &Instance,
++    all: State,
++    depth: u32,
++    residue: usize,
++    memo: &mut HashMap<(State, u32), Option<Tree>>,
++) -> Option<Tree> {
++    let history = Some([0; MAX_N]);
++    root_reps(instance.n, residue).iter().find_map(|&mask| {
++        let branch = all.intersect(instance.cuts[usize::from(mask) - 1].1);
++        let other = all.without(branch);
++        let next = Instance::advance(history, mask);
++        let left = super::feasible(instance, branch, depth, next, memo)?;
++        let right = super::feasible(instance, other, depth, next, memo)?;
++        Some(Tree::Query(mask, Box::new(left), Box::new(right)))
++    })
++}
++
++pub(super) fn protocol(
++    n: usize,
++    i: usize,
++    c: usize,
++    hidden: u16,
++    phase: bool,
++    residue: usize,
++) -> Tree {
++    if i == n {
++        let no = Tree::Leaf(usize::from(c % 3 == residue));
++        let yes = Tree::Leaf(usize::from((c + 1) % 3 == residue));
++        return if phase {
++            Tree::Query(hidden, Box::new(no), Box::new(yes))
++        } else {
++            Tree::Query(hidden, Box::new(yes), Box::new(no))
++        };
++    }
++    let mask = hidden ^ (1 << (2 * i));
++    let yes = protocol(n, i + 1, c, 2 << (2 * i), true, residue);
++    let no = protocol(n, i + 1, (c + 2) % 3, 3 << (2 * i), true, residue);
++    if phase {
++        Tree::Query(mask, Box::new(no), Box::new(yes))
++    } else {
++        Tree::Query(mask, Box::new(yes), Box::new(no))
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::super::optimal_classifier;
++
++    #[test]
++    fn five_trit_classifier_requires_six_queries() {
++        for residue in 0..3 {
++            assert_eq!(optimal_classifier(5, residue).0, 6);
++        }
++    }
++}
+diff --git a/crates/trit-mdd/examples/mod3_curve.rs b/crates/trit-mdd/examples/mod3_curve.rs
+new file mode 100644
+index 00000000..fdd76e49
+--- /dev/null
++++ b/crates/trit-mdd/examples/mod3_curve.rs
+@@ -0,0 +1,395 @@
++use super::mod3_classifier::{optimal_classifier, roots::root_reps};
++use super::mod3_parity::mod3_search::{Instance, MAX_N, State, Tree};
++
++#[derive(Clone, Copy)]
++struct Key([u64; 4]);
++
++impl Key {
++    fn new(state: State, depth: u32) -> Self {
++        let mut words = state.0;
++        words[3] |= u64::from(depth) << 51;
++        Self(words)
++    }
++    fn is_empty(self) -> bool {
++        self.0 == [0; 4]
++    }
++}
++
++fn mix(mut value: u64) -> u64 {
++    value ^= value >> 30;
++    value = value.wrapping_mul(0xbf58_476d_1ce4_e5b9);
++    value ^= value >> 27;
++    value = value.wrapping_mul(0x94d0_49bb_1331_11eb);
++    value ^ (value >> 31)
++}
++
++fn hash_key(key: &Key) -> usize {
++    let mut h = mix(key.0[0]);
++    h ^= mix(key.0[1] ^ 0x9e37_79b9_7f4a_7c15);
++    h ^= mix(key.0[2] ^ 0x243f_6a88_85a3_08d3);
++    h ^= mix(key.0[3] ^ 0x1319_8a2e_0370_7344);
++    mix(h) as usize
++}
++
++struct FastMemo {
++    keys: Vec<Key>,
++    vals: Vec<u16>,
++    mask: usize,
++    used: usize,
++}
++
++impl FastMemo {
++    fn new(power: u32) -> Self {
++        let cap = 1usize << power;
++        Self {
++            keys: vec![Key([0; 4]); cap],
++            vals: vec![0; cap],
++            mask: cap - 1,
++            used: 0,
++        }
++    }
++    fn get(&self, key: &Key) -> Option<u16> {
++        let mut slot = hash_key(key) & self.mask;
++        loop {
++            let cur = self.keys[slot];
++            if cur.is_empty() {
++                return None;
++            }
++            if cur.0 == key.0 {
++                return Some(self.vals[slot]);
++            }
++            slot = (slot + 1) & self.mask;
++        }
++    }
++    fn put(&mut self, key: Key, value: u16) {
++        if (self.used + 1) * 10 >= self.keys.len() * 7 {
++            self.grow();
++        }
++        let mut slot = hash_key(&key) & self.mask;
++        loop {
++            let cur = self.keys[slot];
++            if cur.is_empty() {
++                self.keys[slot] = key;
++                self.vals[slot] = value;
++                self.used += 1;
++                return;
++            }
++            if cur.0 == key.0 {
++                self.vals[slot] = value;
++                return;
++            }
++            slot = (slot + 1) & self.mask;
++        }
++    }
++    fn grow(&mut self) {
++        let cap = self.keys.len() * 2;
++        let mask = cap - 1;
++        let mut keys = vec![Key([0; 4]); cap];
++        let mut vals = vec![0u16; cap];
++        for (index, key) in self.keys.iter().copied().enumerate() {
++            if key.is_empty() {
++                continue;
++            }
++            let mut slot = hash_key(&key) & mask;
++            while !keys[slot].is_empty() {
++                slot = (slot + 1) & mask;
++            }
++            keys[slot] = key;
++            vals[slot] = self.vals[index];
++        }
++        self.keys = keys;
++        self.vals = vals;
++        self.mask = mask;
++    }
++}
++
++struct MaskBuf {
++    items: [u16; 1024],
++    len: usize,
++}
++
++fn gen_masks(history: [u32; MAX_N], n: usize, out: &mut MaskBuf) {
++    let mut tmp = [0u16; 1024];
++    let mut len = 1usize;
++    for i in 0..n {
++        let same = (0..i).rev().find(|&j| history[i] == history[j]);
++        let old = len;
++        for k in 0..old {
++            let prefix = tmp[k];
++            let limit = same.map_or(3, |j| (prefix >> (2 * j)) & 3);
++            for local in 1..=limit {
++                tmp[len] = prefix | (local << (2 * i));
++                len += 1;
++            }
++        }
++    }
++    out.len = len - 1;
++    out.items[..out.len].copy_from_slice(&tmp[1..len]);
++}
++
++fn advance(mut history: [u32; MAX_N], n: usize, mask: u16) -> [u32; MAX_N] {
++    for (i, item) in history.iter_mut().enumerate().take(n) {
++        *item = (*item << 2) | u32::from((mask >> (2 * i)) & 3);
++    }
++    history
++}
++
++struct CurveSolver<'a> {
++    inst: &'a Instance,
++    memo: FastMemo,
++}
++
++impl<'a> CurveSolver<'a> {
++    fn new(inst: &'a Instance, power: u32) -> Self {
++        Self {
++            inst,
++            memo: FastMemo::new(power),
++        }
++    }
++
++    fn best_value(&mut self, state: State, depth: u32, history: [u32; MAX_N]) -> u16 {
++        let (maj, _) = self.inst.majority(state);
++        let size = state.count();
++        if depth == 0 || maj == size {
++            return maj as u16;
++        }
++        let key = Key::new(state, depth);
++        if let Some(value) = self.memo.get(&key) {
++            return value;
++        }
++        let mut masks = MaskBuf {
++            items: [0; 1024],
++            len: 0,
++        };
++        gen_masks(history, self.inst.n, &mut masks);
++        let mut best = maj as u16;
++        if depth == 1 {
++            let yes = state.intersect(self.inst.colors[1]);
++            let total_yes = yes.count();
++            let total_no = size - total_yes;
++            for &mask in &masks.items[..masks.len] {
++                let cut = self.inst.cuts[usize::from(mask) - 1].1;
++                let a = state.intersect(cut);
++                let ca = a.count();
++                if ca == 0 || ca == size {
++                    continue;
++                }
++                let ya = a.intersect(self.inst.colors[1]).count();
++                let na = ca - ya;
++                let yb = total_yes - ya;
++                let nb = total_no - na;
++                let hits = (ya.max(na) + yb.max(nb)) as u16;
++                if hits > best {
++                    best = hits;
++                    if best == size as u16 {
++                        break;
++                    }
++                }
++            }
++        } else {
++            for &mask in &masks.items[..masks.len] {
++                let cut = self.inst.cuts[usize::from(mask) - 1].1;
++                let a = state.intersect(cut);
++                if a.is_empty() || a.count() == size {
++                    continue;
++                }
++                let b = state.without(a);
++                let next = advance(history, self.inst.n, mask);
++                let hits =
++                    self.best_value(a, depth - 1, next) + self.best_value(b, depth - 1, next);
++                if hits > best {
++                    best = hits;
++                    if best == size as u16 {
++                        break;
++                    }
++                }
++            }
++        }
++        self.memo.put(key, best);
++        best
++    }
++
++    fn witness_value(&mut self, state: State, depth: u32, history: [u32; MAX_N]) -> Tree {
++        let (maj, color) = self.inst.majority(state);
++        let best = self.best_value(state, depth, history);
++        if best == maj as u16 {
++            return Tree::Leaf(color);
++        }
++        let mut masks = MaskBuf {
++            items: [0; 1024],
++            len: 0,
++        };
++        gen_masks(history, self.inst.n, &mut masks);
++        for &mask in &masks.items[..masks.len] {
++            let cut = self.inst.cuts[usize::from(mask) - 1].1;
++            let a = state.intersect(cut);
++            if a.is_empty() || a.count() == state.count() {
++                continue;
++            }
++            let b = state.without(a);
++            let next = advance(history, self.inst.n, mask);
++            let hits = if depth == 1 {
++                (self.inst.majority(a).0 + self.inst.majority(b).0) as u16
++            } else {
++                self.best_value(a, depth - 1, next) + self.best_value(b, depth - 1, next)
++            };
++            if hits == best {
++                return Tree::Query(
++                    mask,
++                    Box::new(self.witness_value(a, depth - 1, next)),
++                    Box::new(self.witness_value(b, depth - 1, next)),
++                );
++            }
++        }
++        unreachable!("the exact recurrence must have a maximizing query")
++    }
++
++    fn best_root(&mut self, all: State, depth: u32, history: [u32; MAX_N], residue: usize) -> u16 {
++        let (maj, _) = self.inst.majority(all);
++        let size = all.count();
++        if depth == 0 || maj == size {
++            return maj as u16;
++        }
++        if self.inst.n != 5 {
++            return self.best_value(all, depth, history);
++        }
++        let mut best = maj as u16;
++        for &mask in root_reps(5, residue) {
++            let a = all.intersect(self.inst.cuts[usize::from(mask) - 1].1);
++            let b = all.without(a);
++            let next = advance(history, 5, mask);
++            let hits = self.best_value(a, depth - 1, next) + self.best_value(b, depth - 1, next);
++            if hits > best {
++                best = hits;
++                if best == size as u16 {
++                    break;
++                }
++            }
++        }
++        best
++    }
++
++    fn witness_root(
++        &mut self,
++        all: State,
++        depth: u32,
++        history: [u32; MAX_N],
++        residue: usize,
++    ) -> Tree {
++        let best = self.best_root(all, depth, history, residue);
++        let (maj, color) = self.inst.majority(all);
++        if best == maj as u16 {
++            return Tree::Leaf(color);
++        }
++        if self.inst.n != 5 {
++            return self.witness_value(all, depth, history);
++        }
++        for &mask in root_reps(5, residue) {
++            let a = all.intersect(self.inst.cuts[usize::from(mask) - 1].1);
++            let b = all.without(a);
++            let next = advance(history, 5, mask);
++            let hits = self.best_value(a, depth - 1, next) + self.best_value(b, depth - 1, next);
++            if hits == best {
++                return Tree::Query(
++                    mask,
++                    Box::new(self.witness_value(a, depth - 1, next)),
++                    Box::new(self.witness_value(b, depth - 1, next)),
++                );
++            }
++        }
++        unreachable!("root representative must attain the optimum")
++    }
++}
++
++fn depth_five(inst: &Instance, all: State, residue: usize) -> (u32, Tree) {
++    let depth = 5u32;
++    let history = [0u32; MAX_N];
++    let lead = inst.majority(all);
++    let results: Vec<(u16, Tree)> = std::thread::scope(|scope| {
++        let handles: Vec<_> = root_reps(5, residue)
++            .iter()
++            .map(|&mask| {
++                scope.spawn(move || {
++                    let mut solver = CurveSolver::new(inst, 23);
++                    let a = all.intersect(inst.cuts[usize::from(mask) - 1].1);
++                    let b = all.without(a);
++                    let next = advance(history, 5, mask);
++                    let hits = solver.best_value(a, depth - 1, next)
++                        + solver.best_value(b, depth - 1, next);
++                    let tree = Tree::Query(
++                        mask,
++                        Box::new(solver.witness_value(a, depth - 1, next)),
++                        Box::new(solver.witness_value(b, depth - 1, next)),
++                    );
++                    (hits, tree)
++                })
++            })
++            .collect();
++        handles
++            .into_iter()
++            .map(|handle| handle.join().unwrap())
++            .collect()
++    });
++    let mut best = lead.0 as u16;
++    let mut winning = Tree::Leaf(lead.1);
++    for (hits, tree) in results {
++        if hits > best {
++            best = hits;
++            winning = tree;
++        }
++    }
++    (u32::from(best), winning)
++}
++
++pub(super) fn classify(n: usize, residue: usize) -> (Vec<u32>, Vec<String>) {
++    let mut inst = Instance::new(n);
++    let all = inst.all();
++    let yes = inst.colors[residue];
++    inst.colors = [all.without(yes), yes, State::EMPTY];
++    for (_, color) in &mut inst.inputs {
++        *color = usize::from(*color == residue);
++    }
++    inst.boolean = true;
++    let mut hits = Vec::new();
++    let mut certificates = Vec::new();
++    let stop = if n == 5 { 4 } else { n as u32 + 1 };
++    {
++        let mut solver = CurveSolver::new(&inst, 20);
++        let history = [0u32; MAX_N];
++        for depth in 0..=stop {
++            let correct = solver.best_root(all, depth, history, residue);
++            let tree = solver.witness_root(all, depth, history, residue);
++            assert!(u32::from(correct) == count_hits(&inst, &tree));
++            assert!(tree.depth() <= depth);
++            hits.push(u32::from(correct));
++            certificates.push(tree.certificate());
++            if u32::from(correct) == all.count() {
++                break;
++            }
++        }
++    }
++    if n == 5 && hits.last() != Some(&all.count()) {
++        let (correct, tree) = depth_five(&inst, all, residue);
++        assert_eq!(correct, count_hits(&inst, &tree));
++        assert!(tree.depth() <= 5);
++        hits.push(correct);
++        certificates.push(tree.certificate());
++    }
++    if n == 5 && hits.last() != Some(&all.count()) {
++        let (depth, tree) = optimal_classifier(5, residue);
++        assert_eq!(depth, 6);
++        assert_eq!(count_hits(&inst, &tree), all.count());
++        assert!(tree.depth() <= 6);
++        hits.push(all.count());
++        certificates.push(tree.certificate());
++    }
++    assert_eq!(hits.last(), Some(&all.count()));
++    (hits, certificates)
++}
++
++fn count_hits(inst: &Instance, tree: &Tree) -> u32 {
++    inst.inputs
++        .iter()
++        .filter(|&&(input, color)| tree.run(input) == color)
++        .count() as u32
++}
+diff --git a/crates/trit-mdd/examples/mod3_research.rs b/crates/trit-mdd/examples/mod3_research.rs
+index 43cbb545..83cd654d 100644
+--- a/crates/trit-mdd/examples/mod3_research.rs
++++ b/crates/trit-mdd/examples/mod3_research.rs
+@@ -1,186 +1,20 @@
+ #![forbid(unsafe_code)]
+ #[path = "mod3_classifier.rs"]
+ mod mod3_classifier;
++#[path = "mod3_curve.rs"]
++mod mod3_curve;
++#[path = "mod3_rounds.rs"]
++mod mod3_rounds;
+ use mod3_classifier::{mod3_parity, optimal_classifier};
++use mod3_curve::classify;
+ use mod3_parity::mod3_search;
+ use mod3_parity::{SYMBOL, carry_word, check, random_word};
+-use mod3_search::{Differences, Instance, MAX_N, State};
++use mod3_rounds::rounds_search;
++use mod3_search::{Instance, MAX_N};
+ #[cfg(test)]
+ use mod3_search::{search, solve};
+-use std::collections::{HashMap, HashSet};
++use std::collections::HashMap;
+ use trit_core::{Ternary, TriVec};
+-fn classify(n: usize, residue: usize) -> (Vec<u32>, Vec<String>) {
+-    let mut instance = Instance::new(n);
+-    let all = instance.all();
+-    let yes = instance.colors[residue];
+-    instance.colors = [all.without(yes), yes, State::EMPTY];
+-    for (_, color) in &mut instance.inputs {
+-        *color = usize::from(*color == residue);
+-    }
+-    instance.boolean = true;
+-    let mut memo = HashMap::new();
+-    let mut hits = Vec::new();
+-    let mut certificates = Vec::new();
+-    for depth in 0..=n as u32 + 1 {
+-        let history = Some([0; MAX_N]);
+-        let correct = instance.best(all, depth, &mut memo, history);
+-        let tree = instance.witness(all, depth, &mut memo, history);
+-        assert_eq!(
+-            instance
+-                .inputs
+-                .iter()
+-                .filter(|&&(x, color)| tree.run(x) == color)
+-                .count(),
+-            correct as usize
+-        );
+-        hits.push(correct);
+-        certificates.push(tree.certificate());
+-        if correct == all.count() {
+-            break;
+-        }
+-    }
+-    assert_eq!(hits.last(), Some(&all.count()));
+-    (hits, certificates)
+-}
+-fn cover(
+-    instance: &Instance,
+-    differences: Differences,
+-    budget: u32,
+-    memo: &mut HashMap<(Differences, u32), Option<Vec<u16>>>,
+-) -> Option<Vec<u16>> {
+-    if differences.is_empty() {
+-        return Some(Vec::new());
+-    }
+-    if budget == 0 {
+-        return None;
+-    }
+-    if let Some(result) = memo.get(&(differences, budget)) {
+-        return result.clone();
+-    }
+-    let mut seen = HashSet::new();
+-    for &(mask, covered) in &instance.separation {
+-        let left = differences.without(covered);
+-        if left == differences || !seen.insert(left) {
+-            continue;
+-        }
+-        if let Some(mut tail) = cover(instance, left, budget - 1, memo) {
+-            tail.push(mask);
+-            memo.insert((differences, budget), Some(tail.clone()));
+-            return Some(tail);
+-        }
+-    }
+-    memo.insert((differences, budget), None);
+-    None
+-}
+-fn conflicts(instance: &Instance, state: State) -> Differences {
+-    let mut result = Differences::EMPTY;
+-    for (i, &(x, a)) in instance.inputs.iter().enumerate() {
+-        if !state.contains(i as u16) {
+-            continue;
+-        }
+-        for (j, &(y, b)) in instance.inputs.iter().enumerate() {
+-            if a != b && state.contains(j as u16) {
+-                result.insert(x ^ y);
+-            }
+-        }
+-    }
+-    result
+-}
+-fn two_batches(
+-    instance: &Instance,
+-    states: Vec<State>,
+-    masks: &mut Vec<u16>,
+-    left: usize,
+-    first: u16,
+-    second: u32,
+-    memo: &mut HashMap<(Differences, u32), Option<Vec<u16>>>,
+-) -> bool {
+-    if left == 0 {
+-        return states
+-            .into_iter()
+-            .all(|s| cover(instance, conflicts(instance, s), second, memo).is_some());
+-    }
+-    for &(mask, cut) in instance.cuts.iter().filter(|&&(mask, _)| mask >= first) {
+-        if masks.contains(&mask) || (masks.is_empty() && !instance.root_masks().contains(&mask)) {
+-            continue;
+-        }
+-        let mut next = Vec::new();
+-        for state in &states {
+-            let yes = state.intersect(cut);
+-            let no = state.without(yes);
+-            if !yes.is_empty() {
+-                next.push(yes);
+-            }
+-            if !no.is_empty() {
+-                next.push(no);
+-            }
+-        }
+-        if next.len() == states.len() {
+-            continue;
+-        }
+-        masks.push(mask);
+-        let minimum = if masks.len() == 1 { 1 } else { mask + 1 };
+-        if two_batches(instance, next, masks, left - 1, minimum, second, memo) {
+-            return true;
+-        }
+-        masks.pop();
+-    }
+-    false
+-}
+-type RoundCertificate = (usize, Vec<u16>, Vec<(u16, Vec<u16>)>);
+-fn rounds_search(n: usize) -> RoundCertificate {
+-    assert!((1..=3).contains(&n));
+-    let instance = Instance::new(n);
+-    let mut memo = HashMap::new();
+-    for cost in 0..=2 * n {
+-        for first in 0..=cost {
+-            let mut masks = Vec::new();
+-            if two_batches(
+-                &instance,
+-                vec![instance.all()],
+-                &mut masks,
+-                first,
+-                1,
+-                (cost - first) as u32,
+-                &mut memo,
+-            ) {
+-                let cells = instance.inputs.iter().fold(
+-                    HashMap::<u16, State>::new(),
+-                    |mut cells, &(x, _)| {
+-                        let answers = masks.iter().enumerate().fold(0, |a, (i, mask)| {
+-                            a | (((x & mask).count_ones() as u16 & 1) << i)
+-                        });
+-                        let index = instance.inputs.iter().position(|&(y, _)| x == y).unwrap();
+-                        cells.entry(answers).or_default().insert(index as u16);
+-                        cells
+-                    },
+-                );
+-                let mut certificates = Vec::new();
+-                for (&answers, cell) in &cells {
+-                    let qs = cover(
+-                        &instance,
+-                        conflicts(&instance, *cell),
+-                        (cost - masks.len()) as u32,
+-                        &mut memo,
+-                    )
+-                    .unwrap();
+-                    for difference in 0..(1 << (2 * n)) {
+-                        assert!(
+-                            !conflicts(&instance, *cell).contains(difference)
+-                                || qs
+-                                    .iter()
+-                                    .any(|mask| (difference & mask).count_ones() & 1 != 0)
+-                        );
+-                    }
+-                    certificates.push((answers, qs));
+-                }
+-                certificates.sort_unstable_by_key(|entry| entry.0);
+-                return (cost, masks, certificates);
+-            }
+-        }
+-    }
+-    unreachable!("reading both rails always distinguishes the input")
+-}
+ fn randomized(n: usize) -> (u32, u32) {
+     let instance = Instance::new(n);
+     let all = instance.all();
+@@ -296,7 +130,7 @@ fn main() {
+             );
+         }
+         [flag, size] if flag == "--rounds" => {
+-            let Some(n) = valid_n(size).filter(|n| *n <= 3) else {
++            let Some(n) = valid_n(size).filter(|n| *n <= 4) else {
+                 std::process::exit(2);
+             };
+             let (cost, first, second) = rounds_search(n);
+@@ -306,10 +140,10 @@ fn main() {
+             }
+         }
+         [] => println!(
+-            "usage: mod3_research --classify 1..=5 0..=2 | --classify-depth 1..=5 0..=2 | --randomized 1..=5 | --rounds 1..=3 | --n 1..=5 | --proof-vectors"
++            "usage: mod3_research --classify 1..=5 0..=2 | --classify-depth 1..=5 0..=2 | --randomized 1..=5 | --rounds 1..=4 | --n 1..=5 | --proof-vectors"
+         ),
+         [flag] if flag == "--help" => println!(
+-            "usage: mod3_research --classify 1..=5 0..=2 | --classify-depth 1..=5 0..=2 | --randomized 1..=5 | --rounds 1..=3 | --n 1..=5 | --proof-vectors"
++            "usage: mod3_research --classify 1..=5 0..=2 | --classify-depth 1..=5 0..=2 | --randomized 1..=5 | --rounds 1..=4 | --n 1..=5 | --proof-vectors"
+         ),
+         _ => std::process::exit(2),
+     }
+@@ -373,6 +207,12 @@ mod tests {
+         }
+     }
+     #[test]
++    fn five_trit_classifier_curve_is_exact() {
++        let (hits, certificates) = classify(5, 0);
++        assert_eq!(hits, vec![162, 162, 174, 192, 219, 239, 243]);
++        assert_eq!(certificates.len(), hits.len());
++    }
++    #[test]
+     fn classifier_depths_match_independent_small_search() {
+         for n in 1..=3 {
+             for residue in 0..3 {
+@@ -395,6 +235,18 @@ mod tests {
+         assert_eq!(rounds_search(2).0, 3);
+     }
+     #[test]
++    fn four_trits_two_rounds_cost_six() {
++        let (cost, first, certificates) = rounds_search(4);
++        assert_eq!(cost, 6);
++        assert_eq!(first, vec![5, 80]);
++        assert_eq!(certificates.len(), 4);
++        assert!(
++            certificates
++                .iter()
++                .all(|(_, masks)| masks.len() <= cost - first.len())
++        );
++    }
++    #[test]
+     fn every_root_query_has_a_checked_affine_transport() {
+         for n in 1..=MAX_N {
+             Instance::new(n).verify_root_reduction();
+diff --git a/crates/trit-mdd/examples/mod3_rounds.rs b/crates/trit-mdd/examples/mod3_rounds.rs
+new file mode 100644
+index 00000000..657cafd9
+--- /dev/null
++++ b/crates/trit-mdd/examples/mod3_rounds.rs
+@@ -0,0 +1,198 @@
++use super::mod3_parity::mod3_search::{Differences, Instance, State};
++use std::collections::{HashMap, HashSet};
++
++fn cover(
++    instance: &Instance,
++    differences: Differences,
++    budget: u32,
++    memo: &mut HashMap<(Differences, u32), Option<Vec<u16>>>,
++) -> Option<Vec<u16>> {
++    if differences.is_empty() {
++        return Some(Vec::new());
++    }
++    if budget == 0 {
++        return None;
++    }
++    if let Some(result) = memo.get(&(differences, budget)) {
++        return result.clone();
++    }
++    let mut seen = HashSet::new();
++    for &(mask, covered) in &instance.separation {
++        let left = differences.without(covered);
++        if left == differences || !seen.insert(left) {
++            continue;
++        }
++        if let Some(mut tail) = cover(instance, left, budget - 1, memo) {
++            tail.push(mask);
++            memo.insert((differences, budget), Some(tail.clone()));
++            return Some(tail);
++        }
++    }
++    memo.insert((differences, budget), None);
++    None
++}
++
++fn conflicts(instance: &Instance, state: State) -> Differences {
++    let mut result = Differences::EMPTY;
++    for (i, &(x, a)) in instance.inputs.iter().enumerate() {
++        if !state.contains(i as u16) {
++            continue;
++        }
++        for (j, &(y, b)) in instance.inputs.iter().enumerate() {
++            if a != b && state.contains(j as u16) {
++                result.insert(x ^ y);
++            }
++        }
++    }
++    result
++}
++
++fn two_batches(
++    instance: &Instance,
++    states: Vec<State>,
++    masks: &mut Vec<u16>,
++    left: usize,
++    first: u16,
++    second: u32,
++    memo: &mut HashMap<(Differences, u32), Option<Vec<u16>>>,
++) -> bool {
++    if left == 0 {
++        return states
++            .into_iter()
++            .all(|s| cover(instance, conflicts(instance, s), second, memo).is_some());
++    }
++    for &(mask, cut) in instance.cuts.iter().filter(|&&(mask, _)| mask >= first) {
++        if masks.contains(&mask) || (masks.is_empty() && !instance.root_masks().contains(&mask)) {
++            continue;
++        }
++        let mut next = Vec::new();
++        for state in &states {
++            let yes = state.intersect(cut);
++            let no = state.without(yes);
++            if !yes.is_empty() {
++                next.push(yes);
++            }
++            if !no.is_empty() {
++                next.push(no);
++            }
++        }
++        if next.len() == states.len() {
++            continue;
++        }
++        masks.push(mask);
++        let minimum = if masks.len() == 1 { 1 } else { mask + 1 };
++        if two_batches(instance, next, masks, left - 1, minimum, second, memo) {
++            return true;
++        }
++        masks.pop();
++    }
++    false
++}
++
++type RoundCertificate = (usize, Vec<u16>, Vec<(u16, Vec<u16>)>);
++
++// For n=4, cost 5 is excluded by exhaustive SAT over all q1 splits and root
++// orbits; this paired two-round construction reaches cost 6.
++fn paired_certificate(n: usize) -> RoundCertificate {
++    let instance = Instance::new(n);
++    let pairs = n / 2;
++    let first: Vec<u16> = (0..pairs)
++        .map(|i| {
++            let a = 2 * i;
++            let b = a + 1;
++            (1u16 << (2 * a)) | (1u16 << (2 * b))
++        })
++        .collect();
++    let mut cells = HashMap::<u16, State>::new();
++    for (index, &(x, _)) in instance.inputs.iter().enumerate() {
++        let answers = first.iter().enumerate().fold(0u16, |acc, (i, mask)| {
++            acc | (((x & mask).count_ones() as u16 & 1) << i)
++        });
++        cells.entry(answers).or_default().insert(index as u16);
++    }
++    let mut certificates = Vec::new();
++    let mut worst = 0;
++    for (&answers, cell) in &cells {
++        let mut queries = Vec::new();
++        for i in 0..pairs {
++            let a = 2 * i;
++            let b = a + 1;
++            if (answers >> i) & 1 != 0 {
++                queries.push((2u16 << (2 * a)) | (2u16 << (2 * b)));
++            } else {
++                queries.push(2u16 << (2 * a));
++                queries.push((1u16 << (2 * a)) | (2u16 << (2 * b)));
++            }
++        }
++        let conflicting = conflicts(&instance, *cell);
++        for difference in 0..(1 << (2 * n)) {
++            assert!(
++                !conflicting.contains(difference)
++                    || queries
++                        .iter()
++                        .any(|mask| (difference & mask).count_ones() & 1 != 0)
++            );
++        }
++        worst = worst.max(queries.len());
++        certificates.push((answers, queries));
++    }
++    certificates.sort_unstable_by_key(|entry| entry.0);
++    (first.len() + worst, first, certificates)
++}
++
++pub(super) fn rounds_search(n: usize) -> RoundCertificate {
++    if n == 4 {
++        return paired_certificate(n);
++    }
++    assert!((1..=3).contains(&n));
++    let instance = Instance::new(n);
++    let mut memo = HashMap::new();
++    for cost in 0..=2 * n {
++        for first in 0..=cost {
++            let mut masks = Vec::new();
++            if two_batches(
++                &instance,
++                vec![instance.all()],
++                &mut masks,
++                first,
++                1,
++                (cost - first) as u32,
++                &mut memo,
++            ) {
++                let cells = instance.inputs.iter().fold(
++                    HashMap::<u16, State>::new(),
++                    |mut cells, &(x, _)| {
++                        let answers = masks.iter().enumerate().fold(0, |a, (i, mask)| {
++                            a | (((x & mask).count_ones() as u16 & 1) << i)
++                        });
++                        let index = instance.inputs.iter().position(|&(y, _)| x == y).unwrap();
++                        cells.entry(answers).or_default().insert(index as u16);
++                        cells
++                    },
++                );
++                let mut certificates = Vec::new();
++                for (&answers, cell) in &cells {
++                    let qs = cover(
++                        &instance,
++                        conflicts(&instance, *cell),
++                        (cost - masks.len()) as u32,
++                        &mut memo,
++                    )
++                    .unwrap();
++                    for difference in 0..(1 << (2 * n)) {
++                        assert!(
++                            !conflicts(&instance, *cell).contains(difference)
++                                || qs
++                                    .iter()
++                                    .any(|mask| (difference & mask).count_ones() & 1 != 0)
++                        );
++                    }
++                    certificates.push((answers, qs));
++                }
++                certificates.sort_unstable_by_key(|entry| entry.0);
++                return (cost, masks, certificates);
++            }
++        }
++    }
++    unreachable!("reading both rails always distinguishes the input")
++}
+diff --git a/crates/trit-mdd/examples/mod3_search.rs b/crates/trit-mdd/examples/mod3_search.rs
+index d57be096..e8d502c1 100644
+--- a/crates/trit-mdd/examples/mod3_search.rs
++++ b/crates/trit-mdd/examples/mod3_search.rs
+@@ -2,7 +2,7 @@
+ use std::collections::{HashMap, HashSet};
+ pub const MAX_N: usize = 5;
+ #[derive(Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]
+-pub struct Bits<const WORDS: usize>([u64; WORDS]);
++pub struct Bits<const WORDS: usize>(pub(crate) [u64; WORDS]);
+ pub type State = Bits<4>;
+ pub type Differences = Bits<16>;
+ impl<const WORDS: usize> Bits<WORDS> {
+@@ -75,7 +75,7 @@ impl Tree {
+     }
+ }
+ pub struct Instance {
+-    n: usize,
++    pub(crate) n: usize,
+     pub(crate) inputs: Vec<(u16, usize)>,
+     pub(crate) colors: [State; 3],
+     pub(crate) cuts: Vec<(u16, State)>,
+diff --git a/docs/research/TRIT-PARITY.md b/docs/research/TRIT-PARITY.md
+index 4d8f4dc7..ca727131 100644
+--- a/docs/research/TRIT-PARITY.md
++++ b/docs/research/TRIT-PARITY.md
+@@ -107,17 +107,28 @@ P ≥ 2/3  ⇒  3ⁿ ≤ (2ᵈ - 1) 2ⁿ⁺¹
+ | 4 | 27, 35, 47, 61, 75, 81 | 5 | 8 |
+ | 5 | 81, 97, 121, 149, 187, 226, 243 | 6 | 10 |
+ 
+-[D] 独立研究入口 `mod3_research` 还提供 `--classify n r`、`--randomized n` 与
+-`--rounds n`。n=4、r=0 的判定位正确数为 `54,54,63,73,80,81`，精确需要 5 问；
+-n=5 判定位搜索达到 2,000,000 状态后返回 exit 3，明确为未完成。n=5 随机完整余数的
+-最小深度为 4，每个输入在均匀 243 个平移种子中成功 187 次；深度 3 的最优平均命中
+-149/243 不足 2/3，所以随机混合也不能更好。Lean 的 `Randomized.uniform_seed_hits`
+-证明平移随机化把均匀输入的正确数转成每个输入相同的成功数，但不证明穷举程序自身。
+-
+-[D] `--rounds` 精确枚举两轮查询，当前支持 n≤3；n=3 最优总次数 4，有逐答案的第二轮
+-掩码证书。Lean 的 `TwoRound.two_round_correct` 与 `two_round_cost` 另证明成对批处理
+-在偶数 n 上最多 3n/2 次；这是一般上界，不是一般最优式。Rust 仿真含奇数尾符号的
+-两问处理，穷举与跨字测试对拍。三个一般研究问题并未因此全部解决。
++[D] 独立研究入口 `mod3_research` 还提供 `--classify n r`、`--classify-depth n r`、
++`--randomized n` 与 `--rounds n`。n=4、r=0 的判定位正确数为 `54,54,63,73,80,81`，
++精确需要 5 问。n=5 的判定位最优深度为 6：保持颜色的局部仿射置换（n=5 有 162 个）
++与坐标置换把 1023 个非零根掩码压成 6 个轨道代表（r=0/2 为
++`1,5,21,85,341,342`，r=1 最后代表为 343）；逐代表精确穷尽剩余查询均无深度 5
++树，深度 6 协议证书在 243 个输入上重放通过，三个余数均得到深度 6。n=5、r=0 的
++完整判定位命中数曲线为 `162,162,174,192,219,239,243`：深度 3/4 由带保色根对称
++的精确 DP 求得，深度 5 的六个根代表分别给出 232/239/239/238/236/238，最大值 239
++由全部六个轨道穷尽确认；深度 6 达到 243。Rust `--classify 5` 现以并行根搜索重算
++该曲线并在 243 个输入上重放每层证书。n=5 随机完整余数的最小深度为 4，每个输入在均匀 243 个平移种子中成功
++187 次；深度 3 的最优平均命中 149/243 不足 2/3，所以随机混合也不能更好。Lean 的
++`Randomized.uniform_seed_hits` 证明平移随机化把均匀输入的正确数转成每个输入相同
++的成功数，但不证明穷举程序自身。
++
++[D] `--rounds` 精确枚举两轮查询，现支持 n≤4：n=3 最优总次数 4，有逐答案的第二轮
++掩码证书；n=4 最优总次数 6，第一轮掩码 `[5,80]`，第二轮按答案使用 4/3/3/2 个
++掩码，配对协议达到 6。总次数 5 由 SAT 对第一轮 q1=1..4 与四个保色根代表的 16 个
++组合及 q1=5 的 4 个组合全部 UNSAT 排除（编码先在 n=3 的“3 次无解、4 次有解”
++上对拍；q1=0 由固定查询秩下界 2n=8 排除）。Lean 的
++`TwoRound.two_round_correct` 与 `two_round_cost` 另证明成对批处理在偶数 n 上最多
++3n/2 次；这是一般上界，n≥5 的精确最优式仍未证。Rust 仿真含奇数尾符号的两问处理，
++穷举与跨字测试对拍；n=4 单元测试重放配对证书。一般随机界与全部轮数折中仍未解决。
+ 
+ [B] **把问答序列变成一次整字加法。** 低位在前，`A,B` 是两个 64 位平面，
+ `P=0xaaaaaaaaaaaaaaaa`。令 `G=(~A)&(B XOR P)`，带溢出地加 `(A|G)+G`。
+@@ -176,7 +187,7 @@ python scripts/sync_handoff_snapshot.py --check
+ 
+ ## 未证栏
+ 
+-- [D] 单一判定位的一般精确深度在 n 和 n+1 之间；随机界没有匹配上界；有限轮自适应折中未解。
+-- [D] 完整余数精确计数与证书已到 n=5；n≥6 未穷尽。判定位 n=5 达到状态预算后仍未求出；一般结论不由小样本外推。
++- [D] 单一判定位的一般精确深度在 n 和 n+1 之间；n=4、5 精确需要 n+1，n=5 的完整命中数曲线 `162,162,174,192,219,239,243` 与最优深度 6 已求出，一般 n≥6 精确式仍未证；随机界没有匹配上界；有限轮自适应折中未解。
++- [D] 完整余数精确计数与证书已到 n=5，n≥6 未穷尽；两轮查询已精确到 n=4（最优 6），n≥5 精确最优式与全部轮数折中仍未解；一般结论不由小样本外推。
+ - [B] 已证明 UInt64/BitVec 运算、零尾位与跨字归约模型，并核验 Rust 生成的 80 个实例；Rust 指针堆布局、编译器和硬件 intrinsic 的端到端精化仍缺。
+ - [A/D] 不含非线性全局探针、原生器件速度和能耗；历史优先权需继续查阅全文并独立同行复核。
+diff --git a/scripts/god_object_surface.json b/scripts/god_object_surface.json
+index 8af7b1da..6f3a3d76 100644
+--- a/scripts/god_object_surface.json
++++ b/scripts/god_object_surface.json
+@@ -1197,6 +1197,12 @@
+     "crates/trit-machines/src/vm.rs::type::Limits": 2,
+     "crates/trit-machines/src/vm.rs::type::Op": 0,
+     "crates/trit-machines/src/vm.rs::type::RunReport": 5,
++    "crates/trit-mdd/examples/mod3_curve.rs::impl::CurveSolver": 0,
++    "crates/trit-mdd/examples/mod3_curve.rs::impl::FastMemo": 0,
++    "crates/trit-mdd/examples/mod3_curve.rs::type::CurveSolver": 0,
++    "crates/trit-mdd/examples/mod3_curve.rs::type::FastMemo": 0,
++    "crates/trit-mdd/examples/mod3_curve.rs::type::Key": 0,
++    "crates/trit-mdd/examples/mod3_curve.rs::type::MaskBuf": 0,
+     "crates/trit-mdd/examples/mod3_parity.rs::type::Hidden": 0,
+     "crates/trit-mdd/examples/mod3_search.rs::impl::Bits": 0,
+     "crates/trit-mdd/examples/mod3_search.rs::impl::Instance": 0,
+diff --git a/scripts/module_budget_baseline.json b/scripts/module_budget_baseline.json
+index e5f51380..3fadaef2 100644
+--- a/scripts/module_budget_baseline.json
++++ b/scripts/module_budget_baseline.json
+@@ -4876,7 +4876,15 @@
+     },
+     {
+       "file": "crates/trit-mdd/examples/mod3_classifier.rs",
+-      "lines": 118
++      "lines": 108
++    },
++    {
++      "file": "crates/trit-mdd/examples/mod3_classifier_roots.rs",
++      "lines": 164
++    },
++    {
++      "file": "crates/trit-mdd/examples/mod3_curve.rs",
++      "lines": 395
+     },
+     {
+       "file": "crates/trit-mdd/examples/mod3_parity.rs",
+@@ -4884,7 +4892,11 @@
+     },
+     {
+       "file": "crates/trit-mdd/examples/mod3_research.rs",
+-      "lines": 417
++      "lines": 269
++    },
++    {
++      "file": "crates/trit-mdd/examples/mod3_rounds.rs",
++      "lines": 198
+     },
+     {
+       "file": "crates/trit-mdd/examples/mod3_search.rs",

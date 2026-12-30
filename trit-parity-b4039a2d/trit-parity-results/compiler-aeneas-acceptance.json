@@ -1,0 +1,122 @@
+{
+  "status": "Charon/Aeneas installed in isolated temp and actual packed/TriVec source extracted to Lean models; full compiler/Vec allocation/provenance/borrow end-to-end proof remains incomplete",
+  "authorization": "user replied '都可以 12都要' selecting items 1 (compiler/memory proof) and 2 (open math), 2026-12-22",
+  "installation_scope": "E:/tmp/trit-parity-tools-20261222 and isolated WSL /tmp/trit-parity-tools-20261222; no real project Git repository, CI, global Rust/opam config or delivery production Lean proof was modified by tool installation",
+  "tools": {
+    "opam": "2.6.1 (sha256 b533d393a6967150d6ef41cb3d71e147e93ecbabeb59e921aa412c0ae79ebe3d)",
+    "ocaml": "5.2.1",
+    "dune": "3.25.0",
+    "rust": "nightly-2026-11-25, rustc 1.102.0-nightly (739adecd4 2026-11-24)",
+    "lean_for_aeneas_backend": "4.36.0",
+    "charon": {
+      "version": "0.1.343",
+      "commit": "bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9",
+      "build": "cargo build --release --no-default-features --features rustc,jemalloc (minirust submodule not built)",
+      "binary_sha256": "767ca750dffa9f57c9cd27c127d712d56c19ca49e2a0aa3dac4afa6ba6bb0410",
+      "driver_sha256": "f2d02c33f9bcfeb83051e6a0b86deecdea41a3267202280dd7c60929b6a44cfb"
+    },
+    "aeneas": {
+      "tag": "nightly-2026.12.22-6aaefc2",
+      "commit": "6aaefc2be07fd1dc53a4074c383c29b33ff369fb",
+      "pinned_charon_commit": "bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9",
+      "binary_sha256": "21451315e752b1486898be7fe3c8b0cc8cef9ea2819e4f089783449692610b5a",
+      "build": "dune build -j 6 in native WSL temp with isolated opam switch"
+    }
+  },
+  "pinned_git_dependencies_for_charon_build": {
+    "specr": "2b8cc695bede39d3daaf3ca154ee8d0b1117a65b",
+    "serde_state": "beea3ede3b6c9784f7316d65d358cefff0801afb",
+    "tracing_tree": "841286bfffd3c2200810244506cd127013dbeff9",
+    "note": "local path patches were applied only to the temporary charon clone; original locked commits recorded in Cargo.lock"
+  },
+  "source_binding_and_extraction": {
+    "source_body_checks": {
+      "ODD:package": true,
+      "carry_word:package": true,
+      "packed:package": true,
+      "carry_word:local": true,
+      "packed:local": true,
+      "TriVec.len": true,
+      "TriVec.ones": true,
+      "TriVec.unknowns": true,
+      "TriVec.fields": true
+    },
+    "all_source_checks_pass": true,
+    "source_sha256": {
+      "mod3_parity.rs": "af7f8830fe9727917d481721b9e56e5e8a0983e19f101d9aa048ccf1a9caf95b",
+      "bulk.rs": "0077cda3ff5ef6089475d0c5b72bffc3aa0eb7b417df8ee45a39b73f09bb4b73"
+    },
+    "package_extraction": {
+      "llbc_bytes": 566420,
+      "llbc_sha256": "bb98756f9860f27932d0932ef842714ada616dbb201ae23a57801f010b2fb873",
+      "lean_sha256": "700b62b7c3e14b64e5ed33761b7cff4d2905d7fbcb55fe14462e5562e92fed29",
+      "opaque_axioms": [
+        "core.num.U64.count_ones",
+        "core.option.Option.map_or",
+        "trit_core.bulk.TriVec",
+        "trit_core.bulk.TriVec.ones",
+        "trit_core.bulk.TriVec.unknowns"
+      ],
+      "TriVec_is_opaque_axiom": true,
+      "packed_loop_present": true
+    },
+    "local_exact_fixture": {
+      "llbc_bytes": 613958,
+      "llbc_sha256": "2b3a3eec34f6fbec5ced9da7808915660a3f68e7732689b4447e0e8cf02c6436",
+      "lean_sha256": "f2b520beb3802d52aa83f68ad12fbb15dc9169f7570b8d098eda09dd43ffd498",
+      "axioms": [
+        "core.num.U64.count_ones",
+        "core.option.Option.map_or",
+        "core.option.Option.as_deref"
+      ],
+      "TriVec_is_structure": true,
+      "vec_fields_present": true,
+      "packed_loop_present": true
+    },
+    "still_trusted_or_unproved": [
+      "Aeneas functional translation semantics and its Rust-to-Lean refinement theorem are not re-proved here",
+      "standard-library iterator, Option, slice indexing and count_ones models/axioms remain external assumptions",
+      "Aeneas does not expose a machine-level allocation, capacity, pointer provenance or borrow-stack refinement proof for Vec in these outputs",
+      "the local TriVec fixture copies exact field types and getter bodies; derives and the rest of trit-core are omitted"
+    ]
+  },
+  "charon_warning": "cargo miri setup unavailable in isolated toolchain; Charon fell back to rustc default sysroot for extraction; miri was not executed",
+  "meaning_of_results": [
+    "Charon/Aeneas successfully parse and translate actual packed loop and exact TriVec getter bodies into Lean functional models",
+    "with actual trit-core path dependency, TriVec type/getters become opaque axioms; with exact local fixture, TriVec becomes a concrete structure with alloc.vec.Vec fields",
+    "remaining std iterator/Option/as_deref/count_ones models and Aeneas Rust-to-Lean translation semantics are external assumptions",
+    "no machine-level Vec allocation, capacity, pointer provenance, alias/borrow-stack refinement or rustc/LLVM correctness proof was produced"
+  ],
+  "remaining_gaps": [
+    "full end-to-end refinement from actual rustc/LLVM machine code and heap to the Lean model",
+    "Vec allocation/capacity/pointer provenance/borrow semantics",
+    "proof that the Aeneas functional model is correctly implemented by the compiled binary and hardware",
+    "general n classifier formula, random-query matching constants and all-round tradeoff remain open"
+  ],
+  "lean_backend_compile": {
+    "attempted": true,
+    "completed": true,
+    "detail": "272 Aeneas/AeneasMeta Lean modules compiled with 0 failures in 727.6s using isolated repaired Lean 4.36 core and extracted mathlib/dependency oleans; see compiler-aeneas-lean-milestone.json and compiler-aeneas-lean-backend-build.log"
+  },
+  "model_typecheck": {
+    "ExtractPacked": {
+      "unmodified": true,
+      "exit": 0,
+      "lean_sha256": "700b62b7c3e14b64e5ed33761b7cff4d2905d7fbcb55fe14462e5562e92fed29",
+      "source_result": "compiler-aeneas-package.lean"
+    },
+    "ExtractLocal": {
+      "unmodified": false,
+      "exit": 0,
+      "lean_sha256_of_check_copy": "087626e86a432c93d69e0d372da4a87c50b517b129fd0c661932dd7e4a2363c5",
+      "source_result": "compiler-aeneas-local.lean",
+      "required_patch": "line 78 core.option.Option.as_deref (core.ops.deref.DerefVec Std.U64) -> core.option.Option.as_deref (@core.ops.deref.DerefVec Std.U64)",
+      "reason": "Aeneas printer emitted implicit type argument positionally for this external model call in the local fixture"
+    },
+    "limits": [
+      "typechecking only; no theorem about packed/carry_word execution was stated or proved",
+      "generated files still declare external axioms (count_ones, Option map_or/as_deref, and TriVec in package version)",
+      "Aeneas Rust-to-Lean semantics, Vec allocation/capacity/provenance/borrows and rustc/LLVM/hardware refinement remain unproved"
+    ]
+  }
+}

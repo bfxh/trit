@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-22",
+  "stage": "Aeneas local model concrete replacements and functional correctness proofs for carry_word and packed",
+  "summary": "The three external core axioms used by the generated local Aeneas model (count_ones, Option.map_or, Option.as_deref) are replaced by concrete Lean definitions in a check copy, and Lean 4.36 checks functional correctness theorems for carry_word and for the packed loop relative to that model.",
+  "lean": {
+    "version": "Lean 4.36.0 (x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9)",
+    "isolated_toolchain": "E:/tmp/trit-parity-tools-20261222/lean-fixed",
+    "aeneas_backend_library": "E:/tmp/trit-parity-tools-20261222/aeneas-lean-cache/.lake/build/lib/lean",
+    "tritformal_library": "TritFormal.Trit / TritFormal.TritMod3 / TritFormal.TritParity compiled from trit-separation/lean into E:/tmp/trit-parity-tools-20261222/tritformal-out",
+    "note": "Build artifacts and toolchain live only in the isolated E-drive temp directory; no real project Git repository, CI, global toolchain or global configuration was modified."
+  },
+  "proof_files": {
+    "trit-parity-results/compiler-aeneas-proof/ExtractLocalConcrete.lean": {
+      "sha256": "67ce69d435220189991e06cfc6d7f1fab533bd11f7c409ee1051a5b3820a5c6c",
+      "role": "Check copy of compiler-aeneas-local.lean with the three external axioms replaced by concrete definitions",
+      "module": "ExtractLocalConcrete"
+    },
+    "trit-parity-results/compiler-aeneas-proof/ExtractLocalProof.lean": {
+      "sha256": "8760f87ae976a985f10e93c256624d1cf29cc85b725790788247af4f0119a829",
+      "role": "Bridge from concrete bitvector carry_word to TritFormal.TritParity.Carry.word64 and proof of carry_word_correct",
+      "module": "ExtractLocalProof"
+    },
+    "trit-parity-results/compiler-aeneas-proof/ExtractPackedProof.lean": {
+      "sha256": "a6de8bad92ff47721d4dcbf4f6685f4d248008e0ee0256b002973d3bc61f6a0d",
+      "role": "Packed loop stepping, bound-preserving Usize arithmetic and proof of packed_correct",
+      "module": "ExtractPackedProof"
+    }
+  },
+  "concrete_axiom_replacements": {
+    "core.num.U64.count_ones": "def core.num.U64.count_ones (x : Std.U64) : Result Std.U32 := ok (U32.ofNatCore (popcount64 x) hpc); popcount64 x := (List.range 64).countP (fun i => x.bv.getLsbD i)",
+    "core.option.Option.map_or": "match x with | none => ok default | some value => inst.call_once f value",
+    "core.option.Option.as_deref": "match x with | none => ok none | some value => do let target <- inst.deref value; ok (some target)"
+  },
+  "theorems": {
+    "ExtractLocalProof.carry_word_correct": "For a b : Std.U64 with (a &&& b) = 0#u64, there exist q carry such that extract_local.carry_word a b = ok (q, carry) and (popcount64 q + (if carry then 1 else 0) + 2) % 3 = (popcount64 a + 2 * popcount64 b) % 3.",
+    "ExtractPackedProof.packed_correct": "For x : TriVec, assuming length agreement between unknownsSlice x and the dereferenced ones slice when unknowns is present, and per-word disjointness (ones[i] &&& wordAt (unknownsSlice x) i = 0#u64) for all i < length, there exists r : Usize with extract_local.packed x = ok r and r.val = packedFold (Vec.deref x.ones) (unknownsSlice x) 0 0.",
+    "packedFold": "Recursive fold adding (acc + popcount64 s.val[i] + 2 * popcount64 (wordAt b i)) % 3 for i = 0 .. s.val.length-1, starting at acc = 0.",
+    "wordAt": "wordAt none i = 0#u64; wordAt (some bs) i = bs.val[i] when i < bs.val.length, else 0#u64."
+  },
+  "axiom_audit": {
+    "log": "trit-parity-results/compiler-aeneas-proof-axioms.log",
+    "ExtractLocalProof.carry_word_correct": ["propext", "Classical.choice", "Quot.sound"],
+    "ExtractLocalProof.carry_word_components": ["propext", "Classical.choice", "Quot.sound"],
+    "ExtractPackedProof.packed_correct": ["propext", "Classical.choice", "Quot.sound"],
+    "no_sorry_or_custom_axioms": true
+  },
+  "verification_logs": {
+    "concrete_model_typecheck": {
+      "log": "trit-parity-results/compiler-aeneas-concrete-model-typecheck.log",
+      "exit": 0
+    },
+    "proof_typecheck": {
+      "log": "trit-parity-results/compiler-aeneas-proof-typecheck.log",
+      "exit": 0,
+      "notes": "Contains linter warnings only (unused change/deprecated aliases); both archived files compile with exit 0."
+    },
+    "axiom_audit": {
+      "log": "trit-parity-results/compiler-aeneas-proof-axioms.log",
+      "exit": 0
+    }
+  },
+  "scope_and_limits": [
+    "Proofs are relative to the Aeneas-generated Lean functional model with the three core axiomatized operations replaced as documented; they do not prove Aeneas translation semantics from Rust to Lean.",
+    "TriVec allocation, capacity, borrowing, pointer provenance, Slice/Vec machine memory and rustc/LLVM/hardware refinement remain unproved.",
+    "packed_correct proves the full-word loop over the 64-bit words in the dereferenced ones slice; it does not separately prove a len/padding invariant tying unused tail bits to x.len.",
+    "packed_correct assumes matching unknown/ones slice lengths and per-word disjointness; behavior on invalid inputs (disjointness violation, length mismatch, index failure) is outside the theorem.",
+    "No claim is made about the package-dependency extraction model's TriVec axiom; this milestone addresses the local extraction model only."
+  ]
+}

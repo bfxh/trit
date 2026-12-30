@@ -1,0 +1,33 @@
+[
+  {
+    "case": "CompiledCarryMissingCarry",
+    "lean_exit": 1,
+    "rejected": true,
+    "assembly_and_object_decode_passed": true,
+    "semantic_decoder_models_unchanged": true,
+    "failed_proof_lines": [
+      247
+    ]
+  },
+  {
+    "case": "CompiledCarryLateCarry",
+    "lean_exit": 1,
+    "rejected": true,
+    "assembly_and_object_decode_passed": true,
+    "semantic_decoder_models_unchanged": true,
+    "failed_proof_lines": [
+      247
+    ]
+  },
+  {
+    "case": "CompiledCarryWrongAdd",
+    "lean_exit": 1,
+    "rejected": true,
+    "assembly_and_object_decode_passed": true,
+    "semantic_decoder_models_unchanged": true,
+    "failed_proof_lines": [
+      237,
+      247
+    ]
+  }
+]

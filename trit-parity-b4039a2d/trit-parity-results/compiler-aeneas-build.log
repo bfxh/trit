@@ -1,0 +1,50 @@
++ ROOT=/tmp/trit-parity-tools-20261222
++ ERoot=/mnt/e/tmp/trit-parity-tools-20261222
++ SYS=/mnt/e/tmp/trit-parity-tools-20261222/sysroot/root/usr
++ export CPATH=/mnt/e/tmp/trit-parity-tools-20261222/sysroot/root/usr/include:/mnt/e/tmp/trit-parity-tools-20261222/sysroot/root/usr/include/x86_64-linux-gnu
++ CPATH=/mnt/e/tmp/trit-parity-tools-20261222/sysroot/root/usr/include:/mnt/e/tmp/trit-parity-tools-20261222/sysroot/root/usr/include/x86_64-linux-gnu
++ export LIBRARY_PATH=/mnt/e/tmp/trit-parity-tools-20261222/sysroot/root/usr/lib/x86_64-linux-gnu:/lib/x86_64-linux-gnu
++ LIBRARY_PATH=/mnt/e/tmp/trit-parity-tools-20261222/sysroot/root/usr/lib/x86_64-linux-gnu:/lib/x86_64-linux-gnu
++ export LD_LIBRARY_PATH=/lib/x86_64-linux-gnu
++ LD_LIBRARY_PATH=/lib/x86_64-linux-gnu
++ export PKG_CONFIG_PATH=/mnt/e/tmp/trit-parity-tools-20261222/sysroot/root/usr/lib/x86_64-linux-gnu/pkgconfig
++ PKG_CONFIG_PATH=/mnt/e/tmp/trit-parity-tools-20261222/sysroot/root/usr/lib/x86_64-linux-gnu/pkgconfig
++ export PKG_CONFIG_LIBDIR=/mnt/e/tmp/trit-parity-tools-20261222/sysroot/root/usr/lib/x86_64-linux-gnu/pkgconfig
++ PKG_CONFIG_LIBDIR=/mnt/e/tmp/trit-parity-tools-20261222/sysroot/root/usr/lib/x86_64-linux-gnu/pkgconfig
++ export OPAMROOT=/tmp/trit-parity-tools-20261222/opamroot
++ OPAMROOT=/tmp/trit-parity-tools-20261222/opamroot
++ OPAM=/mnt/e/tmp/trit-parity-tools-20261222/bin/opam
+++ /mnt/e/tmp/trit-parity-tools-20261222/bin/opam env --switch=aeneas --set-switch
++ eval 'OPAM_LAST_ENV='\''/tmp/trit-parity-tools-20261222/opamroot/.last-env/env-e0ebd0b0b981ca740aee44a754b1f336-0'\''; export OPAM_LAST_ENV;
+OPAMSWITCH='\''aeneas'\''; export OPAMSWITCH;
+OPAM_SWITCH_PREFIX='\''/tmp/trit-parity-tools-20261222/opamroot/aeneas'\''; export OPAM_SWITCH_PREFIX;
+OCAMLTOP_INCLUDE_PATH='\''/tmp/trit-parity-tools-20261222/opamroot/aeneas/lib/toplevel'\''; export OCAMLTOP_INCLUDE_PATH;
+CAML_LD_LIBRARY_PATH='\''/tmp/trit-parity-tools-20261222/opamroot/aeneas/lib/stublibs:/tmp/trit-parity-tools-20261222/opamroot/aeneas/lib/ocaml/stublibs:/tmp/trit-parity-tools-20261222/opamroot/aeneas/lib/ocaml'\''; export CAML_LD_LIBRARY_PATH;
+OCAML_TOPLEVEL_PATH='\''/tmp/trit-parity-tools-20261222/opamroot/aeneas/lib/toplevel'\''; export OCAML_TOPLEVEL_PATH;
+MANPATH='\'':/tmp/trit-parity-tools-20261222/opamroot/aeneas/man'\''; export MANPATH;
+PATH='\''/tmp/trit-parity-tools-20261222/opamroot/aeneas/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib'\''; export PATH;'
+++ OPAM_LAST_ENV=/tmp/trit-parity-tools-20261222/opamroot/.last-env/env-e0ebd0b0b981ca740aee44a754b1f336-0
+++ export OPAM_LAST_ENV
+++ OPAMSWITCH=aeneas
+++ export OPAMSWITCH
+++ OPAM_SWITCH_PREFIX=/tmp/trit-parity-tools-20261222/opamroot/aeneas
+++ export OPAM_SWITCH_PREFIX
+++ OCAMLTOP_INCLUDE_PATH=/tmp/trit-parity-tools-20261222/opamroot/aeneas/lib/toplevel
+++ export OCAMLTOP_INCLUDE_PATH
+++ CAML_LD_LIBRARY_PATH=/tmp/trit-parity-tools-20261222/opamroot/aeneas/lib/stublibs:/tmp/trit-parity-tools-20261222/opamroot/aeneas/lib/ocaml/stublibs:/tmp/trit-parity-tools-20261222/opamroot/aeneas/lib/ocaml
+++ export CAML_LD_LIBRARY_PATH
+++ OCAML_TOPLEVEL_PATH=/tmp/trit-parity-tools-20261222/opamroot/aeneas/lib/toplevel
+++ export OCAML_TOPLEVEL_PATH
+++ MANPATH=:/tmp/trit-parity-tools-20261222/opamroot/aeneas/man
+++ export MANPATH
+++ PATH=/tmp/trit-parity-tools-20261222/opamroot/aeneas/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib
+++ export PATH
++ export AENEAS_VERSION=nightly-2026.12.22-6aaefc2
++ AENEAS_VERSION=nightly-2026.12.22-6aaefc2
++ cd /tmp/trit-parity-tools-20261222/aeneas-build/aeneas/src
++ dune build -j 6
++ ls -l _build/default/main.exe
+-r-xr-xr-x 1 lbx13 lbx13 55270448 Dec 22 15:15 _build/default/main.exe
++ cp -f _build/default/main.exe ../bin-aeneas
++ /tmp/trit-parity-tools-20261222/aeneas-build/aeneas/bin-aeneas -version
+aeneas nightly-2026.12.22-6aaefc2

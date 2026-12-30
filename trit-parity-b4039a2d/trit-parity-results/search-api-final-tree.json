@@ -1,0 +1,10 @@
+{
+  "default_preflight_exit": 0,
+  "default_preflight_verdict": "dry-run",
+  "source_index_files": 4650,
+  "source_match": true,
+  "different": [],
+  "tree": "b1657fd93a03a800d7065362714bb87d74a9681a",
+  "changed_files": 28,
+  "single_invocation_allow_used": false
+}

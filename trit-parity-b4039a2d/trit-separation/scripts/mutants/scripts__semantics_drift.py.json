@@ -1,0 +1,20 @@
+[
+ {
+  "name": "semantics-drift: 比较器把相等当成差异",
+  "file": "scripts/semantics_drift.py",
+  "old": "    diffs = [(k, old[k], cases.get(k)) for k in old if old[k] != cases.get(k)]",
+  "new": "    diffs = [(k, old[k], cases.get(k)) for k in old if old[k] == cases.get(k)]",
+  "pkg": "scripts/semantics_drift.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "semantics-drift: 单点变更不进转录",
+  "file": "scripts/semantics_drift.py",
+  "old": "def transcripts(cases: dict[str, str]) -> dict[str, str]:",
+  "new": "def transcripts(cases: dict[str, str]) -> dict[str, str]:\n    return {suite: \"\" for suite in SUITE_ORDER}",
+  "pkg": "scripts/semantics_drift.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

@@ -1,0 +1,5 @@
+# basic 预设 + 纯数字日期块（M3）。用 --rules 传入即可复现 §10.19 的读数。
+variants = dict, lower, upper, cap, rev, dup, leet
+digit_max = 100
+years = off
+dates = on

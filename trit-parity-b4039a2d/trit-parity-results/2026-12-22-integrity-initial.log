@@ -1,0 +1,14 @@
+00-README.md: OK
+trit-parity-results/VERIFICATION.md: OK
+trit-parity-results/benchmarks.csv: OK
+trit-parity-results/trit-parity-b4039a2d.patch: OK
+trit-separation/lean/TritFormal/TritParity.lean: OK
+trit-separation/lean/TritFormal/TritSketch.lean: OK
+trit-separation/lean/TritFormal.lean: OK
+trit-separation/lean/TritFormal/TritMod3.lean: OK
+trit-separation/docs/research/TRIT-PARITY.md: OK
+trit-separation/docs/research/TRIT-MOD3-DEGREE.md: OK
+trit-separation/crates/trit-mdd/examples/mod3_parity.rs: OK
+trit-separation/scripts/module_budget_baseline.json: OK
+trit-separation/docs/README.md: OK
+trit-separation/scripts/god_object_surface.json: OK

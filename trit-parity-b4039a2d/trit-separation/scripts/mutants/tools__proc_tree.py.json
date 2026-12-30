@@ -1,0 +1,14 @@
+[
+ {
+  "name": "proc_tree: heartbeat 存在判断反转",
+  "file": "tools/proc_tree.py",
+  "old": "    if not os.path.exists(beat):",
+  "new": "    if os.path.exists(beat):",
+  "pkg": "tools/proc_tree.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ }
+]

@@ -1,0 +1,133 @@
+{
+  "status": "complete",
+  "scope": "n=1..4 exact MOD3 search and conservative Rust re-export migration guard",
+  "search": {
+    "legal_inputs": 81,
+    "depth_hits": [
+      27,
+      35,
+      47,
+      61,
+      75,
+      81
+    ],
+    "certificates": 6,
+    "adaptive_depth": 5,
+    "fixed_masks": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64,
+      128
+    ],
+    "conflicting_nonzero_differences": 255,
+    "independent_replay": "passed",
+    "cli_edges": [
+      {
+        "args": [
+          "--help"
+        ],
+        "exit": 0
+      },
+      {
+        "args": [
+          "--n",
+          "0"
+        ],
+        "exit": 2
+      },
+      {
+        "args": [
+          "--n",
+          "5"
+        ],
+        "exit": 2
+      },
+      {
+        "args": [
+          "--n",
+          "invalid"
+        ],
+        "exit": 2
+      },
+      {
+        "args": [
+          "--n"
+        ],
+        "exit": 2
+      }
+    ]
+  },
+  "api_guard": {
+    "new_regression_tests": 35,
+    "original_assertions": 17,
+    "mutation_assertions_caught": 2,
+    "real_tree_requires_allow_flag": false
+  },
+  "workspace": {
+    "result_lines": 706,
+    "passed": 5069,
+    "failed": 0,
+    "ignored": 16
+  },
+  "format": {
+    "packages": 57,
+    "root_files": 750,
+    "failed": 0
+  },
+  "examples_passed": 16,
+  "tool_selftest": {
+    "tool": "selftest",
+    "at": "2026-12-22T02:21:58Z",
+    "passed": 724,
+    "failed": 0,
+    "skipped": 0,
+    "summary": "selftest: passed=724 failed=0 skipped=0"
+  },
+  "default_preflight": {
+    "exit": 0,
+    "verdict": "dry-run",
+    "allow_flags": false
+  },
+  "source": {
+    "default_preflight_exit": 0,
+    "default_preflight_verdict": "dry-run",
+    "source_index_files": 4650,
+    "source_match": true,
+    "different": [],
+    "tree": "b1657fd93a03a800d7065362714bb87d74a9681a",
+    "changed_files": 28,
+    "single_invocation_allow_used": false
+  },
+  "patches": [
+    {
+      "kind": "feature",
+      "base_tree_or_commit": "b6d7cd2c6ebc9bc6893066f7e14b40ace5e771a8",
+      "patch": "search-api-expansion.patch",
+      "files": 8,
+      "sha256": "1d5779d38a191aedeb65f753715236a8b36be40e097df06704bb17a245d49d87",
+      "forward_exit": 0,
+      "reverse_exit": 0,
+      "errors": ""
+    },
+    {
+      "kind": "complete",
+      "base_tree_or_commit": "b4039a2df19a9f297e69cdd2970dbbb61a4f570d",
+      "patch": "trit-parity-search-api-2026-12-22.patch",
+      "files": 28,
+      "sha256": "ca404ebae933a26ffeb51656ccf1197d2cf8cfc6690278f70189d3e1a19f09b2",
+      "forward_exit": 0,
+      "reverse_exit": 0,
+      "errors": ""
+    }
+  ],
+  "project_code_committed_or_pushed": false,
+  "notes": [
+    "n>=5 is not claimed supported",
+    "unmodeled Rust syntax is rejected rather than guessed",
+    "old research and engineering records are retained as history"
+  ]
+}

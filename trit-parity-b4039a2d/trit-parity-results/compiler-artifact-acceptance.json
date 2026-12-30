@@ -1,0 +1,94 @@
+{
+  "status": "verified carry_word release artifact only; original full compiler/memory task remains partial",
+  "source_function": "carry_word",
+  "source_path": "trit-separation/crates/trit-mdd/examples/mod3_parity.rs",
+  "source_sha256": "af7f8830fe9727917d481721b9e56e5e8a0983e19f101d9aa048ccf1a9caf95b",
+  "source_body_matches_fixture": true,
+  "source_constant_matches_fixture": true,
+  "wrapper": "safe repr(C) Output, extern C, retained through #[used] ENTRY",
+  "target": "x86_64-pc-windows-gnu, opt-level=3, target-cpu=native",
+  "theorems": 10,
+  "proof_mode": "Lean kernel decide +kernel and symbolic proofs; no native_decide",
+  "kernel_fresh_replay_exit": 0,
+  "native_cases": 10008,
+  "output_layout": {
+    "size": 16,
+    "alignment": 8,
+    "word_offset": 0,
+    "carry_offset": 8
+  },
+  "code_bytes": 38,
+  "byte_binding": {
+    "object_bytes": 5517,
+    "function_code_bytes": 38,
+    "machine_code_hex": "4889c848b9aaaaaaaaaaaaaaaa4931c8c442e8f2c84909d04d01c80f9240084931c84c8900c3",
+    "code_sha256": "66290128d52cef32a50fdc58088efcd72a8de4cff319beff3e7819118466beb6",
+    "linked_library_identical_object_members": 1,
+    "native_executable_code_occurrences": 1,
+    "native_executable_file_offset": 3264,
+    "native_executable_code_rva": 6336,
+    "lean_embedded_assembly_matches_file": true,
+    "lean_embedded_object_matches_file": true,
+    "trust_boundary": "link/PE byte preservation checked, not a proof of loader/ISA hardware or caller allocation"
+  },
+  "negative_tests": [
+    {
+      "case": "CompiledCarryMissingCarry",
+      "lean_exit": 1,
+      "rejected": true,
+      "assembly_and_object_decode_passed": true,
+      "semantic_decoder_models_unchanged": true,
+      "failed_proof_lines": [
+        247
+      ]
+    },
+    {
+      "case": "CompiledCarryLateCarry",
+      "lean_exit": 1,
+      "rejected": true,
+      "assembly_and_object_decode_passed": true,
+      "semantic_decoder_models_unchanged": true,
+      "failed_proof_lines": [
+        247
+      ]
+    },
+    {
+      "case": "CompiledCarryWrongAdd",
+      "lean_exit": 1,
+      "rejected": true,
+      "assembly_and_object_decode_passed": true,
+      "semantic_decoder_models_unchanged": true,
+      "failed_proof_lines": [
+        237,
+        247
+      ]
+    }
+  ],
+  "artifact_sha256": {
+    "CompiledCarry.rs": "d6ce117de29dff47d7dbb905bd287a0fb356fdfef28195d8c3520ae43cc572b2",
+    "CompiledCarry.s": "0697399b0ba4a15745e179ed097a838fb6f7bb6c5fb23e96254fb8a48ea3cad6",
+    "CompiledCarry.o": "f3ce7ea2b956f5882ae724488d85442f781150c5f5182c0b8988d4ca292fd9d7",
+    "libCompiledCarry.rlib": "2280757be27343abd06344a653c6813f68d38d1a03abe866aca93de2525975c5",
+    "CompiledCarryRunner.rs": "b2dae3c0f44cee6e8f352be39cdcc48b4e18651f08137d101c27dc098d60dd53",
+    "CompiledCarryRunner.exe": "02fdd44a852d97dff8e94355beabfa5830a53fa9de4f365d816a9406d003d197",
+    "CompiledCarryProof.lean": "0eb83ffbc4b4c398a1d8c3545640bf07e61627c3ddbf5c12ba0d7f4d08e874a4",
+    "CompiledCarryProof.olean": "38057c5d8d3233ba9fb77e2088c32e26dd0af47845a9983a7e36262500e6a593"
+  },
+  "trusted_assumptions": [
+    "partial x86-64 instruction semantics and opcode table",
+    "Windows x64 C ABI entry and valid writable caller-owned output region",
+    "instruction availability and fault-free hardware execution",
+    "link and PE transport are byte-checked but loader/call-return stack correctness is not proved"
+  ],
+  "remaining": [
+    "packed compiled loop and TriVec allocation, provenance and borrowing",
+    "general rustc/LLVM correctness",
+    "OS loader, caller stack, hardware execution and permission model"
+  ],
+  "external_tools_installed": false,
+  "miri_executed": false,
+  "user_installation_authorization": "not received; no new toolchain installed",
+  "production_rust_lean_source_modified": false,
+  "delivery_reports_modified": true,
+  "new_proof_and_fixture_location": "trit-parity-results; independent certificate, not a runtime module"
+}

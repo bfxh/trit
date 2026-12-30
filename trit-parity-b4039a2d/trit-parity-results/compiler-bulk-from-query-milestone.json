@@ -1,0 +1,307 @@
+{
+  "date": "2026-12-24",
+  "stage": "Bounded read/query pilot: concrete std models and refinement for try_get/get, try_word, is_binary/to_bools and try_from_binary/from_binary; shared helper consolidation",
+  "scope": {
+    "operations": [
+      "TriVec::try_get",
+      "TriVec::get",
+      "TriVec::try_word",
+      "TriVec::is_binary",
+      "TriVec::to_bools",
+      "TriVec::try_from_binary",
+      "TriVec::from_binary"
+    ],
+    "fixture": "trit-parity-results/compiler-bulk-query-aeneas-probe.rs",
+    "extracted_raw_model": "trit-parity-results/compiler-bulk-query-aeneas-probe.lean",
+    "raw_extract_log": "trit-parity-results/compiler-bulk-query-aeneas-probe.log",
+    "raw_typecheck_log": "trit-parity-results/compiler-bulk-query-raw-typecheck.log",
+    "concrete_model": "trit-parity-results/compiler-aeneas-proof/ExtractBulkQueryConcrete.lean",
+    "bounds": [
+      "Only the listed read/query methods are covered by this pilot; the fixture is a simplified copy of bulk.rs logic with a Display placeholder for TriVecError and makes the methods public for extraction. Actual panic formatting, Rust borrow checking, and the full bulk.rs crate remain outside scope.",
+      "The raw Aeneas model declares eight external axioms: Iterator.all.default (unused), Option.is_none_or, Option.as_ref, Option.map_or, Result.unwrap_or_else, slice Iter::all, Slice.last_mut and Vec.truncate. The concrete copy removes the unused declaration and replaces the seven used axioms with helper definitions; no axiom declarations remain.",
+      "ReadLocalInv requires ones.val.length = wordCount len.val, unknowns length equal to ones length when present, and (convQueryTriVec self).toPacked.WellFormed on active bits. try_get/get need no TailZero; try_word, is_binary and to_bools additionally require TailZero on (convQueryTriVec self) because Rust scans physical words including padding while Packed masks bits at or beyond len. ReadLocalInv can also be derived from (convQueryTriVec self).WellFormed, Disjoint and TailZero via read_inv_of_heap_invariants.",
+      "get and from_binary panic paths are modeled as abstract fail .panic; actual panic formatting, unwind/abort and runtime behavior are not modeled. from_binary_refines uses a returned/panicked disjunction whose panic branch is the exact .planeTooSmall len.val (wordCount len.val) ones.val.length outcome of heapFromBinary.",
+      "Aeneas std definitions and the hand-written Option/Result/slice-Iter/truncate/last_mut models are not proved equivalent to actual Rust core/alloc implementations; the fixture Display placeholder is not refined to real Display output.",
+      "No &mut self/borrowing/write-back model is needed for these read-only methods; Vec capacity/allocation is abstracted by Aeneas lists/Vec wrappers.",
+      "Aeneas/Charon translation soundness and full rustc/LLVM/hardware compilation-chain refinement remain unproved; package-dependency extraction TriVec axioms remain untouched.",
+      "Because each concrete model defines a TriVecError discriminant, the query proof modules are compiled against ExtractBulkQueryConcrete only; they must not be imported together with older concrete modules in one Lean process.",
+      "The query fixture also includes replace_unknowns as a local mutation for same-self modify-then-read composition; see compiler-bulk-query-mutread-milestone.json. It uses the same slice Iter::all concrete model already present in ExtractBulkQueryConcrete."
+    ]
+  },
+  "proof_files": {
+    "shared_helpers": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkShared.lean",
+      "sha256": "158d7dc8815ac8ae300fbd83e70d419e9cf22b0ecf1f87e8727b89ad585cb31c",
+      "note": "Consolidated shared helpers for mask/word/vec/range/wordBv/u64-zero/clone/from_elem and the generic sliceIterAllAux_unit_zero_generic lemma; imports only ExtractInvariants."
+    },
+    "concrete_model": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkQueryConcrete.lean",
+      "sha256": "40b994f91dc4de921ea5cb860035792b6821930571990bbc86fc827ab3151daf",
+      "note": "Generated ExtractBulkQuery model with optionAsRef/optionMapOr/optionIsNoneOr/resultUnwrapOrElse/sliceIterAllAux-sliceIterAllModel/vecTruncate/sliceLastMut replacing used std axioms; unused Iterator.all.default removed; no axiom declarations remain."
+    },
+    "helpers_module": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkQueryHelpers.lean",
+      "sha256": "f478e1607f0fbd4019264c638c07360df5a1b49144688f83e2c460a0754a77ea",
+      "note": "Conversions (Ternary/TriVecError/WordSlice), ReadLocalInv, Option/closure/bit-word/div64/sliceIter helpers and panic closure lemmas.",
+      "no_sorry_or_admit": true
+    },
+    "read_module": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkQueryRead.lean",
+      "sha256": "74069019a9351f0ca29f7e2a31409c95c7c23e3229a3c62e61b5c98a590d8965",
+      "note": "try_get_lt/try_get_refines, get_lt and get_ge_panic proofs against HeapVec.get / Packed.tryGet / concrete .get.",
+      "module": "ExtractBulkQueryRead",
+      "no_sorry_or_admit": true
+    },
+    "word_module": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkQueryWord.lean",
+      "sha256": "7f021f65057d1f2dea52ef1d3402903a16e4559b9995a921fe29527d4a91114c",
+      "note": "Lane helpers with TailZero and try_word_refines against Packed.tryWord.",
+      "module": "ExtractBulkQueryWord",
+      "no_sorry_or_admit": true
+    },
+    "bool_module": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkQueryBool.lean",
+      "sha256": "9c6e6e3dbb67781365250d8d1a0e556fd298b55a08c4ac1cd52e67cfc2b2f7ef",
+      "note": "is_binary_refines, Vec.push model, to_bools_loop_correct and to_bools_refines against Packed.isBinaryB / Packed.toBools.",
+      "module": "ExtractBulkQueryBool",
+      "no_sorry_or_admit": true
+    },
+    "binary_module": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkQueryBinary.lean",
+      "sha256": "cd3db61755dad6b956c3bf0567f6bfd8367600b007d56df20f7f684a1f003be1",
+      "note": "try_from_binary_refines, construct wrapper and from_binary_refines (returned/panicked disjunction) against heapTryFromBinary/heapFromBinary.",
+      "module": "ExtractBulkQueryBinary",
+      "no_sorry_or_admit": true
+    },
+    "proof_aggregate": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkFromQuery.lean",
+      "sha256": "3ebe5019e6e6c83c3868f84916a40ddd296057f61f2a2e860174cafe9c1f1296",
+      "note": "Aggregate import of all query/read proof modules.",
+      "no_sorry_or_admit": true
+    },
+    "axiom_audit": {
+      "path": "trit-parity-results/compiler-aeneas-proof/AuditBulkQuery.lean",
+      "sha256": "a9849476308f55d744bf000a7101b8ed36f6e388631eeb357fdb6b1115725674",
+      "note": "Axiom audit file for the ten query/read main functions."
+    }
+  },
+  "replaced_std_axioms": [
+    {
+      "axiom": "core.iter.traits.iterator.Iterator.all.default",
+      "concrete_model": "removed (unused extracted declaration)",
+      "description": "The raw model declares this trait default axiom, but the generated query functions do not reference it; the concrete copy removes the declaration.",
+      "proof_theorems": []
+    },
+    {
+      "axiom": "core.option.Option.as_ref",
+      "concrete_model": "extract_bulk_query.optionAsRef",
+      "description": "Option values are immutable; returns ok o.",
+      "proof_theorems": [
+        "query_option_as_ref_eq"
+      ]
+    },
+    {
+      "axiom": "core.option.Option.map_or",
+      "concrete_model": "extract_bulk_query.optionMapOr",
+      "description": "none => ok d; some x => inst.call_once f x.",
+      "proof_theorems": [
+        "query_option_map_or_none",
+        "query_option_map_or_some"
+      ]
+    },
+    {
+      "axiom": "core.option.Option.is_none_or",
+      "concrete_model": "extract_bulk_query.optionIsNoneOr",
+      "description": "none => ok true; some x => inst.call_once f x.",
+      "proof_theorems": [
+        "query_option_is_none_or_none",
+        "query_option_is_none_or_some"
+      ]
+    },
+    {
+      "axiom": "core.result.Result.unwrap_or_else",
+      "concrete_model": "extract_bulk_query.resultUnwrapOrElse",
+      "description": "Ok v => ok v; Err e => inst.call_once f e.",
+      "proof_theorems": [
+        "query_unwrap_or_else_ok",
+        "query_unwrap_or_else_err",
+        "from_binary_closure_call_once_panic",
+        "get_closure_call_once_panic"
+      ]
+    },
+    {
+      "axiom": "core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all",
+      "concrete_model": "extract_bulk_query.sliceIterAllAux / sliceIterAllModel",
+      "description": "Iterates remaining slice elements in order, threading FnMut state, returning false at the first failing predicate and true otherwise.",
+      "proof_theorems": [
+        "query_sliceIterAllAux_unit_zero",
+        "is_binary_closure_slice_all",
+        "is_binary_closure_call_once_eq"
+      ]
+    },
+    {
+      "axiom": "core.slice.Slice.last_mut",
+      "concrete_model": "extract_bulk_query.sliceLastMut",
+      "description": "Returns last element (if any) and a write-back continuation that replaces the last element.",
+      "proof_theorems": [
+        "last_mut_nil",
+        "last_mut_cons",
+        "try_from_binary_refines"
+      ]
+    },
+    {
+      "axiom": "alloc.vec.Vec.truncate",
+      "concrete_model": "extract_bulk_query.vecTruncate",
+      "description": "Keeps the first n elements of the vector list.",
+      "proof_theorems": [
+        "truncate_ok",
+        "try_from_binary_refines"
+      ]
+    }
+  ],
+  "main_theorems": {
+    "try_get_refines": "For ReadLocalInv self, exists out with try_get self i = ok out and convQueryResult out = tryGet (convQueryTriVec self).toPacked i.val.",
+    "get_lt": "For ReadLocalInv self and i < self.len, exists t with get self i = ok t and convQueryTernary t = (convQueryTriVec self).get i.val.",
+    "get_ge_panic": "For i >= self.len, get self i = fail .panic.",
+    "try_word_refines": "For ReadLocalInv self and TailZero, exists out with try_word self word = ok out and convQueryWordResult out = tryWord (convQueryTriVec self).toPacked word.val.",
+    "is_binary_refines": "For ReadLocalInv self and TailZero, exists b with is_binary self = ok b and b = Packed.isBinaryB (convQueryTriVec self).toPacked.",
+    "to_bools_refines": "For ReadLocalInv self and TailZero, exists out with to_bools self = ok out and, according to out = none/some v, Packed.toBools (convQueryTriVec self).toPacked = none or some v.val.",
+    "try_from_binary_refines": "For local Vec<u64> ones and len, exists out with try_from_binary ones len = ok out and convQueryBinaryResult out = heapTryFromBinary (localWords ones.val) len.val.",
+    "try_from_binary_construct_wrapper": "Maps convQueryBinaryResult out to heapFromBinary returned/panicked outcome.",
+    "from_binary_refines": "from_binary returns either ok v with heapFromBinary ... = .returned (convQueryTriVec v), or fail .panic with heapFromBinary ... = .panicked (.planeTooSmall len.val (wordCount len.val) ones.val.length)."
+  },
+  "supporting_theorems": {
+    "shared_and_invariants": [
+      "read_inv_wellFormed",
+      "read_inv_tail_wellFormed",
+      "read_inv_disjoint_active",
+      "query_onesBit_eq",
+      "query_unknownBit_none",
+      "query_unknownBit_some",
+      "query_is_true_eq",
+      "bool_vec_push_ok",
+      "read_inv_of_heap_invariants"
+    ],
+    "try_get_get": [
+      "try_get_lt",
+      "try_get_ge_err",
+      "try_get_closure_call_index",
+      "queryBitWord_eq_if",
+      "query_shift_right_eq"
+    ],
+    "try_word": [
+      "try_word_lt",
+      "try_word_ge_err",
+      "try_word_closure_call_index",
+      "query_ones_lane_eq",
+      "query_unknown_none_lane_eq",
+      "query_unknown_some_lane_eq"
+    ],
+    "is_binary_to_bools": [
+      "is_binary_closure_call_mut",
+      "is_binary_closure_slice_all",
+      "query_isBinaryB_none",
+      "query_isBinaryB_eq_all",
+      "query_unknown_some_lane_eq_nat",
+      "query_word_eq_zero_of_getLsbD_false",
+      "to_bools_loop_correct"
+    ],
+    "from_binary": [
+      "last_mask_refines",
+      "truncateAndMask_eq_localWords_setLast",
+      "truncate_ok",
+      "last_mut_nil",
+      "last_mut_cons",
+      "convQueryBinaryResult"
+    ]
+  },
+  "shared_helper_cleanup": {
+    "shared_module": "trit-parity-results/compiler-aeneas-proof/ExtractBulkShared.lean",
+    "consolidated_helpers": [
+      "rem64_eq",
+      "shiftedOne",
+      "shift_one_eq",
+      "shiftedOne_val",
+      "shiftedOne_eq_twoPow",
+      "sub_one_eq_ok",
+      "div_ceil64_eq",
+      "div64_eq",
+      "vec_index_mut_eq",
+      "vec_index_ok",
+      "with_capacity_val",
+      "vec_push_ok",
+      "localWords_append",
+      "word_bv_eq_heapWordAt",
+      "localWords_replicate_zero",
+      "u64_decide_zero_iff_bv",
+      "range_lt_eq",
+      "range_lt_false",
+      "range_next_none",
+      "range_next_some",
+      "wordBv?",
+      "wordBv?_none_of_ge",
+      "wordBv?_eq_some_of_lt",
+      "wordBv?_set_eq",
+      "wordBv?_set_ne",
+      "wordBv?_append_lt",
+      "wordBv?_append_ge",
+      "localWords_eq_ofFn_of_wordBv?",
+      "vec_val_mk",
+      "shiftedOne_bv_withBit",
+      "mapM_with_length_CloneU64",
+      "list_clone_CloneU64",
+      "from_elem_ok",
+      "sliceIterAllAux_unit_zero_generic"
+    ],
+    "refactored_pilots": [
+      "ExtractBulkProof",
+      "ExtractBulkFromBools",
+      "ExtractBulkFromTernary",
+      "ExtractBulkNotHelpers",
+      "ExtractBulkFromNot",
+      "ExtractBulkFromReplace",
+      "ExtractBulkSetHelpers",
+      "ExtractBulkFromSet",
+      "ExtractBulkAssignHelpers",
+      "ExtractBulkAssignAnd",
+      "ExtractBulkAssignOr",
+      "ExtractBulkFromAssign"
+    ],
+    "notes": "Removed per-module duplicate mask/word/vec/range/sliceIterAll helper definitions and proofs; modules now import/open ExtractBulkShared. Per-module concrete-name-dependent Option/Result/closure wrappers remain local because concrete model helper names differ."
+  },
+  "verification": {
+    "raw_typecheck_log": "trit-parity-results/compiler-bulk-query-raw-typecheck.log",
+    "raw_typecheck_exit": 0,
+    "shared_typecheck_log": "trit-parity-results/compiler-bulk-shared-typecheck.log",
+    "shared_typecheck_exit": 0,
+    "concrete_typecheck_log": "trit-parity-results/compiler-bulk-query-concrete-typecheck.log",
+    "concrete_typecheck_exit": 0,
+    "helpers_typecheck_log": "trit-parity-results/compiler-bulk-query-helpers-typecheck.log",
+    "helpers_typecheck_exit": 0,
+    "read_typecheck_log": "trit-parity-results/compiler-bulk-query-read-typecheck.log",
+    "read_typecheck_exit": 0,
+    "word_typecheck_log": "trit-parity-results/compiler-bulk-query-word-typecheck.log",
+    "word_typecheck_exit": 0,
+    "bool_typecheck_log": "trit-parity-results/compiler-bulk-query-bool-typecheck.log",
+    "bool_typecheck_exit": 0,
+    "binary_typecheck_log": "trit-parity-results/compiler-bulk-query-binary-typecheck.log",
+    "binary_typecheck_exit": 0,
+    "proof_typecheck_log": "trit-parity-results/compiler-bulk-from-query-typecheck.log",
+    "proof_typecheck_exit": 0,
+    "axioms_log": "trit-parity-results/compiler-bulk-from-query-axioms.log",
+    "axioms_exit": 0,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "remaining_gaps": [
+    "No mechanized refinement for count_unknowns, packed/entry or other TriVec methods and no full bulk.rs crate extraction.",
+    "No proof that hand-written Option/is_none_or/Result/slice-Iter/truncate/last_mut models, the fixture Display placeholder, or Aeneas std definitions match actual Rust core/alloc implementations.",
+    "No proof of Aeneas/Charon translation semantics from Rust to Lean.",
+    "No Vec heap allocation/capacity/reallocation or Rust borrowing/aliasing model; read-only ops use list wrappers.",
+    "No full rustc/LLVM/hardware compilation-chain refinement.",
+    "Package-dependency extraction TriVec axioms remain untouched."
+  ]
+}

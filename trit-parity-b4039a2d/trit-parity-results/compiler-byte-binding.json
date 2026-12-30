@@ -1,0 +1,13 @@
+{
+  "object_bytes": 5517,
+  "function_code_bytes": 38,
+  "machine_code_hex": "4889c848b9aaaaaaaaaaaaaaaa4931c8c442e8f2c84909d04d01c80f9240084931c84c8900c3",
+  "code_sha256": "66290128d52cef32a50fdc58088efcd72a8de4cff319beff3e7819118466beb6",
+  "linked_library_identical_object_members": 1,
+  "native_executable_code_occurrences": 1,
+  "native_executable_file_offset": 3264,
+  "native_executable_code_rva": 6336,
+  "lean_embedded_assembly_matches_file": true,
+  "lean_embedded_object_matches_file": true,
+  "trust_boundary": "link/PE byte preservation checked, not a proof of loader/ISA hardware or caller allocation"
+}

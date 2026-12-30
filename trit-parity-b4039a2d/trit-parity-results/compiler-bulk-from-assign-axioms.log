@@ -1,0 +1,27 @@
+=== ExtractBulkFromAssign axioms ===
+'extract_bulk_assign.TriVec.and_assign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_assign.TriVec.or_assign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_assign.TriVec.and_assign_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_assign.TriVec.or_assign_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_assign.TriVec.and_assign_loop.body' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_assign.TriVec.or_assign_loop.body' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_assign.TriVec.replace_unknowns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_assign.core.option.Option.as_ref' depends on axioms: [propext, Quot.sound]
+'extract_bulk_assign.core.option.Option.map_or' depends on axioms: [propext, Quot.sound]
+'extract_bulk_assign.core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ExtractBulkFromAssign.and_assign_refines_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromAssign.and_assign_shape_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromAssign.or_assign_refines_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromAssign.or_assign_shape_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromAssign.and_loop_correct_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromAssign.and_loop_correct_some' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromAssign.or_loop_correct_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromAssign.or_loop_correct_some' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromAssign.and_body_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromAssign.or_body_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromAssign.replace_unknowns_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromAssign.option_pair_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkShared.localWords_eq_ofFn_of_wordBv?' depends on axioms: [propext, Quot.sound]
+EXIT=0

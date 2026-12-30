@@ -1,0 +1,44 @@
+TritFormal/TritSketch.lean:440:94: error: failed to synthesize
+  Decidable (∀ (x : Row 2), decodePair (first x) (second (first x) x) = total x)
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+TritFormal/TritSketch.lean:462:54: error(lean.invalidField): Invalid field `pipe`: The environment does not contain `List.pipe`, so it is not possible to project the field `pipe` from an expression
+  List.ofFn fun i => total (pairAt x i)
+of type `List D`
+TritFormal/TritSketch.lean:475:6: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  a ≥ 0
+where
+ a := ↑k
+TritFormal/TritSketch.lean:482:8: warning: declaration uses `sorry`
+TritFormal/TritSketch.lean:492:14: error: Tactic `rfl` failed: No `[refl]` lemma registered for relation
+  LE.le
+
+Hint: Add the `[refl]` attribute to reflexivity lemmas for `LE.le` to use this tactic
+
+case zero
+b : Fin 0 → Bool
+⊢ (List.map (fun answer => if answer = true then 1 else 2) (List.ofFn b)).sum ≤
+    (List.map (fun answer => if answer = true then 1 else 2) (List.ofFn b)).sum
+TritFormal/TritSketch.lean:496:29: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  d ≥ 0
+  c ≥ 0
+  a ≥ 0
+  2*a - c ≥ 0
+  2*a - d ≤ -1
+where
+ a := ↑k
+ c := ↑(List.map (fun answer => if answer = true then 1 else 2) (List.ofFn fun i => b i.succ)).sum
+ d := ↑(List.ofFn ((fun answer => if answer = true then 1 else 2) ∘ fun i => b i.succ)).sum
+TritFormal/TritSketch.lean:496:29: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  d ≥ 0
+  c ≥ 0
+  a ≥ 0
+  2*a - c ≥ 0
+  2*a - d ≤ -2
+where
+ a := ↑k
+ c := ↑(List.map (fun answer => if answer = true then 1 else 2) (List.ofFn fun i => b i.succ)).sum
+ d := ↑(List.ofFn ((fun answer => if answer = true then 1 else 2) ∘ fun i => b i.succ)).sum

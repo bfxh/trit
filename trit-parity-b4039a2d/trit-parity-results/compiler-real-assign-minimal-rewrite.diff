@@ -1,0 +1,68 @@
+--- real/trit-core/src/bulk.rs
++++ scratch-adapted/trit-core/src/bulk.rs
+@@ -338,22 +338,24 @@
+             let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+             let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+             let m = mask_of(w, self.len, mask);
+-            let (o, x) = match alg {
++            match alg {
+                 Algebra::Bochvar => {
+                     let x_out = (x1 | x2) & m;
+-                    ((o1 & o2) & !x_out & m, x_out)
++                    self.ones[w] = (o1 & o2) & !x_out & m;
++                    if let Some(planes) = &mut new_unknowns {
++                        planes.push(x_out);
++                    }
+                 }
+                 Algebra::Kleene | Algebra::Lukasiewicz => {
+                     let f1 = !o1 & !x1;
+                     let f2 = !o2 & !x2;
+                     let o_out = (o1 & o2) & m;
+                     let f_out = (f1 | f2) & m;
+-                    (o_out, !(o_out | f_out) & m)
+-                }
+-            };
+-            self.ones[w] = o;
+-            if let Some(planes) = &mut new_unknowns {
+-                planes.push(x);
++                    self.ones[w] = o_out;
++                    if let Some(planes) = &mut new_unknowns {
++                        planes.push(!(o_out | f_out) & m);
++                    }
++                }
+             }
+         }
+         match new_unknowns {
+@@ -379,22 +381,24 @@
+             let x1 = self.unknowns.as_ref().map_or(0, |p| p[w]);
+             let x2 = other.unknowns.as_ref().map_or(0, |p| p[w]);
+             let m = mask_of(w, self.len, mask);
+-            let (o, x) = match alg {
++            match alg {
+                 Algebra::Bochvar => {
+                     let x_out = (x1 | x2) & m;
+-                    ((o1 | o2) & !x_out & m, x_out)
++                    self.ones[w] = (o1 | o2) & !x_out & m;
++                    if let Some(planes) = &mut new_unknowns {
++                        planes.push(x_out);
++                    }
+                 }
+                 Algebra::Kleene | Algebra::Lukasiewicz => {
+                     let f1 = !o1 & !x1;
+                     let f2 = !o2 & !x2;
+                     let o_out = (o1 | o2) & m;
+                     let f_out = (f1 & f2) & m;
+-                    (o_out, !(o_out | f_out) & m)
+-                }
+-            };
+-            self.ones[w] = o;
+-            if let Some(planes) = &mut new_unknowns {
+-                planes.push(x);
++                    self.ones[w] = o_out;
++                    if let Some(planes) = &mut new_unknowns {
++                        planes.push(!(o_out | f_out) & m);
++                    }
++                }
+             }
+         }
+         match new_unknowns {

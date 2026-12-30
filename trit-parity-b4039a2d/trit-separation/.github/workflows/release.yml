@@ -1,0 +1,271 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: tag matches version
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Release tooling self-test
+        run: |
+          python scripts/release_preflight.py --self-test
+          python scripts/release.py --self-test
+          python scripts/release_size.py --self-test
+          python scripts/release_size.py validate
+          python scripts/release_verify.py --self-test
+
+      - name: Tag must match trit-cli version (prerelease allowed)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          version="$(cargo metadata --no-deps --format-version 1 --locked \
+            | jq -r '.packages[] | select(.name == "trit-cli") | .version')"
+          echo "tag=${GITHUB_REF_NAME} trit-cli=${version}"
+          python scripts/release_verify.py tagname --tag "${GITHUB_REF_NAME}" --version "${version}"
+
+  # Developer-only quality gate.  It must pass before a release build starts,
+  # but its receipt and test fixtures are never uploaded as release assets.
+  agent-quality:
+    name: agent quality (work-bench + PTC)
+    needs: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Install native XLSX dependency
+        run: python -m pip install "openpyxl==3.1.5"
+
+      - name: Agent quality gate
+        run: python scripts/agent_quality_gate.py --out artifacts/agent-quality-gate.json
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: agent-quality-evidence
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 7
+
+  # Release must not build or publish a tag whose proofs have not passed.
+  # The reusable workflows are the same verus/lean gates required on PRs.
+  prove-verus:
+    uses: ./.github/workflows/verus.yml
+
+  prove-lean:
+    uses: ./.github/workflows/lean.yml
+
+  build:
+    name: build (${{ matrix.asset }})
+    needs: [guard, agent-quality, prove-verus, prove-lean]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            asset: trit-linux-x86_64
+            archive: trit-linux-x86_64.tar.gz
+            ext: ""
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset: trit-windows-x86_64
+            archive: trit-windows-x86_64.zip
+            ext: ".exe"
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            asset: trit-macos-aarch64
+            archive: trit-macos-aarch64.tar.gz
+            ext: ""
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
+
+      # 产物里别带构建机路径：Rust std 的 panic/diagnostic 会嵌 `$HOME\.rustup\...`（含用户名）。
+      - name: Remap build paths (unix)
+        if: runner.os != 'Windows'
+        run: echo "RUSTFLAGS=--remap-path-prefix=$HOME=~" >> "$GITHUB_ENV"
+
+      - name: Remap build paths (windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '"RUSTFLAGS=--remap-path-prefix=$env:USERPROFILE=~" | Out-File -FilePath $env:GITHUB_ENV -Append'
+
+      - name: Build
+        shell: bash
+        run: |
+          start=$SECONDS
+          cargo build --profile dist --locked --target ${{ matrix.target }} -p trit-cli --bin trit
+          echo "TRIT_BUILD_SECONDS=$((SECONDS - start))" >> "$GITHUB_ENV"
+
+      # 全量门已在 main 的 CI 跑过；发布作业只验证这次要发的 crate，避免三平台重复整仓测试。
+      - name: Test (trit-cli)
+        run: cargo test -p trit-cli --locked
+
+      - name: Smoke
+        shell: bash
+        run: |
+          "target/${{ matrix.target }}/dist/trit${{ matrix.ext }}" --version
+
+      - name: Package (unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/dist/trit${{ matrix.ext }}" "dist/${{ matrix.asset }}"
+          tar -czf "dist/${{ matrix.archive }}" -C dist "${{ matrix.asset }}"
+          rm "dist/${{ matrix.asset }}"
+
+      - name: Package (windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "target/${{ matrix.target }}/dist/trit.exe" "dist/${{ matrix.asset }}.exe"
+          Compress-Archive -Path "dist/${{ matrix.asset }}.exe" -DestinationPath "dist/${{ matrix.archive }}"
+          Remove-Item "dist/${{ matrix.asset }}.exe"
+
+      - name: Release size gate
+        shell: bash
+        run: |
+          python scripts/release_size.py check \
+            --target "${{ matrix.target }}" \
+            --binary "target/${{ matrix.target }}/dist/trit${{ matrix.ext }}" \
+            --archive "dist/${{ matrix.archive }}" \
+            --build-seconds "${TRIT_BUILD_SECONDS}" \
+            --out "artifacts/release-size-${{ matrix.asset }}.json"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: "dist/${{ matrix.archive }}"
+
+      - name: Upload size report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-size-${{ matrix.asset }}
+          path: artifacts/release-size-${{ matrix.asset }}.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  # Assemble checksums and attest them on every run (tag or workflow_dispatch),
+  # so the checksum provenance path is exercised even when publish is skipped.
+  assemble:
+    name: assemble release assets
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      # Only the three trit-* binary archives are user-facing release assets.
+      # agent-quality-evidence is deliberately excluded: receipts, fixture
+      # names and internal command output stay on the CI run page.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: dist
+          pattern: trit-*
+          merge-multiple: true
+
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS
+          sha256sum -c SHA256SUMS
+
+      - name: Attest checksum manifest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: dist/SHA256SUMS
+
+      - name: Upload assembled release assets
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-assets
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: publish
+    needs: assemble
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      attestations: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-assets
+          path: dist
+
+      - name: Verify tag signature
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/release_verify.py tag \
+            --repo "${GITHUB_REPOSITORY}" \
+            --tag "${GITHUB_REF_NAME}" \
+            --expect-commit "$(git rev-parse HEAD)"
+
+      - name: Verify release assets
+        run: python scripts/release_verify.py assets --dir dist
+
+      - name: Verify provenance attestations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/release_verify.py provenance \
+            --dir dist \
+            --repo "${GITHUB_REPOSITORY}" \
+            --workflow "${GITHUB_REPOSITORY}/.github/workflows/release.yml" \
+            --source-ref "${GITHUB_REF}" \
+            --source-digest "$(git rev-parse HEAD)"
+
+      - name: Upload release assets
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

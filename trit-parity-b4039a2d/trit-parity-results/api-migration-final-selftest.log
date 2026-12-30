@@ -1,0 +1,19 @@
+ok   glob ** spans directories
+ok   glob rejects sibling path
+ok   diff parser captures added line
+ok   whole-file deletion is marked
+ok   trash entry is required for no-raw-delete
+ok   trash manifest credits the deleted path
+ok   command-side rm is classified for deletion
+ok   unsafe without SAFETY note blocks
+ok   unsafe with SAFETY note passes
+ok   println! in src blocks
+ok   unwrap in src warns but passes
+ok   removed pub fn blocks
+ok   whole test-file deletion blocks
+ok   raw source deletion blocks without trash entry
+ok   raw rm command blocks
+ok   trash entry lets raw source deletion pass
+ok   emptied rule table still restores kernel rules
+constraints self-test: 17/17
+constraints API self-test: 35/35

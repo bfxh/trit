@@ -1,0 +1,12 @@
+[
+ {
+  "name": "context_search_cross: _check 失败条件反转",
+  "file": "tools/context_search_cross.py",
+  "old": "    if not condition:",
+  "new": "    if condition:",
+  "pkg": "tools/context_search_cross.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": []
+ }
+]

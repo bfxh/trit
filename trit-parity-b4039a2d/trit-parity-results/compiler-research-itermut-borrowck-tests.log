@@ -1,0 +1,43 @@
+=== bcA_multi_itermut_items_live ===
+bcA_multi_itermut_items_live_EXIT=0
+=== bcB_slice_reborrow_while_itermut_live ===
+error[E0503]: cannot use `*s` because it was mutably borrowed
+ --> /mnt/e/tmp/trit-parity-tools-20261222/bcB_slice_reborrow_while_itermut_live.rs:5:5
+  |
+4 |     let mut it = s.iter_mut();
+  |                  - `*s` is borrowed here
+5 |     s[0] = 99; // E0499/E0506: cannot borrow *s as mutable because it is also borrowed as mutable
+  |     ^^^^ use of borrowed `*s`
+6 |     let a = it.next().unwrap();
+  |             -- borrow later used here
+
+error[E0506]: cannot assign to `s[_]` because it is borrowed
+ --> /mnt/e/tmp/trit-parity-tools-20261222/bcB_slice_reborrow_while_itermut_live.rs:5:5
+  |
+4 |     let mut it = s.iter_mut();
+  |                  - `s[_]` is borrowed here
+5 |     s[0] = 99; // E0499/E0506: cannot borrow *s as mutable because it is also borrowed as mutable
+  |     ^^^^^^^^^ `s[_]` is assigned to here but it was already borrowed
+6 |     let a = it.next().unwrap();
+  |             -- borrow later used here
+
+error: aborting due to 2 previous errors
+
+Some errors have detailed explanations: E0503, E0506.
+For more information about an error, try `rustc --explain E0503`.
+bcB_slice_reborrow_while_itermut_live_EXIT=1
+=== bcC_lending_reborrow_iterator_overlap ===
+error[E0499]: cannot borrow `it` as mutable more than once at a time
+  --> /mnt/e/tmp/trit-parity-tools-20261222/bcC_lending_reborrow_iterator_overlap.rs:21:13
+   |
+20 |     let a = it.next().unwrap();
+   |             -- first mutable borrow occurs here
+21 |     let b = it.next().unwrap(); // expect E0499 on `it` reborrow
+   |             ^^ second mutable borrow occurs here
+22 |     *a + *b
+   |     -- first borrow later used here
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0499`.
+bcC_lending_reborrow_iterator_overlap_EXIT=1

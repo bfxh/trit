@@ -1,0 +1,16 @@
+=== CountRewriteEquiv typecheck ===
+D:\tmp\trit-parity-tools-20261222\adapted-real-count-check\CountRewriteEquiv.lean:57:46: warning: This simp argument is unused:
+  hu
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [HeapVec.countUnknowns]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-count-check\CountRewriteEquiv.lean:59:40: warning: This simp argument is unused:
+  hu
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [HeapVec.countUnknowns]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+EXIT=0

@@ -1,0 +1,23 @@
+WORKDIR: E:\tmp\trit-parity-20261222.B0tOpE
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe -m unittest discover -s tools/tests -p test_refactor_guard.py -v
+test_automatic_directory_root (test_refactor_guard.PreflightTests.test_automatic_directory_root) ... ok
+test_disabled_autotests_does_not_admit_orphan_root (test_refactor_guard.PreflightTests.test_disabled_autotests_does_not_admit_orphan_root) ... ok
+test_explicit_nonstandard_root (test_refactor_guard.PreflightTests.test_explicit_nonstandard_root) ... ok
+test_invalid_manifest_fails_closed (test_refactor_guard.PreflightTests.test_invalid_manifest_fails_closed) ... ok
+test_manifestless_module_fixture (test_refactor_guard.PreflightTests.test_manifestless_module_fixture) ... ok
+test_missing_module_remains_rejected (test_refactor_guard.PreflightTests.test_missing_module_remains_rejected) ... ok
+test_missing_path_remains_rejected (test_refactor_guard.PreflightTests.test_missing_path_remains_rejected) ... ok
+test_multiple_automatic_roots (test_refactor_guard.PreflightTests.test_multiple_automatic_roots) ... ok
+test_nested_module_directory (test_refactor_guard.PreflightTests.test_nested_module_directory) ... ok
+test_path_attribute_after_other_attribute (test_refactor_guard.PreflightTests.test_path_attribute_after_other_attribute) ... ok
+test_path_attributes_and_parent_paths (test_refactor_guard.PreflightTests.test_path_attributes_and_parent_paths) ... ok
+test_standalone_test_without_main (test_refactor_guard.PreflightTests.test_standalone_test_without_main) ... ok
+test_unreachable_mod_file_remains_rejected (test_refactor_guard.PreflightTests.test_unreachable_mod_file_remains_rejected) ... ok
+test_unreachable_nested_test_remains_rejected (test_refactor_guard.PreflightTests.test_unreachable_nested_test_remains_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.286s
+
+OK
+
+EXIT: 0

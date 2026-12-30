@@ -1,0 +1,6 @@
+=== CTFE rustc compile (opt-level=0 so const assertions evaluated by rustc CTFE) ===
+CTFE_RUSTC_EXIT=0
+CTFE_CONST_ASSERTIONS_PASSED count=540 (3 const assertions each = 1620 const asserts)
+CTFE_BINARY_RUN_EXIT=0
+NOTE: CTFE is rustc's built-in compile-time MIR interpreter with const-eval overflow checks.
+NOTE: CTFE is NOT full Miri (no Stacked/Tree Borrows aliasing model check is claimed here).

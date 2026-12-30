@@ -1,0 +1,137 @@
+{
+  "date": "2026-12-23",
+  "stage": "Bounded single-operation pilot: not concrete std/compatibility adapters and refinement against HeapVec.not / mutNot wrapper",
+  "scope": {
+    "operation": "TriVec::not",
+    "fixture": "trit-parity-results/compiler-bulk-not-aeneas-probe.rs",
+    "extracted_raw_model": "trit-parity-results/compiler-bulk-not-aeneas-probe.lean",
+    "raw_extract_log": "trit-parity-results/compiler-bulk-not-aeneas-probe.log",
+    "raw_typecheck_log": "trit-parity-results/compiler-bulk-not-raw-typecheck.log",
+    "concrete_model": "trit-parity-results/compiler-aeneas-proof/ExtractBulkNotConcrete.lean",
+    "bounds": [
+      "Only TriVec::not is covered by this pilot; and_assign/or_assign, replace_unknowns and the rest of TriVec remain separate pilots or unmechanized.",
+      "The fixture is a simplified copy of bulk.rs TriVec::not plus local last_mask/mask_of helpers, not a full extraction of trit-core.",
+      "The raw Aeneas model declares two external Option axioms (core.option.Option.as_ref, core.option.Option.map_or) and does not typecheck against the installed Aeneas Lean prelude: the generated IteratorMut trait impl installs IteratorIterMut.next (a triple-returning function) as Iterator.next (pair-returning), and the generated loop destructures a triple from IteratorEnumerate.next. The concrete copy removes the ill-typed impl_def and replaces the loop/start calls with the hand-written compatibility adapter enumerateIterMutNext/enumerateIterMutStart/enumerateIterMutBack; it also replaces both Option axioms with optionAsRef/optionMapOr. This adapter is an explicit compatibility model, not a proof of the intended Aeneas/Charon semantics or of Rust core/alloc behavior.",
+      "In-bounds refinement requires NotLocalInv self: self.ones.val.length = wordCount self.len.val and, when unknowns = some planes, planes.val.length = self.ones.val.length.",
+      "The &mut self write-back consistency is stated against the existing pure functional MutOutcome/mutNot wrapper; Rust borrowing/aliasing, Stacked Borrows and Vec capacity/reallocation are not modeled.",
+      "not itself returns ok unconditionally (no error/panic branch); the adapter model and Aeneas std definitions are not proved equivalent to Rust std/core.",
+      "Aeneas/Charon translation soundness and full rustc/LLVM/hardware compilation refinement remain unproved.",
+      "Package-dependency extraction TriVec axioms remain untouched."
+    ]
+  },
+  "proof_files": {
+    "concrete_model": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkNotConcrete.lean",
+      "sha256": "4ff9bbac8de5cb4c30c66b03aff6d9da309cd1ce266fe7a0b5c28bb4a8c1cd9c",
+      "note": "Generated ExtractBulkNot model with the two Option axioms replaced by optionAsRef/optionMapOr; adds hand-written enumerateIterMutBack/enumerateIterMutNext/enumerateIterMutStart compatibility adapter and removes the ill-typed IteratorMutAT impl block. No axiom declarations remain."
+    },
+    "helpers": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkNotHelpers.lean",
+      "sha256": "6a23bd4171841190dc742e9557b4f007366d028e51c2e653bb9bed95d53812cd",
+      "module": "ExtractBulkNotHelpers",
+      "note": "convNotTriVec, NotLocalInv, last_mask/mask_of/closure/Option lemmas, NotIterState, adapter transition lemmas, wordBv?/NotBackSpec and setAtNat/back-composition lemmas; kept separate to keep each module within the 800-line budget."
+    },
+    "proof": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkFromNot.lean",
+      "sha256": "a6a9d239ee06ff2642349ff166dff29a8f45d4a737a8d431e90fa078da9e9d41",
+      "module": "ExtractBulkFromNot",
+      "imports": [
+        "ExtractBulkNotHelpers"
+      ],
+      "no_sorry_or_admit": true
+    }
+  },
+  "replaced_std_axioms": [
+    {
+      "axiom": "core.option.Option.as_ref",
+      "concrete_model": "extract_bulk_not.optionAsRef",
+      "description": "Option values are modeled immutably; returns ok o.",
+      "proof_theorems": [
+        "option_as_ref_eq"
+      ]
+    },
+    {
+      "axiom": "core.option.Option.map_or",
+      "concrete_model": "extract_bulk_not.optionMapOr",
+      "description": "none => ok d; some x => inst.call_once f x.",
+      "proof_theorems": [
+        "option_map_or_none",
+        "option_map_or_some"
+      ]
+    }
+  ],
+  "compatibility_repairs": [
+    {
+      "issue": "Raw extracted model has an ill-typed generated IteratorMut impl and loop call: installed prelude types Iterator.next as a pair while IteratorIterMut.next carries a third write-back component; raw typecheck fails (see raw_typecheck_log).",
+      "repair": "Removed the ill-typed impl_def; replaced the generated IteratorEnumerate.next iterator call with enumerateIterMutNext iter and the generated Iterator.enumerate default start with enumerateIterMutStart im. enumerateIterMutNext returns (item, next_iter, next_back) directly and enumerateIterMutBack sets slice index idx via Slice.setAtNat on the payload.",
+      "proof_theorems": [
+        "enumerateIterMutNext_some",
+        "enumerateIterMutNext_none",
+        "NotBackSpec_id",
+        "NotBackSpec_step",
+        "not_body_step_some",
+        "not_body_step_none",
+        "not_loop_correct_aux",
+        "not_refines"
+      ]
+    }
+  ],
+  "main_theorems": {
+    "not_refines": "For NotLocalInv self, exists self1 with extract_bulk_not.TriVec.not self = ok self1, convNotTriVec self1 = (convNotTriVec self).not, and mutNot (convNotTriVec self) = MutOutcome.ok (convNotTriVec self1)."
+  },
+  "supporting_theorems": {
+    "mask_option_closure_helpers": [
+      "not_last_mask_refines",
+      "mask_of_refines",
+      "option_as_ref_eq",
+      "option_map_or_none",
+      "option_map_or_some",
+      "not_closure_index"
+    ],
+    "adapter_and_loop_helpers": [
+      "succ_lt_usizeBits_of_lt_length",
+      "enumerateIterMutNext_some",
+      "enumerateIterMutNext_none",
+      "wordBv?",
+      "NotBackSpec",
+      "NotBackSpec_id",
+      "wordBv?_setAtNat_eq",
+      "wordBv?_setAtNat_ne",
+      "NotBackSpec_step",
+      "wordBv?_none_of_ge",
+      "not_body_step_some",
+      "not_body_step_none",
+      "not_loop_correct_aux",
+      "notIterState_zero",
+      "wordBv?_eq_some_of_lt",
+      "localWords_not_eq"
+    ]
+  },
+  "verification": {
+    "concrete_typecheck_log": "trit-parity-results/compiler-bulk-not-concrete-typecheck.log",
+    "concrete_typecheck_exit": 0,
+    "helpers_typecheck_log": "trit-parity-results/compiler-bulk-not-helpers-typecheck.log",
+    "helpers_typecheck_exit": 0,
+    "proof_typecheck_log": "trit-parity-results/compiler-bulk-from-not-typecheck.log",
+    "proof_typecheck_exit": 0,
+    "raw_typecheck_log": "trit-parity-results/compiler-bulk-not-raw-typecheck.log",
+    "raw_typecheck_exit": 1,
+    "axioms_log": "trit-parity-results/compiler-bulk-from-not-axioms.log",
+    "axioms_exit": 0,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "remaining_gaps": [
+    "No mechanized refinement for and_assign/or_assign, replace_unknowns, other TriVec operations or the real bulk.rs crate.",
+    "Raw extracted not with iter_mut().enumerate() does not typecheck against the installed Aeneas prelude; the concrete copy relies on hand-written enumerateIterMutNext/enumerateIterMutStart/enumerateIterMutBack and optionAsRef/optionMapOr compatibility models, which are not proved equivalent to Aeneas intended semantics or actual Rust core/alloc implementations.",
+    "No proof of Aeneas/Charon translation semantics from Rust to Lean.",
+    "No Rust borrow checker/Stacked Borrows/aliasing model; MutOutcome/mutNot is pure functional write-back sequencing only.",
+    "No Vec heap allocation/capacity/reallocation model; Vec is a list wrapper.",
+    "In-bounds model equality needs NotLocalInv (word count and unknown-plane length invariants).",
+    "No full rustc/LLVM/hardware compilation-chain refinement.",
+    "Package-dependency extraction TriVec axioms remain untouched."
+  ]
+}

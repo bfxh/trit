@@ -1,0 +1,13 @@
+{
+  "workspace": {
+    "result_lines": 706,
+    "passed": 5069,
+    "failed": 0,
+    "ignored": 16
+  },
+  "format": {
+    "packages": 57,
+    "root_files": 750,
+    "failed": 0
+  }
+}

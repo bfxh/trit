@@ -1,0 +1,22 @@
+[
+  {
+    "kind": "feature",
+    "base_tree_or_commit": "b6d7cd2c6ebc9bc6893066f7e14b40ace5e771a8",
+    "patch": "search-api-expansion.patch",
+    "files": 8,
+    "sha256": "1d5779d38a191aedeb65f753715236a8b36be40e097df06704bb17a245d49d87",
+    "forward_exit": 0,
+    "reverse_exit": 0,
+    "errors": ""
+  },
+  {
+    "kind": "complete",
+    "base_tree_or_commit": "b4039a2df19a9f297e69cdd2970dbbb61a4f570d",
+    "patch": "trit-parity-search-api-2026-12-22.patch",
+    "files": 28,
+    "sha256": "ca404ebae933a26ffeb51656ccf1197d2cf8cfc6690278f70189d3e1a19f09b2",
+    "forward_exit": 0,
+    "reverse_exit": 0,
+    "errors": ""
+  }
+]

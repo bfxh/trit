@@ -1,0 +1,11 @@
+=== ExtractBulkFromReaders axioms ===
+'extract_bulk_readers.TriVec.impl.ones' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_readers.TriVec.impl.unknowns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_readers.TriVec.try_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_readers.TriVec.word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromReaders.reader_ones_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromReaders.reader_unknowns_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromReaders.reader_try_word_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromReaders.reader_word_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromReaders.reader_word_ge_panic' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

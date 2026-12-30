@@ -1,0 +1,43 @@
+============================================================
+ 提交被拒绝：提交身份是占位值 / 非本人
+------------------------------------------------------------
+ 原因：author email is a placeholder: t <t@example.com>
+
+ 按 ~/AGENTS.md 的身份政策，commit 作者必须是用户本人：
+   name  = bfxh
+   email = bfxh@users.noreply.github.com
+
+ 修复：
+   git config --global user.name  "bfxh"
+   git config --global user.email "bfxh@users.noreply.github.com"
+
+ 若只是本仓库被改坏了（git config --local 覆盖了全局）：
+   git config --local --unset user.name
+   git config --local --unset user.email
+
+ 审计记录见 ~/.copyright-guard-audit.log
+============================================================
+fatal: Failed to resolve 'HEAD' as a valid ref.
+error: tag 'v1.2.3' not found.
+FAIL tag 落后于版本会被指出：期望 True，实际 False
+dry-run：将执行
+  git tag -s v1.2.3 -m v1.2.3
+  签名：git tag -s（附注 + 签名）
+拒绝：没配 user.signingkey ⇒ `git tag -s` 无从签名（ssh 口径：git config --global gpg.format ssh && git config --global user.signingkey ~/.ssh/id_ed25519）
+      有意打一个未签名 tag 才加 --allow-unsigned；开了 required_signatures 之后它会过不了合并门（见 docs/engineering/AUTO-UPDATE.md §4）
+$ git tag -s … rc=128
+fatal: Failed to resolve 'HEAD' as a valid ref.
+
+FAIL --apply 建 tag：期望 0，实际 1
+FAIL tag 真的存在：期望 'v1.2.3'，实际 ''
+FAIL 默认打出来的 tag 带签名块：期望 True，实际 False
+$ git tag -a … rc=128
+fatal: Failed to resolve 'HEAD' as a valid ref.
+
+FAIL --allow-unsigned 退回附注 tag：期望 0，实际 1
+$ git tag -s … rc=128
+fatal: Failed to resolve 'HEAD' as a valid ref.
+
+FAIL 重复打 tag 被拒：期望 2，实际 1
+FAIL 打完后 check 通过：期望 []，实际 ['仓库还没有任何 tag']
+self-test: 18/25 passed

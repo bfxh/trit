@@ -1,0 +1,256 @@
+//! 跨副本 Delta 同步：**stamp 即身份，全序即合并**。
+//!
+//! 模型（v1：克隆 + 追加）：
+//! - 每个副本日志 = 共同前缀（原写者盖戳，克隆而来）+ 本写者盖戳的追加；副本时钟在追加前
+//!   观察过日志（`create_as`/`open_as` 保证），因此共同前缀的戳在全序上先于所有分歧后增量；
+//! - 合并 = 去重（stamp 即 Delta 身份）→ 按 HLC 全序 → 逐条把**写者本地 id 改写为全局 id**
+//!   → 复用 `ImmuneDag::apply` 同一条代码路径重放；第二个及之后的 `ROOT` 跳过；
+//! - 重放失败的 Delta 进隔离区（不静默丢弃，留人裁）；共享节点上的裁决冲突按全序后到者胜。
+//!
+//! 已知边界：某个写者引用"它通过同步见到的、由别的写者新建"的节点时，本地 id 无从改写，会进隔离区。
+
+use crate::auth::{self, ct_eq, hmac_sha256};
+use crate::dag::{ImmuneDag, NodeId};
+use crate::delta::{Delta, Stamped};
+use crate::hlc::Hlc;
+use crate::journal::{self, Journal};
+use std::collections::{BTreeMap, HashMap};
+use std::io::{self, Read, Write};
+use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::path::Path;
+
+/// 重放失败被隔离的 Delta（不静默丢弃，留人裁）。
+#[derive(Debug, Clone)]
+pub struct DeferredDelta {
+    pub ts: Hlc,
+    pub delta: Delta,
+    pub reason: String,
+}
+
+/// 合并结果：收敛后的 DAG + 规范日志（可作为各副本的新日志基线）。
+#[derive(Debug, Default)]
+pub struct MergeOutcome {
+    pub dag: ImmuneDag,
+    /// 全序规范日志：已去重、已去重复根、已剔除隔离项，本地 id 已改写为全局 id
+    pub canonical: Vec<Stamped>,
+    /// 被跳过的重复 `ROOT` 条数（独立建库的副本各带一个根）
+    pub skipped_roots: usize,
+    pub deferred: Vec<DeferredDelta>,
+}
+
+/// 归并多个副本日志，收敛出同一份 DAG 与规范日志；结果与 `replicas` 输入顺序无关（确定性收敛）。
+pub fn merge_replicas(replicas: Vec<(u32, Vec<Stamped>)>) -> MergeOutcome {
+    merge_with_bases(replicas.into_iter().map(|(w, s)| (w, s, 0)).collect())
+}
+
+/// 同 [`merge_replicas`]，但每份流可以声明**自己的 spawn 本地 id 从哪开始**。
+/// 本地 id 是「日志里第几个 Spawn」（跨写者计数），合并全量日志时从 0 起；增量只拿到一段
+/// 尾巴时，尾巴的第一个 Spawn 在接收方日志里是第 `base+1` 个——不传偏移，`RECORD` 引用的
+/// 节点 id 就会指到错节点，整条增量会被判进隔离区。
+pub(crate) fn merge_with_bases(replicas: Vec<(u32, Vec<Stamped>, u32)>) -> MergeOutcome {
+    // 1) 去重：stamp 即 Delta 身份（克隆副本共享相同戳），保留首次出现。BTreeMap 迭代序 =
+    //    Hlc 全序；命名空间按**副本标号**记，不能按写者 id——复制账本的边缘机沿用主库写者 id，
+    //    两份流会撞进同一个桶（审计 F39-2）。
+    let mut uniq: BTreeMap<Hlc, (u32, Stamped)> = BTreeMap::new();
+    for (ns, (_, stream, _)) in replicas.iter().enumerate() {
+        for s in stream {
+            uniq.entry(s.ts).or_insert_with(|| (ns as u32, s.clone()));
+        }
+    }
+
+    // 2) 每个命名空间的"自有 spawn 本地 id"：按本副本日志顺序推演；共同前缀里的 Spawn 归首个提供者。
+    let mut own_local: HashMap<u32, Vec<u32>> = HashMap::new();
+    for (ns, (_, stream, base)) in replicas.iter().enumerate() {
+        let (ns, mut local, mut list) = (ns as u32, base + 1, Vec::new()); // #0 是根
+        for s in stream {
+            if matches!(s.delta, Delta::Spawn { .. }) {
+                if uniq.get(&s.ts).map(|(p, _)| *p) == Some(ns) {
+                    list.push(local);
+                }
+                local += 1;
+            }
+        }
+        own_local.insert(ns, list);
+    }
+    let mut own_global: HashMap<u32, Vec<u32>> =
+        own_local.keys().map(|w| (*w, Vec::new())).collect();
+
+    // 3) 全序重放 + 本地 id → 全局 id 改写
+    let mut dag = ImmuneDag::empty();
+    let mut outcome = MergeOutcome::default();
+    for (prov, s) in uniq.into_values() {
+        let w = prov;
+        let translated = translate::translate_delta(&own_local, &own_global, w, &s.delta);
+        let d = match translated {
+            Ok(d) => d,
+            Err(reason) => {
+                outcome.deferred.push(DeferredDelta {
+                    ts: s.ts,
+                    delta: s.delta,
+                    reason,
+                });
+                continue;
+            }
+        };
+        match &d {
+            Delta::Root { .. } => {
+                if dag.nodes().is_empty() {
+                    // 空 DAG 上 Root 不会失败
+                    let _ = dag.apply(&d);
+                    outcome.canonical.push(Stamped { ts: s.ts, delta: d });
+                } else {
+                    outcome.skipped_roots += 1;
+                }
+            }
+            Delta::Spawn { .. } => {
+                let global = dag.nodes().len() as u32;
+                if let Some(g) = own_global.get_mut(&w) {
+                    g.push(global);
+                }
+                // Spawn 在合法日志序里不会失败；万一失败按隔离处理
+                if dag.apply(&d).is_ok() {
+                    outcome.canonical.push(Stamped { ts: s.ts, delta: d });
+                } else {
+                    outcome.deferred.push(DeferredDelta {
+                        ts: s.ts,
+                        delta: s.delta,
+                        reason: "spawn 重放失败".into(),
+                    });
+                }
+            }
+            _ => match dag.apply(&d) {
+                Ok(()) => outcome.canonical.push(Stamped { ts: s.ts, delta: d }),
+                Err(e) => outcome.deferred.push(DeferredDelta {
+                    ts: s.ts,
+                    delta: s.delta,
+                    reason: e.to_string(),
+                }),
+            },
+        }
+    }
+    outcome.dag = dag;
+    outcome
+}
+
+/// 日志传输帧与 v2 水位（增量）格式：见 [`frame`]。
+mod frame;
+pub use frame::{
+    count_by_writer, encode_delta, encode_frame, parse_frame, select_missing, LogFrame,
+    LOG_FRAME_HEADER, LOG_FRAME_HEADER_V2,
+};
+/// 规范化帧文本：按行重建并保证尾随换行（签名与验证走同一路径）。
+pub(super) fn normalize_frame(text: &str) -> String {
+    let mut s: String = text.lines().collect::<Vec<_>>().join("\n");
+    s.push('\n');
+    s
+}
+
+/// 给帧加 HMAC-SHA256 签名（WRITER 行后插 `AUTH\t<64 位 hex>`；签名覆盖除 AUTH 外全部行）。
+pub fn sign_frame(unsigned: &str, key: &[u8]) -> Result<String, String> {
+    auth::check_psk(key)?;
+    if unsigned.lines().any(|l| l.starts_with("AUTH\t")) {
+        return Err("帧已含 AUTH 行".into());
+    }
+    parse_frame(unsigned)?;
+    let body = normalize_frame(unsigned);
+    let tag = auth::hex(&hmac_sha256(key, body.as_bytes()));
+    let mut out = String::new();
+    for (i, line) in body.lines().enumerate() {
+        out.push_str(line);
+        out.push('\n');
+        if i == 1 {
+            out.push_str(&format!("AUTH\t{tag}\n"));
+        }
+    }
+    Ok(out)
+}
+
+/// 验证带签名的帧：HMAC 不匹配 / 缺 AUTH / 结构非法 / 短 PSK 一律拒绝（给钥即强制认证）。
+pub fn verify_frame(signed: &str, key: &[u8]) -> Result<LogFrame, String> {
+    auth::check_psk(key)?;
+    let lines: Vec<&str> = signed.lines().collect();
+    if lines.len() < 3 {
+        return Err("帧不完整（头 + WRITER + AUTH 至少三行）".into());
+    }
+    let tag = lines[2]
+        .strip_prefix("AUTH\t")
+        .ok_or("帧缺少 AUTH 行（要求认证）")?;
+    let mut body = String::new();
+    for (i, line) in lines.iter().enumerate() {
+        if i == 2 {
+            continue;
+        }
+        body.push_str(line);
+        body.push('\n');
+    }
+    let expect = auth::hex(&hmac_sha256(key, body.as_bytes()));
+    if !ct_eq(expect.as_bytes(), tag.as_bytes()) {
+        return Err("HMAC 校验失败".into());
+    }
+    parse_frame(&body)
+}
+
+/// 从 journal 文件读出本副本日志（跳过头部行）。
+pub fn parse_log_file(path: &Path) -> io::Result<Vec<Stamped>> {
+    let text = std::fs::read_to_string(path)?;
+    let mut out = Vec::new();
+    for (i, line) in text.lines().enumerate() {
+        if i == 0 || line.trim().is_empty() {
+            continue; // 头部行 / 空行
+        }
+        let (ts, d) = journal::parse_stamped_line(line).map_err(|e| {
+            io::Error::new(io::ErrorKind::InvalidData, format!("第 {} 行：{e}", i + 1))
+        })?;
+        out.push(Stamped { ts, delta: d });
+    }
+    Ok(out)
+}
+
+/// 把远端日志并入本副本：合并 → 采纳规范日志。
+pub fn merge_into(
+    local: &mut Journal,
+    remote_writer: u32,
+    remote: Vec<Stamped>,
+) -> io::Result<MergeOutcome> {
+    let mine = parse_log_file(local.path())?;
+    let w = local.clock().writer();
+    let out = merge_replicas(vec![(w, mine), (remote_writer, remote)]);
+    local.adopt(out.canonical.clone())?;
+    Ok(out)
+}
+
+/// 进程内双向反熵（不经网络）：双方合并彼此日志并各自采纳规范日志。
+/// 合并内核确定性 ⇒ 双方收敛到逐字节相同的日志文件。
+pub fn anti_entropy(a: &mut Journal, b: &mut Journal) -> io::Result<(MergeOutcome, MergeOutcome)> {
+    let la = parse_log_file(a.path())?;
+    let lb = parse_log_file(b.path())?;
+    let wa = a.clock().writer();
+    let wb = b.clock().writer();
+    let ma = {
+        let out = merge_replicas(vec![(wa, la.clone()), (wb, lb.clone())]);
+        a.adopt(out.canonical.clone())?;
+        out
+    };
+    let mb = {
+        let out = merge_replicas(vec![(wb, lb), (wa, la)]);
+        b.adopt(out.canonical.clone())?;
+        out
+    };
+    Ok((ma, mb))
+}
+
+/// PSK 轮换：密钥环 + 带 key id 的签名帧。
+pub mod keys;
+#[cfg(test)]
+mod merge_prefix_tests;
+#[cfg(test)]
+mod merge_tests;
+/// TCP 传输（std）。
+///
+/// 安全边界：只接受字面 `IP:端口`（[`SocketAddr`]），不做域名解析、不请求 URL——
+/// 把 SSRF / DNS 重绑定面从协议层排除；对端地址由运维显式配置。
+/// 帧格式：8 字节大端长度 + UTF-8 日志帧（上限 64 MiB）。
+pub mod tcp;
+#[cfg(test)]
+mod tests;
+mod translate;

@@ -1,0 +1,229 @@
+//! `trit sync pull|serve|delta`：PSK / 密钥环帧认证的 TCP 同步，运维真正能跑的那一层。
+//! 凭据三种：明文 / `--psk-hex|--psk-file` / `--ring-file`（密钥环能验退役钥 -> 不停机轮换）；
+//! `pull`/`delta` 另有 `--retry N`（连接类错误退避重试，协议错误一次就停），`delta` 另有 `--watch`。
+
+use super::attest_pq::hex_bytes;
+use super::{CliError, DEFAULT_LEDGER};
+use std::net::TcpListener;
+use std::path::PathBuf;
+use trit_immune::sync::keys::KeyRing;
+use trit_immune::sync::tcp::{self, Mode};
+use trit_immune::Journal;
+
+pub(super) fn dispatch(args: &[String]) -> Result<(), CliError> {
+    match args.first().map(String::as_str) {
+        Some("pull") => pull::run(&args[1..]),
+        Some("delta") => delta_cmd::run(&args[1..]),
+        Some("serve") => serve(&args[1..]),
+        _ => Err(CliError::Usage("sync 需要 pull 或 serve".into())),
+    }
+}
+
+enum Auth {
+    Open,
+    Psk(Vec<u8>),
+    Ring(KeyRing),
+}
+
+impl Auth {
+    fn mode(&self) -> Mode<'_> {
+        match self {
+            Auth::Open => Mode::Open,
+            Auth::Psk(k) => Mode::Psk(k),
+            Auth::Ring(r) => Mode::Ring(r),
+        }
+    }
+    fn describe(&self) -> &'static str {
+        match self {
+            Auth::Open => "不认证",
+            Auth::Psk(_) => "单 PSK",
+            Auth::Ring(_) => "密钥环",
+        }
+    }
+}
+
+struct Opts {
+    addr: String,
+    ledger: PathBuf,
+    auth: Auth,
+    once: bool,
+    max: usize,
+    threads: usize,
+}
+
+fn parse(args: &[String]) -> Result<Opts, CliError> {
+    let mut addr: Option<String> = None;
+    let mut ledger = PathBuf::from(DEFAULT_LEDGER);
+    let mut psk: Option<Vec<u8>> = None;
+    let mut ring: Option<KeyRing> = None;
+    let mut once = false;
+    let mut max = 0usize;
+    let mut threads = 1usize;
+    let mut i = 0usize;
+    while i < args.len() {
+        match args[i].as_str() {
+            "-f" => {
+                let v = args
+                    .get(i + 1)
+                    .ok_or_else(|| CliError::Usage("-f 需要跟一个文件".into()))?;
+                ledger = PathBuf::from(v);
+                i += 2;
+            }
+            "--psk-hex" => {
+                psk = Some(hex_bytes(&need(args, i, "--psk-hex")?, "PSK")?);
+                i += 2;
+            }
+            "--psk-file" => {
+                let text = read(need(args, i, "--psk-file")?)?;
+                psk = Some(hex_bytes(text.trim(), "PSK")?);
+                i += 2;
+            }
+            "--ring-file" => {
+                ring = Some(parse_ring(&read(need(args, i, "--ring-file")?)?)?);
+                i += 2;
+            }
+            "--once" => {
+                once = true;
+                i += 1;
+            }
+            "--max" => {
+                max = need(args, i, "--max")?
+                    .parse()
+                    .map_err(|_| CliError::Usage("--max 需要跟一个整数".into()))?;
+                i += 2;
+            }
+            "--threads" => {
+                threads = need(args, i, "--threads")?
+                    .parse()
+                    .map_err(|_| CliError::Usage("--threads 需要跟一个整数".into()))?;
+                i += 2;
+            }
+            other if other.starts_with('-') => {
+                return Err(CliError::Usage(format!("未知参数 {other:?}")));
+            }
+            other => {
+                if addr.is_none() {
+                    addr = Some(other.to_string());
+                }
+                i += 1;
+            }
+        }
+    }
+    let Some(addr) = addr else {
+        return Err(CliError::Usage(
+            "sync 需要 <addr>（pull 的对端 / serve 的监听地址）".into(),
+        ));
+    };
+    let auth = match (psk, ring) {
+        (Some(_), Some(_)) => {
+            return Err(CliError::Usage(
+                "--psk-hex/--psk-file 与 --ring-file 只能选一种".into(),
+            ))
+        }
+        (Some(k), None) => Auth::Psk(k),
+        (None, Some(r)) => Auth::Ring(r),
+        (None, None) => Auth::Open,
+    };
+    Ok(Opts {
+        addr,
+        ledger,
+        auth,
+        once,
+        max,
+        threads,
+    })
+}
+
+fn need(args: &[String], i: usize, flag: &str) -> Result<String, CliError> {
+    args.get(i + 1)
+        .map(|v| v.trim().to_string())
+        .ok_or_else(|| CliError::Usage(format!("{flag} 需要跟一个值")))
+}
+
+fn read(path: String) -> Result<String, CliError> {
+    std::fs::read_to_string(&path).map_err(|e| CliError::Runtime(format!("读 {path} 失败：{e}")))
+}
+
+/// 环文件：`primary <hex>` 恰一行，`retired <hex>` 任意行，`#` 开头是注释；用文本而非 JSON 是因为
+/// 轮换靠运维手改本文件（改完重启 serve），一行一把钥，diff 一眼能看出谁进谁出。
+fn parse_ring(text: &str) -> Result<KeyRing, CliError> {
+    let mut primary: Option<Vec<u8>> = None;
+    let mut retired: Vec<Vec<u8>> = Vec::new();
+    for (n, raw) in text.lines().enumerate() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let (kind, hex) = line
+            .split_once(char::is_whitespace)
+            .ok_or_else(|| bad_ring(n, "要写成 `primary <hex>` / `retired <hex>`"))?;
+        let key = hex_bytes(hex.trim(), "环里的钥")?;
+        match kind {
+            "primary" => {
+                if primary.is_some() {
+                    return Err(bad_ring(n, "primary 只能有一行"));
+                }
+                primary = Some(key);
+            }
+            "retired" => retired.push(key),
+            other => return Err(bad_ring(n, &format!("不认识的关键字 {other:?}"))),
+        }
+    }
+    let mut ring = KeyRing::new(primary.ok_or_else(|| bad_ring(0, "缺 primary 行"))?)
+        .map_err(CliError::Runtime)?;
+    for key in retired {
+        ring = ring.retire(key).map_err(CliError::Runtime)?;
+    }
+    Ok(ring)
+}
+
+fn bad_ring(line: usize, why: &str) -> CliError {
+    CliError::Usage(format!("环文件第 {} 行：{why}", line + 1))
+}
+
+fn serve(args: &[String]) -> Result<(), CliError> {
+    let o = parse(args)?;
+    let listener = TcpListener::bind(&o.addr)
+        .map_err(|e| CliError::Runtime(format!("监听 {} 失败：{e}", o.addr)))?;
+    let local = listener
+        .local_addr()
+        .map_err(|e| CliError::Runtime(format!("取监听地址失败：{e}")))?;
+    let mut j = open(&o.ledger)?;
+    let max = if o.once { 1 } else { o.max };
+    println!(
+        "监听 {local}（{}；账本 {}；{}）",
+        o.auth.describe(),
+        o.ledger.display(),
+        if o.threads > 1 {
+            format!("{} 条并发", o.threads)
+        } else {
+            "串行".to_string()
+        }
+    );
+    let n = if o.threads > 1 {
+        let guard = std::sync::Mutex::new(j);
+        tcp::serve_parallel(&listener, &guard, o.auth.mode(), max, o.threads)
+    } else {
+        tcp::serve_forever(&listener, &mut j, o.auth.mode(), max)
+    }
+    .map_err(|e| CliError::Runtime(format!("处理连接失败：{e}")))?;
+    println!("处理 {n} 个连接");
+    Ok(())
+}
+
+fn open(path: &PathBuf) -> Result<Journal, CliError> {
+    Journal::open_as(path, 0)
+        .map_err(|e| CliError::Runtime(format!("打开账本 {} 失败：{e}", path.display())))
+}
+
+#[path = "sync/delta_cmd.rs"]
+mod delta_cmd;
+#[path = "sync/pull.rs"]
+mod pull;
+#[path = "sync/retry.rs"]
+mod retry;
+#[cfg(test)]
+#[path = "sync/tests.rs"]
+mod tests;
+#[path = "sync/watch.rs"]
+mod watch;

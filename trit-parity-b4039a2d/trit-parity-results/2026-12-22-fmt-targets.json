@@ -1,0 +1,1093 @@
+[
+  {
+    "name": "pwaudit",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\pwaudit\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\pwaudit\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\pwaudit\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\pwaudit\\tests\\output_guard.rs"
+    ]
+  },
+  {
+    "name": "sansheng",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\sansheng\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\sansheng\\src\\lib.rs"
+    ]
+  },
+  {
+    "name": "trit-attn",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-attn\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-attn\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-attn\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-attn\\tests\\cli.rs"
+    ]
+  },
+  {
+    "name": "trit-bdd",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-bdd\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-bdd\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-bdd\\tests\\budget.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-bdd\\tests\\count.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-bdd\\tests\\crosscheck.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-bdd\\tests\\function.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-bdd\\tests\\ordering.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-bdd\\tests\\quantify.rs"
+    ]
+  },
+  {
+    "name": "trit-belnap",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-belnap\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-belnap\\src\\lib.rs"
+    ]
+  },
+  {
+    "name": "trit-bench",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-bench\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-bench\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-bench\\tests\\bench.rs"
+    ]
+  },
+  {
+    "name": "trit-build",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\artifact_matrix.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\bench_verilog.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\build.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\build_oracle.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\build_out_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\cache_lifecycle.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\cache_output_hash.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\check_safety.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\cli_contract.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\compressed_text.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\cost_models.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\direct_c.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\direct_c_fanout.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\direct_c_negative.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\direct_c_relative.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\direct_c_size.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\direct_c_verilog.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\direct_lattice_xor.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\direct_random_diff.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\egraph_equiv.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\gpu_export.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\hdl.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\lean.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\lean_exact.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\m1.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\m2.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\m3.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\manifest_compress.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\manifest_lean.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\manifest_name_escape.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\plan.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\runtime.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-build\\tests\\symlink_artifact.rs"
+    ]
+  },
+  {
+    "name": "trit-capacity",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-capacity\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-capacity\\src\\lib.rs"
+    ]
+  },
+  {
+    "name": "trit-circuit",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-circuit\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-circuit\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-circuit\\examples\\fault_bench.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-circuit\\examples\\parallel_atpg.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-circuit\\tests\\api_limits.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-circuit\\tests\\fuzz_smoke.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-circuit\\tests\\sequential_bounds.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-circuit\\benches\\core.rs"
+    ]
+  },
+  {
+    "name": "trit-clean",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-clean\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-clean\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-clean\\tests\\crosscheck_bdd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-clean\\tests\\repair_crosscheck.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-clean\\tests\\sqlite_parity.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-clean\\tests\\unique_multi_free.rs"
+    ]
+  },
+  {
+    "name": "trit-cli",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\capacity_exec.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\cert_batch_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\cert_manifest_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\cert_stdin_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\cli.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\cli_io.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\count_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\exact.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_auto_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_auto_eight_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_auto_escalate_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_auto_multi_cert_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_auto_multi_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_auto_nine_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_auto_scale_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_auto_seven_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_budget_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cert_check_unknown_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cert_claim_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cert_coeff_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cert_digest_auto_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cert_digest_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cert_digest_count_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cert_digest_scope_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cert_digest_single_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cert_modn_vars_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cert_schema_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cert_shape_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cert_sparse_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cert_tamper_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cert_vars_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_check_form_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_check_json_error_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_check_json_items_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_check_json_tables_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_cross_denominator_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_int_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_int_refuted_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_modn_budget_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_modn_cert_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_modn_cert_modulus_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_modn_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_modn_div_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_modn_multi_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_modn_parallel_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_modn_refuted_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_multi_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_rat_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_witness_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_witness_degree_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_witness_explicit_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_witness_grid_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\prove_witness_points_cmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\topology.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-cli\\tests\\xpessimism.rs"
+    ]
+  },
+  {
+    "name": "trit-codec",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-codec\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-codec\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-codec\\src\\bin\\codec_verify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-codec\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-codec\\examples\\ternary_corpus.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-codec\\tests\\cli.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-codec\\tests\\pack.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-codec\\tests\\stress.rs"
+    ]
+  },
+  {
+    "name": "trit-core",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-core\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-core\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-core\\examples\\bulk_bench.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-core\\examples\\lean_tables.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-core\\tests\\proptest_algebra.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-core\\tests\\structure.rs"
+    ]
+  },
+  {
+    "name": "trit-count",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-count\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-count\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-count\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-count\\examples\\evolved_count.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-count\\examples\\gpu_exhaustive.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-count\\examples\\matching_alloc_probe.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-count\\examples\\matching_family.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-count\\tests\\cnf_fuzz.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-count\\tests\\crosscheck.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-count\\tests\\gpu_backend.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-count\\tests\\policy.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-count\\tests\\policy_depth.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-count\\tests\\saturation.rs"
+    ]
+  },
+  {
+    "name": "trit-data",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-data\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-data\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-data\\src\\bin\\trit-data.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-data\\tests\\label_output_hardlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-data\\tests\\lang_output_hardlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-data\\tests\\mix_output_ancestor.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-data\\tests\\pipeline_trajectories.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-data\\tests\\rewrite_cli.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-data\\tests\\rewrite_kill.rs"
+    ]
+  },
+  {
+    "name": "trit-doctor",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-doctor\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-doctor\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-doctor\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-doctor\\tests\\cli.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-doctor\\tests\\mem.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-doctor\\tests\\run.rs"
+    ]
+  },
+  {
+    "name": "trit-dot",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-dot\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-dot\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-dot\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-dot\\tests\\bipolar.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-dot\\tests\\bipolar_tail_and_4acc.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-dot\\tests\\cli.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-dot\\tests\\stress.rs"
+    ]
+  },
+  {
+    "name": "trit-embedded",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-embedded\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-embedded\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-embedded\\examples\\gemv_bench.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-embedded\\examples\\gen_rtl_vectors.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-embedded\\tests\\q16_bounds.rs"
+    ]
+  },
+  {
+    "name": "trit-eval",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-eval\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-eval\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-eval\\tests\\eval_semantics.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-eval\\tests\\properties.rs"
+    ]
+  },
+  {
+    "name": "trit-evidence",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-evidence\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-evidence\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-evidence\\tests\\coverage.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-evidence\\tests\\junk.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-evidence\\tests\\oracle.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-evidence\\tests\\perf.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-evidence\\tests\\properties.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-evidence\\tests\\provenance.rs"
+    ]
+  },
+  {
+    "name": "trit-export",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-export\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-export\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-export\\src\\bin\\gguf_verify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-export\\tests\\gguf.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-export\\tests\\gguf_overlap.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-export\\tests\\gguf_read_duplicate.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-export\\tests\\gguf_tensor_cap.rs"
+    ]
+  },
+  {
+    "name": "trit-float",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-float\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-float\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-float\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-float\\tests\\cli.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-float\\tests\\from_f64_regression.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-float\\tests\\rounding_and_zero.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-float\\tests\\stress.rs"
+    ]
+  },
+  {
+    "name": "trit-fmt",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\src\\bin\\trit-fmt.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\tests\\cli_write_hardlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\tests\\cli_write_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\tests\\corpus.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\tests\\json_depth.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\tests\\markdown.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\tests\\markdown_depth.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\tests\\markdown_list_depth.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\tests\\markdown_tabs.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\tests\\number_syntax.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\tests\\parallel.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\tests\\unit.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\benches\\format.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fmt\\benches\\threads.rs"
+    ]
+  },
+  {
+    "name": "trit-fsguard",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fsguard\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fsguard\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fsguard\\tests\\save_guard.rs"
+    ]
+  },
+  {
+    "name": "trit-fuzz",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fuzz\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fuzz\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fuzz\\tests\\cnf.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-fuzz\\tests\\corpus.rs"
+    ]
+  },
+  {
+    "name": "trit-gamescan",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gamescan\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gamescan\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gamescan\\tests\\penetration.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gamescan\\tests\\phase0.rs"
+    ]
+  },
+  {
+    "name": "trit-gemm",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gemm\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gemm\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gemm\\src\\main.rs"
+    ]
+  },
+  {
+    "name": "trit-gpu",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\examples\\device_adapt\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\examples\\device_calibrate.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\examples\\device_env_check.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\examples\\mask2_lab.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\examples\\render_scene_gpu.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\examples\\ttx_render_gpu.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\examples\\wf32_bench.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\examples\\wspace_gpu.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\tests\\dot_identity.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\tests\\gpu.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\tests\\matmul.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\tests\\matmul_fit_bounds.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\tests\\matmul_shape_constructors.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\tests\\model_forward.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\tests\\render_pipeline.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\tests\\texture_decode.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\tests\\texture_sample.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\tests\\wf32_plan.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\tests\\wgsl_naga.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\tests\\wgsl_naga_all.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-gpu\\benches\\sample.rs"
+    ]
+  },
+  {
+    "name": "trit-graph",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-graph\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-graph\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-graph\\tests\\classifier_guards.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-graph\\tests\\graph_props.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-graph\\tests\\score_state.rs"
+    ]
+  },
+  {
+    "name": "trit-immune",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\src\\bin\\trit.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\examples\\scenario.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\adopt_guard.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\adopt_replay_guard.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\adoption.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\attack_limits.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\coords.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\crossrepo.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\delta_auth.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\delta_parallel.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\delta_sync.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\fuzz_smoke.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\harvest.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\http_hardening.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\http_psk_floor.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\immune.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\journal.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\journal_output_guard.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\merge_same_writer.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\parallel_tcp.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\policy.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\polyglot.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\propagate.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\properties.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\rotation_tcp.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\scan.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\scheduler.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\server.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\server_poison.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\snapshot.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\snapshot_hist.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\stress.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\supply.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\sync.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\taskmd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-immune\\tests\\trit_tables.rs"
+    ]
+  },
+  {
+    "name": "trit-ir",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ir\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ir\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ir\\examples\\ir_vectors.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ir\\examples\\tspec_check.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ir\\examples\\tspec_emit.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ir\\tests\\cert_demo.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ir\\tests\\emit_demo.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ir\\tests\\enumeration.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ir\\tests\\oracle_battery.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ir\\tests\\skeleton.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ir\\tests\\spec_demo.rs"
+    ]
+  },
+  {
+    "name": "trit-learn",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-learn\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-learn\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-learn\\tests\\json_depth.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-learn\\tests\\json_string_perf.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-learn\\tests\\json_write_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-learn\\tests\\verify_symlink.rs"
+    ]
+  },
+  {
+    "name": "trit-log",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-log\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-log\\src\\lib.rs"
+    ]
+  },
+  {
+    "name": "trit-lsp",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-lsp\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-lsp\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-lsp\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-lsp\\tests\\shutdown_lifecycle.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-lsp\\tests\\wire.rs"
+    ]
+  },
+  {
+    "name": "trit-machines",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-machines\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-machines\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-machines\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-machines\\tests\\cli.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-machines\\tests\\limits.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-machines\\tests\\ticks.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-machines\\tests\\vm_empty_stack.rs"
+    ]
+  },
+  {
+    "name": "trit-mdd",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mdd\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mdd\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mdd\\examples\\mod3_parity.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mdd\\tests\\cert_soundness.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mdd\\tests\\gf2_proof.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mdd\\tests\\int_expr.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mdd\\tests\\proof.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mdd\\tests\\truth_table.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mdd\\benches\\fair.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mdd\\benches\\radix.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mdd\\benches\\vs_bdd.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mdd\\benches\\wall.rs"
+    ]
+  },
+  {
+    "name": "trit-mmap",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mmap\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mmap\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mmap\\tests\\truncate.rs"
+    ]
+  },
+  {
+    "name": "trit-mv",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mv\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mv\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-mv\\tests\\kleene_parity.rs"
+    ]
+  },
+  {
+    "name": "trit-net",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\tests\\attack.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\tests\\calibrate_emit_rules_guard.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\tests\\cli.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\tests\\drift.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\tests\\drift_features.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\tests\\drift_parse.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\tests\\format_output_ancestor.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\tests\\format_output_hardlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\tests\\netsec.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\tests\\netsec_udp_length.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\tests\\parser_probe_drift_fixes.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\tests\\probe.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\tests\\probe_limits.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\tests\\train_format.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\tests\\ttx_compat.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-net\\benches\\net.rs"
+    ]
+  },
+  {
+    "name": "trit-num",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-num\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-num\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-num\\tests\\f32_parity.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-num\\tests\\overflow_and_indices.rs"
+    ]
+  },
+  {
+    "name": "trit-ops",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\src\\bin\\bench.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\src\\bin\\bench_affinity.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\src\\bin\\bench_tryte.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\src\\bin\\scorecard.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\tests\\act_quantize.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\tests\\alloc_leak.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\tests\\burgers_governance.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\tests\\frame_length_overflow.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\tests\\frame_non_ascii.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\tests\\ops_numeric.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\tests\\pool_contracts.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\tests\\pool_cycle_lock_free.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\tests\\pool_deadlock_chain.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\tests\\pool_inline_alias.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\tests\\pool_poison.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\tests\\pool_reuse_after_detection.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\tests\\pool_single_cycle.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\tests\\quant_errors.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\tests\\shape_guards.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\benches\\ecc.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-ops\\benches\\interval_bench.rs"
+    ]
+  },
+  {
+    "name": "trit-orch",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\src\\bin\\trit-orch.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\examples\\dispatch_metrics.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\admission.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\budget.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\capability.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\capability_targets.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\claim_case.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\claim_edges.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\claim_gate_parity.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\claim_limit.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\cli.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\cli_trace.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\cli_trace_tritdb.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\context.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\coordination.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\core.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\counts.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\delivery.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\delivery_check.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\delivery_cli.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\dispatch_dedup.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\durable.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\durable_backup.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\effects.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\evidence.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\finish.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\finish_receipts.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\finish_threshold.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\handoff_signature.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\ledger_cross_process.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\lifecycle.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\obligations.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\patch.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\plan_matrix.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\progress.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\receipt_conflict.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\receipt_matrix.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\receipt_plan.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\receipt_task_threshold.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\receipt_threshold.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\recovery.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\route.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\shadow.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\shadow_anchor.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\storage_links.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\store.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\ternary_matrix.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\test_digest.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_anchor.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_anchor_strict.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_canonical.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_cas.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_ecc.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_event_store.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_invariants.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_legacy.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_links.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_maintenance.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_multi.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_recover.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_reseal.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_sql.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_stamp.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_storage_stability.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_tail_gap.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_time.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\trace_tritdb.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\tests\\unauthorized_finish.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-orch\\benches\\trace_bench.rs"
+    ]
+  },
+  {
+    "name": "trit-parts",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_3d.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_asset_verify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_bench.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_cli.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_compose_verify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_depth.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_depth_gpu.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_depth_unet.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_depth_verify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_extract_verify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_glb_verify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_gradcheck.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_guard.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_inst.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_objectmesh_verify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_objects_verify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_ood.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_parity.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_preview_verify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_scene_verify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_splat_verify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_train.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\src\\bin\\parts_verify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\asset_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\atlas_bounds.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\cloud_ply_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\dcn4_channels.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\depthdata_length.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\depthnet_e2e.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\diffuse_contract.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\dims_bounds.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\guard_status_hardlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\guard_status_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\light_relight_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\look_style_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\material_cnn_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\material_data_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\material_fit_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\material_predict_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\matnet_bounds.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\mesh_ply_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\mesh_tex_obj_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\mesh_tex_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\mlp_bounds.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\models_e2e.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\npy_rank.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\object_meshes_scene_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\objects_export_partial_output.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\objects_export_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\occ_json_out_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\occ_mlp.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\occ_run_manifest_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\ood_tpo2.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\parts_guard_argv.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\patch_bounds.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\planes_bounds.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\preview_scene_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\preview_scene_partial_output.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\quilt_bounds.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\refcpu_short_model.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\res_entry_bounds.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\scene_export_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\side_bounds.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\splat_export_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\splat_ply_limits.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\splat_sheet_bounds.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\tconv_contract.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\tconv_input_contract.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\tconv_input_dim.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\tconv_tpc_decl.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\tconv_tpc_limits.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\tex_output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\tpm_cout_limit.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\tpm_shape.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\tpm_zero_layers.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\weights_bounds.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\weights_shape_reversed.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-parts\\tests\\width_bounds.rs"
+    ]
+  },
+  {
+    "name": "trit-policy",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-policy\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-policy\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-policy\\tests\\frontier_design.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-policy\\tests\\fuzz_smoke.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-policy\\tests\\god_object_surface.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-policy\\tests\\policy.rs"
+    ]
+  },
+  {
+    "name": "trit-procscan",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-procscan\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-procscan\\src\\main.rs"
+    ]
+  },
+  {
+    "name": "trit-re",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\arm64.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\arm64_overflow.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\cli.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\collect.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\elf.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\fuzz_sigscan.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\hex_chunks.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\hex_limit.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\pe.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\regex_yara_elf_fixes.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\yara.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\yara_b64.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\yara_cond_depth.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\yara_lexer.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\yara_pe.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\yara_pe_sections.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\yara_pe_str.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\yara_private.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\yara_regex.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\yara_regex_depth.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-re\\tests\\yara_regex_group_depth.rs"
+    ]
+  },
+  {
+    "name": "trit-redteam",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-redteam\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-redteam\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-redteam\\tests\\cli.rs"
+    ]
+  },
+  {
+    "name": "trit-sat",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-sat\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-sat\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-sat\\tests\\crosscheck.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-sat\\tests\\symbolic.rs"
+    ]
+  },
+  {
+    "name": "trit-schedule",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-schedule\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-schedule\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-schedule\\tests\\checkpoint_generation.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-schedule\\tests\\checkpoint_order.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-schedule\\tests\\checkpoint_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-schedule\\tests\\stop_promotion.rs"
+    ]
+  },
+  {
+    "name": "trit-simd",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-simd\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-simd\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-simd\\build.rs"
+    ]
+  },
+  {
+    "name": "trit-splat",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-splat\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-splat\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-splat\\src\\bin\\splat-render.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-splat\\tests\\icc_ply_project_fixes.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-splat\\tests\\ply_rot_optional.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-splat\\tests\\ply_vertex_cap.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-splat\\tests\\render_background.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-splat\\tests\\render_dataset.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-splat\\tests\\renderer_color_clamp.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-splat\\tests\\splat_dimensions.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-splat\\tests\\splat_render_ancestor.rs"
+    ]
+  },
+  {
+    "name": "trit-tensor",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-tensor\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-tensor\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-tensor\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-tensor\\tests\\coefficients.rs"
+    ]
+  },
+  {
+    "name": "trit-texture",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\src\\bin\\gguf-to-mod.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\src\\bin\\ttx-convert.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\src\\bin\\ttx-pack.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\src\\bin\\ttx-verify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\examples\\render_scene.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\aniso_quality.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\gguf_duplicate.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\gguf_import.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\gguf_overlap.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\mip_sampler.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\output_hardlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\output_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\pack_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\png_output_guard.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\png_to_ttx_ancestor.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\raster.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\ttx2_endpoint_checksum.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\ttx2_trailing_bytes.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\ttx3.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\ttx3_alias_policy.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\ttx3_ghost.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\ttx3_hostile_parse.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\ttx3_malformed.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\ttx3_trailing_bytes.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\ttx_endpoint_checksum.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\ttx_pack_ancestor.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\ttx_pack_data_symlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\ttx_to_png_ancestor.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\ttx_verify_counts.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\tests\\ttx_verify_index_path.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\benches\\sample.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-texture\\benches\\texture.rs"
+    ]
+  },
+  {
+    "name": "trit-train",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-train\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-train\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-train\\src\\bin\\shape_bench.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-train\\src\\bin\\bench.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-train\\examples\\forward_probe.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-train\\examples\\fused_backward_probe.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-train\\examples\\fused_probe.rs"
+    ]
+  },
+  {
+    "name": "trit-unsafe",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-unsafe\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-unsafe\\src\\main.rs"
+    ]
+  },
+  {
+    "name": "trit-wasm",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wasm\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wasm\\src\\lib.rs"
+    ]
+  },
+  {
+    "name": "trit-wspace",
+    "manifest_path": "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\Cargo.toml",
+    "targets": [
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\src\\lib.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\src\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\adaptive_defense\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\adversarial_train\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\artifact_guard\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\bert6\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\bias_e2e\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\bias_error.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\cifar_tasks.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\creative_priming\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\ddos_shield\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\dga_redteam\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\dimsweep\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\editset_aligned.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\editset_bound.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\editset_ffn.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\editset_gate.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\editset_random_split.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\editset_repair_readout.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\editset_sts.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\evolution\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\gauge_rule_dump.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\identity_lock\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\lean_canonical_trace.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\lean_vectors.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\mcp_bench.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\mcp_bench_write.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\program_xor.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\quantize_delta.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\redteam_flip.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\redteam_probe\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\row_guard\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\spam_redteam\\main.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\examples\\trit_train_tasks.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\activations.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\activations_limit.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\activations_mask.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\analyze.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\artifact_shard.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\audit.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\bits_exact.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\block_index.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\certify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\certify_facts.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\certify_verdicts.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\classification.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\cli.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\dare.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\dare_layer.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\delta.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\diff_exact.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\diff_exact_bias_clear.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\diff_exact_feasible.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\diff_exact_rows.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\diff_exact_rows_mag.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\diff_exact_soundness.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\diff_pointwise.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\explain.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\f32_scale_bits.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\gauge_check_bounds.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\gauge_check_construction.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\gauge_rule.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\gauge_scale_check.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\gguf_audit.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\gguf_cli.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\gptq.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\gptq_bits.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\gptq_group.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\gradient.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\invariants.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\join_artifact_path.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\journal_arch.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\journal_bias_f32.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\journal_drift.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\lean_coverage.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\learned.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\localize.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\lock.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\lock_age.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\lock_hardlink.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\mag_clear.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\mcp.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\mcp_contract.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\mcp_schema.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\mcp_script.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\mcp_shard.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\mcp_task.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\merge_bias_f32.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\negate_bias.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\plan_diagnostics.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\plan_edit.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\plan_lean_probe.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\probe.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\programming.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\rebase.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\redteam.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\redteam_round2.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\redteam_round3.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\redteam_round4.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\redteam_round5.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\redteam_round6.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\redteam_semantics.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\repair_keep.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\repair_row_ops.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\repair_scope.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\resid_gauge.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\residual.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\residual_gauge.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\safetensors.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\safetensors_bias.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\script.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\shard.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\swap_rows_f32.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\task.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\task_bias.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\task_combine.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\task_dare_report.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\task_merge_report.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\task_scale.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\task_scale_patterns.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\task_tune.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\task_verify.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\task_weight.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\ties.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\tile_edit.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\transplant.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\trit_train_artifacts.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\weight_program.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\weight_program_digest.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\weight_program_semantic.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\wire.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\wsp2.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\wsp2_extra.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\wsp2_index_geom.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\wsp3.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\wsp3_cap.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\wsp4.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\wsp_bounds.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\wspm.rs",
+      "E:\\tmp\\trit-parity-20261222.B0tOpE\\crates\\trit-wspace\\tests\\wspm_overlap.rs"
+    ]
+  }
+]

@@ -1,0 +1,115 @@
+{
+  "date": "2026-12-23",
+  "stage": "TriVec invariants with independent replaceUnknowns, from_binary panic wrapper and &mut self write-back sequencing model",
+  "proof_file": {
+    "path": "trit-parity-results/compiler-aeneas-proof/ExtractInvariants.lean",
+    "sha256": "c0d2bf3d724ced7ba6dcda77db7b82b7fe39cf6b48b9afd759aa186a066a733a",
+    "module": "ExtractInvariants",
+    "imports": [
+      "ExtractLenProof",
+      "TritFormal.TriPlaneHeapAssignDispatch",
+      "TritFormal.TriPlaneHeapTail",
+      "TritFormal.TriPlaneHeapNot",
+      "TritFormal.TriPlaneBinary",
+      "TritFormal.TriPlaneHeapAssignKBridge",
+      "TritFormal.TriPlaneSetBridge",
+      "TritFormal.TriPlaneHeapReplaceUnknowns"
+    ]
+  },
+  "invariant_theorems": {
+    "constructors": {
+      "try_from_binary": ["heapTryFromBinary_wellFormed", "heapTryFromBinary_tailZero", "heapTryFromBinary_disjoint", "heapTryFromBinary_invariants"],
+      "from_bools": ["heapFromBools_wellFormed", "heapFromBools_tailZero", "heapFromBools_disjoint", "heapFromBools_invariants"],
+      "from_ternary": ["heapFromTernary_wellFormed", "heapFromTernary_tailZero", "heapFromTernary_disjoint", "heapFromTernary_invariants"]
+    },
+    "modifiers": {
+      "setAt": ["TriPlane.HeapVec.setAt_preserves_all", "TriPlane.HeapVec.setAt_disjoint"],
+      "trySet": ["TriPlane.HeapVec.trySet_preserves_all", "TriPlane.HeapVec.trySet_disjoint"],
+      "not": ["TriPlane.HeapVec.not_preserves_all", "TriPlane.HeapVec.not_disjoint"],
+      "andAssign": ["andAssign_wellFormed", "andAssign_tailZero", "TriPlane.HeapVec.andAssign_disjoint", "TriPlane.HeapVec.andAssign_preserves_all"],
+      "orAssign": ["orAssign_wellFormed", "orAssign_tailZero", "TriPlane.HeapVec.orAssign_disjoint", "TriPlane.HeapVec.orAssign_preserves_all"],
+      "branch_helpers": [
+        "TriPlane.HeapVec.andAssignBinary_disjoint",
+        "TriPlane.HeapVec.orAssignBinary_disjoint",
+        "TriPlane.HeapVec.andAssignK_disjoint",
+        "TriPlane.HeapVec.orAssignK_disjoint",
+        "TriPlane.HeapVec.andAssignB_disjoint",
+        "TriPlane.HeapVec.orAssignB_disjoint"
+      ]
+    },
+    "replace_unknowns": [
+      "TriPlane.HeapVec.replaceUnknownsHeap",
+      "TriPlane.HeapVec.replaceUnknownsHeap_unknownBit",
+      "TriPlane.HeapVec.replaceUnknownsHeap_wellFormed",
+      "TriPlane.HeapVec.replaceUnknownsHeap_tailZero",
+      "TriPlane.HeapVec.replaceUnknownsHeap_disjoint",
+      "TriPlane.HeapVec.replaceUnknownsHeap_preserves_all",
+      "TriPlane.HeapVec.replaceUnknownsHeap_idempotent"
+    ],
+    "disjoint_bridge": [
+      "TriPlane.HeapVec.Disjoint",
+      "TriPlane.HeapVec.toPacked_wellFormed_of_disjoint",
+      "TriPlane.HeapVec.disjoint_of_toPacked_wellFormed"
+    ]
+  },
+  "from_binary_panic_wrapper": {
+    "type": "ExtractInvariants.ConstructOutcome (returned | panicked TriVecError)",
+    "definition": "ExtractInvariants.heapFromBinary",
+    "theorems": [
+      "ExtractInvariants.heapFromBinary_returned_iff",
+      "ExtractInvariants.heapFromBinary_panicked_iff",
+      "ExtractInvariants.heapFromBinary_returned_of_le",
+      "ExtractInvariants.heapFromBinary_panicked_of_lt",
+      "ExtractInvariants.heapFromBinary_invariants"
+    ],
+    "note": "Panic is an abstract outcome; actual Rust unwind/abort runtime is not modeled."
+  },
+  "mut_self_writeback_sequencing": {
+    "outcome": "ExtractInvariants.MutOutcome (ok | fail | panicked TriVecError)",
+    "invariant": "ExtractInvariants.InvHeap h = h.WellFormed ∧ h.TailZero ∧ h.Disjoint",
+    "safety_predicate": "ExtractInvariants.SafeOp op",
+    "atomic_ops": ["mutTrySet", "mutSet", "mutNot", "mutAndAssign", "mutOrAssign"],
+    "atomic_no_write_lemmas": [
+      "mutTrySet_fail",
+      "mutSet_panicked",
+      "mutAndAssign_fail",
+      "mutOrAssign_fail",
+      "mutTrySet_ok",
+      "mutSet_ok",
+      "mutAndAssign_ok",
+      "mutOrAssign_ok"
+    ],
+    "sequencing": ["seqOp", "runOps", "seqOp_ok", "seqOp_fail", "seqOp_panicked", "runOps_cons_ok", "runOps_cons_fail", "runOps_cons_panicked"],
+    "preservation":[ "mutNot_safe", "mutTrySet_safe", "mutSet_safe", "mutAndAssign_safe", "mutOrAssign_safe", "safeOp_seq", "safeOp_runOps", "runOps_preserves"],
+    "note": "Models pure write-back sequencing and early error/panic without write-back; does not model Rust borrowing/aliasing, Stacked Borrows, Vec capacity/reallocation or unwinding runtime."
+  },
+  "interface": {
+    "transform": "localToHeapVec : extract_local.TriVec -> TriPlane.HeapVec",
+    "validity": "PackedTriVecInterface x with fields words, unknownLen, disjoint, tailOnes, tailUnknowns",
+    "theorems": [
+      "ExtractInvariants.interface_packed_correct",
+      "ExtractInvariants.interface_heap_wellFormed",
+      "ExtractInvariants.interface_heap_tailZero",
+      "ExtractInvariants.interface_heap_disjoint",
+      "ExtractInvariants.interface_heap_invariants"
+    ],
+    "report": "trit-parity-results/compiler-aeneas-refinement-interface.md"
+  },
+  "verification": {
+    "typecheck_log": "trit-parity-results/compiler-aeneas-invariants-typecheck.log",
+    "typecheck_exit": 0,
+    "axiom_log": "trit-parity-results/compiler-aeneas-invariants-axioms.log",
+    "axiom_exit": 0,
+    "axioms": ["propext", "Classical.choice", "Quot.sound"],
+    "no_sorry_or_admit": true
+  },
+  "remaining_gaps": [
+    "No mechanized refinement proof from Rust source bulk.rs to the TritFormal HeapVec model.",
+    "No proof of Aeneas/Charon translation semantics.",
+    "No Vec heap allocation/capacity/borrowing/aliasing/pointer provenance model; &mut sequencing is pure functional, not Rust borrow/Stacked Borrows semantics.",
+    "No full rustc/LLVM/hardware compilation-chain refinement.",
+    "PackedTriVecInterface.disjoint remains a required interface precondition for arbitrary local TriVec values; it is bridged to HeapVec.Disjoint and preserved by modeled HeapVec constructors/mutators/replaceUnknowns.",
+    "Panic is modeled as an abstract outcome (ConstructOutcome.panicked / MutOutcome.panicked); unwind/abort runtime and partial write-back during panic are not modeled.",
+    "Package-dependency extraction TriVec axiom remains untouched."
+  ]
+}

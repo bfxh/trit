@@ -1,0 +1,15 @@
+'TritFormal.TritParity.Carry.rustWord_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.Carry.uintWord_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.Carry.contribution_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.Carry.padded_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.Carry.packed_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.Carry.packedMod_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.Carry.machine_step_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.Carry.clean_padding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.TwoRound.pair_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.TwoRound.two_round_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.TwoRound.two_round_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.Randomized.uniform_seed_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.Randomized.translated_depth' depends on axioms: [propext]
+
+EXIT: 0

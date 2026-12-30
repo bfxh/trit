@@ -1,0 +1,55 @@
+{
+  "platform": "Windows-11-10.0.28000-SP0",
+  "target_dir": "E:/cargo-target/trit-parity-20261222",
+  "rust_test_jobs": 2,
+  "rust_test_debug": 0,
+  "incremental": 0,
+  "lean_num_threads": 2,
+  "benchmark_rustflags": "-C target-cpu=native",
+  "tools": {
+    "rustc": {
+      "exit": 0,
+      "output": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-pc-windows-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5"
+    },
+    "cargo": {
+      "exit": 0,
+      "output": "cargo 1.100.1 (3acc79c0c 2026-11-05)"
+    },
+    "python": {
+      "exit": 0,
+      "output": "Python 3.14.7"
+    },
+    "lean": {
+      "exit": 0,
+      "output": "Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)"
+    },
+    "lake": {
+      "exit": 0,
+      "output": "Lake version 5.0.0-src+6be762c (Lean version 4.37.1)"
+    },
+    "cpu": {
+      "exit": 0,
+      "output": "{\"Name\":\"Intel(R) Core(TM) Ultra 7 270K Plus\",\"NumberOfCores\":24,\"NumberOfLogicalProcessors\":24}"
+    },
+    "go": {
+      "exit": 0,
+      "output": "go version go1.27.4 windows/amd64"
+    },
+    "node": {
+      "exit": 0,
+      "output": "v27.0.0-alpha.0.0.0"
+    },
+    "pwsh": {
+      "exit": 0,
+      "output": "7.7.1"
+    }
+  },
+  "test_python": "E:/tmp/trit-parity-python.XxTA1G/Scripts/python.exe",
+  "openpyxl": "3.1.5",
+  "system_site_packages": true,
+  "go_test_environment": {
+    "GOTMPDIR": "E:/tmp",
+    "GOCACHE": "E:/tmp/trit-parity-python.XxTA1G/go-cache",
+    "GOMAXPROCS": "2"
+  }
+}

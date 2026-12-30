@@ -1,0 +1,11 @@
+Round 28 (`二十七续`) — final delivered `.lean` String literal, code-list, AST, token, and slice provenance verification
+All paths checked are the ACTUAL delivered files in trit-parity-results/ after copying.
+Check A (15/15): all delivered .lean files are byte-identical to clean from-source rebuilt .lean files and pure LF.
+Check B (15/15): 0 forbidden tokens (sorry/admit/axiom/native_decide/bv_decide/unsafe/partial/sorryAx) outside comments in all 15 delivered .lean files.
+Check C: clean 32-module from-source rebuild log verified (32 EXIT=0, 0 warning:, 0 : error); axiom audit 627 items all within STD3, sorryAx=0, native=0, peak total wall 292.899s.
+Check D: PHYS_U (329 strings) joined with trailing NL == manifested R26 unmodified .mir slice byte-for-byte (sha256 ee9f66... matches manifest); PHYS_R (166 strings) likewise (sha256 e76d5e...); RAW_WHOLE_U/R defined as joinLinesWithNl PHYS_U/R.
+Check E: delivered slice compiler-research-r28-triVec-not-inlined.mir (sha256 d1c65f5ec12f8246ad81da4aa4b8be71195bbff370540f8f0ca0c38875254431, 17705 B) == exact lines 55275..55747 of full rustc dump (sha256 84e898...); bulk.rs sha256 and provenance JSON match; NOT_CARGO_EXIT=0.
+Check F: all 473 `line_str_NOT_*` `by decide` theorems in delivered batches: [ord(c) for c in LHS String] == RHS List Nat codes (473/473); ordered 473 STRS_NOT String literals joined with trailing NL == delivered .mir slice byte-for-byte.
+Check G: C_NOT_0..39 concatenation == exact 474 List Nat code lines of delivered slice `.split('\n')` (39 chunks of 12 + last chunk of 6); kernel `by decide` Call-rejection theorem present.
+Check H: NOT_FN in delivered MirStoreNotAst.lean contains all 19 exact serialized Blk literals matching Python parser AST on raw slice; 19 blocks (labels 0..18), 65 assignP, 0 Call terminators, 52 StorageLive + 62 StorageDead markers elided per policy.
+DELIVERED_R28_SOURCE_AND_SLICE_VERIFY_ALL_PASS

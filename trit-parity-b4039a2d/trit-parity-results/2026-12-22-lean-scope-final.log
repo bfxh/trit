@@ -1,0 +1,6 @@
+WORKDIR: E:\tmp\trit-parity-20261222.B0tOpE
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe scripts/lean_scope.py --verify
+59 条 pattern，命中 tracked 文件的 59 条
+0 条未证明面，0 条命中 tracked 文件
+
+EXIT: 0

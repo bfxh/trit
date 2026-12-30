@@ -1,0 +1,7 @@
+=== ExtractPackedPackageProof axioms ===
+'extract_packed.entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_packed.carry_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractPackedPackageProof.carry_word_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractPackedPackageProof.packed_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractPackedPackageProof.entry_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

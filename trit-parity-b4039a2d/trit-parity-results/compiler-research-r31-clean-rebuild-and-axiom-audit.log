@@ -1,0 +1,546 @@
+===== AuditMirAllocR31Part1.log =====
+'MirAlloc.or_p10_g5_c8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_p10_g5_c9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_p10_g5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_p10_g4_last' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p10_g4_nl' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p10_g4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_p10_g3_rem0' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p10_g3_remnz' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p10_g3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_p10_g2' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p10_g1' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p10_g0' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p10_g6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_loop_p10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_p11_g5_c8' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p11_g5_c9' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p11_g5' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p11_g4_last' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p11_g4_nl' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p11_g4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_p11_g3_rem0' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p11_g3_remnz' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p11_g3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_p11_g2' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p11_g1' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p11_g0' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p11_g6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_loop_p11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_bb_59_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_bb_12' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_bb_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_bb_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_bb_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_bb_55_alg0' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_bb_55_alg1' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_bb_55_alg2' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_bb_53' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_bb_54' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_bb_58_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_bb_58_notlast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_bb_57' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_bb_56' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_bb_51_rem0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_bb_51_remnz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_bb_47_u2none' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_bb_49' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_bb_44_u1none' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_bb_45' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_bb_41' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_bb_43' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_bb_7_exit' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_bb_7_body' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_59_some' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p10_11_nongrow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p10_62' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_63' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p10_12' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p10_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p10_9' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_55_alg0' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_55_alg1' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_55_alg2' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_53' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_54' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_58_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p10_58_notlast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p10_57' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_56' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_51_rem0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p10_51_remnz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p10_47_u2none' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_49' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_44_u1some' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_46' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_48' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_41' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_43' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_7_exit' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p10_7_body' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_59_some' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p01_11_nongrow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p01_62' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_63' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p01_12' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p01_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p01_9' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_55_alg0' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_55_alg1' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_55_alg2' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_53' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_54' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_58_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p01_58_notlast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p01_57' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_56' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_51_rem0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p01_51_remnz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p01_47_u2some' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_50' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_52' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_44_u1none' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_45' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_41' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_43' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_7_exit' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p01_7_body' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_59_some' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_11_nongrow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p11_62' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_63' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p11_12' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_8' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_10' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_9' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_55_alg0' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_55_alg1' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_55_alg2' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_53' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_54' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_58_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p11_58_notlast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p11_57' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_56' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_51_rem0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p11_51_remnz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_ls_p11_47_u2some' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_50' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_52' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_44_u1some' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_46' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_48' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_41' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_43' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_7_exit' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_ls_p11_7_body' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p01_b42' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p01_b14' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p01_b15' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p01_b18' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p01_b19' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero0_p01_b42' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero0_p01_b14' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero0_p01_b15' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero0_p01_b18' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero0_p01_b19' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_nz_p01_b42' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_nz_p01_b14' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_nz_p01_b15' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_nz_p01_b18' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_nz_p01_b19' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p01' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_post_allzero0_p01' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_post_nz_p01' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_post_allzero_p10_b42' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p10_b14' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p10_b15' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p10_b18' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p10_b19' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero0_p10_b42' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero0_p10_b14' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero0_p10_b15' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero0_p10_b18' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero0_p10_b19' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_nz_p10_b42' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_nz_p10_b14' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_nz_p10_b15' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_nz_p10_b18' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_nz_p10_b19' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_post_allzero0_p10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_post_nz_p10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.specWordSel_true' depends on axioms: [propext, Quot.sound]
+'MirAlloc.refAssignSpec_or_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.runGoodOn_or_of_okFields' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.evalFn_or_entry_eq' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_bb_b0_l0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_bb_b0_l24' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_bb_b0_l27' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_bb_b0_l28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_bb_b0_l2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_bb_b0_l4' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_bb_b0_l6' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_bb_b1_l0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_bb_b1_l24' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_bb_b1_l26' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_bb_b1_l28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_bb_b1_l2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_bb_b1_l4' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_bb_b1_l6' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_assign_top_bb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.step_sh_bb0_gen2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.step_sh_bb25_gen2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.shape_err_evalFn_makeInitS' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.runGoodOn_of_shape_err_fields' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.and_shape_err_runGoodOn_s0Of' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_shape_err_runGoodOn_s0Of' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.slookup_sWriteWords_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.slookup_sWriteWords_outside' depends on axioms: [propext, Quot.sound]
+'MirAlloc.StdChain.stdOsFFI2_satisfies_contracts' depends on axioms: [propext]
+'MirAlloc.StdChain.contract_alloc_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.contract_dealloc_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.contract_rdl_alloc_malloc_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.contract_rdl_alloc_posix_memalign_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.contract_rdl_dealloc_free_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.contract_handle_alloc_error_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.contract_process_abort_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.std_model2_alloc_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.std_model2_dealloc_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.std_model2_rdl_alloc_malloc_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.std_model2_rdl_alloc_posix_memalign_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.std_model2_rdl_dealloc_free_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.std_model2_handle_alloc_error_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.std_model2_process_abort_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.stdOsFFI2_alloc10_bump_word_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.StdChain.stdOsFFI2_free26_live_word_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+EXIT=0 WALL=9.0
+
+===== AuditMirAllocR31Part2.log =====
+'MirAlloc.or_assign_forall_ok_evalFn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_assign_forall_runGood' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_assign_forall_parsed_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_bb_g5_c8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_bb_g5_c9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_bb_g5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_bb_g4_last' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_bb_g4_nl' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_bb_g4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_bb_g3_rem0' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_bb_g3_remnz' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_bb_g3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_bb_g2' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_bb_g1' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_bb_g0' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_bb_g6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_loop_bb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_p01_g5_c8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_p01_g5_c9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_p01_g5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_p01_g4_last' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p01_g4_nl' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p01_g4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_p01_g3_rem0' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p01_g3_remnz' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p01_g3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_p01_g2' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p01_g1' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p01_g0' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_p01_g6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_loop_p01' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_post_bb_b42' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_bb_b13' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_bb_b16' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_bb_b18' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_bb_b19' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_bb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_post_allzero_p11_b42' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p11_b14' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p11_b15' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p11_b18' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p11_b19' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero0_p11_b42' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero0_p11_b14' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero0_p11_b15' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero0_p11_b18' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero0_p11_b19' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_nz_p11_b42' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_nz_p11_b14' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_nz_p11_b15' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_nz_p11_b18' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_nz_p11_b19' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_post_allzero_p11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_post_allzero0_p11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_post_nz_p11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b0_l0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b0_l24' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b0_l27' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b0_l28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b0_l2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b0_l5' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b0_l33' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b0_l34' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b0_l30' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b0_l38' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b0_l37' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b0_l40' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b0_l65' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b0_l6' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b1_l0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b1_l24' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b1_l26' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b1_l28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b1_l2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b1_l5' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b1_l33' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b1_l34' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b1_l30' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b1_l38' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b1_l37' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b1_l40' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b1_l65' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b1_l6' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b2_l0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b2_l24' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b2_l27' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b2_l28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b2_l2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b2_l5' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b2_l33' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b2_l34' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b2_l29' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b2_l65' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b2_l6' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_7_exit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b3_l0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b3_l24' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b3_l26' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b3_l28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b3_l2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b3_l5' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b3_l33' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b3_l34' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b3_l29' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p01_b3_l65' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p01_b3_l6' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_assign_top_p01' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p10_b0_l0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p10_b0_l24' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b0_l27' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b0_l28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p10_b0_l3' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b0_l5' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b0_l33' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b0_l34' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b0_l30' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b0_l38' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b0_l37' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p10_b0_l40' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b0_l65' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b0_l6' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b1_l0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p10_b1_l24' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b1_l26' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b1_l28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p10_b1_l3' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b1_l5' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b1_l33' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b1_l34' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b1_l30' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b1_l38' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b1_l37' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p10_b1_l40' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b1_l65' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b1_l6' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b2_l0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p10_b2_l24' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b2_l27' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b2_l28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p10_b2_l3' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b2_l5' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b2_l33' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b2_l34' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b2_l29' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b2_l65' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p10_b2_l6' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_7_exit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p10_b3_l0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p10_b3_l24' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b3_l26' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b3_l28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p10_b3_l3' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b3_l5' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b3_l33' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b3_l34' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b3_l29' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p10_b3_l65' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p10_b3_l6' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_assign_top_p10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p11_b0_l0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p11_b0_l24' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b0_l27' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b0_l28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p11_b0_l3' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b0_l5' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b0_l33' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b0_l34' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b0_l30' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b0_l38' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b0_l37' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p11_b0_l40' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b0_l65' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b0_l6' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b1_l0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p11_b1_l24' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b1_l26' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b1_l28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p11_b1_l3' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b1_l5' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b1_l33' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b1_l34' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b1_l30' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b1_l38' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b1_l37' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p11_b1_l40' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b1_l65' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b1_l6' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b2_l0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p11_b2_l24' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b2_l27' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b2_l28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p11_b2_l3' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b2_l5' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b2_l33' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b2_l34' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b2_l29' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b2_l65' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p11_b2_l6' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_7_exit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p11_b3_l0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p11_b3_l24' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b3_l26' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b3_l28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p11_b3_l3' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b3_l5' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b3_l33' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b3_l34' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b3_l29' depends on axioms: [propext, Quot.sound]
+'MirAlloc.pre_or_p11_b3_l65' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.pre_or_p11_b3_l6' depends on axioms: [propext, Quot.sound]
+'MirAlloc.or_assign_top_p11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.and_assign_total_runGoodOn_evalFn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.and_assign_total_runGood' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.and_assign_total_parsed_runGoodOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_assign_total_runGoodOn_evalFn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_assign_total_runGood' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirAlloc.or_assign_total_parsed_runGoodOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+EXIT=0 WALL=9.06
+
+===== EnvFullNamesCheck.log =====
+ENV_NAME_CHECK_OK count=434
+
+EXIT=0
+
+===== MirAllocOrForallTop.log =====
+
+EXIT=0 WALL=11.1
+
+===== MirAllocOrLoopBB.log =====
+
+EXIT=0 WALL=67.06
+
+===== MirAllocOrLoopP01.log =====
+
+EXIT=0 WALL=104.11
+
+===== MirAllocOrLoopP10.log =====
+
+EXIT=0 WALL=119.21
+
+===== MirAllocOrLoopP11.log =====
+
+EXIT=0 WALL=133.73
+
+===== MirAllocOrLoopSteps.log =====
+
+EXIT=0 WALL=17.98
+
+===== MirAllocOrPostBB.log =====
+
+EXIT=0 WALL=11.69
+
+===== MirAllocOrPostP01.log =====
+
+EXIT=0 WALL=14.02
+
+===== MirAllocOrPostP10.log =====
+
+EXIT=0 WALL=13.09
+
+===== MirAllocOrPostP11.log =====
+
+EXIT=0 WALL=13.46
+
+===== MirAllocOrSpecBridge.log =====
+
+EXIT=0 WALL=9.26
+
+===== MirAllocOrTopBB.log =====
+
+EXIT=0 WALL=12.67
+
+===== MirAllocOrTopP01.log =====
+
+EXIT=0 WALL=30.81
+
+===== MirAllocOrTopP10.log =====
+
+EXIT=0 WALL=30.49
+
+===== MirAllocOrTopP11.log =====
+
+EXIT=0 WALL=31.81
+
+===== MirAllocShapeS0.log =====
+
+EXIT=0 WALL=9.45
+
+===== MirAllocStdModelRefined.log =====
+
+EXIT=0 WALL=9.03
+
+===== MirAllocTotalAssignTop.log =====
+
+EXIT=0 WALL=9.91
+
+===== driver_run.log =====
+Dependency integrity verified: R29 .lean hash match = 71, R30 repo .lean == clean src and R30 clean .olean sha256 match = 43
+R31 sources copied and clean-checked: 18 modules, 434 theorems (all unique full names)
+R31 topological module order: ['MirAllocOrSpecBridge', 'MirAllocShapeS0', 'MirAllocStdModelRefined', 'MirAllocOrLoopSteps', 'MirAllocOrLoopBB', 'MirAllocOrLoopP01', 'MirAllocOrLoopP10', 'MirAllocOrLoopP11', 'MirAllocOrPostBB', 'MirAllocOrPostP01', 'MirAllocOrPostP10', 'MirAllocOrPostP11', 'MirAllocOrTopBB', 'MirAllocOrTopP01', 'MirAllocOrTopP10', 'MirAllocOrTopP11', 'MirAllocOrForallTop', 'MirAllocTotalAssignTop']
+R31 audit split theorem counts: [217, 217]
+CLEAN MirAllocOrSpecBridge: rc=0 warns=0 wall=9.26s peak=3800MB olean=True
+CLEAN MirAllocShapeS0: rc=0 warns=0 wall=9.45s peak=3829MB olean=True
+CLEAN MirAllocStdModelRefined: rc=0 warns=0 wall=9.03s peak=3827MB olean=True
+CLEAN MirAllocOrLoopSteps: rc=0 warns=0 wall=17.98s peak=5064MB olean=True
+CLEAN MirAllocOrLoopBB: rc=0 warns=0 wall=67.06s peak=4596MB olean=True
+CLEAN MirAllocOrLoopP01: rc=0 warns=0 wall=104.11s peak=4947MB olean=True
+CLEAN MirAllocOrLoopP10: rc=0 warns=0 wall=119.21s peak=4999MB olean=True
+CLEAN MirAllocOrLoopP11: rc=0 warns=0 wall=133.73s peak=5088MB olean=True
+CLEAN MirAllocOrPostBB: rc=0 warns=0 wall=11.69s peak=3876MB olean=True
+CLEAN MirAllocOrPostP01: rc=0 warns=0 wall=14.02s peak=4146MB olean=True
+CLEAN MirAllocOrPostP10: rc=0 warns=0 wall=13.09s peak=4126MB olean=True
+CLEAN MirAllocOrPostP11: rc=0 warns=0 wall=13.46s peak=4168MB olean=True
+CLEAN MirAllocOrTopBB: rc=0 warns=0 wall=12.67s peak=4005MB olean=True
+CLEAN MirAllocOrTopP01: rc=0 warns=0 wall=30.81s peak=4872MB olean=True
+CLEAN MirAllocOrTopP10: rc=0 warns=0 wall=30.49s peak=4850MB olean=True
+CLEAN MirAllocOrTopP11: rc=0 warns=0 wall=31.81s peak=4849MB olean=True
+CLEAN MirAllocOrForallTop: rc=0 warns=0 wall=11.1s peak=3916MB olean=True
+CLEAN MirAllocTotalAssignTop: rc=0 warns=0 wall=9.91s peak=3916MB olean=True
+EnvFullNamesCheck: rc=0 count=434 warns=0
+CLEAN AUDIT AuditMirAllocR31Part1: rc=0 warns=0 wall=9.0s peak=3847MB
+CLEAN AUDIT AuditMirAllocR31Part2: rc=0 warns=0 wall=9.06s peak=3904MB
+CLEAN R31 FINAL ok=True audited=434 missing=0 extra=0 nonSTD3=0 sorryAx=False dist={'Classical.choice,Quot.sound,propext': 154, 'Quot.sound,propext': 279, 'propext': 1}

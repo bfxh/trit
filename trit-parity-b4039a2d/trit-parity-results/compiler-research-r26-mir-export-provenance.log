@@ -1,0 +1,50 @@
+=== Linux cargo MIR files from inline-mir export target dirs ===
+ORIG_LINUX_MIR_PATH=/tmp/trit-parity-tools-20261222/target-inline-orig/release/build/trit-core-orig/73b47bbcd7902c41/out/trit_core_orig-73b47bbcd7902c41.mir
+REWRITE_LINUX_MIR_PATH=/tmp/trit-parity-tools-20261222/target-inline-rewrite/release/build/trit-core/b7326deff7bdc656/out/trit_core-b7326deff7bdc656.mir
+426f65063c23005b07f7ca8631e6ea498c7cbb2fac54f61c0992175b4aee9216  /tmp/trit-parity-tools-20261222/target-inline-orig/release/build/trit-core-orig/73b47bbcd7902c41/out/trit_core_orig-73b47bbcd7902c41.mir
+1275afca3ad6cb7f62e8ca7b767c90dc3789bf20b160eba492bf79feefcd30b0  /tmp/trit-parity-tools-20261222/target-inline-rewrite/release/build/trit-core/b7326deff7bdc656/out/trit_core-b7326deff7bdc656.mir
+CR byte count in ORIG (/tmp/trit-parity-tools-20261222/target-inline-orig/release/build/trit-core-orig/73b47bbcd7902c41/out/trit_core_orig-73b47bbcd7902c41.mir): 0
+CR byte count in REWRITE (/tmp/trit-parity-tools-20261222/target-inline-rewrite/release/build/trit-core/b7326deff7bdc656/out/trit_core-b7326deff7bdc656.mir): 0
+-rw-r--r-- 1 lbx13 lbx13 7038870 Dec 25 06:03 /tmp/trit-parity-tools-20261222/target-inline-orig/release/build/trit-core-orig/73b47bbcd7902c41/out/trit_core_orig-73b47bbcd7902c41.mir
+-rw-r--r-- 1 lbx13 lbx13 7015035 Dec 25 06:03 /tmp/trit-parity-tools-20261222/target-inline-rewrite/release/build/trit-core/b7326deff7bdc656/out/trit_core-b7326deff7bdc656.mir
+=== ORIG inline cargo log ===
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.230
+   Compiling thiserror v2.0.21
+   Compiling serde v1.0.230
+   Compiling syn v3.0.10
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.230
+   Compiling trit-core-orig v0.12.0 (/mnt/e/tmp/trit-parity-tools-20261222/native-diff-ws/crates/trit-orig)
+warning: unexpected `cfg` condition name: `kani`
+   --> crates/trit-orig/src/algebra.rs:302:7
+    |
+302 | #[cfg(kani)]
+    |       ^^^^
+    |
+    = help: expected names are: `docsrs`, `feature`, and `test` and 34 more
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(kani)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: `trit-core-orig` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 7.54s
+=== REWRITE inline cargo log ===
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling thiserror v2.0.21
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling trit-core v0.12.0 (/mnt/e/tmp/trit-parity-tools-20261222/count-real-ws/crates/trit-core)
+    Finished `release` profile [optimized] target(s) in 6.52s
+COPIED_LINUX_MIR_FILES_DONE

@@ -1,0 +1,131 @@
+[
+  {
+    "name": "search-api-examples",
+    "exit": 0,
+    "seconds": 7.23,
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-mdd",
+      "--example",
+      "mod3_search",
+      "--example",
+      "mod3_parity"
+    ]
+  },
+  {
+    "name": "search-api-clippy",
+    "exit": 0,
+    "seconds": 2.31,
+    "command": [
+      "cargo",
+      "clippy",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-mdd",
+      "--example",
+      "mod3_search",
+      "--example",
+      "mod3_parity",
+      "--no-deps",
+      "--",
+      "-D",
+      "warnings"
+    ]
+  },
+  {
+    "name": "search-api-workspace",
+    "exit": 0,
+    "seconds": 265.68,
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--workspace",
+      "--locked",
+      "--no-fail-fast"
+    ]
+  },
+  {
+    "name": "search-api-frontier",
+    "exit": 0,
+    "seconds": 3.57,
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-policy",
+      "--test",
+      "frontier_design"
+    ]
+  },
+  {
+    "name": "search-api-surface",
+    "exit": 0,
+    "seconds": 1.96,
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-policy",
+      "--test",
+      "god_object_surface"
+    ]
+  },
+  {
+    "name": "search-api-budget",
+    "exit": 0,
+    "seconds": 2.44,
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/module_budget.py"
+    ]
+  },
+  {
+    "name": "search-api-anchors",
+    "exit": 0,
+    "seconds": 1.35,
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/mutant_anchors.py"
+    ]
+  },
+  {
+    "name": "search-api-terms",
+    "exit": 0,
+    "seconds": 2.52,
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "tools/terminology.py",
+      "check"
+    ]
+  },
+  {
+    "name": "search-api-docs",
+    "exit": 0,
+    "seconds": 0.46,
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/docs_hygiene.py"
+    ]
+  },
+  {
+    "name": "search-api-diff",
+    "exit": 0,
+    "seconds": 0.23,
+    "command": [
+      "git",
+      "diff",
+      "HEAD",
+      "--check"
+    ]
+  }
+]

@@ -1,0 +1,10 @@
+WORKDIR: E:\tmp\trit-parity-mutants-q306ndzz
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe scripts/mutation_check.py --pkg scripts/release.py --only 默认打的是附注
+只跑所选包（scripts/release.py=11/11）：11 个变异
+PARTIAL RUN --only '默认打的是附注'：1/11 条 —— 这不是全量复跑，CI 仍按包跑全部
+caught    release: 默认打的是附注 tag 不是签名 tag  [FAIL 默认的命令是签名 tag：期望 ['git', 'tag', '-s', 'v1.2.3', '-m', 'v1.2.3']，实际 ['git', 'tag', '-a', '--no-sign', 'v1.2.3', '-m', 'v1.2.3'] ｜ self-test: 23/25 passed]
+收尾自证：1 个被改过的文件全部回到开工原样
+
+断言抓住 1，死循环抓住 0，崩溃抓住 0，编译红假杀 0，存活 0，超时 0，锁等待 0，无输出 0，未点名 0（共 1）
+
+EXIT: 0

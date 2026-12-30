@@ -1,0 +1,17 @@
+=== ExtractBulkFromSet axioms ===
+'extract_bulk_set.TriVec.try_set' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_set.TriVec.set' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_set.core.option.Option.get_or_insert_with' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_set.core.result.Result.unwrap_or_else' depends on axioms: [propext, Quot.sound]
+'extract_bulk_set.core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ExtractBulkFromSet.try_set_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromSet.set_refines_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromSet.set_refines_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromSet.try_set_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromSet.try_set_unknown_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromSet.try_set_clear_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromSet.localWords_set_and_conv' depends on axioms: [propext, Quot.sound]
+'ExtractBulkFromSet.localWords_set_or_conv' depends on axioms: [propext, Quot.sound]
+EXIT=0

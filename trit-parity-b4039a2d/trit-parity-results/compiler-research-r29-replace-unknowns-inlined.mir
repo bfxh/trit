@@ -1,0 +1,274 @@
+fn bulk::<impl at crates/trit-orig/src/bulk.rs:93:1: 93:12>::replace_unknowns(_1: &mut TriVec, _2: Vec<u64>) -> () {
+    debug self => _1;
+    debug planes => _2;
+    let mut _0: ();
+    let mut _3: std::slice::Iter<'_, u64>;
+    let mut _4: std::option::Option<std::vec::Vec<u64>>;
+    let mut _5: std::option::Option<std::vec::Vec<u64>>;
+    let mut _6: std::vec::Vec<u64>;
+    let mut _7: bool;
+    scope 1 (inlined <Vec<u64> as Deref>::deref) {
+        scope 2 (inlined Vec::<u64>::as_slice) {
+            let _8: *const [u64];
+            let mut _9: *const u64;
+            let mut _10: usize;
+            scope 3 (inlined Vec::<u64>::as_ptr) {
+                scope 4 (inlined alloc::raw_vec::RawVec::<u64>::ptr) {
+                    scope 5 (inlined alloc::raw_vec::RawVecInner::ptr::<u64>) {
+                        scope 6 (inlined alloc::raw_vec::RawVecInner::non_null::<u64>) {
+                            let mut _11: std::ptr::NonNull<u8>;
+                            scope 7 (inlined NonNull::<u8>::cast::<u64>) {
+                                scope 8 (inlined NonNull::<u8>::as_ptr) {
+                                }
+                            }
+                        }
+                        scope 9 (inlined NonNull::<u64>::as_ptr) {
+                        }
+                    }
+                }
+            }
+        }
+    }
+    scope 10 (inlined core::slice::<impl [u64]>::iter) {
+        scope 11 (inlined std::slice::Iter::<'_, u64>::new) {
+            let mut _13: std::ptr::NonNull<[u64]>;
+            let mut _15: *mut u64;
+            let mut _16: *mut u64;
+            scope 12 {
+                let _12: std::ptr::NonNull<u64>;
+                scope 13 {
+                    let _14: *const u64;
+                    scope 14 {
+                    }
+                    scope 18 (inlined std::ptr::without_provenance::<u64>) {
+                        scope 19 (inlined std::ptr::without_provenance_mut::<u64>) {
+                        }
+                    }
+                    scope 20 (inlined NonNull::<u64>::as_ptr) {
+                    }
+                    scope 21 (inlined #[track_caller] std::ptr::mut_ptr::<impl *mut u64>::add) {
+                    }
+                }
+                scope 15 (inlined NonNull::<[u64]>::from_ref) {
+                    let mut _17: *const [u64];
+                }
+                scope 16 (inlined NonNull::<[u64]>::cast::<u64>) {
+                    let mut _18: *mut u64;
+                    let mut _19: *mut [u64];
+                    scope 17 (inlined NonNull::<[u64]>::as_ptr) {
+                    }
+                }
+            }
+        }
+    }
+    scope 22 (inlined <std::slice::Iter<'_, u64> as Iterator>::all::<{closure@crates/trit-orig/src/bulk.rs:408:30: 408:34}>) {
+        let mut _20: bool;
+        scope 23 {
+            scope 24 (inlined <std::slice::Iter<'_, u64> as Iterator>::next) {
+                let _21: std::ptr::NonNull<u64>;
+                let mut _23: bool;
+                let _24: std::ptr::NonNull<u64>;
+                let mut _25: std::ptr::NonNull<u64>;
+                let _26: &u64;
+                scope 25 {
+                    let _22: *const u64;
+                    scope 26 {
+                        scope 27 {
+                            scope 30 (inlined #[track_caller] core::num::<impl usize>::unchecked_sub) {
+                                scope 31 (inlined ub_checks::check_language_ub) {
+                                    scope 32 (inlined ub_checks::check_language_ub::runtime) {
+                                    }
+                                }
+                            }
+                            scope 33 (inlined std::ptr::without_provenance_mut::<u64>) {
+                            }
+                        }
+                        scope 28 (inlined std::ptr::const_ptr::<impl *const u64>::addr) {
+                            scope 29 (inlined std::ptr::const_ptr::<impl *const u64>::cast::<()>) {
+                            }
+                        }
+                        scope 34 (inlined <NonNull<u64> as PartialEq>::eq) {
+                            let mut _27: *mut u64;
+                            let mut _28: *mut u64;
+                            scope 35 (inlined NonNull::<u64>::as_ptr) {
+                            }
+                            scope 36 (inlined NonNull::<u64>::as_ptr) {
+                            }
+                        }
+                        scope 37 (inlined NonNull::<u64>::add) {
+                            let mut _29: *mut u64;
+                            scope 38 (inlined NonNull::<u64>::as_ptr) {
+                            }
+                        }
+                        scope 39 (inlined NonNull::<u64>::as_ref::<'_>) {
+                            let _30: *const u64;
+                            scope 40 (inlined NonNull::<u64>::as_ptr) {
+                            }
+                            scope 41 (inlined std::ptr::mut_ptr::<impl *mut u64>::cast_const) {
+                            }
+                        }
+                    }
+                }
+            }
+            scope 42 (inlined TriVec::replace_unknowns::{closure#0}) {
+                let _31: u64;
+                scope 43 {
+                }
+            }
+        }
+    }
+
+    bb0: {
+        _7 = const true;
+        StorageLive(_3);
+        StorageLive(_9);
+        StorageLive(_11);
+        _11 = copy (((_2.0: alloc::raw_vec::RawVec<u64>).0: alloc::raw_vec::RawVecInner).0: std::ptr::NonNull<u8>);
+        _9 = copy _11 as *const u64 (Transmute);
+        StorageDead(_11);
+        _10 = copy (_2.1: usize);
+        _8 = *const [u64] from (copy _9, copy _10);
+        StorageDead(_9);
+        StorageLive(_14);
+        StorageLive(_12);
+        StorageLive(_13);
+        StorageLive(_17);
+        _17 = &raw const (*_8);
+        _13 = copy _17 as std::ptr::NonNull<[u64]> (Transmute);
+        StorageDead(_17);
+        StorageLive(_18);
+        StorageLive(_19);
+        _19 = copy _13 as *mut [u64] (Transmute);
+        _18 = copy _19 as *mut u64 (PtrToPtr);
+        StorageDead(_19);
+        _12 = copy _18 as std::ptr::NonNull<u64> (Transmute);
+        StorageDead(_18);
+        StorageDead(_13);
+        StorageLive(_15);
+        StorageLive(_16);
+        _16 = copy _12 as *mut u64 (Transmute);
+        _15 = Offset(copy _16, copy _10);
+        StorageDead(_16);
+        _14 = copy _15 as *const u64 (PtrToPtr);
+        StorageDead(_15);
+        _3 = std::slice::Iter::<'_, u64> { ptr: copy _12, end_or_len: copy _14, _marker: const PhantomData::<&u64> };
+        StorageDead(_12);
+        StorageDead(_14);
+        goto -> bb10;
+    }
+
+    bb1: {
+        ((*_1).2: std::option::Option<std::vec::Vec<u64>>) = move _4;
+        StorageDead(_4);
+        _0 = const ();
+        switchInt(copy _7) -> [0: bb5, otherwise: bb7];
+    }
+
+    bb2 (cleanup): {
+        ((*_1).2: std::option::Option<std::vec::Vec<u64>>) = move _4;
+        goto -> bb9;
+    }
+
+    bb3: {
+        ((*_1).2: std::option::Option<std::vec::Vec<u64>>) = move _5;
+        StorageDead(_5);
+        _0 = const ();
+        goto -> bb5;
+    }
+
+    bb4 (cleanup): {
+        ((*_1).2: std::option::Option<std::vec::Vec<u64>>) = move _5;
+        goto -> bb9;
+    }
+
+    bb5: {
+        return;
+    }
+
+    bb6 (cleanup): {
+        resume;
+    }
+
+    bb7: {
+        drop(_2) -> [return: bb5, unwind continue];
+    }
+
+    bb8 (cleanup): {
+        drop(_2) -> [return: bb6, unwind terminate(cleanup)];
+    }
+
+    bb9 (cleanup): {
+        switchInt(copy _7) -> [0: bb6, otherwise: bb8];
+    }
+
+    bb10: {
+        StorageLive(_27);
+        StorageLive(_21);
+        _21 = copy (_3.0: std::ptr::NonNull<u64>);
+        StorageLive(_22);
+        _22 = copy (_3.1: *const u64);
+        StorageLive(_23);
+        StorageLive(_24);
+        _24 = copy _22 as std::ptr::NonNull<u64> (Transmute);
+        _27 = copy _21 as *mut u64 (Transmute);
+        StorageLive(_28);
+        _28 = copy _24 as *mut u64 (Transmute);
+        _23 = Eq(copy _27, copy _28);
+        StorageDead(_28);
+        switchInt(move _23) -> [0: bb14, otherwise: bb13];
+    }
+
+    bb11: {
+        StorageDead(_20);
+        goto -> bb10;
+    }
+
+    bb12: {
+        StorageDead(_20);
+        StorageDead(_3);
+        StorageLive(_5);
+        StorageLive(_6);
+        _7 = const false;
+        _6 = move _2;
+        _5 = std::option::Option::<Vec<u64>>::Some(move _6);
+        StorageDead(_6);
+        drop(((*_1).2: std::option::Option<std::vec::Vec<u64>>)) -> [return: bb3, unwind: bb4];
+    }
+
+    bb13: {
+        StorageDead(_24);
+        StorageDead(_23);
+        StorageDead(_22);
+        StorageDead(_21);
+        StorageDead(_27);
+        StorageDead(_3);
+        StorageLive(_4);
+        _4 = std::option::Option::<Vec<u64>>::None;
+        drop(((*_1).2: std::option::Option<std::vec::Vec<u64>>)) -> [return: bb1, unwind: bb2];
+    }
+
+    bb14: {
+        StorageDead(_24);
+        StorageDead(_23);
+        StorageLive(_25);
+        StorageLive(_29);
+        _29 = Offset(copy _27, const 1_usize);
+        _25 = copy _29 as std::ptr::NonNull<u64> (Transmute);
+        StorageDead(_29);
+        (_3.0: std::ptr::NonNull<u64>) = move _25;
+        StorageDead(_25);
+        StorageLive(_30);
+        _30 = copy _21 as *const u64 (Transmute);
+        _26 = &(*_30);
+        StorageDead(_30);
+        StorageDead(_22);
+        StorageDead(_21);
+        StorageDead(_27);
+        StorageLive(_20);
+        StorageLive(_31);
+        _31 = copy (*_26);
+        _20 = Eq(copy _31, const 0_u64);
+        StorageDead(_31);
+        switchInt(move _20) -> [0: bb12, otherwise: bb11];
+    }
+}

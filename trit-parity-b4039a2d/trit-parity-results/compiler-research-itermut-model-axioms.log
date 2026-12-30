@@ -1,0 +1,32 @@
+=== AuditIterMutModel typecheck ===
+'IterMutModelProof.slice_setAtNat_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IterMutModelProof.enumerateIterMutBack_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IterMutModelProof.enumerateIterMutBack_some_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IterMutModelProof.enumerateIterMutBack_ignores_returned_index' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'IterMutModelProof.enumerateIterMutBack_writebacks_commute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IterMutModelProof.enumerateIterMutNext_lt_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IterMutModelProof.enumerateIterMutNext_ge_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IterMutModelProof.enumerateIterMutStart_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IterMutModelProof.nthOpt_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IterMutModelProof.mNext_rejected_with_live_loan' depends on axioms: [propext]
+'IterMutModelProof.mNext_idle_some_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IterMutModelProof.mNext_idle_exhausted_spec' depends on axioms: [propext, Quot.sound]
+'IterMutModelProof.mLoanWrite_some_fields' depends on axioms: [propext]
+'IterMutModelProof.mLoanWrite_wrong_token_none' depends on axioms: [propext]
+'IterMutModelProof.mLoanWrite_no_loan_none' depends on axioms: [propext]
+'IterMutModelProof.mLoanEnd_some_fields' depends on axioms: [propext]
+'IterMutModelProof.mLoanEnd_wrong_token_none' depends on axioms: [propext]
+'IterMutModelProof.mNext_preserves_WfLoan' depends on axioms: [propext, Quot.sound]
+'IterMutModelProof.mLoanWrite_preserves_WfLoan' depends on axioms: [propext]
+'IterMutModelProof.mLoanEnd_preserves_WfLoan' depends on axioms: [propext]
+'IterMutModelProof.mLoanWrite_self_loan_eq' depends on axioms: [propext]
+'IterMutModelProof.mLoanEnd_self_loan_eq' depends on axioms: [propext]
+'IterMutModelProof.mLoanWrite_loan_index_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IterMutModelProof.mLoanWrite_other_index_unchanged' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IterMutModelProof.loan_cycle_write_persists_and_next_advances' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'IterMutModelProof.enumerateIterMut_matches_loan_cycle' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

@@ -1,0 +1,210 @@
+WORKDIR: E:\tmp\trit-parity-20261222.B0tOpE
+COMMAND: cargo test --offline --locked -p trit-core
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+   Compiling num-traits v0.2.19
+   Compiling windows-sys v0.61.2
+   Compiling thiserror v2.0.21
+   Compiling tempfile v3.27.0
+   Compiling rusty-fork v0.3.1
+   Compiling proptest v1.12.0
+   Compiling trit-core v0.12.0 (E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-core)
+    Finished `test` profile [unoptimized] target(s) in 9.94s
+     Running unittests src\lib.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-core/9d0d95ec6a64bb68\out\trit_core-9d0d95ec6a64bb68.exe)
+
+running 106 tests
+test algebra::tests::implication_differs_between_semantics ... ok
+test algebra::tests::kleene_and_truth_table ... ok
+test algebra::tests::algebra_parsing ... ok
+test ast::tests::try_var_rejects_reserved_and_malformed_names ... ok
+test algebra::tests::strong_and_lukasiewicz_matches_formula ... ok
+test ast::tests::display_does_not_round_trip_arbitrary_vars ... ok
+test bits::tests::checked_bit_access_covers_all_boundaries ... ok
+test bits::tests::equiv_matches_scalar_for_all_algebras ... ok
+test algebra::tests::bochvar_and_is_poisonous ... ok
+test bits::tests::evaluator_covers_all_assignments ... ok
+test algebra::tests::kleene_and_or_are_lattice_ops ... ok
+test ast::tests::iterative_metrics_match_hand_computed_values ... ok
+test ast::tests::infix_rendering ... ok
+test algebra::tests::bochvar_or_is_poisonous ... ok
+test ast::tests::node_count_and_depth ... ok
+test bits::tests::assignment_count_is_checked_not_saturated ... ok
+test bits::tests::bitwise_ops_agree_across_64_lanes ... ok
+test algebra::tests::strong_add_differs_between_semantics ... ok
+test bits::tests::chunk_base_must_be_aligned_and_not_overflow ... ok
+test ast::tests::collects_variables_in_order ... ok
+test bits::tests::evaluate_enforces_row_budget_before_allocating ... ok
+test bits::tests::evaluate_within_enforces_var_budget_directly ... ok
+test bits::tests::and_or_match_scalar_for_all_algebras ... ok
+test bits::tests::bit_plane_checked_access_rejects_lane_overflow ... ok
+test bits::tests::evaluator_spans_multiple_chunks ... ok
+test bits::tests::evaluator_with_zero_variables_has_one_row ... ok
+test bits::tests::implies_matches_scalar_for_all_algebras ... ok
+test bits::tests::not_matches_scalar ... ok
+test bits::tests::ops_never_produce_illegal_rails ... ok
+test bits::tests::strong_add_matches_scalar_for_all_algebras ... ok
+test bits::tests::strong_and_matches_scalar_for_all_algebras ... ok
+test bulk::tests::binary_view_is_zero_copy_and_roundtrips ... ok
+test bulk::tests::bit_ops_match_scalar ... ok
+test bulk::tests::eq_compares_values_not_storage ... ok
+test bulk::tests::fallible_constructors_and_accessors_report_bounds ... ok
+test bulk::tests::from_binary_normalizes_oversized_planes ... ok
+test bulk::tests::not_matches_scalar ... ok
+test bulk::tests::shape_mismatch_is_an_error ... ok
+test bulk::tests::unknown_allocates_lazily ... ok
+test fingerprint::tests::sha256_vectors ... ok
+test limits::tests::depth_limit_is_enforced ... ok
+test limits::tests::node_limit_is_enforced ... ok
+test limits::tests::default_limits_accept_ordinary_expressions ... ok
+test limits::tests::var_limit_is_enforced ... ok
+test pack::tests::canonical_rejects_invalid_byte ... ok
+test pack::tests::canonical_rejects_non_canonical_padding ... ok
+test pack::tests::canonical_rejects_wrong_byte_count ... ok
+test pack::tests::canonical_round_trip_all_lengths ... ok
+test pack::tests::density_beats_dual_rail ... ok
+test pack::tests::five_trits_fit_in_one_byte ... ok
+test pack::tests::invalid_byte_is_rejected ... ok
+test pack::tests::length_is_checked ... ok
+test pack::tests::low_digit_comes_first ... ok
+test pack::tests::packed5_all_243_roundtrip ... ok
+test pack::tests::packed5vec_get_is_bounds_checked ... ok
+test pack::tests::round_trip_with_ragged_tail ... ok
+test pack::tests::packed5vec_matches_loose_path ... ok
+test pack::tests::unpack_into_matches_loose_path_and_checks_tail ... ok
+test parallel::tests::resolves_jobs_within_bounds ... ok
+test parallel::tests::parallel_matches_serial_and_preserves_order ... ok
+test parallel::tests::parallel_propagates_the_first_error ... ok
+test parser::tests::compat_depth_constant_matches_default_limits ... ok
+test parser::tests::implies_is_right_associative ... ok
+test parser::tests::node_budget_is_enforced_while_parsing ... ok
+test parser::tests::not_binds_tighter_than_and ... ok
+test parser::tests::operator_precedence ... ok
+test parser::tests::parentheses_override_precedence ... ok
+test parser::tests::parses_constants ... ok
+test parser::tests::parses_variables ... ok
+test parser::tests::oversized_input_is_rejected_before_collecting_chars ... ok
+test parser::tests::reports_empty ... ok
+test parser::tests::reports_unclosed_paren ... ok
+test parser::tests::rejects_excessive_nesting ... ok
+test parser::tests::rejects_long_flat_binary_chain ... ok
+test parser::tests::reports_unexpected_char ... ok
+test parser::tests::unicode_operators ... ok
+test quant::tests::clipped_kills_saturated_gradient ... ok
+test parser::tests::rejects_long_right_associative_implication_chain ... ok
+test quant::tests::identity_passes_gradient ... ok
+test quant::tests::scale_grad_matches_formula ... ok
+test quant::tests::soft_decays_towards_zero ... ok
+test quant::tests::ternarize_signs_and_scale ... ok
+test quant::tests::zero_row_is_all_zero ... ok
+test topology::tests::explain_origin_reaches_itself_without_edges ... ok
+test topology::tests::explain_proves_with_true_only_path ... ok
+test parser::tests::deep_parentheses_are_bounded_by_unary_depth ... ok
+test topology::tests::explain_refutes_when_every_path_is_broken ... ok
+test topology::tests::explain_reports_unknown_edges_for_contingent_path ... ok
+test topology::tests::false_and_cycles_are_handled ... ok
+test topology::tests::true_chain_reaches_everything ... ok
+test topology::tests::unknown_edge_propagates_unknown_until_true_path_exists ... ok
+test tristate::tests::bus_resolves_lane_by_lane_and_checks_widths ... ok
+test tristate::tests::conversion_and_chars_round_trip ... ok
+test tristate::tests::driver_output_follows_enable ... ok
+test tristate::tests::resolution_table_and_conflict ... ok
+test tristate::tests::resolve_drivers_collects_every_conflicting_lane ... ok
+test tristate::tests::resolve_drivers_happy_path_high_z_and_single ... ok
+test value::tests::binarization ... ok
+test value::tests::index_round_trips_and_lut_stride_is_three_wide ... ok
+test value::tests::numeric_mapping ... ok
+test value::tests::operators_use_kleene_and_classic_xor ... ok
+test topology::tests::bfs_matches_fixed_point_on_random_graphs ... ok
+test value::tests::ordering_is_false_unknown_true ... ok
+test value::tests::parse_char_round_trips ... ok
+test topology::tests::explain_agrees_with_reachability_on_random_graphs ... ok
+test fingerprint::tests::file_hash_matches_memory_hash ... ok
+
+test result: ok. 106 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\proptest_algebra.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-core/349b2916e7e54dee\out\proptest_algebra-349b2916e7e54dee.exe)
+
+running 18 tests
+test lukasiewicz::or_idempotent ... ok
+test kleene::and_commutes ... ok
+test kleene::and_idempotent ... ok
+test bochvar::de_morgan ... ok
+test bochvar::not_involution ... ok
+test kleene::de_morgan ... ok
+test lukasiewicz::or_commutes ... ok
+test bochvar::and_commutes ... ok
+test kleene::not_involution ... ok
+test bochvar::or_idempotent ... ok
+test kleene::or_commutes ... ok
+test lukasiewicz::not_involution ... ok
+test bochvar::and_idempotent ... ok
+test lukasiewicz::de_morgan ... ok
+test bochvar::or_commutes ... ok
+test kleene::or_idempotent ... ok
+test lukasiewicz::and_commutes ... ok
+test lukasiewicz::and_idempotent ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\structure.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-core/3cb334e2e54cc852\out\structure-3cb334e2e54cc852.exe)
+
+running 4 tests
+test arbitrary_text_never_panics ... ok
+test infix_round_trips_structurally ... ok
+test flat_chain_boundary_follows_depth_limit ... ok
+test right_associative_chain_boundary_follows_depth_limit ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests trit_core
+
+running 1 test
+test crates\trit-core\src\bulk.rs - bulk (line 6) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+all doctests ran in 0.88s; merged doctests compilation took 0.81s
+
+EXIT: 0

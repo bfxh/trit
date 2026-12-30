@@ -1,0 +1,6 @@
+baseline updated: 2692 files (limit=800, over-budget debt=0)
+module budget: limit=800 files=2692 capped=2692 debt=0
+OK 每个 .rs 都在自己的上限内（默认棘轮，全仓依赖面）
+OK 登记表 2631 条：文件都在、锚点唯一、包内无重名
+terms: files=56 terms=17 anchors=35 drift=0
+terms: clean -- authorities still say what the registry cites

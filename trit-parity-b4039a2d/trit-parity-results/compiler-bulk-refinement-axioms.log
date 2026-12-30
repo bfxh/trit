@@ -1,0 +1,12 @@
+=== ExtractBulkProof axioms ===
+'extract_bulk_test.TriVec.try_from_binary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_test.last_mask' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkProof.last_mask_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkShared.div_ceil64_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkProof.truncate_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkProof.last_mut_nil' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkProof.last_mut_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkProof.truncateAndMask_eq_localWords_setLast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkProof.try_from_binary_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkProof.try_from_binary_construct_wrapper' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

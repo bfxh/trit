@@ -1,0 +1,2 @@
+import ExtractAdaptedRealFromBools
+#print axioms ExtractAdaptedRealFromBools.from_bools_refines

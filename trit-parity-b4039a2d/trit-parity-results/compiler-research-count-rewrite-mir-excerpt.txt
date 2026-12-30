@@ -1,0 +1,167 @@
+From compiler-research-count-rewrite-full.mir lines 29106-29271 (cargo rustc --release --offline -p trit-core --lib -- --emit=mir, CARGO_MIR_EXIT=0):
+29106: fn bulk::<impl at crates/trit-core/src/bulk.rs:93:1: 93:12>::count_unknowns(_1: &TriVec) -> usize {
+29107:     debug self => _1;
+29108:     let mut _0: usize;
+29109:     let mut _2: std::option::Option<&std::vec::Vec<u64>>;
+29110:     let mut _5: bool;
+29111:     let mut _6: usize;
+29112:     let mut _7: usize;
+29113:     let mut _8: usize;
+29114:     let mut _9: u32;
+29115:     let mut _10: u64;
+29116:     let mut _11: &u64;
+29117:     let mut _12: usize;
+29118:     scope 1 {
+29119:         debug planes => _3;
+29120:         let _3: &std::vec::Vec<u64>;
+29121:         scope 2 {
+29122:             debug total => _0;
+29123:             let mut _4: usize;
+29124:             scope 3 {
+29125:                 debug i => _4;
+29126:                 scope 6 (inlined Vec::<u64>::len) {
+29127:                     let mut _15: bool;
+29128:                     scope 7 {
+29129:                     }
+29130:                 }
+29131:                 scope 8 (inlined #[track_caller] <Vec<u64> as Index<usize>>::index) {
+29132:                     scope 9 (inlined <Vec<u64> as Deref>::deref) {
+29133:                         scope 10 (inlined Vec::<u64>::as_slice) {
+29134:                             let _16: *const [u64];
+29135:                             let mut _17: *const u64;
+29136:                             let mut _18: usize;
+29137:                             scope 11 (inlined Vec::<u64>::as_ptr) {
+29138:                                 scope 12 (inlined alloc::raw_vec::RawVec::<u64>::ptr) {
+29139:                                     scope 13 (inlined alloc::raw_vec::RawVecInner::ptr::<u64>) {
+29140:                                         scope 14 (inlined alloc::raw_vec::RawVecInner::non_null::<u64>) {
+29141:                                             let mut _19: std::ptr::NonNull<u8>;
+29142:                                             scope 15 (inlined NonNull::<u8>::cast::<u64>) {
+29143:                                                 scope 16 (inlined NonNull::<u8>::as_ptr) {
+29144:                                                 }
+29145:                                             }
+29146:                                         }
+29147:                                         scope 17 (inlined NonNull::<u64>::as_ptr) {
+29148:                                         }
+29149:                                     }
+29150:                                 }
+29151:                             }
+29152:                         }
+29153:                     }
+29154:                     scope 18 (inlined #[track_caller] core::slice::index::<impl Index<usize> for [u64]>::index) {
+29155:                         scope 19 (inlined #[track_caller] <usize as SliceIndex<[u64]>>::index) {
+29156:                             let mut _20: bool;
+29157:                         }
+29158:                     }
+29159:                 }
+29160:                 scope 20 (inlined core::num::<impl u64>::count_ones) {
+29161:                 }
+29162:             }
+29163:         }
+29164:         scope 4 (inlined std::option::Option::<Vec<u64>>::as_ref) {
+29165:             let mut _13: isize;
+29166:             let _14: &std::vec::Vec<u64>;
+29167:             scope 5 {
+29168:             }
+29169:         }
+29170:     }
+29171: 
+29172:     bb0: {
+29173:         StorageLive(_2);
+29174:         StorageLive(_13);
+29175:         _13 = discriminant(((*_1).2: std::option::Option<std::vec::Vec<u64>>));
+29176:         switchInt(move _13) -> [0: bb6, 1: bb7, otherwise: bb5];
+29177:     }
+29178: 
+29179:     bb1: {
+29180:         StorageLive(_5);
+29181:         StorageLive(_6);
+29182:         _6 = copy _4;
+29183:         StorageLive(_7);
+29184:         _7 = copy ((*_3).1: usize);
+29185:         StorageLive(_15);
+29186:         _15 = Le(copy _7, const 1152921504606846975_usize);
+29187:         assume(move _15);
+29188:         StorageDead(_15);
+29189:         _5 = Lt(move _6, move _7);
+29190:         switchInt(move _5) -> [0: bb3, otherwise: bb2];
+29191:     }
+29192: 
+29193:     bb2: {
+29194:         StorageDead(_7);
+29195:         StorageDead(_6);
+29196:         StorageLive(_8);
+29197:         StorageLive(_9);
+29198:         StorageLive(_10);
+29199:         StorageLive(_11);
+29200:         StorageLive(_12);
+29201:         _12 = copy _4;
+29202:         StorageLive(_17);
+29203:         StorageLive(_19);
+29204:         _19 = copy ((((*_3).0: alloc::raw_vec::RawVec<u64>).0: alloc::raw_vec::RawVecInner).0: std::ptr::NonNull<u8>);
+29205:         _17 = copy _19 as *const u64 (Transmute);
+29206:         StorageDead(_19);
+29207:         _18 = copy ((*_3).1: usize);
+29208:         _16 = *const [u64] from (copy _17, copy _18);
+29209:         StorageDead(_17);
+29210:         StorageLive(_20);
+29211:         _20 = Lt(copy _12, copy _18);
+29212:         assert(move _20, "index out of bounds: the length is {} but the index is {}", copy _18, copy _12) -> [success: bb8, unwind continue];
+29213:     }
+29214: 
+29215:     bb3: {
+29216:         StorageDead(_7);
+29217:         StorageDead(_6);
+29218:         StorageDead(_5);
+29219:         StorageDead(_4);
+29220:         StorageDead(_2);
+29221:         goto -> bb4;
+29222:     }
+29223: 
+29224:     bb4: {
+29225:         return;
+29226:     }
+29227: 
+29228:     bb5: {
+29229:         unreachable;
+29230:     }
+29231: 
+29232:     bb6: {
+29233:         StorageDead(_13);
+29234:         StorageDead(_2);
+29235:         _0 = const 0_usize;
+29236:         goto -> bb4;
+29237:     }
+29238: 
+29239:     bb7: {
+29240:         StorageLive(_14);
+29241:         _14 = &((((*_1).2: std::option::Option<std::vec::Vec<u64>>) as Some).0: std::vec::Vec<u64>);
+29242:         _2 = std::option::Option::<&Vec<u64>>::Some(copy _14);
+29243:         StorageDead(_14);
+29244:         StorageDead(_13);
+29245:         _3 = copy ((_2 as Some).0: &std::vec::Vec<u64>);
+29246:         _0 = const 0_usize;
+29247:         StorageLive(_4);
+29248:         _4 = const 0_usize;
+29249:         goto -> bb1;
+29250:     }
+29251: 
+29252:     bb8: {
+29253:         _11 = &(*_16)[_12];
+29254:         StorageDead(_20);
+29255:         _10 = copy (*_11);
+29256:         StorageDead(_12);
+29257:         _9 = ctpop::<u64>(move _10) -> [return: bb9, unwind unreachable];
+29258:     }
+29259: 
+29260:     bb9: {
+29261:         StorageDead(_10);
+29262:         _8 = move _9 as usize (IntToInt);
+29263:         StorageDead(_9);
+29264:         _0 = Add(copy _0, move _8);
+29265:         StorageDead(_8);
+29266:         StorageDead(_11);
+29267:         _4 = Add(copy _4, const 1_usize);
+29268:         StorageDead(_5);
+29269:         goto -> bb1;
+29270:     }
+29271: }

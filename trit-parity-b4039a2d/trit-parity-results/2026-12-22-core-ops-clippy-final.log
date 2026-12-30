@@ -1,0 +1,78 @@
+WORKDIR: E:\tmp\trit-parity-20261222.B0tOpE
+COMMAND: cargo clippy --offline --locked -p trit-core -p trit-ops --all-targets --no-deps -- -D warnings
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+    Checking windows-link v0.2.1
+    Checking thiserror v2.0.21
+    Checking windows-sys v0.61.2
+    Checking trit-core v0.12.0 (E:\tmp\trit-parity-20261222.B0tOpE\crates\trit-core)
+error: using `chunks_exact` with a constant chunk size
+  --> crates\trit-core\src\pack\pack_encode.rs:18:29
+   |
+18 |     let mut chunks = values.chunks_exact(TRITS_PER_BYTE);
+   |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider using `as_chunks::<TRITS_PER_BYTE>()` instead
+  --> crates\trit-core\src\pack\pack_encode.rs:18:29
+   |
+18 |     let mut chunks = values.chunks_exact(TRITS_PER_BYTE);
+   |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: you can access the chunks using `chunks.0.iter()`, and the remainder using `chunks.1`
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+   = note: `-D clippy::chunks-exact-to-as-chunks` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::chunks_exact_to_as_chunks)]`
+
+error: using `chunks_exact_mut` with a constant chunk size
+  --> crates\trit-core\src\pack\pack_decode.rs:87:10
+   |
+87 |         .chunks_exact_mut(TRITS_PER_BYTE)
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks_mut` instead: `as_chunks_mut::<TRITS_PER_BYTE>().0.iter_mut()`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+
+error: could not compile `trit-core` (lib) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+
+EXIT: 101

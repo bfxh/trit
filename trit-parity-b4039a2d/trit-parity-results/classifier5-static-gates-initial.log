@@ -1,0 +1,16 @@
+=== module_budget ===
+module budget: limit=800 files=2695 capped=2695 debt=0
+OK æ¯ä¸ª .rs éƒ½åœ¨è‡ªå·±çš„ä¸Šé™å†…ï¼ˆé»˜è®¤æ£˜è½®ï¼Œå…¨ä»“ä¾èµ–é¢ï¼‰
+=== docs_hygiene ===
+ÎÄµµÎÀÉú£º470 ¸öÎÄ¼şÔÚÉ¨£¬Æ¬¶Î 302 ¸ö´ı¾ÛºÏ£¬CHANGELOG »ùÏß 214163 ×Ö½Ú
+OK CHANGELOG ĞÎ×´ÍêºÃ£¬ÅÌ·ûÂ·¾¶Ã»ÓĞĞÂÔö
+=== handoff ===
+OK å¿«ç…§ä¸è´¦æœ¬ä¸€è‡´ï¼ˆ88e0abecaa08ac98ï¼‰
+=== mutant_anchors ===
+OK µÇ¼Ç±í 2631 Ìõ£ºÎÄ¼ş¶¼ÔÚ¡¢ÃªµãÎ¨Ò»¡¢°üÄÚÎŞÖØÃû
+=== lean_axioms ===
+Lean å®Œæ•´æ€§ï¼š229 ä¸ªæ–‡ä»¶ï¼Œsorry/admit 0ï¼Œaxiom 0ï¼Œnative_decide 22/22
+=== lean_triples ===
+Ö¤Ã÷Èı¼şÌ×Í¨¹ı£ºĞÂÔö/ĞøÆÚÄ£¿é 18 ¸ö£¬ÀúÊ·»íÃâ 192 ¸ö
+=== lean_scope ===
+FAIL git ls-files å¤±è´¥ï¼ˆfatal: not a git repository (or any of the parent directories): .gitï¼‰â‡’ åˆ¤ä¸å‡ºæ¸…å•æ­»æ¡ç›®

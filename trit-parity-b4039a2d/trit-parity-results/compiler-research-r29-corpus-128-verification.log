@@ -1,0 +1,7 @@
+CORPUS_128_NATIVE_VS_SPEC_AND_MODEL: cases=128 ok_cases=99 shape_err_cases=29 mismatches=0
+Native binary: unmodified trit-orig TriVec::and_assign/or_assign via r29-miri-ws assign_dump (--release, nightly-2026-11-25), WSL exit=0, wall_sec=9.59, stdout=ASSIGN_DUMP_OK cases=128
+Inputs: all 128 built by native constructors (from_ternary / from_bools / from_binary) via assign_dump; CaseInput words from constructor model.
+Checked all fields: Result status, ShapeError left/right, self.len, self.ones() words, self.unknowns() None/Some + full words.
+native_in_sha256=c12907f1e3b9e1804713fd14477256f791fc6a1786bcd6baaa10b475197dcdea
+native_out_sha256=33802fe20eb7bbdb6ad4e6fb15c2eb40cffaf3ac7de5e58cf2e6114c477e284a
+CORPUS_128_NATIVE_SPEC_MODEL_ALL_MATCH=1

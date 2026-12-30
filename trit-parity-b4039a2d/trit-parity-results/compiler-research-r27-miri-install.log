@@ -1,0 +1,47 @@
+=== date / env check ===
+Fri Dec 25 01:37:00 AM UTC 2026
+RUSTUP_HOME=/mnt/e/tmp/trit-parity-tools-20261222/rustup
+CARGO_HOME=/mnt/e/tmp/trit-parity-tools-20261222/cargo
+RUSTUP_BIN=/mnt/e/tmp/trit-parity-tools-20261222/cargo/bin/rustup
+lrwxrwxrwx 1 lbx13 lbx13 29 Dec 22 15:14 /mnt/e/tmp/trit-parity-tools-20261222/cargo/bin/rustup -> /home/lbx13/.cargo/bin/rustup
+rustup 1.29.4 (373310ae7 2026-12-15)
+info: This is the version for the rustup toolchain manager, not the rustc compiler.
+info: the currently active `rustc` version is `rustc 1.102.0-nightly (739adecd4 2026-11-24)`
+=== rustup toolchain list ===
+nightly-2026-11-25-x86_64-unknown-linux-gnu (active, default)
+=== components BEFORE install ===
+cargo-x86_64-unknown-linux-gnu
+llvm-tools-x86_64-unknown-linux-gnu
+rust-src
+rust-std-x86_64-unknown-linux-gnu
+rustc-x86_64-unknown-linux-gnu
+rustc-dev-x86_64-unknown-linux-gnu
+BEFORE_LIST_EXIT=0
+=== rustup component add miri (authorized by user, online) ===
+info: downloading component miri
+MIRI_COMPONENT_ADD_EXIT=0
+=== components AFTER install ===
+cargo-x86_64-unknown-linux-gnu
+llvm-tools-x86_64-unknown-linux-gnu
+miri-x86_64-unknown-linux-gnu
+rust-src
+rust-std-x86_64-unknown-linux-gnu
+rustc-x86_64-unknown-linux-gnu
+rustc-dev-x86_64-unknown-linux-gnu
+AFTER_LIST_EXIT=0
+total 62280
+drwxrwxrwx 1 lbx13 lbx13     4096 Dec 25 09:37 .
+drwxrwxrwx 1 lbx13 lbx13     4096 Dec 22 14:54 ..
+-rwxrwxrwx 1 lbx13 lbx13 36403376 Dec 22 14:52 cargo
+-rwxrwxrwx 1 lbx13 lbx13  2446728 Dec 25 09:37 cargo-miri
+-rwxrwxrwx 1 lbx13 lbx13 11561128 Dec 25 09:37 miri
+-rwxrwxrwx 1 lbx13 lbx13   648112 Dec 22 14:54 rustc
+-rwxrwxrwx 1 lbx13 lbx13 12692752 Dec 22 14:54 rustdoc
+-rwxrwxrwx 1 lbx13 lbx13     1413 Dec 22 14:54 rust-gdb
+-rwxrwxrwx 1 lbx13 lbx13     2160 Dec 22 14:54 rust-gdbgui
+-rwxrwxrwx 1 lbx13 lbx13     1371 Dec 22 14:54 rust-lldb
+rustc 1.102.0-nightly (739adecd4 2026-11-24)
+MIRI_VERSION_EXIT=0
+fatal error: `cargo-miri` called without RUSTC set; please only invoke this binary through `cargo miri`
+CARGO_MIRI_VERSION_EXIT=1
+MIH_INSTALL_SCRIPT_DONE

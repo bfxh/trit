@@ -1,0 +1,60 @@
+{
+  "legal_inputs": 81,
+  "depth_hits": [
+    27,
+    35,
+    47,
+    61,
+    75,
+    81
+  ],
+  "certificates": 6,
+  "adaptive_depth": 5,
+  "fixed_masks": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    32,
+    64,
+    128
+  ],
+  "conflicting_nonzero_differences": 255,
+  "independent_replay": "passed",
+  "cli_edges": [
+    {
+      "args": [
+        "--help"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "--n",
+        "0"
+      ],
+      "exit": 2
+    },
+    {
+      "args": [
+        "--n",
+        "5"
+      ],
+      "exit": 2
+    },
+    {
+      "args": [
+        "--n",
+        "invalid"
+      ],
+      "exit": 2
+    },
+    {
+      "args": [
+        "--n"
+      ],
+      "exit": 2
+    }
+  ]
+}

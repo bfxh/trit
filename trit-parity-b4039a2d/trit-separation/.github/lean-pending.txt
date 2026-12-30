@@ -1,0 +1,8 @@
+# 已知未证明面：当前没有。
+#
+# WSP 纳入 .github/lean-scope.txt 的全部路径都已有 Lean 模型与 Rust↔Lean 向量对拍。
+# 本文件保留为空清单，供 CI 的缺口 notice 与 `scripts/lean_scope.py --verify` 继续检查：
+# 新增未证明路径时逐行登记（每行一个路径；`#` 开头为注释；空文件表示无已知缺口）。
+#
+# 注意：这里列出的路径不跑证明，只跑 WSP 向量对齐 + 建 WspVectors 的窄门；
+# 往 .github/lean-scope.txt 搬之前，必须先具备对应 WSP 模型与 `wsp_lean_align.py` 向量。

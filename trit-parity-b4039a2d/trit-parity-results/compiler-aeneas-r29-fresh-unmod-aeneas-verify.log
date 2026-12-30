@@ -1,0 +1,11 @@
+AENEAS_VERSION=aeneas nightly-2026.12.22-6aaefc2
+JOB=count_unmod SUB=UnmodCountAeneas AENEAS_EXIT=0
+4738fc4c531b23197fdd8629c31d5512d8b5bda3c13b8f6859a3c67569167bd1  /tmp/r29-fresh-aeneas-count/UnmodCountAeneas/Types.lean
+7b21e20ca482ee0fd480d62f7faaf851175180493074d9058db0ab30de3973e5  /tmp/r29-fresh-aeneas-count/UnmodCountAeneas/Funs.lean
+JOB=lenget_unmod SUB=UnmodReadersAeneas AENEAS_EXIT=0
+eba68066fd88ad7477dd99c34f960e3b65e69fad7c16c6a8021cf9dc4d3fe7d3  /tmp/r29-fresh-aeneas-readers/UnmodReadersAeneas/Types.lean
+2d301034dfb2cc9a8b18c969621e9050ae03466a3dbeb29e292d344948cec974  /tmp/r29-fresh-aeneas-readers/UnmodReadersAeneas/Funs.lean
+JOB=andor_unmod SUB=AndOrRepro AENEAS_EXIT=1
+57f109e4fcbeb3ee671f6486471fe4acb3b31cac37d9130ef0013f81fddf800b  /tmp/r29-fresh-aeneas-andor/AndOrRepro/Types.lean
+8e4b5f58504046e1e7cc8da7f9b0a496cddeb167387e1440379a2d9ea8c246c7  /tmp/r29-fresh-aeneas-andor/AndOrRepro/Funs.lean
+WSL_SCRIPT_DONE

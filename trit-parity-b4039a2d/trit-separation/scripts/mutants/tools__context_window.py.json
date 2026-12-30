@@ -1,0 +1,14 @@
+[
+ {
+  "name": "context_window: dropped 判空反转",
+  "file": "tools/context_window.py",
+  "old": "    if not dropped:",
+  "new": "    if dropped:",
+  "pkg": "tools/context_window.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "self-test"
+  ]
+ }
+]

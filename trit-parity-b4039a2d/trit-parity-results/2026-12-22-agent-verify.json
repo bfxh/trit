@@ -1,0 +1,115 @@
+{
+  "root": "C:\\Users\\lbx13\\Doubao\\chats\\2026-12-17\\new-chat-1\\trit-parity-b4039a2d\\trit-separation",
+  "lang": "rust",
+  "profile": "workspace-write",
+  "changed": [
+    "crates/trit-mdd/examples/mod3_parity.rs",
+    "tools/refactor_guard.py",
+    "tools/selftest.ps1",
+    "tools/tests/test_refactor_guard.py"
+  ],
+  "settings": {
+    "name": "deepseek-strict",
+    "source": "project",
+    "sources": [
+      "builtin",
+      "project"
+    ],
+    "policy_profile": "workspace-write",
+    "audit": true,
+    "require_full": true,
+    "security": {
+      "enabled": true,
+      "mode": "quick",
+      "fail_on": [
+        "critical",
+        "high"
+      ]
+    },
+    "lsp": {
+      "mode": "on-demand",
+      "auto_install": false
+    },
+    "context": {
+      "window_tokens": 1000000,
+      "auto_compact_at": 850000,
+      "target_tokens": 700000
+    },
+    "search": {
+      "max_results": 10,
+      "budget_tokens": 12000,
+      "min_relevance": 0.15
+    },
+    "reasoning": {
+      "mode": "auto",
+      "effort": "medium"
+    },
+    "alignment": {
+      "enabled": true,
+      "strict": true
+    },
+    "stability": {
+      "enabled": true
+    }
+  },
+  "security": {
+    "verdict": "fail",
+    "exit": 1,
+    "mode": "quick",
+    "findings": 2,
+    "blocking": 0,
+    "gaps": 1,
+    "report": "target/agent-security/security-gate.json",
+    "sha256": "970561C5E53DC4C8071D3E5E7D4AA66A50B9700F4ECB4185EA56C344E276D38B"
+  },
+  "steps": [
+    {
+      "step": "memory-brief",
+      "verdict": "skipped",
+      "exit": 0,
+      "output": [
+        "memory: \u672a\u521d\u59cb\u5316\uff08\u9879\u76ee\u6ca1\u6709 .agent/memory\uff09\uff0c\u8df3\u8fc7"
+      ]
+    },
+    {
+      "step": "timeline-due",
+      "verdict": "due",
+      "exit": 1,
+      "output": [
+        "      \u9996\u6b21 2026-11-19  \u5df2\u5b58\u6d3b 32.6d  \u53d1\u751f 1 \u6b21  \u4e0a\u6b21 2026-11-19",
+        "  [boundary/open] b540d8a40 policy \u662f\u547d\u4ee4\u5206\u7c7b\u5668\uff0c\u4e0d\u662f\u5185\u6838\u6c99\u7bb1",
+        "      \u9996\u6b21 2026-11-19  \u5df2\u5b58\u6d3b 32.6d  \u53d1\u751f 1 \u6b21  \u4e0a\u6b21 2026-11-19",
+        "  [limitation/open] l4839d875 journal \u53ea\u8986\u76d6 Root \u4e4b\u4e0b\u7684\u6811",
+        "      \u9996\u6b21 2026-11-19  \u5df2\u5b58\u6d3b 32.6d  \u53d1\u751f 1 \u6b21  \u4e0a\u6b21 2026-11-19",
+        "\u63d0\u793a\uff1a\u5230\u671f\u9879\u8981\u4e48 resolve\uff08\u5e26\u8bc1\u636e\uff09\uff0c\u8981\u4e48 touch\uff08\u8fd8\u662f\u5b58\u5728\uff09\uff0c\u8981\u4e48 accept\uff08\u672c\u8f6e\u4e0d\u505a\u4f46\u7ed9\u5b9a\u65b0\u671f\u9650\uff09"
+      ]
+    },
+    {
+      "step": "preflight",
+      "verdict": "ok",
+      "exit": 0,
+      "output": [
+        "preflight: clean (87 modules reachable)"
+      ]
+    },
+    {
+      "step": "security-gate",
+      "verdict": "refused",
+      "exit": 1,
+      "output": [
+        "{\"allow_gaps\": false, \"at\": \"2026-12-22T07:33:52.473333+08:00\", \"exit\": 1, \"fail_on\": [\"critical\", \"high\"], \"findings\": [{\"category\": \"deps\", \"evidence\": \"fxhash 0.2.1 RUSTSEC-2025-0057\", \"id\": \"RUSTSEC-2025-0057\", \"line\": null, \"path\": \"Cargo.lock\", \"scanner\": \"rust-deps\", \"severity\": \"medium\", \"title\": \"fxhash - no longer maintained\"}, {\"category\": \"deps\", \"evidence\": \"rustls-pemfile 2.2.0 RUSTSEC-2025-0134\", \"id\": \"RUSTSEC-2025-0134\", \"line\": null, \"path\": \"Cargo.lock\", \"scanner\": \"rust-deps\", \"severity\": \"medium\", \"title\": \"rustls-pemfile is unmaintained\"}], \"gaps\": [\"privacy: privacy scan needs a git index (non-git tree)\"], \"mode\": \"quick\", \"root\": \"C:\\\\Users\\\\lbx13\\\\Doubao\\\\chats\\\\2026-12-17\\\\new-chat-1\\\\trit-parity-b4039a2d\\\\trit-separation\", \"scanners\": [{\"category\": \"static\", \"findings\": 0, \"id\": \"secrets\", \"reason\": \"exit 0\", \"required\": true, \"seconds\": 2.73, \"status\": \"pass\"}, {\"category\": \"static\", \"findings\": 0, \"id\": \"privacy\", \"reason\": \"privacy scan needs a git index (non-git tree)\", \"required\": true, \"seconds\": 0.14, \"status\": \"unavailable\"}, {\"category\": \"deps\", \"findings\": 2, \"id\": \"rust-deps\", \"reason\": \"exit 0\", \"required\": true, \"seconds\": 7.12, \"status\": \"pass\"}], \"schema\": \"security-gate/1\", \"settings\": {\"name\": \"deepseek-strict\", \"source\": \"project\"}, \"summary\": {\"blocking\": 0, \"counts\": {\"critical\": 0, \"high\": 0, \"info\": 0, \"low\": 0, \"medium\": 2}, \"findings\": 2, \"not_applicable\": 0, \"ran\": 2, \"scanners\": 3, \"unavailable\": 1}, \"verdict\": \"fail\"}"
+      ]
+    }
+  ],
+  "verdict": "refused by security gate",
+  "exit": 1,
+  "volatile": {
+    "at": "2026-12-22T07:33:42.072206+08:00",
+    "steps_seconds": [
+      0,
+      0.05,
+      0.26,
+      10.1
+    ]
+  }
+}

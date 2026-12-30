@@ -1,0 +1,80 @@
+=== ExtractAdaptedRealAssignOr typecheck ===
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:361:23: warning: Variable name `other` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _other
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:399:10: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:405:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:406:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:410:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:411:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:442:10: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:443:10: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:453:16: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:462:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:488:6: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:547:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:548:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:551:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:554:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:668:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:669:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:672:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealAssignOr.lean:675:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+EXIT=0

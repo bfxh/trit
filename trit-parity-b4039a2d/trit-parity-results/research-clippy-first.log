@@ -1,0 +1,108 @@
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling zerocopy v0.8.63
+   Compiling syn v3.0.9
+    Checking cfg-if v1.0.5
+   Compiling autocfg v1.5.1
+   Compiling num-traits v0.2.19
+    Checking getrandom v0.2.17
+   Compiling serde_core v1.0.230
+    Checking rand_core v0.6.4
+   Compiling serde v1.0.230
+   Compiling thiserror v2.0.21
+    Checking ppv-lite86 v0.2.21
+    Checking rand_chacha v0.3.1
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+    Checking num-integer v0.1.47
+    Checking rand v0.8.8
+    Checking trit-core v0.12.0 (C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-core)
+    Checking num-bigint v0.4.8
+    Checking byteorder v1.5.0
+    Checking fxhash v0.2.1
+    Checking trit-eval v0.12.0 (C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-eval)
+    Checking trit-mdd v0.12.0 (C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-mdd)
+    Checking num-rational v0.4.2
+    Checking biodivine-lib-bdd v0.6.3
+    Checking trit-bench v0.12.0 (C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-bench)
+    Checking trit-bdd v0.12.0 (C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-bdd)
+error: very complex type used. Consider factoring parts into `type` definitions
+   --> crates\trit-mdd\examples\mod3_research.rs:127:31
+    |
+127 | fn rounds_search(n: usize) -> (usize, Vec<u16>, Vec<(u16, Vec<u16>)>) {
+    |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#type_complexity
+    = note: `-D clippy::type-complexity` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::type_complexity)]`
+
+error: associated function `classify` is never used
+   --> crates\trit-mdd\examples\mod3_search.rs:149:12
+    |
+ 86 | impl Instance {
+    | ------------- associated function in this implementation
+...
+149 |     pub fn classify(n: usize, residue: usize) -> Self {
+    |            ^^^^^^^^
+    |
+    = note: `-D dead-code` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[expect(dead_code)]` or `#[allow(dead_code)]`
+
+error: could not compile `trit-mdd` (example "mod3_research") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: manual implementation of `.is_multiple_of()`
+   --> crates\trit-mdd\examples\mod3_parity.rs:118:8
+    |
+118 |     if x.len() % 2 != 0 {
+    |        ^^^^^^^^^^^^^^^^ help: replace with: `!x.len().is_multiple_of(2)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_is_multiple_of
+    = note: `-D clippy::manual-is-multiple-of` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::manual_is_multiple_of)]`
+
+error: could not compile `trit-mdd` (example "mod3_parity") due to 2 previous errors

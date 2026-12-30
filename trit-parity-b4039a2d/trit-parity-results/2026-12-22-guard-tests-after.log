@@ -1,0 +1,175 @@
+test_automatic_directory_root (test_refactor_guard.PreflightTests.test_automatic_directory_root) ... FAIL
+test_disabled_autotests_does_not_admit_orphan_root (test_refactor_guard.PreflightTests.test_disabled_autotests_does_not_admit_orphan_root) ... FAIL
+test_explicit_nonstandard_root (test_refactor_guard.PreflightTests.test_explicit_nonstandard_root) ... FAIL
+test_invalid_manifest_fails_closed (test_refactor_guard.PreflightTests.test_invalid_manifest_fails_closed) ... ok
+test_manifestless_module_fixture (test_refactor_guard.PreflightTests.test_manifestless_module_fixture) ... ok
+test_missing_module_remains_rejected (test_refactor_guard.PreflightTests.test_missing_module_remains_rejected) ... FAIL
+test_missing_path_remains_rejected (test_refactor_guard.PreflightTests.test_missing_path_remains_rejected) ... FAIL
+test_multiple_automatic_roots (test_refactor_guard.PreflightTests.test_multiple_automatic_roots) ... FAIL
+test_nested_module_directory (test_refactor_guard.PreflightTests.test_nested_module_directory) ... FAIL
+test_path_attribute_after_other_attribute (test_refactor_guard.PreflightTests.test_path_attribute_after_other_attribute) ... FAIL
+test_path_attributes_and_parent_paths (test_refactor_guard.PreflightTests.test_path_attributes_and_parent_paths) ... FAIL
+test_standalone_test_without_main (test_refactor_guard.PreflightTests.test_standalone_test_without_main) ... FAIL
+test_unreachable_mod_file_remains_rejected (test_refactor_guard.PreflightTests.test_unreachable_mod_file_remains_rejected) ... FAIL
+test_unreachable_nested_test_remains_rejected (test_refactor_guard.PreflightTests.test_unreachable_nested_test_remains_rejected) ... FAIL
+
+======================================================================
+FAIL: test_automatic_directory_root (test_refactor_guard.PreflightTests.test_automatic_directory_root)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 49, in test_automatic_directory_root
+    self.check(0)
+    ~~~~~~~~~~^^^
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 30, in check
+    self.assertEqual(code, expected, output.getvalue())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : preflight: cannot determine Cargo test roots: error: could not find `Cargo.toml` in `D:\tmp\tmpyek_7ve3` or any parent directory
+
+
+======================================================================
+FAIL: test_disabled_autotests_does_not_admit_orphan_root (test_refactor_guard.PreflightTests.test_disabled_autotests_does_not_admit_orphan_root)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 54, in test_disabled_autotests_does_not_admit_orphan_root
+    self.assertIn("unreachable test file", self.check(1))
+                                           ~~~~~~~~~~^^^
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 30, in check
+    self.assertEqual(code, expected, output.getvalue())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 1 : preflight: cannot determine Cargo test roots: error: could not find `Cargo.toml` in `D:\tmp\tmpfitld722` or any parent directory
+
+
+======================================================================
+FAIL: test_explicit_nonstandard_root (test_refactor_guard.PreflightTests.test_explicit_nonstandard_root)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 60, in test_explicit_nonstandard_root
+    self.check(0)
+    ~~~~~~~~~~^^^
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 30, in check
+    self.assertEqual(code, expected, output.getvalue())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : preflight: cannot determine Cargo test roots: error: could not find `Cargo.toml` in `D:\tmp\tmp_hfj8fck` or any parent directory
+
+
+======================================================================
+FAIL: test_missing_module_remains_rejected (test_refactor_guard.PreflightTests.test_missing_module_remains_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 82, in test_missing_module_remains_rejected
+    self.assertIn("mod ghost", self.check(1))
+                               ~~~~~~~~~~^^^
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 30, in check
+    self.assertEqual(code, expected, output.getvalue())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 1 : preflight: cannot determine Cargo test roots: error: could not find `Cargo.toml` in `D:\tmp\tmpqhtsb5l6` or any parent directory
+
+
+======================================================================
+FAIL: test_missing_path_remains_rejected (test_refactor_guard.PreflightTests.test_missing_path_remains_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 86, in test_missing_path_remains_rejected
+    self.assertIn("mod ghost", self.check(1))
+                               ~~~~~~~~~~^^^
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 30, in check
+    self.assertEqual(code, expected, output.getvalue())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 1 : preflight: cannot determine Cargo test roots: error: could not find `Cargo.toml` in `D:\tmp\tmpmlu1xtbq` or any parent directory
+
+
+======================================================================
+FAIL: test_multiple_automatic_roots (test_refactor_guard.PreflightTests.test_multiple_automatic_roots)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 44, in test_multiple_automatic_roots
+    self.check(0)
+    ~~~~~~~~~~^^^
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 30, in check
+    self.assertEqual(code, expected, output.getvalue())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : preflight: cannot determine Cargo test roots: error: could not find `Cargo.toml` in `D:\tmp\tmpss9fex5k` or any parent directory
+
+
+======================================================================
+FAIL: test_nested_module_directory (test_refactor_guard.PreflightTests.test_nested_module_directory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 67, in test_nested_module_directory
+    self.check(0)
+    ~~~~~~~~~~^^^
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 30, in check
+    self.assertEqual(code, expected, output.getvalue())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : preflight: cannot determine Cargo test roots: error: could not find `Cargo.toml` in `D:\tmp\tmp_d0tgq23` or any parent directory
+
+
+======================================================================
+FAIL: test_path_attribute_after_other_attribute (test_refactor_guard.PreflightTests.test_path_attribute_after_other_attribute)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 78, in test_path_attribute_after_other_attribute
+    self.check(0)
+    ~~~~~~~~~~^^^
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 30, in check
+    self.assertEqual(code, expected, output.getvalue())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : preflight: cannot determine Cargo test roots: error: could not find `Cargo.toml` in `D:\tmp\tmp4zwow_jf` or any parent directory
+
+
+======================================================================
+FAIL: test_path_attributes_and_parent_paths (test_refactor_guard.PreflightTests.test_path_attributes_and_parent_paths)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 73, in test_path_attributes_and_parent_paths
+    self.check(0)
+    ~~~~~~~~~~^^^
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 30, in check
+    self.assertEqual(code, expected, output.getvalue())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : preflight: cannot determine Cargo test roots: error: could not find `Cargo.toml` in `D:\tmp\tmpwhwevya7` or any parent directory
+
+
+======================================================================
+FAIL: test_standalone_test_without_main (test_refactor_guard.PreflightTests.test_standalone_test_without_main)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 39, in test_standalone_test_without_main
+    self.check(0)
+    ~~~~~~~~~~^^^
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 30, in check
+    self.assertEqual(code, expected, output.getvalue())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : preflight: cannot determine Cargo test roots: error: could not find `Cargo.toml` in `D:\tmp\tmp8cwkvtzs` or any parent directory
+
+
+======================================================================
+FAIL: test_unreachable_mod_file_remains_rejected (test_refactor_guard.PreflightTests.test_unreachable_mod_file_remains_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 96, in test_unreachable_mod_file_remains_rejected
+    self.assertIn("unused/mod.rs", self.check(1))
+                                   ~~~~~~~~~~^^^
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 30, in check
+    self.assertEqual(code, expected, output.getvalue())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 1 : preflight: cannot determine Cargo test roots: error: could not find `Cargo.toml` in `D:\tmp\tmp7vcx40uo` or any parent directory
+
+
+======================================================================
+FAIL: test_unreachable_nested_test_remains_rejected (test_refactor_guard.PreflightTests.test_unreachable_nested_test_remains_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 91, in test_unreachable_nested_test_remains_rejected
+    self.assertIn("unused/orphan.rs", self.check(1))
+                                      ~~~~~~~~~~^^^
+  File "C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\tools\tests\test_refactor_guard.py", line 30, in check
+    self.assertEqual(code, expected, output.getvalue())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 1 : preflight: cannot determine Cargo test roots: error: could not find `Cargo.toml` in `D:\tmp\tmpbee4ha2y` or any parent directory
+
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.346s
+
+FAILED (failures=12)

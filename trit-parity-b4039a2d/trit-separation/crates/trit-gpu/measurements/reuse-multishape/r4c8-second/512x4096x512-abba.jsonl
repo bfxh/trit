@@ -1,0 +1,56 @@
+{"adapter":"NVIDIA GeForce RTX 4060 Ti","backend":"Vulkan","device":10243,"driver":"NVIDIA","driver_info":"616.92","event":"device","max_invocations_per_wg":1024,"max_shared_bytes_per_wg":49152,"pci_bus_id":"0000:81:00.0","subgroup_range":[32,32],"type":"DiscreteGpu","vendor":4318}
+{"base":"main_stripe_solo","candidate":"main_reuse_r4c8","event":"series_start","first_block":1,"id":"frozen_pair_in_fresh_process","k":4096,"m":512,"n":512,"nblocks":4,"words":128}
+{"block":1,"clock":"host submit + blocking device poll","data":"Inputs::generate","entries":["main_stripe_solo","main_reuse_r4c8"],"event":"protocol","k":4096,"m":512,"macs":1073741824,"n":512,"rounds":5,"schedule":"holdout-ba","submits_per_sample":20,"warmups":20}
+{"block":1,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.0001043081283569336,"position":1,"round":1}
+{"block":1,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00011002644896507263,"position":2,"round":1}
+{"block":1,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00011027324944734573,"position":1,"round":2}
+{"block":1,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.00011777970939874649,"position":2,"round":2}
+{"block":1,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.00010505784302949905,"position":1,"round":3}
+{"block":1,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00010892283171415329,"position":2,"round":3}
+{"block":1,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00010975636541843414,"position":1,"round":4}
+{"block":1,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.000106077641248703,"position":2,"round":4}
+{"block":1,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.00010485295206308365,"position":1,"round":5}
+{"block":1,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00011390075087547302,"position":2,"round":5}
+{"block":1,"entry":"main_stripe_solo","event":"median","ns_per_mac":0.00011002644896507263,"shared_bytes":0,"us_per_matmul":118.14}
+{"block":1,"entry":"main_reuse_r4c8","event":"median","ns_per_mac":0.00010505784302949905,"shared_bytes":0,"us_per_matmul":112.805}
+{"block":2,"clock":"host submit + blocking device poll","data":"Inputs::generate","entries":["main_stripe_solo","main_reuse_r4c8"],"event":"protocol","k":4096,"m":512,"macs":1073741824,"n":512,"rounds":5,"schedule":"holdout-ab","submits_per_sample":20,"warmups":20}
+{"block":2,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.0001111440360546112,"position":1,"round":1}
+{"block":2,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.00010953284800052643,"position":2,"round":1}
+{"block":2,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.0001063244417309761,"position":1,"round":2}
+{"block":2,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00011233612895011902,"position":2,"round":2}
+{"block":2,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.0001121964305639267,"position":1,"round":3}
+{"block":2,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.00010864809155464172,"position":2,"round":3}
+{"block":2,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.00010417308658361435,"position":1,"round":4}
+{"block":2,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00011159107089042664,"position":2,"round":4}
+{"block":2,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00013506971299648285,"position":1,"round":5}
+{"block":2,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.00011243391782045364,"position":2,"round":5}
+{"block":2,"entry":"main_stripe_solo","event":"median","ns_per_mac":0.0001121964305639267,"shared_bytes":0,"us_per_matmul":120.47}
+{"block":2,"entry":"main_reuse_r4c8","event":"median","ns_per_mac":0.00010864809155464172,"shared_bytes":0,"us_per_matmul":116.66}
+{"block":3,"clock":"host submit + blocking device poll","data":"Inputs::generate","entries":["main_stripe_solo","main_reuse_r4c8"],"event":"protocol","k":4096,"m":512,"macs":1073741824,"n":512,"rounds":5,"schedule":"holdout-ab","submits_per_sample":20,"warmups":20}
+{"block":3,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00011091586202383041,"position":1,"round":1}
+{"block":3,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.00010652933269739151,"position":2,"round":1}
+{"block":3,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.00010547693818807602,"position":1,"round":2}
+{"block":3,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00011051073670387268,"position":2,"round":2}
+{"block":3,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.0001339660957455635,"position":1,"round":3}
+{"block":3,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.0001081591472029686,"position":2,"round":3}
+{"block":3,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.00010858289897441864,"position":1,"round":4}
+{"block":3,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00011197291314601898,"position":2,"round":4}
+{"block":3,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00011068768799304962,"position":1,"round":5}
+{"block":3,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.00010828487575054169,"position":2,"round":5}
+{"block":3,"entry":"main_stripe_solo","event":"median","ns_per_mac":0.00011091586202383041,"shared_bytes":0,"us_per_matmul":119.095}
+{"block":3,"entry":"main_reuse_r4c8","event":"median","ns_per_mac":0.0001081591472029686,"shared_bytes":0,"us_per_matmul":116.135}
+{"block":4,"clock":"host submit + blocking device poll","data":"Inputs::generate","entries":["main_stripe_solo","main_reuse_r4c8"],"event":"protocol","k":4096,"m":512,"macs":1073741824,"n":512,"rounds":5,"schedule":"holdout-ba","submits_per_sample":20,"warmups":20}
+{"block":4,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.0001276656985282898,"position":1,"round":1}
+{"block":4,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00011589843779802322,"position":2,"round":1}
+{"block":4,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00010999850928783417,"position":1,"round":2}
+{"block":4,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.00010403338819742203,"position":2,"round":2}
+{"block":4,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.00012741424143314362,"position":1,"round":3}
+{"block":4,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00011300202459096909,"position":2,"round":3}
+{"block":4,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00010911840945482254,"position":1,"round":4}
+{"block":4,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.00010722316801548004,"position":2,"round":4}
+{"block":4,"entry":"main_reuse_r4c8","event":"sample","exact":true,"ns_per_mac":0.00012821517884731293,"position":1,"round":5}
+{"block":4,"entry":"main_stripe_solo","event":"sample","exact":true,"ns_per_mac":0.00011187978088855743,"position":2,"round":5}
+{"block":4,"entry":"main_stripe_solo","event":"median","ns_per_mac":0.00011187978088855743,"shared_bytes":0,"us_per_matmul":120.13}
+{"block":4,"entry":"main_reuse_r4c8","event":"median","ns_per_mac":0.00012741424143314362,"shared_bytes":0,"us_per_matmul":136.81}
+{"all_blocks_below_0_129ps":true,"base":"main_stripe_solo","base_first":10,"candidate":"main_reuse_r4c8","event":"series_result","id":"frozen_pair_in_fresh_process","median_paired_time_change_pct":-3.4500457959645567,"pairs":20,"strict_4060ti":true,"wins":16}
+{"base":"main_stripe_solo","candidate":"main_reuse_r4c8","event":"duel_complete","subgroup_enabled":true}

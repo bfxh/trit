@@ -1,0 +1,4 @@
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe scripts/lean_proof_triple.py
+证明三件套通过：新增/续期模块 18 个，历史豁免 192 个
+
+EXIT: 0

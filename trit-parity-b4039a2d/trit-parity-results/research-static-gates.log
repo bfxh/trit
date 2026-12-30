@@ -1,0 +1,5 @@
+baseline updated: 2693 files (limit=800, over-budget debt=0)
+module budget: limit=800 files=2693 capped=2693 debt=0
+OK 每个 .rs 都在自己的上限内（默认棘轮，全仓依赖面）
+Lean 完整性：229 个文件，sorry/admit 0，axiom 0，native_decide 22/22
+证明三件套通过：新增/续期模块 18 个，历史豁免 192 个

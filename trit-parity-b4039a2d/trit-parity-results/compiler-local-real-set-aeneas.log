@@ -1,0 +1,12 @@
+[[92mInfo[39m ] Imported: trit_core.llbc
+[?25lApplied prepasses:  [--------------------------------------------------]  0/58 ⠋Applied prepasses:  [--------------------------------------------------]  1/58 ⠋Applied prepasses:  [###########---------------------------------------] 13/58 ⠋Applied prepasses:  [##################################################] 58/58 ✔️
+[?25h[?25lTranslated globals:  [---------------------------------------------------] 0/0 ⠋Translated globals:  [---------------------------------------------------] 0/0 ✔️
+[?25h[?25lTranslated opaque functions:  [----------------------------------------]  0/23 ⠋Translated opaque functions:  [########################################] 23/23 ✔️
+[?25h[?25lTranslated transparent functions:  [-------------------------------------] 0/9 ⠋Translated transparent functions:  [####---------------------------------] 1/9 ⠋Translated transparent functions:  [############-------------------------] 3/9 ⠙Translated transparent functions:  [################################-----] 8/9 ⠹Translated transparent functions:  [#####################################] 9/9 ⠹Translated transparent functions:  [#####################################] 9/9 ✔️
+[?25h[?25lTranslated trait declarations:  [--------------------------------------]  0/30 ⠋Translated trait declarations:  [######--------------------------------]  5/30 ✔️
+[?25h[?25lTranslated trait impls:  [---------------------------------------------]  0/34 ⠋Translated trait impls:  [##############-------------------------------] 11/34 ✔️
+[?25h[?25lPost-processed translated opaque functions:  [-------------------------]  0/23 ⠋Post-processed translated opaque functions:  [#------------------------]  1/23 ⠋Post-processed translated opaque functions:  [#########################] 23/23 ✔️
+[?25h[?25lPost-processed translated transparent functions:  [----------------------] 0/9 ⠋Post-processed translated transparent functions:  [##--------------------] 1/9 ⠋Post-processed translated transparent functions:  [######################] 9/9 ⠋Post-processed translated transparent functions:  [######################] 9/9 ✔️
+[?25h[[92mInfo[39m ] Generated: ./TritCore.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.556817 seconds

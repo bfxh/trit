@@ -1,0 +1,4 @@
+登记表体检判红（2 条 / 共 2630 条）：
+  scripts__release.py.json :: release: 默认打的是附注 tag 不是签名 tag: 锚点在 scripts/release.py 里出现 0 次（代码搬走了或改写了）
+  trit-core.json :: core: 取反把 X 变成 0: 锚点在 crates/trit-core/src/value.rs 里出现 0 次（代码搬走了或改写了）
+修法：把 `file`/`old` 跟到代码的新家（锚点要在那个文件里唯一），确认这条判定不再存在才删条目——删条目等于把反证撤了。

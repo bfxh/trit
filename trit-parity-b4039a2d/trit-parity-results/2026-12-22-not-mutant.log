@@ -1,0 +1,10 @@
+WORKDIR: E:\tmp\trit-parity-mutants-q306ndzz
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe scripts/mutation_check.py --pkg trit-core --only "取反把 X"
+只跑所选包（trit-core=21/21）：21 个变异
+PARTIAL RUN --only '取反把 X'：1/21 条 —— 这不是全量复跑，CI 仍按包跑全部
+caught    core: 取反把 X 变成 0  [value::tests::operators_use_kleene_and_classic_xor --- FAILED]
+收尾自证：1 个被改过的文件全部回到开工原样
+
+断言抓住 1，死循环抓住 0，崩溃抓住 0，编译红假杀 0，存活 0，超时 0，锁等待 0，无输出 0，未点名 0（共 1）
+
+EXIT: 0

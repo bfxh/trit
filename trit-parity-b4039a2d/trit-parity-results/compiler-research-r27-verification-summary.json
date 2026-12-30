@@ -1,0 +1,406 @@
+{
+  "date": "2026-12-25",
+  "round": 27,
+  "stage_label": "二十六续",
+  "title": "Official Miri installation + Stacked/Tree Borrows differential & UB/overflow-arithmetic cross-checks; exhaustive kernel `by decide` per-line `String` parse bridge closing R26 ASCII `List Nat` input representation boundary",
+  "user_selected_option": "Option A (install official miri component matching nightly-2026-11-25 online with explicit user consent, run official Miri differential, overflow-difference and OOB UB capture tests; and prove `String` text parse result equals parseMirLinesC AST via per-line small `String` kernel by decide under 6 GiB Job Object limit after small-sample benchmarking).",
+  "official_miri": {
+    "user_authorization": "Explicitly selected Option A paragraph authorizing online download and installation of matching miri component.",
+    "component_add_log": "compiler-research-r27-miri-install.log",
+    "component_add_exit": 0,
+    "components_before": [
+      "cargo-x86_64-unknown-linux-gnu",
+      "llvm-tools-x86_64-unknown-linux-gnu",
+      "rust-src",
+      "rust-std-x86_64-unknown-linux-gnu",
+      "rustc-x86_64-unknown-linux-gnu",
+      "rustc-dev-x86_64-unknown-linux-gnu"
+    ],
+    "components_after": [
+      "cargo-x86_64-unknown-linux-gnu",
+      "llvm-tools-x86_64-unknown-linux-gnu",
+      "miri-x86_64-unknown-linux-gnu",
+      "rust-src",
+      "rust-std-x86_64-unknown-linux-gnu",
+      "rustc-x86_64-unknown-linux-gnu",
+      "rustc-dev-x86_64-unknown-linux-gnu"
+    ],
+    "miri_version_cmd": "cargo miri --version",
+    "miri_version_output": "miri 0.1.0 (739adecd44 2026-11-24)",
+    "rustc_version": "rustc 1.102.0-nightly (739adecd4 2026-11-24)",
+    "setup_online_log": "compiler-research-r27-miri-setup-online.log",
+    "setup_online_exit": 0,
+    "miri_sysroot_path": "/tmp/trit-parity-tools-20261222/miri-sysroot-r27 (explicitly set to scratch path; RUSTUP_HOME and CARGO_HOME also locked to scratch paths)",
+    "process_note": "First attempt `cargo miri setup --offline` failed because sysroot build dependencies (e.g. `wasip1`) were not in offline cargo cache (CARGO_MIRI_SETUP_EXIT=1 in scratch miri-setup.log). Since user explicitly authorized online installation for official Miri setup/run, reran `cargo miri setup` online with `CARGO_NET_OFFLINE=false` and scratch `MIRI_SYSROOT`: downloaded std sysroot crates into scratch CARGO_HOME and built sysroot with CARGO_MIRI_SETUP_ONLINE_EXIT=0.",
+    "profile_and_flags_notes": [
+      "All Miri test runs used `--release --offline` with `MIRI_SYSROOT=/tmp/trit-parity-tools-20261222/miri-sysroot-r27` and default Miri isolation ON (no -Zmiri-disable-isolation).",
+      "Official Miri emits warning: opt-level is ignored by Miri, but profile settings such as overflow checks and debug assertions still apply. `--release` sets overflow-checks off for plain `+` (while std `Sum` inherits overflow checks via `#[rustc_inherit_overflow_checks]`); `core::intrinsics::add_with_overflow` computes overflow explicitly.",
+      "Stacked Borrows runs used default `MIRIFLAGS=\"\"`; Tree Borrows runs used `MIRIFLAGS=\"-Zmiri-tree-borrows\"`."
+    ],
+    "runs_verified_programmatically": {
+      "sb_pos": {
+        "source_log": "miri-official-sb-pos.log",
+        "borrows_model": "Stacked Borrows (default MIRIFLAGS)",
+        "command": "cargo miri run --release --offline --bin miri_pos",
+        "expected_positive": true,
+        "expected_exit": 0,
+        "actual_exit": 0,
+        "verified_assertions_pass": true,
+        "pass_marker_found": "MIRI_POS_DIFF_PASS cases=2000 unknowns_some=1409 unknowns_none=591",
+        "undefined_behavior_diagnostic_found": false,
+        "unreachable_after_ub_line_not_executed": true
+      },
+      "tb_pos": {
+        "source_log": "miri-official-tb-pos.log",
+        "borrows_model": "Tree Borrows (MIRIFLAGS=-Zmiri-tree-borrows)",
+        "command": "cargo miri run --release --offline --bin miri_pos",
+        "expected_positive": true,
+        "expected_exit": 0,
+        "actual_exit": 0,
+        "verified_assertions_pass": true,
+        "pass_marker_found": "MIRI_POS_DIFF_PASS cases=2000 unknowns_some=1409 unknowns_none=591",
+        "undefined_behavior_diagnostic_found": false,
+        "unreachable_after_ub_line_not_executed": true
+      },
+      "sb_ovf": {
+        "source_log": "miri-overflow-arith-sb.log",
+        "borrows_model": "Stacked Borrows (default MIRIFLAGS)",
+        "command": "cargo miri run --release --offline --bin miri_ovf",
+        "expected_positive": true,
+        "expected_exit": 0,
+        "actual_exit": 0,
+        "verified_assertions_pass": true,
+        "pass_marker_found": "MIRI_OVERFLOW_ARITH_PASS",
+        "undefined_behavior_diagnostic_found": false,
+        "unreachable_after_ub_line_not_executed": true
+      },
+      "tb_ovf": {
+        "source_log": "miri-overflow-arith-tb.log",
+        "borrows_model": "Tree Borrows (MIRIFLAGS=-Zmiri-tree-borrows)",
+        "command": "cargo miri run --release --offline --bin miri_ovf",
+        "expected_positive": true,
+        "expected_exit": 0,
+        "actual_exit": 0,
+        "verified_assertions_pass": true,
+        "pass_marker_found": "MIRI_OVERFLOW_ARITH_PASS",
+        "undefined_behavior_diagnostic_found": false,
+        "unreachable_after_ub_line_not_executed": true
+      },
+      "sb_oob": {
+        "source_log": "miri-official-sb-oob-neg.log",
+        "borrows_model": "Stacked Borrows (default MIRIFLAGS)",
+        "command": "cargo miri run --release --offline --bin miri_oob_neg",
+        "expected_positive": false,
+        "expected_exit": 1,
+        "actual_exit": 1,
+        "verified_assertions_pass": true,
+        "pass_marker_found": "Undefined Behavior: memory access failed",
+        "undefined_behavior_diagnostic_found": true,
+        "unreachable_after_ub_line_not_executed": true
+      },
+      "tb_oob": {
+        "source_log": "miri-official-tb-oob-neg.log",
+        "borrows_model": "Tree Borrows (MIRIFLAGS=-Zmiri-tree-borrows)",
+        "command": "cargo miri run --release --offline --bin miri_oob_neg",
+        "expected_positive": false,
+        "expected_exit": 1,
+        "actual_exit": 1,
+        "verified_assertions_pass": true,
+        "pass_marker_found": "Undefined Behavior: memory access failed",
+        "undefined_behavior_diagnostic_found": true,
+        "unreachable_after_ub_line_not_executed": true
+      }
+    },
+    "results_summary": {
+      "sb_differential": {
+        "exit": 0,
+        "log": "compiler-research-r27-miri-sb-differential.log",
+        "pass_line": "MIRI_POS_DIFF_PASS cases=2000 unknowns_some=1409 unknowns_none=591"
+      },
+      "tb_differential": {
+        "exit": 0,
+        "log": "compiler-research-r27-miri-tb-differential.log",
+        "pass_line": "MIRI_POS_DIFF_PASS cases=2000 unknowns_some=1409 unknowns_none=591"
+      },
+      "sb_oob_negative_control": {
+        "raw_exit": 1,
+        "expected_nonzero": true,
+        "log": "compiler-research-r27-miri-sb-oob-ub-caught.log",
+        "diagnostic": "error: Undefined Behavior: memory access failed: attempting to access 8 bytes, but got alloc308+0x18 which is at or beyond the end of the allocation of size 24 bytes (src/bin/miri_oob_neg.rs:6:24)",
+        "unreachable_print_absent": true
+      },
+      "tb_oob_negative_control": {
+        "raw_exit": 1,
+        "expected_nonzero": true,
+        "log": "compiler-research-r27-miri-tb-oob-ub-caught.log",
+        "diagnostic": "same out-of-bounds Undefined Behavior diagnostic caught under -Zmiri-tree-borrows, exit 1",
+        "unreachable_print_absent": true
+      },
+      "sb_overflow_arith": {
+        "exit": 0,
+        "log": "compiler-research-r27-miri-sb-overflow-arith.log",
+        "pass_line": "MIRI_OVERFLOW_ARITH_PASS acc=18446744073709551606 inc=64 add_with_overflow=(54, true) release_plus_wrap=54 (non_overflow: (74, false))"
+      },
+      "tb_overflow_arith": {
+        "exit": 0,
+        "log": "compiler-research-r27-miri-tb-overflow-arith.log",
+        "pass_line": "MIRI_OVERFLOW_ARITH_PASS (same) under Tree Borrows"
+      }
+    },
+    "honest_boundaries": [
+      "Official Miri runs are EMPIRICAL runtime checks under official Miri (Stacked Borrows and Tree Borrows) on 2,000 deterministic boundary/random cases per borrow model (not 2,000,000 — Miri interpretation speed; native UB-check runs already covered 2,000,000). They are not formal semantic equivalence proofs and do not prove equivalence for all inputs or verify the Lean parser/interpreter against Miri.",
+      "Overflow-difference Miri test (`miri_ovf`) tests the exact arithmetic primitives (`core::intrinsics::add_with_overflow` vs release plain `+`) under Miri, NOT `count_unknowns` on an overflowing slice: physically reaching `usize` sum >= 2^64 via popcount of u64 words requires >= 2^58 words (~2 EiB slice data, impossible in RAM). The block-level divergence on the real MIR blocks remains proved formally by Lean R26 theorems `unmod_bb12_overflow_panics` and `rewrite_bb9_wrap_step`.",
+      "OOB UB tests (`miri_oob_neg`) are INTENTIONAL UB negative controls on a standalone 3-element Vec pointer read (not on `count_unknowns`), run to prove official Miri actually detects UB and aborts before subsequent statements. Positive `count_unknowns` differential tests have no UB.",
+      "Only release profile settings tested under Miri (`--release`); debug profile (`overflow-checks=on` for plain `+`) not run under Miri. Miri sysroot and cargo dependencies were downloaded online into scratch RUSTUP_HOME/CARGO_HOME and scratch MIRI_SYSROOT; nothing installed into global user toolchain dirs."
+    ]
+  },
+  "string_parse_bridge": {
+    "goal": "Close R26's `List (List Nat)` ASCII code input boundary by proving in Lean kernel that a `List String` (per-line `String` text) parser `parseMirStringLines` using `s.toList.map Char.toNat` yields exact ASTs FU/FR and the same equivalence/Nat/mod theorems.",
+    "root_cause_of_string_decide_oom": "Earlier monolithic `String` decide failed due to kernel `String.toList` (`(String.Internal.toArray s).toList` via UTF-8 `utf8Decode?`) superlinear reduction; pure `String.toByteArray.data.toList` loop variants hit non-reducible kernel `loop` or 4 GiB commit cap. Isolated probes with Job Object hard limits showed single-line `String` `by decide` (with high maxRecDepth) reduces cleanly: even longest 374/326-char lines passed with peak ~2.72 GB in a 7-line file.",
+    "benchmark_and_final_compile_peaks": {
+      "calibration_7_long_lines_len_374_326_161_122_101_82_128": {
+        "exit": 0,
+        "wall_sec": 20.506,
+        "peak_proc_mb": 2721
+      },
+      "6_balanced_batch_modules_peaks_mb_range": "818 to 2860 (3.5 GiB Job limit, ~8-25s per module)",
+      "clean_19_file_from_source_rebuild": "17 code modules EXIT=0 0 warnings + 2 audit scripts (AuditMirFullResults, AuditStringBridge) EXIT=0; extra_paths=None (no pre-existing Mir*/StringBridge .olean); PEAK_PROC_MB min=444 max=3934 within 6144 MB hard cap."
+    },
+    "counts": {
+      "per_line_string_by_decide_theorems": 497,
+      "per_line_u_count_incl_trailing_empty": 330,
+      "per_line_r_count_incl_trailing_empty": 167,
+      "chunk_map_composition_lemmas": 42,
+      "chunk_str_lists": "STRS_U_0..27 and STRS_R_0..13 (exact chunk boundaries of R26 C_U_*/C_R_*)"
+    },
+    "parser_entry": {
+      "function": "MirFull.parseMirStringLines (MirStringBridge.lean): parseMirLinesC fid (lines.map lineCodesOfStr) where lineCodesOfStr s = s.toList.map Char.toNat",
+      "general_bridge_theorem": "MirFull.parseMirStringLines_eq_parseMirLinesC (proved by rfl for all fid and List String)",
+      "main_parse_theorems": [
+        "MirFull.parse_mir_string_lines_u_ok : parseMirStringLines 1000 ALL_STR_U = some FU",
+        "MirFull.parse_mir_string_lines_r_ok : parseMirStringLines 2000 ALL_STR_R = some FR"
+      ],
+      "main_parse_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "headline_string_theorems": [
+      "MirFull.string_mir_count_unknowns_equiv (runParsed on parseMirStringLines of String literals -> unmodified == rewrite -> exact .ok uSumW under len <= 2^60-1 and natPopOpt < 2^64)",
+      "MirFull.string_mir_nat_exact (outToNat of both String-line parse runs == some (natPopOpt uo))",
+      "MirFull.string_mir_rewrite_nat_mod (outToNat of rewrite String-line parse run == some (natPopList xs % 2^64) WITHOUT sum < 2^64 premise)"
+    ],
+    "axiom_audit": {
+      "r27_bridge_items_audited_individually": 549,
+      "r27_bridge_axiom_set_all": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "r27_sorryAx": 0,
+      "r26_items_in_same_clean_rebuild_audit": 34,
+      "combined_audited_items": 583,
+      "all_583_within_std3": true,
+      "zero_sorryAx_across_all_583": true,
+      "note": "All 497 per-line `by decide` String theorems were individually listed with #print axioms (not only transitive closure) and each has exact axioms {Classical.choice, Quot.sound, propext}."
+    },
+    "source_level_verification": "Script extracted the 497 theorem LHS `String` literals from the final delivered batch `.lean` files and verified: (a) each String literal's `ord` list equals its RHS `List Nat` literal; (b) ordered list of String literals equals character-for-character the exact line lists of the delivered pure-LF `.mir` slices (including trailing empty string). Log: compiler-research-r27-string-source-verify.log.",
+    "remaining_boundary": "`parseMirStringLines` takes `List String` (per-line `String` lines, i.e. `String` split into lines externally by file/reader; line splitting of a single whole `String` text into `List String` is NOT performed by a kernel-proven `String` split function inside the theorem statement — it is explicit `List String` literals checked char-for-char against the `.mir` lines by script). It does NOT prove a general parser soundness theorem for all `String`/MIR syntax or parser correctness relative to official rustc/Miri semantics."
+  },
+  "theorem_line_anchors": {
+    "lineCodesOfStr": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStrCore.lean",
+      "line": 10,
+      "total_lines": 13
+    },
+    "parseMirStringLines": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStringBridge.lean",
+      "line": 22,
+      "total_lines": 87
+    },
+    "parseMirStringLines_eq_parseMirLinesC": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStringBridge.lean",
+      "line": 25,
+      "total_lines": 87
+    },
+    "parse_mir_string_lines_u_ok": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStringBridge.lean",
+      "line": 39,
+      "total_lines": 87
+    },
+    "parse_mir_string_lines_r_ok": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStringBridge.lean",
+      "line": 42,
+      "total_lines": 87
+    },
+    "string_mir_count_unknowns_equiv": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStringBridge.lean",
+      "line": 56,
+      "total_lines": 87
+    },
+    "string_mir_nat_exact": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStringBridge.lean",
+      "line": 67,
+      "total_lines": 87
+    },
+    "string_mir_rewrite_nat_mod": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStringBridge.lean",
+      "line": 78,
+      "total_lines": 87
+    }
+  },
+  "lean_files": [
+    "trit-parity-results/compiler-aeneas-proof/MirStrCore.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStrBatchU1.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStrBatchU2.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStrBatchU3.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStrBatchU4.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStrBatchR1.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStrBatchR2.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStringBridge.lean",
+    "trit-parity-results/compiler-aeneas-proof/AuditStringBridge.lean"
+  ],
+  "new_files_before_summary": [
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/AuditStringBridge.lean",
+      "sha256": "87e4ffc174e961ec2f60bfa7d8cf360450d7cb49fac3a6e16d77f457d7700ecb",
+      "size_bytes": 21409
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStrBatchR1.lean",
+      "sha256": "bfc2fa7b3437ee1a828231fe46e059c3d3e4c223d41673d38980e443845a0797",
+      "size_bytes": 34599
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStrBatchR2.lean",
+      "sha256": "be12ac9ed05470d1b1ae3b7c52ef117ab7300dcb30940bad8fa2645b0efe1f52",
+      "size_bytes": 39606
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStrBatchU1.lean",
+      "sha256": "2d976a05bb50b068e77bc8d2a7a4d1b6ef5c412a7d730e3514bce01071f097d2",
+      "size_bytes": 44339
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStrBatchU2.lean",
+      "sha256": "1d61ab5d4b4dd3c2a35462ab922b7d5d5a32085e316c66e78082aae65862afb4",
+      "size_bytes": 51200
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStrBatchU3.lean",
+      "sha256": "0d2d4229d11aeafe9d1ae5fda3cba97d16ba926680df44c65015286ab8d21dd9",
+      "size_bytes": 53839
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStrBatchU4.lean",
+      "sha256": "adce9bf78f258682e35ed6b73fff85c20ee326dbcce9e2a63bdfc3438433e308",
+      "size_bytes": 50972
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStrCore.lean",
+      "sha256": "db2371af956d82bebcf35a9f07b7b502565c0dde5779921771f0d7412bebad0a",
+      "size_bytes": 315
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStringBridge.lean",
+      "sha256": "e69f8f4e58c0f7d6ae7d8a5eeb051c9e4545acebb210be96e41052cce30390cb",
+      "size_bytes": 6681
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-harness-cargo.toml",
+      "sha256": "f0f7a9be05758487c33715ef1b8269d898d9b5e14d80cb00a278dbd193c890f1",
+      "size_bytes": 496
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-harness-oob-neg.rs",
+      "sha256": "d94c099b65536cf812e76a88c86b76c2a3861c57d9c89afe823e8dcd9fcedb63",
+      "size_bytes": 351
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-harness-ovf.rs",
+      "sha256": "50b21395d706d577c2333e8bc9c8c6a8c56df3f9992452fbbb74ffb0954f9ac4",
+      "size_bytes": 1429
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-harness-pos.rs",
+      "sha256": "4dca2189c3d1f5629d1ea503968e51201a2bb775f97b2879d6cce757223d229d",
+      "size_bytes": 4262
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-install-script.sh",
+      "sha256": "9180d497b9bdd6a753ad840ef4969a828030b2d06be3f4e18b40efd3085c13e4",
+      "size_bytes": 1511
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-install.log",
+      "sha256": "30718413ff17e0fbdc1583ee0d71571910a759e3c396041364a48013f9264170",
+      "size_bytes": 2051
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-ovf-script.sh",
+      "sha256": "ab44db5a1622f73f8e634e8e1446f1f68a3c439d4c75ea74019ed61c0a70728a",
+      "size_bytes": 1243
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-run-script.sh",
+      "sha256": "635eb5af8e26219b46e4c215619cccef6c0b823942dc3a1e54a20023d8431e5d",
+      "size_bytes": 2421
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-sb-differential.log",
+      "sha256": "c092150b72cfc0a77409c6b2791f2296e00e46d3ccfdaf1dfd99bceb3c5c8d5a",
+      "size_bytes": 2337
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-sb-oob-ub-caught.log",
+      "sha256": "e4b5f4d74f0d6d3ac97d9de64133f4847512185e1247e43ff9895b9de4b648a1",
+      "size_bytes": 2453
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-sb-overflow-arith.log",
+      "sha256": "47efb91bb93c84b27d265e3e21f42cff0b76cc20b9ab7388693b0f1eed37b9b0",
+      "size_bytes": 2005
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-setup-online.log",
+      "sha256": "3c266808cbc011062a8c85fa569b929f020bd1b54a7859be44ab52d8acb9c770",
+      "size_bytes": 3988
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-setup-script.sh",
+      "sha256": "b871d9894dd2bb2bee9860b4690e6fa3fcd001fee692c649278fe7d2fb399716",
+      "size_bytes": 1152
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-tb-differential.log",
+      "sha256": "1b978caf6c9303c2c619acb394dce0877ae1f08da5d52cae4fa2f00a30b5a8db",
+      "size_bytes": 2259
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-tb-oob-ub-caught.log",
+      "sha256": "b0aa5c3b7a613cf0ad02df27a9009cb52923e7955d838a73ad93458962b4ddb0",
+      "size_bytes": 2453
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-miri-tb-overflow-arith.log",
+      "sha256": "eaee8d06319c7fbaf79463a5e1e40da0800bc61920e41c8a339a0f83874727d9",
+      "size_bytes": 2005
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-string-bridge-axioms.log",
+      "sha256": "24136ffa755ad4542bb6f06df255a32bcee245b51a364c2d3efe8f95fdea82a4",
+      "size_bytes": 50893
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-string-bridge-typecheck.log",
+      "sha256": "b5587839de0b7fdc426006f78666bcb6f69ff7ca155cec4c4acade8530f634cb",
+      "size_bytes": 56508
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r27-string-source-verify.log",
+      "sha256": "0ade349bcf16918b0e64efe6f3db41ac0abe26599f1c88760fb13c4d204e979f",
+      "size_bytes": 1710
+    }
+  ]
+}

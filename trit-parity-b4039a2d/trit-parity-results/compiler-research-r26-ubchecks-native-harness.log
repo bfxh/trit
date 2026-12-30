@@ -1,0 +1,87 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling syn v3.0.10
+   Compiling thiserror v2.0.21
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.230
+   Compiling trit-core-count-adapt v0.12.0 (/mnt/e/tmp/trit-parity-tools-20261222/native-diff-ws/crates/trit-count-adapt)
+   Compiling trit-core-orig v0.12.0 (/mnt/e/tmp/trit-parity-tools-20261222/native-diff-ws/crates/trit-orig)
+warning: unexpected `cfg` condition name: `kani`
+   --> crates/trit-count-adapt/src/algebra.rs:302:7
+    |
+302 | #[cfg(kani)]
+    |       ^^^^
+    |
+    = help: expected names are: `docsrs`, `feature`, and `test` and 34 more
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(kani)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition name: `kani`
+   --> crates/trit-orig/src/algebra.rs:302:7
+    |
+302 | #[cfg(kani)]
+    |       ^^^^
+    |
+    = help: expected names are: `docsrs`, `feature`, and `test` and 34 more
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(kani)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: `trit-core-orig` (lib) generated 1 warning
+   Compiling trit-core-assign-adapt v0.12.0 (/mnt/e/tmp/trit-parity-tools-20261222/native-diff-ws/crates/trit-assign-adapt)
+warning: `trit-core-count-adapt` (lib) generated 1 warning
+warning: unexpected `cfg` condition name: `kani`
+   --> crates/trit-assign-adapt/src/algebra.rs:302:7
+    |
+302 | #[cfg(kani)]
+    |       ^^^^
+    |
+    = help: expected names are: `docsrs`, `feature`, and `test` and 34 more
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(kani)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: `trit-core-assign-adapt` (lib) generated 1 warning
+   Compiling trit-native-harness v0.12.0 (/mnt/e/tmp/trit-parity-tools-20261222/native-diff-ws/crates/harness)
+    Finished `release` profile [optimized] target(s) in 13.30s
+NATIVE_HARNESS_UBCHECK_CARGO_EXIT=0
+HARNESS_START seed=0x20261225deadbeef rustc_nightly=1.102.0-nightly
+SECTION_A_count_ones PASS cases=3000000
+SECTION_A_option_result PASS cases=2000000
+SECTION_A_slice_iter_all PASS cases=2000000
+SECTION_A_vec_truncate PASS cases=2000000
+SECTION_A_slice_last_mut PASS cases=2000000
+SECTION_B_rich_fmt PASS format_cases=2000000
+SECTION_B_real_panic_payloads PASS cases=300000 (3-way exact byte equality: catch_unwind String payload == real format! == rich model)
+SECTION_C_assign_rewrite PASS and_cases=1000001 or_cases=999999
+SECTION_C_count_unknowns PASS cases=2000000
+SECTION_C_not_itermut PASS cases=2000000
+ABI_REPR_C S1 24 8 0 8 16
+ABI_REPR_C S2 24 8 0 8 16
+ABI_REPR_C S3 48 16 0 16 32
+ABI_OBS BitPlane 8 8
+ABI_OBS TriBit 16 8
+ABI_OBS Ternary 1 1
+ABI_OBS Algebra 1 1
+ABI_OBS ShapeError 16 8
+ABI_OBS TriVecError 32 8
+ABI_OBS TriVec 56 8
+ABI_OBS u64 8 8 usize 8 8 bool 1 1
+HARNESS_ALL_PASS
+NATIVE_HARNESS_UBCHECK_RUN_EXIT=0

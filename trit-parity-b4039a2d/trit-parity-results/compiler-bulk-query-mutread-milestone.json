@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-24",
+  "stage": "Query local mutation + read composition: replace_unknowns in query fixture and same-self modify-then-read corollaries",
+  "scope": {
+    "operation_added_to_fixture": "TriVec::replace_unknowns",
+    "fixture": "trit-parity-results/compiler-bulk-query-aeneas-probe.rs",
+    "note": "replace_unknowns was added to the query fixture (a real bulk.rs mutation); the same slice Iter::all concrete model in ExtractBulkQueryConcrete is reused. try_set/not remain in their own extracted pilots with different concrete types/discriminants; adding their full proofs to query would duplicate those pilots.",
+    "bounds": [
+      "replace_unknowns_refines proves local replace_unknowns returns self1 preserving len/ones with convQueryTriVec self1 = HeapVec.replaceUnknownsHeap (convQueryTriVec self) (localWords planes.val).",
+      "invHeap_after_replace_unknowns and same-self read theorems require InvHeap (convQueryTriVec self) plus explicit plane conditions: planes length = wordCount self.len.val, planes tail zero, and disjointness between current onesBit and plane bits; these match HeapVec.replaceUnknownsHeap_preserves_all preconditions.",
+      "try_get/word/is_binary/to_bools after-replace theorems invoke read refinements on the returned local self1, with no external hconv bridge.",
+      "Model/translation boundaries of query pilot remain; replace_unknowns has no error/panic branch and does not model Vec allocation/borrow/alias."
+    ]
+  },
+  "proof_files": {
+    "replace_module": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkQueryReplace.lean",
+      "sha256": "c86fbd8b4c7b8d0ebf34cdbbf5ee674741b7835479d1e4d680f3e0d164dde90f",
+      "module": "ExtractBulkQueryReplace",
+      "no_sorry_or_admit": true,
+      "note": "replace_unknowns_closure_call_mut, replace_unknowns_model, replace_unknowns_refines."
+    },
+    "mutread_module": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkQueryMutRead.lean",
+      "sha256": "a1fbcec1761c553982c1fa4e46ff6ba295d446a9032c877b22477b180ea535a3",
+      "module": "ExtractBulkQueryMutRead",
+      "no_sorry_or_admit": true,
+      "note": "invHeap_after_replace_unknowns and same-self read-after-replace corollaries for try_get, try_word, is_binary, to_bools."
+    },
+    "audit": {
+      "path": "trit-parity-results/compiler-aeneas-proof/AuditBulkQueryReplace.lean",
+      "sha256": "a983a298f8d9ceeb8d5e58f96608276e93136d0b8f2bd664e0d9a33aba28b530"
+    }
+  },
+  "main_theorems": {
+    "replace_unknowns_refines": "For local query TriVec self and planes, exists self1 with replace_unknowns self planes = ok self1, len/ones preserved, and conv self1 = replaceUnknownsHeap (conv self) (localWords planes.val).",
+    "invHeap_after_replace_unknowns": "Given InvHeap (conv self) and plane length/tail/disjoint conditions, replace_unknowns returns self1 with InvHeap (conv self1).",
+    "try_get_refines_after_replace_unknowns": "Same-self replace_unknowns then try_get on returned self1 refines tryGet on conv self1 (no external hconv bridge).",
+    "try_word_refines_after_replace_unknowns": "Same-self replace_unknowns then try_word on returned self1 refines tryWord on conv self1.",
+    "is_binary_refines_after_replace_unknowns": "Same-self replace_unknowns then is_binary on returned self1 matches Packed.isBinaryB on conv self1.",
+    "to_bools_refines_after_replace_unknowns": "Same-self replace_unknowns then to_bools on returned self1 matches Packed.toBools on conv self1."
+  },
+  "verification": {
+    "concrete_typecheck_log": "trit-parity-results/compiler-bulk-query-concrete-typecheck.log",
+    "concrete_typecheck_exit": 0,
+    "replace_typecheck_log": "trit-parity-results/compiler-bulk-query-replace-typecheck.log",
+    "replace_typecheck_exit": 0,
+    "mutread_typecheck_log": "trit-parity-results/compiler-bulk-query-mutread-typecheck.log",
+    "mutread_typecheck_exit": 0,
+    "axioms_log": "trit-parity-results/compiler-bulk-query-mutread-axioms.log",
+    "axioms_exit": 0,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}

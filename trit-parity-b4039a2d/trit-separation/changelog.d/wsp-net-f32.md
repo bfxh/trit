@@ -1,0 +1,5 @@
+### Added（wspace：`net.rs` f32 读数层 Lean 模型与向量对拍）
+
+- 新增 `lean/TritFormal/WSPNetF32.lean`：`Dyad` 精确二进有理数、binary32 位解码 `decodeDyad`、round-to-nearest-ties-to-even 的 `roundDyad` / `f32Mul` / `f32Add`（NaN 规范化为 `0x7FC00000`、`∞*0` / `∞-∞`、零符号、subnormal / 下溢 / 溢出）；`signF32` 对齐 `sign_f32`；`withScalesF` / `withBiasF32F` 对齐 `with_scales` / `with_bias_f32` 的接受条件与清空语义；`rawRow` / `rawTritRow` / `readoutF` 按 Rust 顺序逐项 f32 累加，并记录当前 `Net::readout` 对 residual 跳连的同实现忽略；`permuteRowsF` 对齐 `permute_rows` 的全部校验与行列置换；`stateHash` 对齐 FNV-1a 64 `state_hash`（只覆盖层数/形状/resid/三值）。
+- 新增 `crates/trit-wspace/examples/lean_vectors/net_f32.rs`，在 `WspVectors` 生成 `NetF32Vectors`：21 条 scales、12 条 bias_f32、18 条 sign 位模式、约 26 条 readout（顺序舍入、subnormal、溢出、NaN、resid 忽略）、10 条 permute、7 条分块 `state_hash` 证明，`nf_*_agree` / `nf_hash_*` 全部 `by decide`。
+- `crates/trit-wspace/src/net.rs` 从 `.github/lean-pending.txt` 移入 `.github/lean-scope.txt`；`lean/TritFormal.lean` 根导入与模块地图、`lean/README.md` 模块表、`WSP-HANDOFF.md` 任务板 `#78` 同步；`scripts/module_budget.py --update` 登记新 example。

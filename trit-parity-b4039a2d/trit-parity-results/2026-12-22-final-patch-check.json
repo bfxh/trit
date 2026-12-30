@@ -1,0 +1,23 @@
+{
+  "base": "b4039a2df19a9f297e69cdd2970dbbb61a4f570d",
+  "tree": "b6d7cd2c6ebc9bc6893066f7e14b40ace5e771a8",
+  "files": 24,
+  "patch": "trit-parity-engineering-2026-12-22.patch",
+  "checks": [
+    {
+      "check": "forward against original base in independent index",
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "check": "reverse against final worktree",
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "check": "staged whitespace",
+      "exit": 0,
+      "output": ""
+    }
+  ]
+}

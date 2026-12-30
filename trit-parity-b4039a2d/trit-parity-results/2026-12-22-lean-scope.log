@@ -1,0 +1,4 @@
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe scripts/lean_scope.py --verify
+FAIL git ls-files 失败（fatal: not a git repository (or any of the parent directories): .git）⇒ 判不出清单死条目
+
+EXIT: 1

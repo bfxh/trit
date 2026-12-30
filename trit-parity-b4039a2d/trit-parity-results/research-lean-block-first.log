@@ -1,0 +1,45 @@
+TritFormal/TritSketch.lean:303:14: error: unsolved goals
+case succ
+n : Nat
+ih : ∀ (x : TritMod3.BV n), List.countP id (List.ofFn x) = TritMod3.card x
+x : TritMod3.BV (n + 1)
+⊢ (TritMod3.card fun i => x i.succ) = TritMod3.card (TritMod3.tail x)
+TritFormal/TritSketch.lean:305:10: warning: This simp argument is unused:
+  TritMod3.tail
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Nat.add_comm]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+TritFormal/TritSketch.lean:324:28: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  WordBits.countOnes (pack ?x)
+in the target expression
+  (match (pack (transcript x false), last x false) with
+      | (q, carry) => WordBits.countOnes q + carry.toNat + 2) %
+      3 =
+    ↑(total x)
+
+x : Row 64
+b : Option Word64
+hb : b.getD 0 = pack (rail 2 x)
+⊢ (match (pack (transcript x false), last x false) with
+      | (q, carry) => WordBits.countOnes q + carry.toNat + 2) %
+      3 =
+    ↑(total x)
+TritFormal/TritSketch.lean:370:9: error(lean.unknownIdentifier): Unknown constant `List.Forall₂`
+TritFormal/TritSketch.lean:390:4: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  e ≥ 0
+  0 ≤ d ≤ 1
+  0 ≤ c ≤ 64
+  b ≥ 0
+  a ≥ 0
+  67*a - b ≥ 0
+  67*a - b - e ≤ -68
+where
+ a := ↑words.length
+ b := ↑(packedSum words)
+ c := ↑(WordBits.countOnes (rustWord w.fst (w.snd.getD 0)).fst)
+ d := ↑(rustWord w.fst (w.snd.getD 0)).snd.toNat
+ e := ↑(match rustWord w.fst (w.snd.getD 0) with
+  | (q, carry) => WordBits.countOnes q + carry.toNat + 2)

@@ -1,0 +1,6 @@
+{'name': 'rounds_n3_c3_q11_r1', 'exit': 20, 'vars': 605, 'clauses': 2729, 'seconds': 0.009}
+{'name': 'rounds_n3_c3_q11_r5', 'exit': 20, 'vars': 605, 'clauses': 2729, 'seconds': 0.009}
+{'name': 'rounds_n3_c3_q11_r21', 'exit': 20, 'vars': 605, 'clauses': 2729, 'seconds': 0.014}
+{'name': 'rounds_n3_c3_q12_r1', 'exit': 20, 'vars': 646, 'clauses': 3340, 'seconds': 0.011}
+{'name': 'rounds_n3_c3_q12_r5', 'exit': 20, 'vars': 646, 'clauses': 3340, 'seconds': 0.009}
+{'name': 'rounds_n3_c3_q12_r21', 'exit': 20, 'vars': 646, 'clauses': 3340, 'seconds': 0.011}

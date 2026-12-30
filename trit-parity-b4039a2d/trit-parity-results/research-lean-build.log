@@ -1,0 +1,217 @@
+⚠ [49/447] Replayed TritFormal.WSPWire
+warning: TritFormal/WSPWire.lean:319:8: This simp argument is unused:
+  List.headD_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:328:12: This simp argument is unused:
+  hbf
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hscalesOk, biasFOk, allChunks]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:328:17: This simp argument is unused:
+  hscalesOk
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hbf, biasFOk, allChunks]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:353:12: This simp argument is unused:
+  hbf
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hscalesOk]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:353:17: This simp argument is unused:
+  hscalesOk
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hbf]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:499:39: This simp argument is unused:
+  Bool.false_eq_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ne_eq, not_true_eq_false, ite_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:505:13: This simp argument is unused:
+  ne_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [not_true_eq_false, ite_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:509:67: This simp argument is unused:
+  Bool.false_eq_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [List.headD_cons, Nat.reduceEqDiff, not_true_eq_false, and_false, ite_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:548:39: This simp argument is unused:
+  Bool.false_eq_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ne_eq, not_true_eq_false, ite_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:570:39: This simp argument is unused:
+  Bool.false_eq_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ne_eq, not_true_eq_false, ite_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:574:13: This simp argument is unused:
+  ne_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [not_true_eq_false, ite_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPWire.lean:577:8: This simp argument is unused:
+  List.headD_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hver.1, hver.2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [153/447] Replayed TritFormal.WgslFloat
+warning: TritFormal/WgslFloat.lean:56:18: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: TritFormal/WgslFloat.lean:61:18: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+⚠ [156/447] Replayed TritFormal.WgslWf32
+warning: TritFormal/WgslWf32.lean:74:24: Variable name `hw` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hw
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: TritFormal/WgslWf32.lean:74:43: Variable name `hi` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hi
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: TritFormal/WgslWf32.lean:75:5: Variable name `hkk` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hkk
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: TritFormal/WgslWf32.lean:128:5: Variable name `hstride` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hstride
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: TritFormal/WgslWf32.lean:159:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: TritFormal/WgslWf32.lean:241:38: Variable name `hn` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hn
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [160/447] Replayed TritFormal.WgslTexture
+warning: TritFormal/WgslTexture.lean:160:41: Variable name `hfit` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hfit
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: TritFormal/WgslTexture.lean:289:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: TritFormal/WgslTexture.lean:291:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: TritFormal/WgslTexture.lean:298:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: TritFormal/WgslTexture.lean:300:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: TritFormal/WgslTexture.lean:300:21: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: TritFormal/WgslTexture.lean:301:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: TritFormal/WgslTexture.lean:301:21: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+⚠ [286/447] Replayed TritFormal.WSPGaugeRule
+warning: TritFormal/WSPGaugeRule.lean:537:18: This simp argument is unused:
+  hrn
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hlt, hlt']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPGaugeRule.lean:539:18: This simp argument is unused:
+  hrn
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hlt, hge']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [374/447] Replayed TritFormal.WSPGaugeChoiceFast
+warning: TritFormal/WSPGaugeChoiceFast.lean:87:14: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+⚠ [403/447] Replayed TritFormal.WSPCanonicalCostSearch
+warning: TritFormal/WSPCanonicalCostSearch.lean:1270:8: This simp argument is unused:
+  mkStats_best
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [searchBestStatsCost, mkStats_nodes, mkStats_scanned, mkStats_pruned, mkStats_leaves] at hN hS
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPCanonicalCostSearch.lean:1270:22: This simp argument is unused:
+  mkStats_pruned
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [searchBestStatsCost, mkStats_nodes, mkStats_scanned, mkStats_best, mkStats_leaves] at hN hS
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: TritFormal/WSPCanonicalCostSearch.lean:1270:38: This simp argument is unused:
+  mkStats_leaves
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [searchBestStatsCost, mkStats_nodes, mkStats_scanned, mkStats_best, mkStats_pruned] at hN hS
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [413/447] Replayed TritFormal.WSPCanonicalCostZipper
+warning: TritFormal/WSPCanonicalCostZipper.lean:82:42: Variable name `hshape` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hshape
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [443/447] Built TritFormal.TritSketch (1.0s)
+✔ [445/447] Built TritFormal (1.6s)
+Build completed successfully (447 jobs).
+replaying TritFormal.TritSketch with --fresh

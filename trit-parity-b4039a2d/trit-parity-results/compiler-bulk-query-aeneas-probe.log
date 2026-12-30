@@ -1,0 +1,36 @@
+warning: `cargo miri setup` failed for target `x86_64-unknown-linux-gnu`; falling back to rustc's default sysroot: error: no such command: `miri`
+
+help: a command with a similar name exists: `fix`
+
+help: view all installed commands with `cargo --list`
+help: find a package to install `miri` with `cargo search cargo-miri`
+   Compiling extract_bulk_query v0.1.0 (/mnt/e/tmp/trit-parity-tools-20261222/extract-bulk-query)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.15s
+-rwxrwxrwx 1 lbx13 lbx13 1060828 Dec 24 15:23 extract_bulk_query.llbc
+[[92mInfo[39m ] Imported: extract_bulk_query.llbc
+[?25lApplied prepasses:  [--------------------------------------------------]  0/94 ⠋Applied prepasses:  [--------------------------------------------------]  1/94 ⠋Applied prepasses:  [###########---------------------------------------] 21/94 ⠋Applied prepasses:  [##################################################] 94/94 ✔️
+[?25h[?25lTranslated globals:  [---------------------------------------------------] 0/8 ⠋Translated globals:  [######---------------------------------------------] 1/8 ✔️
+[?25h[?25lTranslated opaque functions:  [----------------------------------------]  0/41 ⠋Translated opaque functions:  [########################################] 41/41 ✔️
+[?25h[?25lTranslated transparent functions:  [-----------------------------------]  0/24 ⠋Translated transparent functions:  [#----------------------------------]  1/24 ⠋Translated transparent functions:  [#####------------------------------]  4/24 ⠙Translated transparent functions:  [##############---------------------] 10/24 ⠙Translated transparent functions:  [#######################------------] 16/24 ⠙Translated transparent functions:  [##############################-----] 21/24 ⠙Translated transparent functions:  [#################################--] 23/24 ⠙Translated transparent functions:  [###################################] 24/24 ⠹Translated transparent functions:  [###################################] 24/24 ✔️
+[?25h[?25lTranslated trait declarations:  [--------------------------------------]  0/35 ⠋Translated trait declarations:  [##############------------------------] 13/35 ✔️
+[?25h[?25lTranslated trait impls:  [---------------------------------------------]  0/41 ⠋Translated trait impls:  [##########################-------------------] 24/41 ✔️
+[?25h[?25lPost-processed translated opaque functions:  [-------------------------]  0/41 ⠋Post-processed translated opaque functions:  [-------------------------]  1/41 ⠋Post-processed translated opaque functions:  [#########################] 41/41 ✔️
+[?25h[?25lPost-processed translated transparent functions:  [--------------------]  0/24 ⠋Post-processed translated transparent functions:  [--------------------]  1/24 ⠋Post-processed translated transparent functions:  [####################] 24/24 ⠋Post-processed translated transparent functions:  [####################] 24/24 ✔️
+[?25h[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'all'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Generated: ./ExtractBulkQuery.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.443353 seconds
+total 1068
+-rw-r--r-- 1 lbx13 lbx13   30547 Dec 24 15:23 ExtractBulkQuery.lean
+-rwxr-xr-x 1 lbx13 lbx13 1060828 Dec 24 15:23 extract_bulk_query.llbc

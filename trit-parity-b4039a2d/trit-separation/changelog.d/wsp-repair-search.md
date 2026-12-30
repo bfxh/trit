@@ -1,0 +1,5 @@
+### Added（wspace：`repair.rs` 搜索控制流 Lean 模型与向量对拍）
+
+- 新增 `lean/TritFormal/WSPRepairSearch.lean`：建模 `REdit`（`SetTrit` / `SetBias` / `NegateRow` / `SwapRows`）、`sameCoord` / `patchSameCoord`（含 `SwapRows` 对称判等）、`applyEdit`、`candidates` 的候选枚举顺序、`scopedCandidates` 的 scope 顺序与 `BTreeSet<(layer,row)>` 升序 `row_ops` 追加、`ROpts` / `RProbe` 探针表、`totalCmpKey` 的 `f32::total_cmp` 位模式全序、稳定插入 `sortR`、`keepOk` 与 `repairModel`（before_loss=0 的 keep 门、`max_edits=0`、BFS、半径 1、半径 2、束搜索截断与 visited 去重、预算耗尽 `none`）。
+- Oracle 的 `loss` 与 `energy`（含 `softplus` 的 `f32::exp` / `ln_1p`）由 Rust 真跑取表进入向量；模型不重算超越函数，而按 energy 的 f32 位模式用 `totalCmpKey` 排序——该边界写入模块头注与 README。`bfsLoop` / `beamLoop` 使用显式 fuel 结构递归，保证 `by decide` 内核可归约。
+- 新增 `crates/trit-wspace/examples/lean_vectors/repair_search.rs`，在 `WspVectors` 生成 18 条 `RepairSearchVectors` 用例（BFS 距离 1/2、阈值 27/26、启发式半径 1/2、skip pairs、束宽 1、深度 3、scope 顺序、`row_ops` 的 `NegateRow` / `SwapRows`、空 scope、初态精确 keep 正反、`max_edits=0`），`repair_search_agree` `by decide` 通过；`crates/trit-wspace/src/repair.rs` 移入 `.github/lean-scope.txt`（`repair/**` 留 pending）；根导入 / README / 任务板 `#79` 同步。

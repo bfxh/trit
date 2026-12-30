@@ -1,0 +1,9 @@
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe scripts/mutation_check.py --pkg tools/constraints.py
+只跑所选包（tools/constraints.py=2/2）：2 个变异
+caught    constraints: 文件存在判断反转  [FAIL diff parser captures added line: {}]
+caught    constraints: 公开 API 迁移不验证路径和签名  [FAIL removed pub fn blocks: code=0 want=1 text='public-api-change' out='constraints: scope-matched 6/8 rule(s) (pruned 2 out-of-scope)\nconstraints: PRESERVED-API [public-api-change] crates/a/s' ｜ constraints self-test: 16/17]
+收尾自证：1 个被改过的文件全部回到开工原样
+
+断言抓住 2，死循环抓住 0，崩溃抓住 0，编译红假杀 0，存活 0，超时 0，锁等待 0，无输出 0，未点名 0（共 2）
+
+EXIT: 0

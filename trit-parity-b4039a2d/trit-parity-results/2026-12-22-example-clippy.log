@@ -1,0 +1,107 @@
+COMMAND: cargo clippy --offline --locked -p trit-mdd --example mod3_parity --no-deps -- -D warnings
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+    Checking cfg-if v1.0.5
+    Checking zerocopy v0.8.63
+    Checking getrandom v0.2.17
+    Checking rand_core v0.6.4
+    Checking num-traits v0.2.19
+    Checking serde_core v1.0.230
+    Checking serde v1.0.230
+    Checking thiserror v2.0.21
+    Checking ppv-lite86 v0.2.21
+    Checking num-integer v0.1.47
+    Checking rand_chacha v0.3.1
+    Checking trit-core v0.12.0 (C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-core)
+error[E0255]: the name `dual_rail_bytes` is defined multiple times
+   --> crates\trit-core\src\pack.rs:115:1
+    |
+ 62 | pub use pack_encode::{Packed5, dual_rail_bytes, pack_into};
+    |                                --------------- previous import of the value `dual_rail_bytes` here
+...
+115 | pub fn dual_rail_bytes(len: usize) -> usize {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `dual_rail_bytes` redefined here
+    |
+    = note: `dual_rail_bytes` must be defined only once in the value namespace of this module
+help: you can use `as` to change the binding name of the import
+    |
+ 62 | pub use pack_encode::{Packed5, dual_rail_bytes as other_dual_rail_bytes, pack_into};
+    |                                                ++++++++++++++++++++++++
+
+error[E0255]: the name `pack_into` is defined multiple times
+  --> crates\trit-core\src\pack.rs:85:1
+   |
+62 | pub use pack_encode::{Packed5, dual_rail_bytes, pack_into};
+   |                                                 --------- previous import of the value `pack_into` here
+...
+85 | pub fn pack_into(values: &[Ternary], out: &mut [u8]) -> Result<(), PackError> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `pack_into` redefined here
+   |
+   = note: `pack_into` must be defined only once in the value namespace of this module
+help: you can use `as` to change the binding name of the import
+   |
+62 | pub use pack_encode::{Packed5, dual_rail_bytes, pack_into as other_pack_into};
+   |                                                           ++++++++++++++++++
+
+error[E0255]: the name `Packed5` is defined multiple times
+   --> crates\trit-core\src\pack.rs:130:1
+    |
+ 62 | pub use pack_encode::{Packed5, dual_rail_bytes, pack_into};
+    |                       ------- previous import of the type `Packed5` here
+...
+130 | pub struct Packed5(u8);
+    | ^^^^^^^^^^^^^^^^^^^^^^^ `Packed5` redefined here
+    |
+    = note: `Packed5` must be defined only once in the type namespace of this module
+help: you can use `as` to change the binding name of the import
+    |
+ 62 | pub use pack_encode::{Packed5 as OtherPacked5, dual_rail_bytes, pack_into};
+    |                               +++++++++++++++
+
+For more information about this error, try `rustc --explain E0255`.
+error: could not compile `trit-core` (lib) due to 3 previous errors
+warning: build failed, waiting for other jobs to finish...
+
+EXIT: 101

@@ -1,0 +1,2329 @@
+{
+  "version": 1,
+  "owner_root": ".",
+  "baseline": "2026-11-19",
+  "checks": [
+    {
+      "id": "C001",
+      "title": "rail/sidechannel 不用 panic 处理外部网表",
+      "kind": "forbid",
+      "covers": [
+        "L56"
+      ],
+      "scope": [
+        "crates/trit-redteam/src/rail/*.rs",
+        "crates/trit-redteam/src/sidechannel/*.rs"
+      ],
+      "since": "2026-11-19",
+      "tier": "fast",
+      "added": "2026-11-19T22:37:35+08:00",
+      "pattern": "unwrap_or_else\\(\\|\\|\\s*panic!|assert_eq!\\(self\\.peek|expect\\(\"assign 缺 =\"\\)|env\\[\"y_p\"\\]",
+      "cut": "#\\[cfg\\(test\\)\\]",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C002",
+      "title": "parse_design 返回 Result 且用具名 RailDesign",
+      "kind": "require",
+      "covers": [
+        "L56"
+      ],
+      "scope": [
+        "crates/trit-redteam/src/rail/mod.rs"
+      ],
+      "since": "2026-11-19",
+      "tier": "fast",
+      "added": "2026-11-19T22:37:45+08:00",
+      "pattern": "pub fn parse_design\\(text: &str\\) -> Result<RailDesign>",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C003",
+      "title": "版权门禁不得用 rev-list -n 50 判定待推送",
+      "kind": "forbid",
+      "covers": [
+        "L58"
+      ],
+      "scope": [
+        "~/bin/copyright-guard/pre-push"
+      ],
+      "since": "2026-11-19",
+      "tier": "fast",
+      "added": "2026-11-19T22:38:59+08:00",
+      "pattern": "rev-list -n 50",
+      "min": 1,
+      "allow_skip": false,
+      "exclude_line": "^\\s*#",
+      "local_only": true
+    },
+    {
+      "id": "C004",
+      "title": "版权门禁的排除集必须写在 --not 之后",
+      "kind": "require",
+      "covers": [
+        "L58"
+      ],
+      "scope": [
+        "~/bin/copyright-guard/pre-push"
+      ],
+      "since": "2026-11-19",
+      "tier": "fast",
+      "added": "2026-11-19T22:38:59+08:00",
+      "pattern": "rev-list \"$local_sha\" --not --remotes",
+      "min": 1,
+      "allow_skip": false,
+      "literal": true,
+      "local_only": true
+    },
+    {
+      "id": "C005",
+      "title": "检查器自身的机制自测（17 条）",
+      "kind": "cmd",
+      "covers": [
+        "L59"
+      ],
+      "scope": [
+        "tools/checks_selftest.py"
+      ],
+      "since": "2026-11-19",
+      "tier": "fast",
+      "added": "2026-11-19T22:41:22+08:00",
+      "run": "tools/checks.sh selftest",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C006",
+      "title": "lexer 边界断言的测试不许被删",
+      "kind": "require",
+      "covers": [
+        "L60"
+      ],
+      "scope": [
+        "crates/trit-lsp/src/lex/*.rs"
+      ],
+      "since": "2026-11-19",
+      "tier": "fast",
+      "added": "2026-11-19T23:00:02+08:00",
+      "pattern": "fn every_token_lands_on_char_boundaries",
+      "min": 1,
+      "allow_skip": false,
+      "literal": false,
+      "exclude_line": null,
+      "cut": null
+    },
+    {
+      "id": "C007",
+      "title": "lexer 对任意 Unicode 不 panic（重型）",
+      "kind": "cmd",
+      "covers": [
+        "L60"
+      ],
+      "scope": [
+        "crates/trit-lsp/src/lex/*.rs"
+      ],
+      "since": "2026-11-19",
+      "tier": "heavy",
+      "added": "2026-11-19T23:00:03+08:00",
+      "run": "cargo test -p trit-lsp --lib lex",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C008",
+      "title": "light 短缓冲回归测试不许被删",
+      "kind": "require",
+      "covers": [
+        "L61"
+      ],
+      "scope": [
+        "crates/trit-parts/src/light/*.rs"
+      ],
+      "since": "2026-11-19",
+      "tier": "fast",
+      "added": "2026-11-19T23:06:40+08:00",
+      "pattern": "fn short_buffers_are_rejected_instead_of_panicking",
+      "min": 1,
+      "allow_skip": false,
+      "literal": false,
+      "exclude_line": null,
+      "cut": null
+    },
+    {
+      "id": "C009",
+      "title": "light 长度契约与 resolution 校验（重型）",
+      "kind": "cmd",
+      "covers": [
+        "L61"
+      ],
+      "scope": [
+        "crates/trit-parts/src/**/*.rs"
+      ],
+      "since": "2026-11-19",
+      "tier": "heavy",
+      "added": "2026-11-19T23:06:40+08:00",
+      "run": "cargo test -p trit-parts --lib light",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C010",
+      "title": "OBJ 索引越界的回归测试不许被删",
+      "kind": "require",
+      "covers": [
+        "L62"
+      ],
+      "scope": [
+        "crates/trit-parts/src/glb/mod.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T00:52:52+08:00",
+      "pattern": "fn obj_indices_out_of_range_are_errors_not_panics",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C011",
+      "title": "OBJ 索引越界返回 Err 而不是 panic（重型）",
+      "kind": "cmd",
+      "covers": [
+        "L62"
+      ],
+      "scope": [
+        "crates/trit-parts/src/glb/*.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "heavy",
+      "added": "2026-11-20T00:52:52+08:00",
+      "run": "cargo test -p trit-parts --lib glb",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C012",
+      "title": "清单路径越界的回归测试不许被删",
+      "kind": "require",
+      "covers": [
+        "L64"
+      ],
+      "scope": [
+        "crates/trit-parts/src/glb/manifest.rs",
+        "crates/trit-parts/src/glb/manifest_tests.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T01:57:52+08:00",
+      "pattern": "fn manifest_paths_cannot_escape_the_package_dir",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C013",
+      "title": ".npy 头越界的回归测试不许被删（i32）",
+      "kind": "require",
+      "covers": [
+        "L65"
+      ],
+      "scope": [
+        "crates/trit-parts/src/npy.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T02:11:35+08:00",
+      "pattern": "fn npy_header_is_bounds_checked",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C014",
+      "title": ".npy 头越界的回归测试不许被删（f32）",
+      "kind": "require",
+      "covers": [
+        "L65"
+      ],
+      "scope": [
+        "crates/trit-parts/src/npy.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T02:17:03+08:00",
+      "pattern": "fn npy_f32_header_is_bounds_checked",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C015",
+      "title": "断点按声明数分配的回归测试不许被删",
+      "kind": "require",
+      "covers": [
+        "L66"
+      ],
+      "scope": [
+        "crates/trit-parts/src/state/mod.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T02:34:43+08:00",
+      "pattern": "fn checkpoint_counts_are_rejected_before_allocating",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C016",
+      "title": "patch 合成源图长度契约的回归测试不许被删",
+      "kind": "require",
+      "covers": [
+        "L67"
+      ],
+      "scope": [
+        "crates/trit-parts/src/tex/quilt.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T03:08:21+08:00",
+      "pattern": "fn short_source_is_rejected_before_allocating",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C017",
+      "title": "视角 ids/depth 长度契约的回归测试不许被删",
+      "kind": "require",
+      "covers": [
+        "L68"
+      ],
+      "scope": [
+        "crates/trit-parts/src/occ/mod.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T03:51:59+08:00",
+      "pattern": "fn view_with_short_depth_is_rejected",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C018",
+      "title": "点云建栅格尺寸上限的回归测试不许被删",
+      "kind": "require",
+      "covers": [
+        "L69"
+      ],
+      "scope": [
+        "crates/trit-parts/src/mesh/bounds_test.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T04:07:30+08:00",
+      "pattern": "fn huge_grid_is_rejected_before_allocating",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C019",
+      "title": "CLI --size 上限的回归测试不许被删",
+      "kind": "require",
+      "covers": [
+        "L70"
+      ],
+      "scope": [
+        "crates/trit-parts/src/bin/parts_3d/texgen/mod.rs",
+        "crates/trit-parts/src/bin/parts_3d/texgen/tests.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T04:40:57+08:00",
+      "pattern": "fn oversized_size_is_rejected",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C020",
+      "title": "diffuse 特征 xt 长度契约的契约测试不许被删",
+      "kind": "require",
+      "covers": [
+        "L71"
+      ],
+      "scope": [
+        "crates/trit-parts/tests/diffuse_contract.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T05:18:59+08:00",
+      "pattern": "fn short_xt_is_rejected",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C021",
+      "title": "tconv 卷积前向输入契约的契约测试不许被删",
+      "kind": "require",
+      "covers": [
+        "L72"
+      ],
+      "scope": [
+        "crates/trit-parts/tests/tconv_contract.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T06:05:55+08:00",
+      "pattern": "fn short_channel_is_rejected",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C022",
+      "title": "VDen 输入通道数与真实前向一致的契约测试不许被删",
+      "kind": "require",
+      "covers": [
+        "L73"
+      ],
+      "scope": [
+        "crates/trit-parts/tests/tconv_input_dim.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T06:24:31+08:00",
+      "pattern": "fn vden_input_dim_counts_extra_channels",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C023",
+      "title": "GLB 分块长度溢出的回归测试不许被删",
+      "kind": "require",
+      "covers": [
+        "L74"
+      ],
+      "scope": [
+        "crates/trit-parts/src/bin/parts_glb_verify/chunks.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T06:38:48+08:00",
+      "pattern": "fn chunks_rejects_overflowing_json_length",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C024",
+      "title": "Net::input 的 img 长度必须等于 w×h",
+      "kind": "require",
+      "covers": [
+        "L75"
+      ],
+      "scope": [
+        "crates/trit-parts/src/tconv/net.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T07:06:42+08:00",
+      "pattern": "img\\.len\\(\\) == w\\.saturating_mul\\(h\\)",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C025",
+      "title": "GLB 总长超 u32 上限必须拒，不许静默截断",
+      "kind": "require",
+      "covers": [
+        "L76"
+      ],
+      "scope": [
+        "crates/trit-parts/src/glb/mod.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T07:39:52+08:00",
+      "pattern": "u32::try_from\\(total\\)",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C026",
+      "title": "tpc 声明的层数/通道必须在分配前有上限",
+      "kind": "require",
+      "covers": [
+        "L77"
+      ],
+      "scope": [
+        "crates/trit-parts/src/tconv/io.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T07:57:22+08:00",
+      "pattern": "fn bounded\\(",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C027",
+      "title": "PLY 顶点数×步长必须 checked_mul",
+      "kind": "require",
+      "covers": [
+        "L78"
+      ],
+      "scope": [
+        "crates/trit-parts/src/splat/io.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T08:26:10+08:00",
+      "pattern": "checked_mul\\(stride\\)",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C028",
+      "title": "depth 采样窗口必须在分配前判越界",
+      "kind": "require",
+      "covers": [
+        "L79"
+      ],
+      "scope": [
+        "crates/trit-parts/src/depthdata.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T08:51:57+08:00",
+      "pattern": "window_is_usable\\(size, w, h\\)",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C029",
+      "title": "后端 res 必须是 4 的整数倍",
+      "kind": "require",
+      "covers": [
+        "L80"
+      ],
+      "scope": [
+        "crates/trit-parts/src/model.rs",
+        "crates/trit-parts/src/model/guards.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T09:17:48+08:00",
+      "pattern": "is_multiple_of\\(4\\)",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C030",
+      "title": "tpc 头部字段一律先查上限再用",
+      "kind": "require",
+      "covers": [
+        "L81"
+      ],
+      "scope": [
+        "crates/trit-parts/src/tconv/io.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T09:46:17+08:00",
+      "pattern": "fn capped\\(",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C031",
+      "title": "权重张量先与真实长度对账再分配",
+      "kind": "require",
+      "covers": [
+        "L82"
+      ],
+      "scope": [
+        "crates/trit-parts/src/weights/fold.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T10:11:04+08:00",
+      "pattern": "fn expect_len\\(",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C032",
+      "title": "图集边长在分配层设上限，像素边长夹到图集内",
+      "kind": "require",
+      "covers": [
+        "L83"
+      ],
+      "scope": [
+        "crates/trit-parts/src/atlas/bake.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T10:38:36+08:00",
+      "pattern": "atlas_px > MAX_ATLAS_PX",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C033",
+      "title": "宽度参数在缩放前校验，且不挂 gpu feature",
+      "kind": "require",
+      "covers": [
+        "L84"
+      ],
+      "scope": [
+        "crates/trit-parts/src/width.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20T11:13:06+08:00",
+      "pattern": "width > MAX_WIDTH",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C034",
+      "title": "深度平面位数先判上限，级数不用裸 pow",
+      "kind": "require",
+      "covers": [
+        "L85"
+      ],
+      "scope": [
+        "crates/trit-parts/src/planes.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20",
+      "pattern": "n > MAX_PLANES",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C035",
+      "title": "预览拼图宽高与像素数先 checked 再分配",
+      "kind": "require",
+      "covers": [
+        "L86"
+      ],
+      "scope": [
+        "crates/trit-parts/src/splat/sheet.rs"
+      ],
+      "since": "2026-11-20",
+      "tier": "fast",
+      "added": "2026-11-20",
+      "pattern": "px > MAX_SHEET_PIXELS",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C036",
+      "title": "MatNet 隐藏宽度先判上限再分配",
+      "kind": "require",
+      "covers": [
+        "L87"
+      ],
+      "scope": [
+        "crates/trit-parts/src/hidden.rs"
+      ],
+      "since": "L87",
+      "tier": "fast",
+      "added": "2026-11-20",
+      "pattern": "h > MAX_HIDDEN",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C037",
+      "title": "Mlp 构造走同一隐藏宽度上限并判乘法溢出",
+      "kind": "require",
+      "covers": [
+        "L88"
+      ],
+      "scope": [
+        "crates/trit-parts/src/occ/mlp.rs"
+      ],
+      "since": "L88",
+      "tier": "fast",
+      "added": "2026-11-20",
+      "pattern": "crate::hidden::check\\(nhid\\)",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C038",
+      "title": "PatchMlp 补丁边长先判奇数与上限再算特征维",
+      "kind": "require",
+      "covers": [
+        "L89"
+      ],
+      "scope": [
+        "crates/trit-parts/src/diffuse/patch.rs"
+      ],
+      "since": "L89",
+      "tier": "fast",
+      "added": "2026-11-20",
+      "pattern": "patch > MAX_PATCH",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C039",
+      "title": "texgen2 的 --size 复用 texgen 的上限守卫",
+      "kind": "require",
+      "covers": [
+        "L90"
+      ],
+      "scope": [
+        "crates/trit-parts/src/bin/parts_3d/texgen2.rs"
+      ],
+      "since": "L90",
+      "tier": "fast",
+      "added": "2026-11-20",
+      "pattern": "texgen::size_of",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "id": "C040",
+      "title": "w×h 像素数上限先判后分配",
+      "kind": "require",
+      "covers": [
+        "L91"
+      ],
+      "scope": [
+        "crates/trit-parts/src/dims.rs"
+      ],
+      "since": "L91",
+      "tier": "fast",
+      "added": "2026-11-20",
+      "pattern": "n > MAX_PIXELS",
+      "min": 1,
+      "allow_skip": false
+    },
+    {
+      "kind": "require",
+      "since": "L92",
+      "tier": "fast",
+      "added": "2026-11-20",
+      "min": 1,
+      "allow_skip": false,
+      "id": "C041",
+      "title": "tex-quilt 的 --size 走 side::check",
+      "covers": [
+        "L92"
+      ],
+      "scope": [
+        "crates/trit-parts/src/bin/parts_3d/texstyle.rs"
+      ],
+      "pattern": "side::check\\(n\\)"
+    },
+    {
+      "kind": "require",
+      "since": "L92",
+      "tier": "fast",
+      "added": "2026-11-20",
+      "min": 1,
+      "allow_skip": false,
+      "id": "C042",
+      "title": "meshtex 的 --quilt-size 走 side::check",
+      "covers": [
+        "L92"
+      ],
+      "scope": [
+        "crates/trit-parts/src/bin/parts_3d/meshtex.rs"
+      ],
+      "pattern": "side::check\\(n\\)"
+    },
+    {
+      "id": "C043",
+      "title": "公开树的隐私门禁接到 CI 里",
+      "kind": "require",
+      "covers": [
+        "L93"
+      ],
+      "scope": [
+        ".github/workflows/ci.yml"
+      ],
+      "since": "L93",
+      "tier": "fast",
+      "added": "2026-11-20",
+      "pattern": "privacy_scan.py",
+      "min": 2,
+      "allow_skip": false
+    },
+    {
+      "id": "C044",
+      "title": "res 的平方必须先加宽再乘（禁 u32 裸乘）",
+      "kind": "forbid",
+      "covers": [
+        "L94"
+      ],
+      "scope": [
+        "crates/trit-parts/src/*.rs",
+        "crates/trit-parts/src/**/*.rs"
+      ],
+      "since": "L94",
+      "tier": "fast",
+      "added": "2026-11-20",
+      "pattern": "\\bres\\s*\\*\\s*res\\b",
+      "allow_skip": false
+    },
+    {
+      "id": "C045",
+      "title": "基准锁文件 zip ≥ 9.0.5（GHSA-m665-v7pm-7grj / GHSA-8hxf-qr8p-62x4 修复线）",
+      "kind": "cmd",
+      "covers": [
+        "L109"
+      ],
+      "scope": [
+        "benchmarks/wsp-no-transformer/Cargo.lock"
+      ],
+      "since": "2026-11-21",
+      "tier": "fast",
+      "added": "2026-11-21T08:39:44+08:00",
+      "run": "grep -A1 '^name = \"zip\"$' benchmarks/wsp-no-transformer/Cargo.lock | grep -qE '^version = \"(9\\.0\\.[5-9]|9\\.0\\.[1-9][0-9]+|9\\.[1-9][0-9]*\\.[0-9]+|[1-9][0-9]+\\.[0-9]+\\.[0-9]+)\"$'",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C046",
+      "title": "术语契约 check：锚点漂移/混用/孤儿三类漂移门禁级（L117）",
+      "kind": "cmd",
+      "covers": [
+        "L117"
+      ],
+      "scope": [
+        "tools/terminology.py",
+        ".agent/terms.json"
+      ],
+      "since": "2026-11-21",
+      "tier": "fast",
+      "added": "2026-11-21T19:06:40+08:00",
+      "run": "python tools/terminology.py check",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C047",
+      "title": "容量租约：硬件探针/跨项目 TTL/派发前准入与 CAPACITY CONTRACT（L157）",
+      "kind": "cmd",
+      "covers": [
+        "L157"
+      ],
+      "scope": [
+        "tools/capacity_lease.py",
+        "tools/subagent_dispatch.py"
+      ],
+      "since": "2026-11-22",
+      "tier": "fast",
+      "added": "2026-11-22T13:10:00+08:00",
+      "run": "python tools/capacity_lease.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C048",
+      "title": "入口文字污染门自测（59/59）",
+      "kind": "cmd",
+      "covers": [
+        "L133",
+        "L134",
+        "L135",
+        "L136",
+        "L137",
+        "L138",
+        "L142",
+        "L143",
+        "L149",
+        "L150",
+        "L153",
+        "L154"
+      ],
+      "scope": [
+        "tools/context_guard.py"
+      ],
+      "since": "L133",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "run": "python tools/context_guard.py --self-test",
+      "expect_exit": 0,
+      "timeout_s": 300,
+      "shell": "bash"
+    },
+    {
+      "id": "C049",
+      "title": "workspace 沙盒自测（43/43，含宿主写/链接/超时/忽略文件/.git 指纹）",
+      "kind": "cmd",
+      "covers": [
+        "L128",
+        "L129",
+        "L130",
+        "L139",
+        "L140",
+        "L141",
+        "L144",
+        "L145",
+        "L146",
+        "L148",
+        "L152",
+        "L155",
+        "L156",
+        "L166"
+      ],
+      "scope": [
+        "tools/sandbox_run.py"
+      ],
+      "since": "L128",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "run": "python tools/sandbox_run.py --self-test",
+      "expect_exit": 0,
+      "timeout_s": 300,
+      "shell": "bash"
+    },
+    {
+      "id": "C050",
+      "title": "子智能体派发自测（25/25，含 dry-run/链接/junction/二进制抽取）",
+      "kind": "cmd",
+      "covers": [
+        "L131",
+        "L132",
+        "L147",
+        "L151"
+      ],
+      "scope": [
+        "tools/subagent_dispatch.py"
+      ],
+      "since": "L131",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "run": "python tools/subagent_dispatch.py --self-test",
+      "expect_exit": 0,
+      "timeout_s": 300,
+      "shell": "bash"
+    },
+    {
+      "id": "C051",
+      "title": "fetch_guard 无网络自测（21 条 SSRF/重定向断言）",
+      "kind": "cmd",
+      "covers": [
+        "L112"
+      ],
+      "scope": [
+        "scripts/fetch_guard.py"
+      ],
+      "since": "L112",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "run": "python scripts/fetch_guard.py --selftest",
+      "expect_exit": 0,
+      "timeout_s": 300,
+      "shell": "bash"
+    },
+    {
+      "id": "C052",
+      "title": "trit-orch/trit-ops Rust 测试（claim 域/trace 并发/interval 零宽）",
+      "kind": "cmd",
+      "covers": [
+        "L50",
+        "L98",
+        "L122",
+        "L123"
+      ],
+      "scope": [
+        "Cargo.toml",
+        "crates/trit-orch",
+        "crates/trit-ops"
+      ],
+      "since": "L50",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "run": "cargo test -p trit-orch -p trit-ops",
+      "expect_exit": 0,
+      "timeout_s": 600
+    },
+    {
+      "id": "C053",
+      "title": "trit-eval/trit-redteam/trit-machines Rust 测试（三值求值/CRC/Jz）",
+      "kind": "cmd",
+      "covers": [
+        "L51",
+        "L52",
+        "L53",
+        "L55"
+      ],
+      "scope": [
+        "Cargo.toml",
+        "crates/trit-eval",
+        "crates/trit-redteam",
+        "crates/trit-machines"
+      ],
+      "since": "L51",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "run": "cargo test -p trit-eval -p trit-redteam -p trit-machines",
+      "expect_exit": 0,
+      "timeout_s": 600
+    },
+    {
+      "id": "C054",
+      "title": "journal 损坏 manifest 的 AM25/AM25b/AM26 断言必须在",
+      "kind": "require",
+      "covers": [
+        "L124",
+        "L125"
+      ],
+      "scope": [
+        "tools/selftest.ps1"
+      ],
+      "since": "L124",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "pattern": "AM25",
+      "min": 1,
+      "allow_skip": false,
+      "literal": true
+    },
+    {
+      "id": "C055",
+      "title": "doctor 的 AI30–AI35 第七面断言必须在",
+      "kind": "require",
+      "covers": [
+        "L118",
+        "L126"
+      ],
+      "scope": [
+        "tools/selftest.ps1"
+      ],
+      "since": "L118",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "pattern": "AI30",
+      "min": 1,
+      "allow_skip": false,
+      "literal": true
+    },
+    {
+      "id": "C056",
+      "title": "claims 聚合糊弄的 AJ 组断言必须在",
+      "kind": "require",
+      "covers": [
+        "L120"
+      ],
+      "scope": [
+        "tools/selftest.ps1"
+      ],
+      "since": "L120",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "pattern": "AJ1",
+      "min": 1,
+      "allow_skip": false,
+      "literal": true
+    },
+    {
+      "id": "C057",
+      "title": "number derivation 重执行的 AK 组断言必须在",
+      "kind": "require",
+      "covers": [
+        "L121"
+      ],
+      "scope": [
+        "tools/selftest.ps1"
+      ],
+      "since": "L121",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "pattern": "AK1",
+      "min": 1,
+      "allow_skip": false,
+      "literal": true
+    },
+    {
+      "id": "C058",
+      "title": "回执前缀稳定的 AL 组断言必须在",
+      "kind": "require",
+      "covers": [
+        "L123"
+      ],
+      "scope": [
+        "tools/selftest.ps1"
+      ],
+      "since": "L123",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "pattern": "AL1",
+      "min": 1,
+      "allow_skip": false,
+      "literal": true
+    },
+    {
+      "id": "C059",
+      "title": "journal-end 三分支的 AF4 断言必须在",
+      "kind": "require",
+      "covers": [
+        "L114"
+      ],
+      "scope": [
+        "tools/selftest.ps1"
+      ],
+      "since": "L114",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "pattern": "AF4",
+      "min": 1,
+      "allow_skip": false,
+      "literal": true
+    },
+    {
+      "id": "C060",
+      "title": "attest 收编双账的 AG6 断言必须在",
+      "kind": "require",
+      "covers": [
+        "L116"
+      ],
+      "scope": [
+        "tools/selftest.ps1"
+      ],
+      "since": "L116",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "pattern": "AG6",
+      "min": 1,
+      "allow_skip": false,
+      "literal": true
+    },
+    {
+      "id": "C061",
+      "title": "signal 默认路径的 AA12 断言必须在",
+      "kind": "require",
+      "covers": [
+        "L101"
+      ],
+      "scope": [
+        "tools/selftest.ps1"
+      ],
+      "since": "L101",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "pattern": "AA12",
+      "min": 1,
+      "allow_skip": false,
+      "literal": true
+    },
+    {
+      "id": "C062",
+      "title": "declutter 模板插值的 AB10 断言必须在",
+      "kind": "require",
+      "covers": [
+        "L103",
+        "L104"
+      ],
+      "scope": [
+        "tools/selftest.ps1"
+      ],
+      "since": "L103",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "pattern": "AB10",
+      "min": 1,
+      "allow_skip": false,
+      "literal": true
+    },
+    {
+      "id": "C063",
+      "title": "40 例并发沙盒的 AN3 断言必须在",
+      "kind": "require",
+      "covers": [
+        "L155"
+      ],
+      "scope": [
+        "tools/selftest.ps1"
+      ],
+      "since": "L155",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "pattern": "AN3",
+      "min": 1,
+      "allow_skip": false,
+      "literal": true
+    },
+    {
+      "id": "C064",
+      "title": "核心步骤顺序的 I2b 修正断言必须在",
+      "kind": "require",
+      "covers": [
+        "L98"
+      ],
+      "scope": [
+        "tools/selftest.ps1"
+      ],
+      "since": "L98",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "pattern": "I2b",
+      "min": 1,
+      "allow_skip": false,
+      "literal": true
+    },
+    {
+      "id": "C065",
+      "title": "本机路径拒收的 AC3/AC3b 断言必须在",
+      "kind": "require",
+      "covers": [
+        "L106"
+      ],
+      "scope": [
+        "tools/selftest.ps1"
+      ],
+      "since": "L106",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "pattern": "AC3",
+      "min": 1,
+      "allow_skip": false,
+      "literal": true
+    },
+    {
+      "id": "C066",
+      "title": "worktree 隐藏 .git 的 W18f 断言必须在",
+      "kind": "require",
+      "covers": [
+        "L107"
+      ],
+      "scope": [
+        "tools/selftest.ps1"
+      ],
+      "since": "L107",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "pattern": "W18f",
+      "min": 1,
+      "allow_skip": false,
+      "literal": true
+    },
+    {
+      "id": "C067",
+      "title": "cognition/collect 隐私闸的 AE14 断言必须在",
+      "kind": "require",
+      "covers": [
+        "L110"
+      ],
+      "scope": [
+        "tools/selftest.ps1"
+      ],
+      "since": "L110",
+      "tier": "fast",
+      "added": "2026-11-22T00:00:00+08:00",
+      "pattern": "AE14",
+      "min": 1,
+      "allow_skip": false,
+      "literal": true
+    },
+    {
+      "id": "C068",
+      "title": "完整 selftest（675 断言；heavy，本机/显式 -Tier heavy 运行）",
+      "kind": "cmd",
+      "covers": [
+        "L02",
+        "L04",
+        "L05",
+        "L06",
+        "L07",
+        "L09",
+        "L10",
+        "L11",
+        "L12",
+        "L13",
+        "L14",
+        "L15",
+        "L16",
+        "L22",
+        "L23",
+        "L24",
+        "L25",
+        "L26",
+        "L27",
+        "L29",
+        "L30",
+        "L31",
+        "L33",
+        "L34",
+        "L35",
+        "L36",
+        "L49"
+      ],
+      "scope": [
+        "tools/selftest.ps1"
+      ],
+      "since": "L02",
+      "tier": "heavy",
+      "added": "2026-11-22T00:00:00+08:00",
+      "run": "pwsh -NoProfile -File tools/selftest.ps1",
+      "expect_exit": 0,
+      "timeout_s": 1200
+    },
+    {
+      "id": "C069",
+      "title": "gemv_* 入口校验权重/激活/输出形状（Q4_0 要求 cols 32 对齐）",
+      "kind": "cmd",
+      "covers": [
+        "L158"
+      ],
+      "scope": [
+        "crates/trit-ops/src/bench.rs",
+        "crates/trit-ops/src/shape.rs",
+        "crates/trit-ops/tests/shape_guards.rs"
+      ],
+      "since": "2026-11-22",
+      "tier": "fast",
+      "added": "2026-11-22T14:00:00+08:00",
+      "run": "grep -q 'fn check_gemv_shape' crates/trit-ops/src/shape.rs && grep -q 'check_gemv_shape(w.len(), rows, cols, x.len(), out.len())' crates/trit-ops/src/bench.rs && grep -q 'fn check_q4_shape' crates/trit-ops/src/shape.rs",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C070",
+      "title": "bipolar_dot 的长度由 PackedBipolar 携带（无法谎报 len）",
+      "kind": "cmd",
+      "covers": [
+        "L159"
+      ],
+      "scope": [
+        "crates/trit-dot/src/bipolar.rs",
+        "crates/trit-dot/src/lib.rs",
+        "crates/trit-dot/src/packed.rs",
+        "crates/trit-dot/tests/bipolar.rs"
+      ],
+      "since": "2026-11-22",
+      "tier": "fast",
+      "added": "2026-11-22T14:00:00+08:00",
+      "run": "grep -q 'struct PackedBipolar' crates/trit-dot/src/packed.rs && grep -q 'fn from_words' crates/trit-dot/src/packed.rs && grep -q 'Result<i64, DotError>' crates/trit-dot/src/bipolar.rs",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C071",
+      "title": "DPLL 计数用饱和乘加并记录 overflows",
+      "kind": "cmd",
+      "covers": [
+        "L160"
+      ],
+      "scope": [
+        "crates/trit-count/src/dpll.rs",
+        "crates/trit-count/src/dpll/saturate.rs",
+        "crates/trit-count/src/lib.rs"
+      ],
+      "since": "2026-11-22",
+      "tier": "fast",
+      "added": "2026-11-22T14:00:00+08:00",
+      "run": "grep -q 'fn mul' crates/trit-count/src/dpll/saturate.rs && grep -q 'self.mul(product, part)' crates/trit-count/src/dpll.rs && grep -q 'overflows' crates/trit-count/src/dpll.rs",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C072",
+      "title": "mmap 截断复核 recheck_len 与 Truncated",
+      "kind": "cmd",
+      "covers": [
+        "L161"
+      ],
+      "scope": [
+        "crates/trit-mmap/src/recheck.rs",
+        "crates/trit-mmap/src/error.rs",
+        "crates/trit-mmap/tests/truncate.rs"
+      ],
+      "since": "2026-11-22",
+      "tier": "fast",
+      "added": "2026-11-22T14:00:00+08:00",
+      "run": "grep -q 'pub fn recheck_len' crates/trit-mmap/src/recheck.rs && grep -q 'Truncated' crates/trit-mmap/src/error.rs && test -f crates/trit-mmap/tests/truncate.rs",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C073",
+      "title": "5 个 CLI 的分配上界守卫",
+      "kind": "cmd",
+      "covers": [
+        "L162"
+      ],
+      "scope": [
+        "crates/trit-dot/src/cli.rs",
+        "crates/trit-attn/src/limits.rs",
+        "crates/trit-ops/src/shape.rs",
+        "crates/trit-redteam/src/fuzz_cli.rs"
+      ],
+      "since": "2026-11-22",
+      "tier": "fast",
+      "added": "2026-11-22T14:00:00+08:00",
+      "run": "grep -q 'MAX_LEN' crates/trit-dot/src/cli.rs && grep -q 'MAX_PAIRS' crates/trit-attn/src/limits.rs && grep -q 'MAX_HIDDEN' crates/trit-attn/src/limits.rs && grep -q 'MAX_CELLS' crates/trit-ops/src/shape.rs && grep -q 'MAX_ITERATIONS' crates/trit-redteam/src/fuzz_cli.rs",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C074",
+      "title": "1M/850K/700K 上下文压缩：锚点、抽取摘要与 fail-closed",
+      "kind": "cmd",
+      "covers": [
+        "L163"
+      ],
+      "scope": [
+        "tools/context_window.py",
+        "tools/agent_settings.py"
+      ],
+      "since": "2026-11-23",
+      "tier": "fast",
+      "added": "2026-11-23T18:00:00+08:00",
+      "run": "python3 tools/context_window.py self-test && python3 tools/context_window.py stress --cases 100",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C075",
+      "title": "搜索结果相关性/安全/权威/新鲜度/去重/token 预算与自动推理强度",
+      "kind": "cmd",
+      "covers": [
+        "L164"
+      ],
+      "scope": [
+        "tools/search_policy.py",
+        "tools/agent_settings.py"
+      ],
+      "since": "2026-11-23",
+      "tier": "fast",
+      "added": "2026-11-23T18:00:00+08:00",
+      "run": "python3 tools/search_policy.py self-test && python3 tools/search_policy.py stress --cases 100",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C076",
+      "title": "上下文预算 × 搜索策略接缝：证据保留、同一项目设置、溢出 fail-closed",
+      "kind": "cmd",
+      "covers": [
+        "L165"
+      ],
+      "scope": [
+        "tools/context_window.py",
+        "tools/search_policy.py",
+        "tools/context_search_cross.py"
+      ],
+      "since": "2026-11-23",
+      "tier": "fast",
+      "added": "2026-11-23T18:00:00+08:00",
+      "run": "python3 tools/context_search_cross.py",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C077",
+      "title": "目标/需求/产物/证据/变更对齐门：单根目标树（v2/v3）、每个 goal 必须被需求父链覆盖、父链、悬空引用、哈希/locator、未挂变更、声明变更必须实际发生、non-goal 路径/对象级排除/声明范围、矛盾、scaffold 空骨架、run 后漂移复核、v3 证据绑定实际 run 命令",
+      "kind": "cmd",
+      "covers": [
+        "L167"
+      ],
+      "scope": [
+        "tools/alignment_gate.py",
+        "tools/agent_settings.py",
+        "tools/agent_verify.py"
+      ],
+      "since": "2026-11-24",
+      "tier": "fast",
+      "added": "2026-11-24T03:00:00+08:00",
+      "run": "python3 tools/alignment_gate.py self-test && python3 tools/alignment_gate.py stress --cases 100 && python3 tools/agent_settings.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C078",
+      "title": "稳定性/抖动探针：重复执行项目命令，按退出码混判、输出指纹和耗时比分出 flaky、nondeterministic、jittery、稳定失败与 unknown；warmup 预热排除冷启动但保留预热失败；接进 agent_verify 时清单命令先过 policy，unknown 不放行",
+      "kind": "cmd",
+      "covers": [
+        "L168"
+      ],
+      "scope": [
+        "tools/stability_probe.py",
+        "tools/agent_verify.py",
+        "tools/agent_settings.py",
+        "docs/engineering/AGENT-STABILITY.md"
+      ],
+      "since": "2026-11-24",
+      "tier": "fast",
+      "added": "2026-11-24T09:20:00+08:00",
+      "run": "python3 tools/stability_probe.py self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C079",
+      "title": "交接包 DeliveryReceipt 四态账本（Rust）：sent/delivered/read/acted 顺序、actor、acted 证据、包哈希绑定、gate 只 attach 到 delivered、check 只读预检",
+      "kind": "cmd",
+      "covers": [
+        "L169"
+      ],
+      "scope": [
+        "crates/trit-orch/src/delivery.rs",
+        "crates/trit-orch/src/delivery/check.rs",
+        "crates/trit-orch/src/bin/cli_delivery/mod.rs",
+        "crates/trit-orch/tests/delivery.rs",
+        "crates/trit-orch/tests/delivery_cli.rs",
+        "crates/trit-orch/tests/delivery_check.rs",
+        "docs/engineering/AGENT-DELIVERY.md"
+      ],
+      "since": "2026-11-24",
+      "tier": "fast",
+      "added": "2026-11-24T04:30:00+08:00",
+      "run": "cargo test -p trit-orch --test delivery --test delivery_cli --test delivery_check",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C080",
+      "title": "Windows 跨进程台账锁：delete-pending 的 PermissionDenied 按争用重试，真实 ACL 拒绝 fail-closed",
+      "kind": "cmd",
+      "covers": [
+        "L170"
+      ],
+      "scope": [
+        "crates/trit-orch/src/trace_store/lock.rs"
+      ],
+      "since": "2026-11-24",
+      "tier": "heavy",
+      "added": "2026-11-24T05:30:00+08:00",
+      "run": "cargo test -p trit-orch --test ledger_cross_process",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C081",
+      "title": "trit-train 位平面反向 dX = Wᵀdy：双导轨掩码内核、标量对拍与 AVX2 尾列回退",
+      "kind": "cmd",
+      "covers": [
+        "L171"
+      ],
+      "scope": [
+        "crates/trit-train/src/plane/backward.rs",
+        "crates/trit-train/src/plane.rs",
+        "crates/trit-train/src/layer.rs",
+        "crates/trit-train/src/bin/bench.rs",
+        "crates/trit-train/README.md"
+      ],
+      "since": "2026-11-24",
+      "tier": "fast",
+      "added": "2026-11-24T10:30:00+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C082",
+      "title": "trit-train 位平面训练步：一次 pack、前向 row_dot、dW 融合更新与标量对拍",
+      "kind": "cmd",
+      "covers": [
+        "L172"
+      ],
+      "scope": [
+        "crates/trit-train/src/plane/pack.rs",
+        "crates/trit-train/src/dense.rs",
+        "crates/trit-train/src/layer.rs",
+        "crates/trit-train/src/layer/scalar.rs",
+        "crates/trit-train/src/layer/packed_tests.rs",
+        "crates/trit-train/src/bin/bench.rs",
+        "crates/trit-train/src/bin/bench/train_step.rs",
+        "crates/trit-train/README.md"
+      ],
+      "since": "2026-11-24",
+      "tier": "fast",
+      "added": "2026-11-24T18:45:00+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C083",
+      "title": "trit-train Adam 行级 dW 融合与 pack q 字节写回",
+      "kind": "cmd",
+      "covers": [
+        "L173"
+      ],
+      "scope": [
+        "crates/trit-train/src/layer/adam.rs",
+        "crates/trit-train/src/layer/adam/tests.rs",
+        "crates/trit-train/src/layer.rs",
+        "crates/trit-train/src/plane/pack.rs",
+        "crates/trit-train/src/plane/pack/tests.rs",
+        "crates/trit-train/src/bin/bench/adam_step.rs",
+        "crates/trit-train/src/bin/bench/adam_setup.rs",
+        "crates/trit-train/src/bin/bench.rs",
+        "crates/trit-train/src/bin/shape_bench.rs",
+        "crates/trit-train/README.md"
+      ],
+      "since": "2026-11-24",
+      "tier": "fast",
+      "added": "2026-11-24T19:44:20+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C084",
+      "title": "trit-train 惰性 q 缓存：训练步只写双导轨，q() 首次解码",
+      "kind": "cmd",
+      "covers": [
+        "L174"
+      ],
+      "scope": [
+        "crates/trit-train/src/plane/backward.rs",
+        "crates/trit-train/src/plane/q.rs",
+        "crates/trit-train/src/plane/q/tests.rs",
+        "crates/trit-train/src/plane/pack.rs",
+        "crates/trit-train/src/plane.rs",
+        "crates/trit-train/src/bin/bench/train_step.rs",
+        "crates/trit-train/README.md"
+      ],
+      "since": "2026-11-24",
+      "tier": "fast",
+      "added": "2026-11-24T22:05:00+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C085",
+      "title": "trit-train SGD 训练步复用前向 qdot",
+      "kind": "cmd",
+      "covers": [
+        "L175"
+      ],
+      "scope": [
+        "crates/trit-train/src/layer.rs",
+        "crates/trit-train/README.md"
+      ],
+      "since": "2026-11-24",
+      "tier": "fast",
+      "added": "2026-11-24T23:33:00+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C086",
+      "title": "trit-train pack 按 64 列 word 写合并",
+      "kind": "cmd",
+      "covers": [
+        "L176"
+      ],
+      "scope": [
+        "crates/trit-train/src/plane/pack.rs",
+        "crates/trit-train/src/plane/pack/tests.rs",
+        "crates/trit-train/src/bin/shape_bench.rs",
+        "crates/trit-train/README.md"
+      ],
+      "since": "2026-11-25",
+      "tier": "fast",
+      "added": "2026-11-25T00:27:00+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C087",
+      "title": "trit-train row_dot 固定累加器展开",
+      "kind": "cmd",
+      "covers": [
+        "L177"
+      ],
+      "scope": [
+        "crates/trit-train/src/plane/backward.rs",
+        "crates/trit-train/README.md",
+        "docs/ERRORS.md"
+      ],
+      "since": "2026-11-25",
+      "tier": "fast",
+      "added": "2026-11-25T01:42:00+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C088",
+      "title": "trit-train SGD 前向量化点积融合",
+      "kind": "cmd",
+      "covers": [
+        "L178"
+      ],
+      "scope": [
+        "crates/trit-train/src/plane/fused.rs",
+        "crates/trit-train/src/plane/fused/tests.rs",
+        "crates/trit-train/src/layer.rs",
+        "crates/trit-train/src/bin/bench/train_step.rs",
+        "crates/trit-train/README.md"
+      ],
+      "since": "2026-11-25",
+      "tier": "fast",
+      "added": "2026-11-25T02:05:00+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C089",
+      "title": "trit-train 反向 dX+qdot 量化单遍",
+      "kind": "cmd",
+      "covers": [
+        "L179"
+      ],
+      "scope": [
+        "crates/trit-train/src/plane/fused/backward.rs",
+        "crates/trit-train/src/plane/fused/backward/tests.rs",
+        "crates/trit-train/src/layer/grad.rs",
+        "crates/trit-train/src/layer/adam.rs",
+        "crates/trit-train/examples/fused_backward_probe.rs",
+        "crates/trit-train/README.md"
+      ],
+      "since": "2026-11-25",
+      "tier": "fast",
+      "added": "2026-11-25T03:05:00+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C090",
+      "title": "trit-train 带梯度 SGD dX/qdot/dW 单遍",
+      "kind": "cmd",
+      "covers": [
+        "L180"
+      ],
+      "scope": [
+        "crates/trit-train/src/plane/fused/backward_step.rs",
+        "crates/trit-train/src/plane/fused/backward_step/tests.rs",
+        "crates/trit-train/src/plane/fused/backward_step/tests/scalar.rs",
+        "crates/trit-train/src/layer/grad.rs",
+        "crates/trit-train/src/bin/bench/grad_step.rs",
+        "crates/trit-train/README.md"
+      ],
+      "since": "2026-11-25",
+      "tier": "fast",
+      "added": "2026-11-25T04:15:00+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C091",
+      "title": "trit-train Adam 训练步量化/dX/qdot/dW 单遍",
+      "kind": "cmd",
+      "covers": [
+        "L181"
+      ],
+      "scope": [
+        "crates/trit-train/src/plane/fused/adam_step.rs",
+        "crates/trit-train/src/plane/fused/adam_step/tests.rs",
+        "crates/trit-train/src/layer/adam.rs",
+        "crates/trit-train/src/layer/adam/support.rs",
+        "crates/trit-train/src/layer/adam/tests.rs",
+        "crates/trit-train/src/layer/adam/tests/fused.rs",
+        "crates/trit-train/src/layer/adam/tests/closed_form.rs",
+        "crates/trit-train/src/layer.rs",
+        "crates/trit-train/src/bin/bench/adam_step.rs",
+        "crates/trit-train/src/bin/shape_bench.rs",
+        "crates/trit-train/README.md"
+      ],
+      "since": "2026-11-25",
+      "tier": "fast",
+      "added": "2026-11-25T05:23:51+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C092",
+      "title": "trit-train Soft STE 门控去掉 ordered 掩码",
+      "kind": "cmd",
+      "covers": [
+        "L182"
+      ],
+      "scope": [
+        "crates/trit-train/src/dense/row.rs",
+        "crates/trit-train/src/plane/fused/backward_step.rs",
+        "crates/trit-train/src/plane/fused/backward_step/tests.rs",
+        "crates/trit-train/src/plane/fused/adam_step.rs",
+        "crates/trit-train/src/plane/fused/adam_step/tests.rs",
+        "crates/trit-train/README.md",
+        "CHANGELOG.md"
+      ],
+      "since": "2026-11-25",
+      "tier": "fast",
+      "added": "2026-11-25T06:24:25+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C093",
+      "title": "trit-train train_step 前向/MSE/dW/scale 逐行融合",
+      "kind": "cmd",
+      "covers": [
+        "L183"
+      ],
+      "scope": [
+        "crates/trit-train/src/layer.rs",
+        "crates/trit-train/src/plane/fused.rs",
+        "crates/trit-train/src/plane/fused/row.rs",
+        "crates/trit-train/src/plane/fused/forward_step.rs",
+        "crates/trit-train/src/plane/fused/forward_step/tests.rs",
+        "crates/trit-train/src/dense.rs",
+        "crates/trit-train/src/dense/row.rs",
+        "crates/trit-train/README.md",
+        "CHANGELOG.md"
+      ],
+      "since": "2026-11-25",
+      "tier": "fast",
+      "added": "2026-11-25T06:51:41+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C094",
+      "title": "trit-train Adam q 符号阈值替代量化除法",
+      "kind": "cmd",
+      "covers": [
+        "L184"
+      ],
+      "scope": [
+        "crates/trit-train/src/plane/fused/adam_step.rs",
+        "crates/trit-train/src/plane/fused/adam_step/q_sign.rs",
+        "crates/trit-train/src/plane/fused/adam_step/simd_tests.rs",
+        "crates/trit-train/README.md",
+        "CHANGELOG.md"
+      ],
+      "since": "2026-11-25",
+      "tier": "fast",
+      "added": "2026-11-25T07:58:00+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C095",
+      "title": "trit-train 前向/带梯度 SGD 复用 q 符号阈值",
+      "kind": "cmd",
+      "covers": [
+        "L185"
+      ],
+      "scope": [
+        "crates/trit-train/src/plane/fused.rs",
+        "crates/trit-train/src/plane/fused/row.rs",
+        "crates/trit-train/src/plane/fused/backward_step.rs",
+        "crates/trit-train/src/plane/fused/adam_step/q_sign.rs",
+        "crates/trit-train/README.md",
+        "CHANGELOG.md"
+      ],
+      "since": "2026-11-25",
+      "tier": "fast",
+      "added": "2026-11-25T08:35:00+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C096",
+      "title": "trit-train SGD 整步 AVX2 调度外提",
+      "kind": "cmd",
+      "covers": [
+        "L186"
+      ],
+      "scope": [
+        "crates/trit-train/src/plane/fused/forward_step.rs",
+        "crates/trit-train/src/plane/fused/forward_step/step.rs",
+        "crates/trit-train/src/dense.rs",
+        "crates/trit-train/src/dense/row.rs",
+        "crates/trit-train/src/plane/fused.rs",
+        "crates/trit-train/README.md",
+        "CHANGELOG.md"
+      ],
+      "since": "2026-11-25",
+      "tier": "fast",
+      "added": "2026-11-25T09:37:31+08:00",
+      "run": "cargo test -p trit-train",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C097",
+      "title": "gitflow 自测（含 branch protect 的 PUT payload 形状：required_signatures 必须是布尔）",
+      "kind": "cmd",
+      "covers": [
+        "L187",
+        "L196",
+        "L197",
+        "L198",
+        "L199",
+        "L200",
+        "L201",
+        "L202",
+        "L203",
+        "L205",
+        "L210",
+        "L211"
+      ],
+      "scope": [
+        "scripts/gitflow.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T04:04:08+08:00",
+      "run": "python scripts/gitflow.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C098",
+      "title": "self_update 先审后落：载荷 cargo 配置不进门、落地前点名",
+      "kind": "cmd",
+      "covers": [
+        "L188"
+      ],
+      "scope": [
+        "scripts/self_update.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T05:30:22+08:00",
+      "run": "python scripts/self_update.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0,
+      "timeout_s": 1500
+    },
+    {
+      "id": "C101",
+      "title": "merge_gate 自测（台账↔服务端对账：contexts/strict/tag 签名/保护开关）",
+      "kind": "cmd",
+      "covers": [
+        "L195",
+        "L196",
+        "L198",
+        "L200"
+      ],
+      "scope": [
+        "scripts/merge_gate.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T08:42:49+08:00",
+      "run": "python scripts/merge_gate.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C102",
+      "title": "json-union 驱动自测（三本棘轮 + 两本追加型台账三方并 + 真起 git 仓接线）",
+      "kind": "cmd",
+      "covers": [
+        "L204"
+      ],
+      "scope": [
+        "scripts/merge_json_union.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T15:50:42+08:00",
+      "run": "python scripts/merge_json_union.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C100",
+      "title": "trit-data 外部重写器：stdout/stderr 不是 UTF-8 时诚实报错，不再冒充 empty",
+      "kind": "cmd",
+      "covers": [
+        "L192",
+        "L193"
+      ],
+      "scope": [
+        "crates/trit-data/src/rewrite/command.rs",
+        "crates/trit-data/src/rewrite/command_err.rs",
+        "crates/trit-data/src/rewrite/command_err_tests.rs",
+        "crates/trit-data/src/rewrite/command_run.rs",
+        "crates/trit-data/src/rewrite/command_run_tests.rs",
+        "crates/trit-data/src/rewrite/command_tests.rs",
+        "crates/trit-data/tests/rewrite_cli.rs",
+        "crates/trit-data/tests/rewrite_cli/support.rs"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T07:54:27+08:00",
+      "run": "cargo test -q -p trit-data --locked",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C099",
+      "title": "变异登记表体检：锚点必须指得到一个文件且唯一（拆分搬走的路径不再静默跳过）",
+      "kind": "cmd",
+      "covers": [
+        "L191"
+      ],
+      "scope": [
+        "scripts/mutant_anchors.py",
+        "scripts/mutants"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T07:35:35+08:00",
+      "run": "python scripts/mutant_anchors.py",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C105",
+      "title": "变异门自己的完成状态：进度落进锁目录 + 收尾逐文件核对复原",
+      "kind": "cmd",
+      "covers": [
+        "L209",
+        "L212"
+      ],
+      "scope": [
+        "scripts/mutation_check.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T21:43:10+08:00",
+      "run": "python scripts/mutation_check.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C104",
+      "title": "幽灵 check 判定与单 job 重跑（job 已 success 而 check 挂 pending 时不许一路等到超时）",
+      "kind": "cmd",
+      "covers": [
+        "L208"
+      ],
+      "scope": [
+        "scripts/gitflow.py",
+        "scripts/merge_gate.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T20:56:47+08:00",
+      "run": "python scripts/gitflow.py --self-test && python scripts/merge_gate.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C103",
+      "title": "self_update 落地后台账收紧（--refresh-ledgers）与依赖只报数（--deps-report）",
+      "kind": "cmd",
+      "covers": [
+        "L206",
+        "L207"
+      ],
+      "scope": [
+        "scripts/self_update.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T20:20:53+08:00",
+      "run": "python scripts/self_update.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0,
+      "timeout_s": 1500
+    },
+    {
+      "id": "C106",
+      "title": "等待器不以无界 watch 为闸门（幽灵 check 时也要轮到探查）+ 探查时机看 run 完没完 + 每轮读数落盘",
+      "kind": "cmd",
+      "covers": [
+        "L213"
+      ],
+      "scope": [
+        "scripts/gitflow.py",
+        "scripts/merge_gate.py"
+      ],
+      "since": "2026-12-04",
+      "tier": "fast",
+      "added": "2026-12-04T03:31:00+08:00",
+      "run": "python scripts/gitflow.py --self-test && python scripts/merge_gate.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C107",
+      "title": "S/S+ 任务证据包硬门（证据包字段/哈希/Lean 证明/routing/benchmark/artifact；与 task_evidence.py --selftest 绑定）",
+      "kind": "cmd",
+      "covers": [
+        "L167"
+      ],
+      "scope": [
+        "tools/task_evidence.py",
+        "scripts/task_evidence.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T00:00:00+08:00",
+      "run": "python tools/task_evidence.py --selftest",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C108",
+      "title": "按角色模型路由与回执绑定（角色/任务卡哈希/secret 拒绝/失败不静默成功；tools/model_router.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L167"
+      ],
+      "scope": [
+        "tools/model_router.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T00:30:00+08:00",
+      "run": "python tools/model_router.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C109",
+      "title": "交接包结构与树状态门（空字段/过期/本机路径拒绝；tools/handoff.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L169"
+      ],
+      "scope": [
+        "tools/handoff.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T00:35:00+08:00",
+      "run": "python tools/handoff.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C110",
+      "title": "安全扫描门（quick 静态/依赖/privacy/secrets fail-closed；tools/security_gate.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L93"
+      ],
+      "scope": [
+        "tools/security_gate.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:00:00+08:00",
+      "run": "python tools/security_gate.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C111",
+      "title": "LSP 注册表与安装 allowlist（tools/lsp_registry.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L60"
+      ],
+      "scope": [
+        "tools/lsp_registry.py",
+        "tools/lsp_registry.json"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:01:00+08:00",
+      "run": "python tools/lsp_registry.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C112",
+      "title": "审计回执折叠与报告哈希校验（tools/agent_audit.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L114"
+      ],
+      "scope": [
+        "tools/agent_audit.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:02:00+08:00",
+      "run": "python tools/agent_audit.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C113",
+      "title": "回执指标聚合与成本读数（tools/agent_metrics.py -SelfTest）",
+      "kind": "cmd",
+      "covers": [
+        "L123"
+      ],
+      "scope": [
+        "tools/agent_metrics.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:03:00+08:00",
+      "run": "python tools/agent_metrics.py -SelfTest",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C114",
+      "title": "超时杀进程树（不留下占资源的孙进程；tools/proc_tree.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L129"
+      ],
+      "scope": [
+        "tools/proc_tree.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:04:00+08:00",
+      "run": "python tools/proc_tree.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C115",
+      "title": "PTC 命令驱动 preflight/verify/回执（tools/cmd_driver.py -SelfTest）",
+      "kind": "cmd",
+      "covers": [
+        "L123"
+      ],
+      "scope": [
+        "tools/cmd_driver.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:05:00+08:00",
+      "run": "python tools/cmd_driver.py -SelfTest",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C116",
+      "title": "入口红队语料回归（0 漏检、overblock 可见；tools/guard_redteam.py --strict）",
+      "kind": "cmd",
+      "covers": [
+        "L154"
+      ],
+      "scope": [
+        "tools/guard_redteam.py",
+        "tools/context_guard.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:06:00+08:00",
+      "run": "python tools/guard_redteam.py --strict",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C117",
+      "title": "diff 侧禁止操作门（裸删/主库删除/测试删除/新增 unsafe 说明；tools/constraints.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L95"
+      ],
+      "scope": [
+        "tools/constraints.py",
+        "tools/policy.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:07:00+08:00",
+      "run": "python tools/constraints.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C118",
+      "title": "命令侧策略门（删除/破坏性 git/网络/warn 规则；tools/policy.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L95"
+      ],
+      "scope": [
+        "tools/policy.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:08:00+08:00",
+      "run": "python tools/policy.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C119",
+      "title": "任务会话状态机：预算、暂停=censored、恢复与拒绝覆盖（tools/resume.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L117"
+      ],
+      "scope": [
+        "tools/resume.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T07:20:00+08:00",
+      "run": "python tools/resume.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C120",
+      "title": "事件账本与疲劳/结果标签统计（tools/watch.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L117"
+      ],
+      "scope": [
+        "tools/watch.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T07:21:00+08:00",
+      "run": "python tools/watch.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C121",
+      "title": "回收站移动/恢复/双确认销毁与边界拒绝（tools/trash.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L95"
+      ],
+      "scope": [
+        "tools/trash.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T07:22:00+08:00",
+      "run": "python tools/trash.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C122",
+      "title": "编排回执 ASCII/compact/delta 与策略证据形状（tools/agent_verify.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L123"
+      ],
+      "scope": [
+        "tools/agent_verify.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T07:23:00+08:00",
+      "run": "python tools/agent_verify.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    }
+  ],
+  "ledger_from": "L56"
+}

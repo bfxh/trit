@@ -1,0 +1,685 @@
+{
+  "date": "2026-12-26",
+  "round": 31,
+  "stage_label": "三十续",
+  "title": "or_assign universal forall normal-path Ok theorem + unified shape-agnostic RunGoodOn theorems for and/or_assign + refined stdOsFFI2 pure model and StdAllocFFIContracts surface",
+  "user_context": "User selected the 4 R30 remaining-boundary paragraphs via <选中文本> and answered 「都可以」 to the scope choices, delegating scope choice to assistant.",
+  "scope_chosen": [
+    "or_assign universal normal Ok forall theorem (evalFn / RunGood / evalParsedFromWhole)",
+    "Unified shape-agnostic RunGoodOn / RunGood / evalParsedFromWhole forall theorems for both and_assign and or_assign (no bitLen1 = bitLen2 hypothesis)",
+    "Refined stdOsFFI2 pure model writing explicit mem words and appending freeLog on free26, plus unified StdAllocFFIContracts 8-field structure with non-vacuous model witness and derived contract chain theorems"
+  ],
+  "deferred_scope_explicit": "Full SState<->MState cross-interpreter simulation, Lean SB/TB provenance model, translator/rustc soundness, and unmodified Charon->Aeneas pushback were explicitly not attempted as single-round half-finished deliverables.",
+  "track_a_or_assign_forall": {
+    "flagship_theorems": [
+      "or_assign_forall_ok_evalFn",
+      "or_assign_forall_runGood",
+      "or_assign_forall_parsed_ok"
+    ],
+    "linear_fuel_bound": "120 * c.ones1.length + 552",
+    "loop_b_step": {
+      "bb": 95,
+      "p10": 99,
+      "p01": 99,
+      "p11": 100
+    },
+    "loop_step_count_or": 109,
+    "post_theorem_names_or": [
+      "or_post_bb",
+      "or_post_allzero_p10",
+      "or_post_allzero0_p10",
+      "or_post_nz_p10",
+      "or_post_allzero_p01",
+      "or_post_allzero0_p01",
+      "or_post_nz_p01",
+      "or_post_allzero_p11",
+      "or_post_allzero0_p11",
+      "or_post_nz_p11"
+    ]
+  },
+  "unified_shape_agnostic_theorems": [
+    "and_assign_total_runGoodOn_evalFn",
+    "and_assign_total_runGood",
+    "and_assign_total_parsed_runGoodOn",
+    "or_assign_total_runGoodOn_evalFn",
+    "or_assign_total_runGood",
+    "or_assign_total_parsed_runGoodOn"
+  ],
+  "unified_explicit_hypotheses": [
+    "c.isOr = false (or true for or)",
+    "InitFitOk ...",
+    "c.bitLen1 < 2^64",
+    "c.bitLen2 < 2^64",
+    "ones lengths <= 1152921504606846975",
+    "ones1.length <= ones2.length",
+    "algTag < 3",
+    "unk length and < 2^64 conditions"
+  ],
+  "track_b_refined_model": {
+    "module": "trit-parity-results/compiler-aeneas-proof/MirAllocStdModelRefined.lean",
+    "contract_structure": "StdAllocFFIContracts (8 named fields for extern fids 7,10,20,22,25,26,31,44)",
+    "non_vacuity_witness": "stdOsFFI2_satisfies_contracts : StdAllocFFIContracts stdOsConfig2",
+    "mem_model_note": "SVal has no .undef constructor: model writes explicit SVal.u 0 words via sWriteWords and proves slookup lemmas; not a Rust undef semantics proof and not libc C source."
+  },
+  "clean_rebuild_and_audit": {
+    "clean_dir": "F:\\r31-clean-rebuild-20261226",
+    "lean_binary": "E:\\tmp\\trit-parity-tools-20261222\\lean-fixed\\bin\\lean.exe",
+    "lean_path_used": "F:\\r31-clean-rebuild-20261226\\out;F:\\r30-clean-rebuild-v3-20261226\\out;F:\\r30-work-20261225\\work\\r29-alloc-src\\out;E:\\tmp\\trit-parity-tools-20261222\\aeneas-lean-cache\\.lake\\build\\lib\\lean",
+    "job_object_memory_limit_mb": 6144,
+    "serial_workers": 1,
+    "library_modules_compiled_with_olean": 18,
+    "audit_scripts_compiled": 2,
+    "total_lean_invocations": 20,
+    "r29_dep_hashes_verified": 71,
+    "r30_dep_olean_and_repo_lean_verified": 43,
+    "max_module_peak_proc_mb": 5088,
+    "max_audit_peak_proc_mb": 3904,
+    "sum_module_compile_wall_s": 648.88,
+    "audit_total_wall_s": 18.06,
+    "audit_items": 434,
+    "theorems_with_axioms": 434,
+    "theorems_without_axioms": 0,
+    "audit_modules_directive_counts": {
+      "AuditMirAllocR31Part1": 217,
+      "AuditMirAllocR31Part2": 217
+    },
+    "axiom_set_distribution": {
+      "Classical.choice,Quot.sound,propext": 154,
+      "Quot.sound,propext": 279,
+      "propext": 1
+    },
+    "all_exit_0": true,
+    "warnings_count": 0,
+    "sorryAx_count": 0,
+    "all_within_std3": true,
+    "module_results": [
+      {
+        "module": "MirAllocOrSpecBridge",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 9.26,
+        "peak_proc_mb": 3800,
+        "olean_exists": true,
+        "olean_sha256": "5898c26d6f8ada074a2c2e758ade3e67833f54376a21dbb4b32162983a585850",
+        "thms": 4,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocShapeS0",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 9.45,
+        "peak_proc_mb": 3829,
+        "olean_exists": true,
+        "olean_sha256": "d4c1bf4e3015ecd13eec6e000a538fe9c261d8f36da8877be02f92eede315f57",
+        "thms": 6,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocStdModelRefined",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 9.03,
+        "peak_proc_mb": 3827,
+        "olean_exists": true,
+        "olean_sha256": "17672a0e8005394bbc64d7cf5ea5f6179db87cdbd5d1d697fb9dce524a73ea25",
+        "thms": 19,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocOrLoopSteps",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 17.98,
+        "peak_proc_mb": 5064,
+        "olean_exists": true,
+        "olean_sha256": "537d6d5e61eec6cb1726e64a423d8bdace714151574eeb6af3472974c9780fdd",
+        "thms": 109,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocOrLoopBB",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 67.06,
+        "peak_proc_mb": 4596,
+        "olean_exists": true,
+        "olean_sha256": "bb49d834c3d754428fa5e7f94cc8f1c368b86d47cb524a56f4b4f7a3ac896aa9",
+        "thms": 14,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocOrLoopP01",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 104.11,
+        "peak_proc_mb": 4947,
+        "olean_exists": true,
+        "olean_sha256": "e873df213cbb9822ba808325ef727a83cbd52b40e0a98e52409dbc603d893d18",
+        "thms": 14,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocOrLoopP10",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 119.21,
+        "peak_proc_mb": 4999,
+        "olean_exists": true,
+        "olean_sha256": "df66ee6738a3556b94ff81a1c86db592eebde4e21b0d7e7fb29d986cf0130673",
+        "thms": 14,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocOrLoopP11",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 133.73,
+        "peak_proc_mb": 5088,
+        "olean_exists": true,
+        "olean_sha256": "b9258ca73af329827ee8d61a9df1cc3b0993922223f654f61822054bb0759d70",
+        "thms": 14,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocOrPostBB",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 11.69,
+        "peak_proc_mb": 3876,
+        "olean_exists": true,
+        "olean_sha256": "b227f787e797a4f0bde1c311621be6983daf1379dfa5bf1a6700650442211fe3",
+        "thms": 6,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocOrPostP01",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 14.02,
+        "peak_proc_mb": 4146,
+        "olean_exists": true,
+        "olean_sha256": "9338e74aa265da703d3cd7e36fdb57c043359ad0c37b8699bceddf3c5a6e4fb6",
+        "thms": 18,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocOrPostP10",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 13.09,
+        "peak_proc_mb": 4126,
+        "olean_exists": true,
+        "olean_sha256": "354eba1f4fcb5adec2b1f2e66325277c0ca83eb7b22793ea3c5b5d8af9bfb457",
+        "thms": 18,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocOrPostP11",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 13.46,
+        "peak_proc_mb": 4168,
+        "olean_exists": true,
+        "olean_sha256": "ab58c09e6bfa25e51b7515f13822c1a930a735dea686d5da3e0a4d2e3f47a3fc",
+        "thms": 18,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocOrTopBB",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 12.67,
+        "peak_proc_mb": 4005,
+        "olean_exists": true,
+        "olean_sha256": "7d50e22b72d71afa07233df21030d0b30d76185723782bb0fddfb5bf624e3e2c",
+        "thms": 15,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocOrTopP01",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 30.81,
+        "peak_proc_mb": 4872,
+        "olean_exists": true,
+        "olean_sha256": "cd8feeb2f80270d6b374e3f66cc591d85bf06d8b7323b9278f6c9de7be4bf286",
+        "thms": 52,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocOrTopP10",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 30.49,
+        "peak_proc_mb": 4850,
+        "olean_exists": true,
+        "olean_sha256": "6576808237ba30bf687879cd70aa1ed66a5d58691e776a58c7b072904060ae5f",
+        "thms": 52,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocOrTopP11",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 31.81,
+        "peak_proc_mb": 4849,
+        "olean_exists": true,
+        "olean_sha256": "c4c9d2bac8bf6fc1ec492d7857d7e2929cbdd8b970fc10a5d41df484b959121f",
+        "thms": 52,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocOrForallTop",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 11.1,
+        "peak_proc_mb": 3916,
+        "olean_exists": true,
+        "olean_sha256": "59748c4c22413ea0c46679bdbe41ed00cd68f9f74730c79af7271075ebfd90ac",
+        "thms": 3,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocTotalAssignTop",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 9.91,
+        "peak_proc_mb": 3916,
+        "olean_exists": true,
+        "olean_sha256": "76078bc2cc6a289f976302a0648e38cb8a5228f37ae3269e4017f67f4f99ac94",
+        "thms": 6,
+        "timed_out": false
+      }
+    ]
+  },
+  "baseline_preservation": {
+    "baseline_manifest_rel_path": "trit-parity-results/compiler-research-r31-r30-baseline-sha256sums.txt",
+    "baseline_manifest_entries": 5701,
+    "baseline_manifest_sha256": "1e071c4c72b1af2cfa5dcc1b1ae5f6c90dadca4f89fe8069b09e6b6e94bb3ff9",
+    "existing_files_updated_rel_paths": [
+      "00-README.md",
+      "trit-parity-results/VERIFICATION.md",
+      "trit-parity-results/compiler-aeneas-refinement-interface.md",
+      "trit-parity-results/compiler-research-gap-matrix.json",
+      "trit-parity-results/compiler-research-real-dependency-bridge.json",
+      "trit-parity-results/compiler-research-roadmap.md"
+    ],
+    "existing_files_unchanged_expected_count": 5695
+  },
+  "remaining_honest_boundaries": [
+    "跨解释器完整状态模拟（`StdChain` 的 `SState`/`SVal` 与 `MirAlloc` 的 `MState`/`MVal` 之间的模拟等价关系）本轮未做，精化模型 `stdOsFFI2` 也未接入 `and_assign`/`or_assign` 的 `MirAlloc` `evalBlocks` 执行；桥接仍在 `AllocContract`、`StdAllocFFIContracts` 与字段/字值规格层面。",
+    "extern 符号下方的 libc C 源码（`malloc`、`free`、`posix_memalign`、`abort`）不在 Rust sysroot 的 MIR 中，未从 C 源码证明。`StdChain` 的 `SVal` 类型没有 `.undef` 构造子，精化模型写入的初始字是显式值 `sModelZeroWord = SVal.u 0` 并配有 `slookup` 读写定理，这不是 Rust `undef` 未初始化语义的证明；`7`（shim feature-flag）模型值仍为显式 `SVal.u 1`。",
+    "`StdAllocFFIContracts` 对一般 `cfg` 仍是显式 FFI 契约假设结构（7 条 `contract_*` 定理把 `hC : StdAllocFFIContracts cfg` 作为显式前提参数）；其非空性由纯模型 `stdOsConfig2` 的满足定理 `stdOsFFI2_satisfies_contracts` 给出，而非证明 libc 实现满足契约。",
+    "统一 `RunGoodOn` 定理在 `c.bitLen1 ≠ c.bitLen2` 分支的结论是 `errFieldsProp`（返回 `Result::Err` 形状错误且 `live`/`allocLog`/`freeLog`/`nextPtr`/`triFlat` 不变），不是正常 `Ok` 业务值；正常 `Ok` 分支仍依赖 `InitFitOk`、容量上界 `MAX_CAP_U64`、长度与 `algTag < 3` 等显式假设以及线性燃料下界 `120 * c.ones1.length + 552`。",
+    "`replace_unknowns` 的 MIR 本体 `REPL_FN`（`FID_REPL = 6002`）在 R30 已有任意长度普适 `evalFn` 定理 `repl_evalFn_allzero` 与 `repl_evalFn_nz`（全零与非零两分支穷尽）；本轮未新增以 `CaseInput`/`RunGoodOn` 包装它的规格定理，因为 `RunGoodOn`/`CaseInput` 是 `and_assign`/`or_assign` 的规格结构。",
+    "全部定理仍在各自显式片段语义内（`MirAlloc.evalBlocks`、`StdChain.sevalFn`），不证明 Charon/Aeneas/rustc 翻译或内联可靠性，不证明与官方 Miri/rustc 操作语义的等价，Lean 内未嵌入 SB/TB provenance 模型；未改源码直接 Charon→Aeneas 推回 `and_assign`/`or_assign` 的限制沿用此前状态、本轮未解决。"
+  ],
+  "theorem_line_anchors": {
+    "or_assign_forall_ok_evalFn": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrForallTop.lean",
+      "line": 19,
+      "total_lines": 183,
+      "needle": "theorem or_assign_forall_ok_evalFn"
+    },
+    "or_assign_forall_runGood": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrForallTop.lean",
+      "line": 151,
+      "total_lines": 183,
+      "needle": "theorem or_assign_forall_runGood"
+    },
+    "or_assign_forall_parsed_ok": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrForallTop.lean",
+      "line": 166,
+      "total_lines": 183,
+      "needle": "theorem or_assign_forall_parsed_ok"
+    },
+    "and_assign_total_runGoodOn_evalFn": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocTotalAssignTop.lean",
+      "line": 15,
+      "total_lines": 113,
+      "needle": "theorem and_assign_total_runGoodOn_evalFn"
+    },
+    "and_assign_total_runGood": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocTotalAssignTop.lean",
+      "line": 36,
+      "total_lines": 113,
+      "needle": "theorem and_assign_total_runGood"
+    },
+    "and_assign_total_parsed_runGoodOn": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocTotalAssignTop.lean",
+      "line": 49,
+      "total_lines": 113,
+      "needle": "theorem and_assign_total_parsed_runGoodOn"
+    },
+    "or_assign_total_runGoodOn_evalFn": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocTotalAssignTop.lean",
+      "line": 64,
+      "total_lines": 113,
+      "needle": "theorem or_assign_total_runGoodOn_evalFn"
+    },
+    "or_assign_total_runGood": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocTotalAssignTop.lean",
+      "line": 85,
+      "total_lines": 113,
+      "needle": "theorem or_assign_total_runGood"
+    },
+    "or_assign_total_parsed_runGoodOn": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocTotalAssignTop.lean",
+      "line": 98,
+      "total_lines": 113,
+      "needle": "theorem or_assign_total_parsed_runGoodOn"
+    },
+    "and_shape_err_runGoodOn_s0Of": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocShapeS0.lean",
+      "line": 119,
+      "total_lines": 137,
+      "needle": "theorem and_shape_err_runGoodOn_s0Of"
+    },
+    "or_shape_err_runGoodOn_s0Of": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocShapeS0.lean",
+      "line": 128,
+      "total_lines": 137,
+      "needle": "theorem or_shape_err_runGoodOn_s0Of"
+    },
+    "StdAllocFFIContracts": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdModelRefined.lean",
+      "line": 109,
+      "total_lines": 283,
+      "needle": "structure StdAllocFFIContracts"
+    },
+    "stdOsFFI2": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdModelRefined.lean",
+      "line": 57,
+      "total_lines": 283,
+      "needle": "def stdOsFFI2"
+    },
+    "sWriteWords": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdModelRefined.lean",
+      "line": 20,
+      "total_lines": 283,
+      "needle": "def sWriteWords"
+    },
+    "slookup_sWriteWords_at": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdModelRefined.lean",
+      "line": 25,
+      "total_lines": 283,
+      "needle": "theorem slookup_sWriteWords_at"
+    },
+    "stdOsFFI2_satisfies_contracts": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdModelRefined.lean",
+      "line": 125,
+      "total_lines": 283,
+      "needle": "theorem stdOsFFI2_satisfies_contracts"
+    },
+    "stdOsFFI2_alloc10_bump_word_spec": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdModelRefined.lean",
+      "line": 248,
+      "total_lines": 283,
+      "needle": "theorem stdOsFFI2_alloc10_bump_word_spec"
+    },
+    "stdOsFFI2_free26_live_word_spec": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdModelRefined.lean",
+      "line": 266,
+      "total_lines": 283,
+      "needle": "theorem stdOsFFI2_free26_live_word_spec"
+    },
+    "OrLoopInv_bb": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopBB.lean",
+      "line": 15,
+      "total_lines": 1004,
+      "needle": "def OrLoopInv_bb"
+    },
+    "or_loop_bb": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopBB.lean",
+      "line": 934,
+      "total_lines": 1004,
+      "needle": "theorem or_loop_bb"
+    },
+    "or_assign_top_bb": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrTopBB.lean",
+      "line": 625,
+      "total_lines": 813,
+      "needle": "theorem or_assign_top_bb"
+    },
+    "OrLoopInv_p10": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP10.lean",
+      "line": 15,
+      "total_lines": 1118,
+      "needle": "def OrLoopInv_p10"
+    },
+    "or_loop_p10": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP10.lean",
+      "line": 1046,
+      "total_lines": 1118,
+      "needle": "theorem or_loop_p10"
+    },
+    "or_assign_top_p10": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP10.lean",
+      "line": 2515,
+      "total_lines": 3370,
+      "needle": "theorem or_assign_top_p10"
+    },
+    "OrLoopInv_p01": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP01.lean",
+      "line": 15,
+      "total_lines": 1104,
+      "needle": "def OrLoopInv_p01"
+    },
+    "or_loop_p01": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP01.lean",
+      "line": 1032,
+      "total_lines": 1104,
+      "needle": "theorem or_loop_p01"
+    },
+    "or_assign_top_p01": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP01.lean",
+      "line": 2575,
+      "total_lines": 3409,
+      "needle": "theorem or_assign_top_p01"
+    },
+    "OrLoopInv_p11": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP11.lean",
+      "line": 15,
+      "total_lines": 1150,
+      "needle": "def OrLoopInv_p11"
+    },
+    "or_loop_p11": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP11.lean",
+      "line": 1077,
+      "total_lines": 1150,
+      "needle": "theorem or_loop_p11"
+    },
+    "or_assign_top_p11": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP11.lean",
+      "line": 2515,
+      "total_lines": 3400,
+      "needle": "theorem or_assign_top_p11"
+    },
+    "or_post_bb": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrPostBB.lean",
+      "line": 194,
+      "total_lines": 319,
+      "needle": "theorem or_post_bb"
+    },
+    "or_post_allzero_p10": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP10.lean",
+      "line": 541,
+      "total_lines": 1446,
+      "needle": "theorem or_post_allzero_p10"
+    },
+    "or_post_allzero0_p10": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP10.lean",
+      "line": 838,
+      "total_lines": 1446,
+      "needle": "theorem or_post_allzero0_p10"
+    },
+    "or_post_nz_p10": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP10.lean",
+      "line": 1125,
+      "total_lines": 1446,
+      "needle": "theorem or_post_nz_p10"
+    },
+    "r30_and_assign_forall_ok_evalFn": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocAndForallTop.lean",
+      "line": 25,
+      "total_lines": 189,
+      "needle": "theorem and_assign_forall_ok_evalFn"
+    },
+    "repl_evalFn_allzero": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocReplTop.lean",
+      "line": 547,
+      "total_lines": 612,
+      "needle": "theorem repl_evalFn_allzero"
+    },
+    "repl_evalFn_nz": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocReplTop.lean",
+      "line": 577,
+      "total_lines": 612,
+      "needle": "theorem repl_evalFn_nz"
+    },
+    "bumpAllocContract": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocContract.lean",
+      "line": 54,
+      "total_lines": 230,
+      "needle": "theorem bumpAllocContract"
+    }
+  },
+  "module_theorem_counts_18_modules": {
+    "MirAllocOrForallTop": 3,
+    "MirAllocOrLoopBB": 14,
+    "MirAllocOrLoopP01": 14,
+    "MirAllocOrLoopP10": 14,
+    "MirAllocOrLoopP11": 14,
+    "MirAllocOrLoopSteps": 109,
+    "MirAllocOrPostBB": 6,
+    "MirAllocOrPostP01": 18,
+    "MirAllocOrPostP10": 18,
+    "MirAllocOrPostP11": 18,
+    "MirAllocOrSpecBridge": 4,
+    "MirAllocOrTopBB": 15,
+    "MirAllocOrTopP01": 52,
+    "MirAllocOrTopP10": 52,
+    "MirAllocOrTopP11": 52,
+    "MirAllocShapeS0": 6,
+    "MirAllocStdModelRefined": 19,
+    "MirAllocTotalAssignTop": 6
+  },
+  "new_files_before_summary": [
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/AuditMirAllocR31Part1.lean",
+      "sha256": "7e85bb4c90e88f025724ba676c89f1fd560c3a7f00185679b7ac4e3de93c099e",
+      "size_bytes": 9253
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/AuditMirAllocR31Part2.lean",
+      "sha256": "27a7a1ca999ee4f777beed8074830376d1de5c37e3b244d273123a47866bc2d0",
+      "size_bytes": 9043
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrForallTop.lean",
+      "sha256": "c3277b2814bcf49e00114d649b3b74898f790b6c44a2560c0caa61f81672b248",
+      "size_bytes": 10626
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopBB.lean",
+      "sha256": "0c49af2d8c45867d5b157b60fc9d9641b3337379a7643dd8019fd50dd81b8cfa",
+      "size_bytes": 2436178
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP01.lean",
+      "sha256": "8f0f34904709380868e0677f62dc9c44b913f6d379605f5ff81253baf2df642f",
+      "size_bytes": 3500569
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP10.lean",
+      "sha256": "a847577f9b023a7ddcf77762477dea64e9ed672e2aebfb50c4b68ec8fb0797f7",
+      "size_bytes": 3672598
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP11.lean",
+      "sha256": "b06a8b513e4d3fbf5282da3450e539426beeef0e3220abcef7e1dd6ab4c08922",
+      "size_bytes": 3972485
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopSteps.lean",
+      "sha256": "3264499b19cfce9980c076a9b4044cb9a2de51fd82dfecd13778f186b1487b70",
+      "size_bytes": 2352218
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrPostBB.lean",
+      "sha256": "ad0e9ac3fae990d254d0a77ff5ece4c86b99861cf706b724eee995f4803951d1",
+      "size_bytes": 102744
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP01.lean",
+      "sha256": "bddf5195f5620609369fb7e153e7c354030efb50ef88f337384f7d61c9b9c9c2",
+      "size_bytes": 375542
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP10.lean",
+      "sha256": "6cc6819fc984ed035e69019996f649860c8356523a2e7e8e9a93b926cd8b9356",
+      "size_bytes": 366311
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP11.lean",
+      "sha256": "b7fd7bd528e2d3e82af5749b2d15d892e1af7239e9b4f4630e0c2f312f9eacec",
+      "size_bytes": 382315
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrSpecBridge.lean",
+      "sha256": "c66df1bb578265477d8e83f6d4d94ee11536a2b4ca5aa1654e5848069b2c03c6",
+      "size_bytes": 2172
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrTopBB.lean",
+      "sha256": "40c9d8c6688645de67d1c80caeff3664a6efed3db2087e1fcea6287e104a09f7",
+      "size_bytes": 351575
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP01.lean",
+      "sha256": "edbcd4957b0bee67cb927d1925afd5f2376b7e65f36fba7dd43e9df5e69cbea4",
+      "size_bytes": 2336969
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP10.lean",
+      "sha256": "8a0b6305fee80bfc355daf2eeda46d960405f08839fcfde80fc0ab25b87df295",
+      "size_bytes": 2306955
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP11.lean",
+      "sha256": "dd6423fb3939bfc8719c359cd81bb7e71cdc68323e7d334c736c8064bacf7052",
+      "size_bytes": 2316211
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocShapeS0.lean",
+      "sha256": "6410b6f5620a30ad38dfbc5f7fa5e2827565b19eb772910a353484362cd80cd7",
+      "size_bytes": 10357
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdModelRefined.lean",
+      "sha256": "9cd7d22c2a795625ca83ca1848ae3e273239fe545419bd049b6e437b60d22f1d",
+      "size_bytes": 15649
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocTotalAssignTop.lean",
+      "sha256": "1ce39b5ed4fcf6cba46f9e4f40f339b229d8042ace2bfaa7c1459eba7ba71757",
+      "size_bytes": 7502
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r31-clean-rebuild-and-axiom-audit.log",
+      "sha256": "1c6edad0c3cfd82326d6d76ee6d8ad69a9bed63adf5cf303cfc15e02fa91ecd9",
+      "size_bytes": 36717
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r31-clean-rebuild.json",
+      "sha256": "ede83b4b8296ec131e168d53fcfadfb32e7b0c700cab678fd3a24c822a5d293f",
+      "size_bytes": 25844
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r31-r30-baseline-sha256sums.txt",
+      "sha256": "1e071c4c72b1af2cfa5dcc1b1ae5f6c90dadca4f89fe8069b09e6b6e94bb3ff9",
+      "size_bytes": 697240
+    }
+  ]
+}

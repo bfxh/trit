@@ -1,0 +1,15 @@
+Round 27 (`二十六续`) — `String` literal <-> verbatim `.mir` line verification on FINAL DELIVERED `.lean` files
+Files checked (delivered paths in trit-parity-results/compiler-aeneas-proof/):
+  - trit-parity-results/compiler-aeneas-proof/MirStrBatchU1.lean
+  - trit-parity-results/compiler-aeneas-proof/MirStrBatchU2.lean
+  - trit-parity-results/compiler-aeneas-proof/MirStrBatchU3.lean
+  - trit-parity-results/compiler-aeneas-proof/MirStrBatchU4.lean
+  - trit-parity-results/compiler-aeneas-proof/MirStrBatchR1.lean
+  - trit-parity-results/compiler-aeneas-proof/MirStrBatchR2.lean
+Extracted 497 `by decide` theorem LHS `String` literals (U 330 across 28 chunks, R 167 across 14 chunks).
+Check 1: for every theorem, `[ord(c) for c in String_literal] == RHS List Nat literal` -> 497/497 PASS (matches kernel `by decide` proof of `lineCodesOfStr s = codes`).
+Check 2: ordered concatenation of LHS `String` literals == `.read_text().split('\n')` of delivered manifested `.mir` slices character-for-character:
+  - U: 330 String entries == 329 pure-LF physical lines + trailing empty entry of `compiler-research-r26-unmod-inlined-count-unknowns.mir` (329 LF lines) -> EXACT MATCH.
+  - R: 167 String entries == 166 pure-LF physical lines + trailing empty entry of `compiler-research-r26-rewrite-inlined-count-unknowns.mir` (166 LF lines) -> EXACT MATCH.
+Result: 0 line mismatches, 0 character mismatches, 0 omitted lines. The `String.toList.map Char.toNat` conversion itself is proved by Lean kernel `by decide` on every line (all 497 audited individually in compiler-research-r27-string-bridge-axioms.log, all axioms [Classical.choice, Quot.sound, propext], 0 sorryAx).
+DELIVERED_STRING_SOURCE_VERIFY_ALL_PASS

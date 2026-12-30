@@ -1,0 +1,6 @@
+import ExtractPackedPackageProof
+#print axioms extract_packed.entry
+#print axioms extract_packed.carry_word
+#print axioms ExtractPackedPackageProof.carry_word_correct
+#print axioms ExtractPackedPackageProof.packed_eq
+#print axioms ExtractPackedPackageProof.entry_correct

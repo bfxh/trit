@@ -1,0 +1,347 @@
+//! 条件表达式递归下降（从 `yaraparse.rs` 拆出，控制单文件行数预算）：
+//! 布尔层（and/or/not）→ of/for-of 集合量词 → 数值叶子与比较。
+//! 解析不了的语法如实 `Err`（→ 整条规则 `Unsupported`），绝不静默吞。
+
+use super::Tok;
+use crate::sigscan::{Condition, ForBound, Operand, Pattern};
+
+mod depth;
+
+pub(super) struct CondParser<'a> {
+    pub(super) toks: &'a [Tok],
+    pub(super) pos: usize,
+    pub(super) strings: &'a [(String, Pattern)],
+    /// for-of 嵌套深度：`$`/`#$`/`@$` 只在体内合法（>0），体外如实报错。
+    pub(super) for_depth: usize,
+    depth: usize,
+}
+
+impl<'a> CondParser<'a> {
+    pub(super) fn new(toks: &'a [Tok], strings: &'a [(String, Pattern)]) -> Self {
+        Self {
+            toks,
+            pos: 0,
+            strings,
+            for_depth: 0,
+            depth: 0,
+        }
+    }
+
+    /// 解析整个条件并检查 token 全部消化（残留 = 语法不支持，如实报错）。
+    pub(super) fn parse_full(&mut self) -> Result<Condition, String> {
+        let cond = self.parse_expr()?;
+        if self.pos != self.toks.len() {
+            return Err(format!(
+                "条件尾部有未消化的 token：{:?}",
+                self.toks.get(self.pos)
+            ));
+        }
+        Ok(cond)
+    }
+    pub(super) fn peek(&self) -> Option<&Tok> {
+        self.toks.get(self.pos)
+    }
+    pub(super) fn next(&mut self) -> Option<Tok> {
+        let t = self.toks.get(self.pos).cloned();
+        if t.is_some() {
+            self.pos += 1;
+        }
+        t
+    }
+    pub(super) fn eat_sym(&mut self, c: char) -> bool {
+        if self.peek() == Some(&Tok::Sym(c)) {
+            self.pos += 1;
+            true
+        } else {
+            false
+        }
+    }
+    fn eat_word(&mut self, w: &str) -> bool {
+        if self.word_is(w) {
+            self.pos += 1;
+            true
+        } else {
+            false
+        }
+    }
+    fn word_is(&self, w: &str) -> bool {
+        self.peek() == Some(&Tok::Word(w.to_string()))
+    }
+    pub(super) fn bail<T>(&self, why: &str) -> Result<T, String> {
+        Err(format!("条件不支持：{why}（token {:?}）", self.peek()))
+    }
+    /// `or` 优先级最低。
+    fn parse_expr(&mut self) -> Result<Condition, String> {
+        let mut left = self.parse_and()?;
+        while self.word_is("or") {
+            self.pos += 1;
+            let right = self.parse_and()?;
+            left = match left {
+                Condition::Or(mut v) => {
+                    v.push(right);
+                    Condition::Or(v)
+                }
+                other => Condition::Or(vec![other, right]),
+            };
+        }
+        Ok(left)
+    }
+    fn parse_and(&mut self) -> Result<Condition, String> {
+        let mut left = self.parse_unit()?;
+        while self.word_is("and") {
+            self.pos += 1;
+            let right = self.parse_unit()?;
+            left = match left {
+                Condition::And(mut v) => {
+                    v.push(right);
+                    Condition::And(v)
+                }
+                other => Condition::And(vec![other, right]),
+            };
+        }
+        Ok(left)
+    }
+    /// 数值叶子（parse_num_leaf / skip_balanced）在 cond_leaf.rs。
+    fn parse_unit(&mut self) -> Result<Condition, String> {
+        if self.word_is("not") {
+            self.pos += 1;
+            depth::enter(&mut self.depth)?;
+            let inner = self.parse_unit()?;
+            self.depth -= 1;
+            return Ok(Condition::Not(Box::new(inner)));
+        }
+        if self.eat_word("any") {
+            if !self.eat_word("of") {
+                return self.bail("any 后缺 of");
+            }
+            return self.parse_of_tail(true, None);
+        }
+        if self.eat_word("all") {
+            if !self.eat_word("of") {
+                return self.bail("all 后缺 of");
+            }
+            return self.parse_of_tail(false, None);
+        }
+        if self.eat_word("for") {
+            return self.parse_for();
+        }
+        if self.eat_word("true") {
+            return Ok(Condition::Const(true));
+        }
+        if self.eat_word("false") {
+            return Ok(Condition::Const(false));
+        }
+        if self.eat_sym('(') {
+            depth::enter(&mut self.depth)?;
+            let inner = self.parse_expr()?;
+            self.depth -= 1;
+            if !self.eat_sym(')') {
+                return self.bail("括号未闭合");
+            }
+            return Ok(inner);
+        }
+        // 字符串字面量起点（`"a" == "a"`）
+        if let Some(Tok::Str(s)) = self.peek().cloned() {
+            self.pos += 1;
+            return self.cmp_tail(Operand::LitStr(s));
+        }
+        // N of … / $ref … / 数值叶子 + 比较
+        if let Some(Tok::Word(w)) = self.peek().cloned() {
+            if let Ok(n) = w.parse::<usize>() {
+                self.pos += 1;
+                if self.eat_word("of") {
+                    return self.parse_of_tail(false, Some(n));
+                }
+                return self.cmp_tail(Operand::Lit(n as u64));
+            }
+            // `$`（for-of 体内的当前串）/ `$id` 串引用
+            if w == "$" {
+                self.pos += 1;
+                if self.for_depth == 0 {
+                    return self.bail("'$' 只能在 for-of 体内使用");
+                }
+                if self.eat_word("at") {
+                    return Ok(Condition::CurrentAt {
+                        offset: self.parse_num_leaf()?,
+                    });
+                }
+                if self.eat_word("in") {
+                    return self.parse_in_tail_current();
+                }
+                return Ok(Condition::CurrentRef);
+            }
+            if let Some(id) = w.strip_prefix('$') {
+                self.pos += 1;
+                return self.parse_ref_tail(id);
+            }
+            // 其余词首：数值叶子（filesize/uintN/#/@/模块/带后缀数字）+ 比较
+            let lhs = self.parse_num_leaf()?;
+            return self.cmp_tail(lhs);
+        }
+        self.bail("无法识别的条件起点")
+    }
+    /// `for <N|any|all> of <them|($x*)> : ( 体 )`——体内 `$`/`#$`/`@$`
+    /// 绑定当前迭代串。
+    fn parse_for(&mut self) -> Result<Condition, String> {
+        let bound = if self.eat_word("any") {
+            ForBound::Any
+        } else if self.eat_word("all") {
+            ForBound::All
+        } else {
+            ForBound::N(self.parse_int()? as usize)
+        };
+        if !self.eat_word("of") {
+            return self.bail("for 后缺 of");
+        }
+        let prefix = self.parse_string_set()?;
+        if !self.eat_sym(':') {
+            return self.bail("for-of 缺 ':'");
+        }
+        if !self.eat_sym('(') {
+            return self.bail("for-of 体缺 '('");
+        }
+        self.for_depth += 1;
+        depth::enter(&mut self.depth)?;
+        let body = self.parse_expr();
+        self.depth -= 1;
+        self.for_depth -= 1;
+        let body = body?;
+        if !self.eat_sym(')') {
+            return self.bail("for-of 体未闭合");
+        }
+        Ok(Condition::ForOf {
+            bound,
+            prefix,
+            body: Box::new(body),
+        })
+    }
+
+    /// `of` 之后的串集合：`them` → `None`，`($x*)` → 前缀。
+    fn parse_string_set(&mut self) -> Result<Option<String>, String> {
+        if self.eat_word("them") {
+            return Ok(None);
+        }
+        if !self.eat_sym('(') {
+            return self.bail("缺 them 或 (");
+        }
+        let Some(Tok::Word(w)) = self.next() else {
+            return self.bail("缺串引用");
+        };
+        let Some(id) = w.strip_prefix('$') else {
+            return self.bail("缺 $ 引用");
+        };
+        let prefix = id.strip_suffix('*').map(|p| p.to_string());
+        if !self.eat_sym(')') {
+            return self.bail("串集合未闭合");
+        }
+        Ok(prefix)
+    }
+
+    /// `of` 之后的尾巴（调用方已消费 `of`）：
+    /// `any` → OfAny、`all` → OfAll、`N` → OfCount。
+    fn parse_of_tail(&mut self, any: bool, n: Option<usize>) -> Result<Condition, String> {
+        let prefix = self.parse_string_set()?;
+        Ok(match (any, n) {
+            (true, _) => Condition::OfAny { prefix },
+            (false, None) => Condition::OfAll { prefix },
+            (false, Some(n)) => Condition::OfCount { n, prefix },
+        })
+    }
+
+    /// for-of 体内 `$ in (a..b)`（调用方已消费 `in`）。
+    fn parse_in_tail_current(&mut self) -> Result<Condition, String> {
+        if !self.eat_sym('(') {
+            return self.bail("in 后缺 (");
+        }
+        let lo = self.parse_int()?;
+        let sep_ok = if self.peek() == Some(&Tok::Sym('.')) {
+            self.pos += 1;
+            self.eat_sym('.')
+        } else if self.word_is("..") {
+            self.pos += 1;
+            true
+        } else {
+            false
+        };
+        if !sep_ok {
+            return self.bail("in 区间缺 ..");
+        }
+        let hi = self.parse_int()?;
+        if !self.eat_sym(')') {
+            return self.bail("in 区间未闭合");
+        }
+        Ok(Condition::CurrentIn { lo, hi })
+    }
+
+    pub(super) fn string_index(&self, id: &str) -> Result<usize, String> {
+        self.strings
+            .iter()
+            .position(|(sid, _)| sid == id)
+            .ok_or_else(|| format!("条件不支持：引用了未声明的串 ${id}"))
+    }
+
+    /// `$id` 尾巴：裸引用 / `at <数值叶子>` / `in (a .. b)`。
+    fn parse_ref_tail(&mut self, id: &str) -> Result<Condition, String> {
+        let index = match self.strings.iter().position(|(sid, _)| sid == id) {
+            Some(i) => i,
+            None => return self.bail(&format!("引用了未声明的串 ${id}")),
+        };
+        if self.eat_word("at") {
+            let offset = self.parse_num_leaf()?;
+            return Ok(Condition::At { index, offset });
+        }
+        if self.eat_word("in") {
+            if !self.eat_sym('(') {
+                return self.bail("in 后缺 (");
+            }
+            let lo = self.parse_int()?;
+            // 区间分隔符：`..` 在词法层被 '.' 断字拆成两个 Sym('.')，
+            // 带空格的 `..` 也可能保持 Word 形态——两种都认。
+            let sep_ok = if self.peek() == Some(&Tok::Sym('.')) {
+                self.pos += 1;
+                self.eat_sym('.')
+            } else if self.word_is("..") {
+                self.pos += 1;
+                true
+            } else {
+                false
+            };
+            if !sep_ok {
+                return self.bail("in 区间缺 ..");
+            }
+            let hi = self.parse_int()?;
+            if !self.eat_sym(')') {
+                return self.bail("in 区间未闭合");
+            }
+            return Ok(Condition::In { index, lo, hi });
+        }
+        Ok(Condition::Ref(index))
+    }
+
+    /// 整数字面量（十进制 / 0x 十六进制 / KB·MB 后缀）。
+    /// 算术表达式不支持（fail-closed）。
+    pub(super) fn parse_int(&mut self) -> Result<u64, String> {
+        let Some(Tok::Word(w)) = self.next() else {
+            return self.bail("缺整数");
+        };
+        parse_size(&w).ok_or_else(|| format!("条件不支持：非法整数 {w:?}"))
+    }
+}
+
+/// 数值字面量：十进制 / `0x` 十六进制 / `KB`·`MB` 后缀（YARA 尺寸单位，
+/// 大小写不敏感）。其余 → `None`。
+pub(super) fn parse_size(tok: &str) -> Option<u64> {
+    let (num, mul) = if let Some(n) = tok.strip_suffix("KB").or_else(|| tok.strip_suffix("kb")) {
+        (n, 1024u64)
+    } else if let Some(n) = tok.strip_suffix("MB").or_else(|| tok.strip_suffix("mb")) {
+        (n, 1024 * 1024)
+    } else {
+        (tok, 1)
+    };
+    let v = if let Some(hex) = num.strip_prefix("0x") {
+        u64::from_str_radix(hex, 16).ok()?
+    } else {
+        num.parse::<u64>().ok()?
+    };
+    v.checked_mul(mul)
+}

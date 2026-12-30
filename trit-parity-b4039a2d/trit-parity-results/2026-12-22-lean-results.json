@@ -1,0 +1,12 @@
+[
+  {
+    "name": "lean-build",
+    "command": [
+      "lake",
+      "build"
+    ],
+    "exit": 1,
+    "seconds": 4.38,
+    "log": "2026-12-22-lean-build.log"
+  }
+]

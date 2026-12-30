@@ -1,0 +1,7 @@
+=== AuditPackedRealTryBinary typecheck ===
+'ExtractPackedRealTryBinaryProof.last_mask_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractPackedRealTryBinaryProof.real_last_mask_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractPackedRealTryBinaryProof.real_try_from_binary_refines' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+EXIT=0

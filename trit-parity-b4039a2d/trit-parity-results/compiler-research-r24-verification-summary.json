@@ -1,0 +1,297 @@
+{
+  "A": {
+    "module": "VerbatimCoreFmtSubstProof",
+    "audit_module": "AuditVerbatimCoreFmtSubst",
+    "proof_lines": 660,
+    "typecheck_exit": 0,
+    "typecheck_warnings": 0,
+    "typecheck_log": "compiler-research-verbatim-fmt-subst-typecheck.log",
+    "axioms_log": "compiler-research-verbatim-fmt-subst-axioms.log",
+    "audit_items_total": 32,
+    "audit_items_zero_axioms": 0,
+    "audit_items_zero_axioms_names": [],
+    "max_axioms_per_item": 3,
+    "all_axioms_union": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "forbidden_tokens_code": {
+      "sorry": 0,
+      "admit": 0,
+      "axiom": 0
+    },
+    "proof_sha256": "668078f3c2fd93e3b1f057f603329c3dab893ea7ff7498593da3caf7e8e90f52",
+    "audit_sha256": "6169bf775ae3f5c6921f28ca331c6de1af9ac52a979bed7d29f2e44552f21494"
+  },
+  "B": {
+    "module": "MirFragmentRewriteEquiv",
+    "audit_module": "AuditMirFragment",
+    "proof_lines": 480,
+    "typecheck_exit": 0,
+    "typecheck_warnings": 0,
+    "typecheck_log": "compiler-research-mir-fragment-equiv-typecheck.log",
+    "axioms_log": "compiler-research-mir-fragment-equiv-axioms.log",
+    "audit_items_total": 17,
+    "audit_items_zero_axioms": 4,
+    "audit_items_zero_axioms_names": [
+      "MirFrag.origAssignCode",
+      "MirFrag.origCountCode",
+      "MirFrag.rewriteAssignCode",
+      "MirFrag.rewriteCountCode"
+    ],
+    "max_axioms_per_item": 3,
+    "all_axioms_union": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "forbidden_tokens_code": {
+      "sorry": 0,
+      "admit": 0,
+      "axiom": 0
+    },
+    "proof_sha256": "449d61b2905042f5a4313ab3558601bc68c31c8a1ee736f642ec47ea06aa7551",
+    "audit_sha256": "27f8b3ed09819776049d0addc08cf8b7ba2f3a3c9a8bf28120d37bab923fe5fb"
+  },
+  "C1": {
+    "module": "RawIterMutMultiLoanProofs",
+    "audit_module": "AuditRawIterMutMultiLoan",
+    "proof_lines": 666,
+    "typecheck_exit": 0,
+    "typecheck_warnings": 0,
+    "typecheck_log": "compiler-research-rawiter-multiloan-typecheck.log",
+    "axioms_log": "compiler-research-rawiter-multiloan-axioms.log",
+    "audit_items_total": 37,
+    "audit_items_zero_axioms": 10,
+    "audit_items_zero_axioms_names": [
+      "RawIterModel.AeneasBridge.rawBodyOnce",
+      "RawIterModel.AeneasBridge.rawLoopState",
+      "RawIterModel.derefRead",
+      "RawIterModel.derefWrite",
+      "RawIterModel.derefWriteSeq",
+      "RawIterModel.rawIterCollect",
+      "RawIterModel.rawNext",
+      "RawIterModel.writeAll",
+      "RawIterModel.writeAll_allocId",
+      "RawIterModel.writeAll_live"
+    ],
+    "max_axioms_per_item": 3,
+    "all_axioms_union": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "forbidden_tokens_code": {
+      "sorry": 0,
+      "admit": 0,
+      "axiom": 0
+    },
+    "proof_sha256": "23ec369a325e2580325d277b763f5a47e73573ba23a27d5484d181379d86b8ae",
+    "audit_sha256": "1c4086e44e91bb02709da6852894a5254e2d5b01cc73720f933138ea92e9d201"
+  },
+  "C2": {
+    "module": "VecReallocAllocProofs",
+    "audit_module": "AuditVecReallocAlloc",
+    "proof_lines": 451,
+    "typecheck_exit": 0,
+    "typecheck_warnings": 0,
+    "typecheck_log": "compiler-research-vec-realloc-typecheck.log",
+    "axioms_log": "compiler-research-vec-realloc-axioms.log",
+    "audit_items_total": 19,
+    "audit_items_zero_axioms": 6,
+    "audit_items_zero_axioms_names": [
+      "VecReallocModel.VecWf",
+      "VecReallocModel.vecLogicalBytes",
+      "VecReallocModel.vecNew",
+      "VecReallocModel.vecPush",
+      "VecReallocModel.vecPushList",
+      "VecReallocModel.vecTruncate"
+    ],
+    "max_axioms_per_item": 3,
+    "all_axioms_union": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "forbidden_tokens_code": {
+      "sorry": 0,
+      "admit": 0,
+      "axiom": 0
+    },
+    "proof_sha256": "b5712ac7975d646ef786bf2b91f1698f8f4ef17d5e79a64f0c51a6eb4eed5767",
+    "audit_sha256": "13ba3d1f703c096a3ddadccc3eb9f5ee9e1bd5130afdc7f03190d9f816cfb6e4"
+  },
+  "C3": {
+    "module": "LlvmFragmentSemanticsProofs",
+    "audit_module": "AuditLlvmFragment",
+    "proof_lines": 903,
+    "typecheck_exit": 0,
+    "typecheck_warnings": 0,
+    "typecheck_log": "compiler-research-llvm-frag-typecheck.log",
+    "axioms_log": "compiler-research-llvm-frag-axioms.log",
+    "audit_items_total": 26,
+    "audit_items_zero_axioms": 5,
+    "audit_items_zero_axioms_names": [
+      "LlvmFrag.countOnesFn",
+      "LlvmFrag.optIsNoneOrFn",
+      "LlvmFrag.optMapOrFn",
+      "LlvmFrag.resUnwrapOrElseFn",
+      "LlvmFrag.sliceAllBlocks"
+    ],
+    "max_axioms_per_item": 3,
+    "all_axioms_union": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "forbidden_tokens_code": {
+      "sorry": 0,
+      "admit": 0,
+      "axiom": 0
+    },
+    "proof_sha256": "45c32ad356a24782ae41e11285cdba7a101ccb2b1935108211784e1f2832075d",
+    "audit_sha256": "c3ab8ee1c9ae1625e2d0864ff9e37cc16a05a8afc54db20074925943edf0e07f"
+  },
+  "provenance": {
+    "file": "verbatim_subst_rename_map.json",
+    "entries": 18,
+    "raw_source": "TritCoreQbwRaw.lean",
+    "raw_blocks_verbatim_in_raw": 18,
+    "mapped_blocks_verbatim_in_proof": 18,
+    "rename_map_sha256": "fe4ba7e225c4a4728291b711a1f264fd956b0e1e40072c49e8c2e985ae664de1",
+    "provenance_delivery_file": "trit-parity-results/trit-parity-results/compiler-research-verbatim-fmt-subst-rename-map.json"
+  },
+  "total_audit_items": 131,
+  "native_corroboration": {
+    "source_file": "trit-parity-results/compiler-research-r24-native-corroboration.rs",
+    "source_sha256": "a0c51e6b60c5ec7ccf915da304d824a86ea59dd0d12980d8a7270e6db6621e6b",
+    "log_file": "trit-parity-results/compiler-research-r24-native-corroboration.log",
+    "log_sha256": "9f0519add07393ff8bad23fbb7b2798b8d2bbd913971057323b2b4d989cf8e2b",
+    "rustc_version": "rustc 1.102.0-nightly (739adecd4 2026-11-24)",
+    "build_exit": 0,
+    "run_exit": 0,
+    "compiler_warnings": 0,
+    "sections": {
+      "itermut_multi_loan": "cases=100000",
+      "raw_cursor_disjoint": "cases=100000",
+      "vec_truncate": "cases=200000 in_place_push=198667 grow_push=1333",
+      "vec_push_seq": "cases=20000 in_place_steps=702269 full_at_push_steps=87603",
+      "count_ones": "cases=1000000",
+      "option_result_select_add": "cases=1000000",
+      "slice_all": "cases=1000000"
+    },
+    "status": "empirical native corroboration only (NOT formal equivalence proof)"
+  },
+  "modules_delivery": {
+    "VerbatimCoreFmtSubstProof.lean": {
+      "proof_file": "trit-parity-results/compiler-aeneas-proof/VerbatimCoreFmtSubstProof.lean",
+      "audit_file": "trit-parity-results/compiler-aeneas-proof/AuditVerbatimCoreFmtSubst.lean",
+      "typecheck_log": "trit-parity-results/compiler-research-verbatim-fmt-subst-typecheck.log",
+      "axiom_log": "trit-parity-results/compiler-research-verbatim-fmt-subst-axioms.log",
+      "proof_lines": 660,
+      "audit_items": 32,
+      "zero_axiom_items": 0,
+      "zero_axiom_item_names": [],
+      "axioms_union": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "theorem_declarations_count": 39
+    },
+    "MirFragmentRewriteEquiv.lean": {
+      "proof_file": "trit-parity-results/compiler-aeneas-proof/MirFragmentRewriteEquiv.lean",
+      "audit_file": "trit-parity-results/compiler-aeneas-proof/AuditMirFragment.lean",
+      "typecheck_log": "trit-parity-results/compiler-research-mir-fragment-equiv-typecheck.log",
+      "axiom_log": "trit-parity-results/compiler-research-mir-fragment-equiv-axioms.log",
+      "proof_lines": 480,
+      "audit_items": 17,
+      "zero_axiom_items": 4,
+      "zero_axiom_item_names": [
+        "MirFrag.origAssignCode",
+        "MirFrag.origCountCode",
+        "MirFrag.rewriteAssignCode",
+        "MirFrag.rewriteCountCode"
+      ],
+      "axioms_union": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "theorem_declarations_count": 17
+    },
+    "RawIterMutMultiLoanProofs.lean": {
+      "proof_file": "trit-parity-results/compiler-aeneas-proof/RawIterMutMultiLoanProofs.lean",
+      "audit_file": "trit-parity-results/compiler-aeneas-proof/AuditRawIterMutMultiLoan.lean",
+      "typecheck_log": "trit-parity-results/compiler-research-rawiter-multiloan-typecheck.log",
+      "axiom_log": "trit-parity-results/compiler-research-rawiter-multiloan-axioms.log",
+      "proof_lines": 666,
+      "audit_items": 37,
+      "zero_axiom_items": 10,
+      "zero_axiom_item_names": [
+        "RawIterModel.AeneasBridge.rawBodyOnce",
+        "RawIterModel.AeneasBridge.rawLoopState",
+        "RawIterModel.derefRead",
+        "RawIterModel.derefWrite",
+        "RawIterModel.derefWriteSeq",
+        "RawIterModel.rawIterCollect",
+        "RawIterModel.rawNext",
+        "RawIterModel.writeAll",
+        "RawIterModel.writeAll_allocId",
+        "RawIterModel.writeAll_live"
+      ],
+      "axioms_union": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "theorem_declarations_count": 32
+    },
+    "VecReallocAllocProofs.lean": {
+      "proof_file": "trit-parity-results/compiler-aeneas-proof/VecReallocAllocProofs.lean",
+      "audit_file": "trit-parity-results/compiler-aeneas-proof/AuditVecReallocAlloc.lean",
+      "typecheck_log": "trit-parity-results/compiler-research-vec-realloc-typecheck.log",
+      "axiom_log": "trit-parity-results/compiler-research-vec-realloc-axioms.log",
+      "proof_lines": 451,
+      "audit_items": 19,
+      "zero_axiom_items": 6,
+      "zero_axiom_item_names": [
+        "VecReallocModel.VecWf",
+        "VecReallocModel.vecLogicalBytes",
+        "VecReallocModel.vecNew",
+        "VecReallocModel.vecPush",
+        "VecReallocModel.vecPushList",
+        "VecReallocModel.vecTruncate"
+      ],
+      "axioms_union": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "theorem_declarations_count": 19
+    },
+    "LlvmFragmentSemanticsProofs.lean": {
+      "proof_file": "trit-parity-results/compiler-aeneas-proof/LlvmFragmentSemanticsProofs.lean",
+      "audit_file": "trit-parity-results/compiler-aeneas-proof/AuditLlvmFragment.lean",
+      "typecheck_log": "trit-parity-results/compiler-research-llvm-frag-typecheck.log",
+      "axiom_log": "trit-parity-results/compiler-research-llvm-frag-axioms.log",
+      "proof_lines": 903,
+      "audit_items": 26,
+      "zero_axiom_items": 5,
+      "zero_axiom_item_names": [
+        "LlvmFrag.countOnesFn",
+        "LlvmFrag.optIsNoneOrFn",
+        "LlvmFrag.optMapOrFn",
+        "LlvmFrag.resUnwrapOrElseFn",
+        "LlvmFrag.sliceAllBlocks"
+      ],
+      "axioms_union": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "theorem_declarations_count": 27
+    }
+  }
+}

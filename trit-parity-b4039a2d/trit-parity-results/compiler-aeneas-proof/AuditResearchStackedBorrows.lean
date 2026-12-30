@@ -1,0 +1,19 @@
+import ResearchStackedBorrowsProbe
+#print axioms ResearchStackedBorrows.accessRead_self_eq
+#print axioms ResearchStackedBorrows.accessWrite_self_eq
+#print axioms ResearchStackedBorrows.accessWrite_unique_ok
+#print axioms ResearchStackedBorrows.accessWrite_sharedRW_ok
+#print axioms ResearchStackedBorrows.accessWrite_sharedRO_denied
+#print axioms ResearchStackedBorrows.accessWrite_disabled_denied
+#print axioms ResearchStackedBorrows.accessRead_disabled_denied
+#print axioms ResearchStackedBorrows.accessRead_sharedRO_ok
+#print axioms ResearchStackedBorrows.accessWrite_disables_above
+#print axioms ResearchStackedBorrows.accessRead_above_after_write_denied
+#print axioms ResearchStackedBorrows.retag_unique_write_ok
+#print axioms ResearchStackedBorrows.retag_sharedRO_read_ok
+#print axioms ResearchStackedBorrows.retag_sharedRO_write_denied
+#print axioms ResearchStackedBorrows.pop_guarded_denied
+#print axioms ResearchStackedBorrows.pop_unguarded
+#print axioms ResearchStackedBorrows.retag_pop_restores
+#print axioms ResearchStackedBorrows.accessRead_length
+#print axioms ResearchStackedBorrows.accessWrite_length

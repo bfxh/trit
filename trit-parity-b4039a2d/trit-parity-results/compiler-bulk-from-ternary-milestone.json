@@ -1,0 +1,132 @@
+{
+  "date": "2026-12-23",
+  "stage": "Bounded single-operation pilot: from_ternary concrete std model and refinement against heapFromTernary",
+  "scope": {
+    "operation": "TriVec::from_ternary",
+    "fixture": "trit-parity-results/compiler-bulk-ternary-aeneas-probe.rs",
+    "extracted_raw_model": "trit-parity-results/compiler-bulk-ternary-aeneas-probe.lean",
+    "concrete_model": "trit-parity-results/compiler-aeneas-proof/ExtractBulkTernaryConcrete.lean",
+    "bounds": [
+      "Only from_ternary in this pilot; try_from_binary and from_bools are covered separately, while set/not/assign/replace_unknowns remain unmechanized.",
+      "The fixture is a simplified copy of bulk.rs from_ternary plus a local Ternary enum, not a full extraction of trit-core.",
+      "The raw Aeneas model emits one external axiom, core.option.Option.get_or_insert_with; it is replaced in the concrete copy by hand-written optionGetOrInsertWith. Neither this model nor Aeneas's other std definitions are proved equivalent to actual Rust core/alloc implementations.",
+      "from_ternary is an infallible associated constructor with no &mut self receiver; it always returns ok v, so no panic branch or MutOutcome/mut* wrapper applies.",
+      "Aeneas/Charon translation soundness, Vec heap allocation/capacity/borrowing/aliasing/pointer provenance, and full rustc/LLVM/hardware compilation refinement remain unproved.",
+      "Package-dependency extraction TriVec axioms remain untouched."
+    ]
+  },
+  "proof_files": {
+    "concrete_model": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkTernaryConcrete.lean",
+      "sha256": "bc51aa50f7855363bf148a79cd005b379afdb202c1a95d49d236723599799238",
+      "note": "Generated ExtractBulkTernary model with the sole std axiom replaced by concrete optionGetOrInsertWith; no axiom declarations remain."
+    },
+    "proof": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkFromTernary.lean",
+      "sha256": "f38c74b2af1d410dbc31908ae168bce37520abca44b37d091a42a5b9409764f1",
+      "module": "ExtractBulkFromTernary",
+      "imports": ["ExtractBulkTernaryConcrete", "ExtractBulkFromBools"],
+      "no_sorry_or_admit": true
+    }
+  },
+  "replaced_std_axioms": [
+    {
+      "axiom": "core.option.Option.get_or_insert_with",
+      "concrete_model": "extract_bulk_ternary.optionGetOrInsertWith",
+      "description": "For some x, returns ok (x, fun x' => some x'); for none, calls the FnOnce argument and returns ok (v, fun x' => some x').",
+      "proof_theorems": [
+        "ExtractBulkFromTernary.closure_call_once_zeros",
+        "ExtractBulkFromTernary.get_or_insert_with_none",
+        "ExtractBulkFromTernary.get_or_insert_with_some",
+        "ExtractBulkFromTernary.from_ternary_get_or_insert_none",
+        "ExtractBulkFromTernary.from_ternary_get_or_insert_some"
+      ]
+    }
+  ],
+  "main_theorems": {
+    "from_ternary_refines": "For every Slice extract_bulk_ternary.Ternary values, exists v : extract_bulk_ternary.TriVec such that extract_bulk_ternary.TriVec.from_ternary values = ok v and convTernaryTriVec v = heapFromTernary (values.val.map convTernary).",
+    "from_ternary_loop_correct_aux": "Inducts over remaining values length, maintaining ones.val = boolPrefixVec (onesBits values) i and the none/some invariant for unknowns via hasUnknownPrefix; final result satisfies TernaryLoopInv at values.length.",
+    "from_ternary_body_step_none": "At exhausted values, the extracted loop body returns ControlFlow.done (ones, unknowns).",
+    "from_ternary_body_step_false": "At Ternary.False, the loop body continues with unchanged ones/unknowns and advances the iterator.",
+    "from_ternary_body_step_true": "At Ternary.True, the body updates ones at i/64 by OR with 1 <<< (i%64), preserves unknowns, and yields boolPrefixVec (onesBits values) (i+1).",
+    "from_ternary_body_step_unknown": "At Ternary.Unknown, the body calls get_or_insert_with, updates the resulting planes at i/64 by OR with 1 <<< (i%64), and yields some planes with value boolPrefixVec (unknownBits values) (i+1) and hasUnknownPrefix (i+1) = true."
+  },
+  "supporting_theorems": {
+    "setup_and_conversion": [
+      "closure_call_once_zeros",
+      "get_or_insert_with_some",
+      "get_or_insert_with_none",
+      "from_ternary_get_or_insert_none",
+      "from_ternary_get_or_insert_some",
+      "convTernary",
+      "convTernaryTriVec"
+    ],
+    "prefix_model": [
+      "ternIsTrue",
+      "ternIsUnknown",
+      "onesBits",
+      "unknownBits",
+      "length_onesBits",
+      "length_unknownBits",
+      "ternIsTrue_conv",
+      "ternIsUnknown_conv",
+      "onesBits_getElem",
+      "unknownBits_getElem",
+      "onesBits_getD",
+      "unknownBits_getD",
+      "boolWord_onesBits_eq",
+      "boolWord_unknownBits_eq",
+      "localWords_ones_final",
+      "localWords_unknown_final",
+      "hasUnknownPrefix",
+      "hasUnknownPrefix_zero",
+      "hasUnknownPrefix_succ",
+      "hasUnknownPrefix_length",
+      "bool_getD_false_of_take_any_false",
+      "boolPrefixWord_eq_zero_of_any_false",
+      "boolPrefixVec_eq_zero_of_any_false"
+    ],
+    "iteration_and_update": [
+      "ternIterState",
+      "IteratorSliceIter_next_some_tern",
+      "IteratorSliceIter_next_none_tern",
+      "enumerate_next_some_tern",
+      "enumerate_next_none_tern",
+      "enumerate_zero_tern",
+      "update_vec_cont",
+      "from_ternary_loop_unfold_cont",
+      "TernaryLoopInv"
+    ],
+    "reused_from_bools_pilot": [
+      "ExtractBulkFromBools.div64_eq",
+      "ExtractBulkFromBools.from_elem_ok",
+      "ExtractBulkFromBools.vec_index_mut_eq",
+      "ExtractBulkFromBools.boolPrefixWord",
+      "ExtractBulkFromBools.boolPrefixVec",
+      "ExtractBulkFromBools.boolPrefixVec_set_step",
+      "ExtractBulkFromBools.boolPrefixVec_false_step",
+      "ExtractBulkFromBools.boolPrefixVec_zero",
+      "ExtractBulkFromBools.boolPrefixWord_length",
+      "ExtractBulkFromBools.shiftedOne_eq_twoPow"
+    ]
+  },
+  "verification": {
+    "concrete_typecheck_log": "trit-parity-results/compiler-bulk-from-ternary-concrete-typecheck.log",
+    "concrete_typecheck_exit": 0,
+    "proof_typecheck_log": "trit-parity-results/compiler-bulk-from-ternary-typecheck.log",
+    "proof_typecheck_exit": 0,
+    "axioms_log": "trit-parity-results/compiler-bulk-from-ternary-axioms.log",
+    "axioms_exit": 0,
+    "axioms": ["propext", "Classical.choice", "Quot.sound"]
+  },
+  "remaining_gaps": [
+    "No mechanized refinement for other TriVec operations or for the real bulk.rs crate.",
+    "No proof that optionGetOrInsertWith or Aeneas std definitions match actual Rust core/alloc implementations.",
+    "No proof of Aeneas/Charon translation semantics from Rust to Lean.",
+    "No Vec heap allocation/capacity/reallocation/borrowing/aliasing/pointer provenance model.",
+    "No Rust parser/borrow checker/Stacked Borrows semantics; from_ternary has no &mut self so mut* wrappers do not apply.",
+    "No fallible error/panic runtime model needed for from_ternary in the extracted model; actual panic/unwind behavior of std operations is not modeled.",
+    "No full rustc/LLVM/hardware compilation-chain refinement.",
+    "Package-dependency extraction TriVec axioms remain untouched."
+  ]
+}

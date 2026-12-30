@@ -1,0 +1,111 @@
+[
+  {
+    "name": "research-workspace",
+    "exit": 0,
+    "seconds": 215.56,
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--workspace",
+      "--locked",
+      "--no-fail-fast"
+    ]
+  },
+  {
+    "name": "research-frontier",
+    "exit": 0,
+    "seconds": 2.35,
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-policy",
+      "--test",
+      "frontier_design"
+    ]
+  },
+  {
+    "name": "research-surface",
+    "exit": 0,
+    "seconds": 0.96,
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-policy",
+      "--test",
+      "god_object_surface"
+    ]
+  },
+  {
+    "name": "research-budget",
+    "exit": 0,
+    "seconds": 1.27,
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/module_budget.py"
+    ]
+  },
+  {
+    "name": "research-axioms",
+    "exit": 0,
+    "seconds": 0.58,
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/lean_axioms.py"
+    ]
+  },
+  {
+    "name": "research-triples",
+    "exit": 0,
+    "seconds": 0.14,
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/lean_proof_triple.py"
+    ]
+  },
+  {
+    "name": "research-lean-scope",
+    "exit": 0,
+    "seconds": 2.87,
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/lean_scope.py",
+      "--verify"
+    ]
+  },
+  {
+    "name": "research-anchors",
+    "exit": 0,
+    "seconds": 0.77,
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/mutant_anchors.py"
+    ]
+  },
+  {
+    "name": "research-docs",
+    "exit": 0,
+    "seconds": 0.27,
+    "command": [
+      "C:\\Users\\lbx13\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "scripts/docs_hygiene.py"
+    ]
+  },
+  {
+    "name": "research-diff",
+    "exit": 0,
+    "seconds": 0.09,
+    "command": [
+      "git",
+      "diff",
+      "HEAD",
+      "--check"
+    ]
+  }
+]

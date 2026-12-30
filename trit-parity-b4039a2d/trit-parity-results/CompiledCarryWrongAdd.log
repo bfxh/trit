@@ -1,0 +1,19 @@
+C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-parity-results\CompiledCarryWrongAdd.lean:237:2: error: 'change' tactic failed, pattern
+  (b ^^^ 12297829382473034410#64 ||| a) + (~~~a &&& (b ^^^ 12297829382473034410#64)) ^^^ 12297829382473034410#64 = ?m.14
+is not definitionally equal to target
+  (compiled out a b caller heap flags).regs Reg.r8 = (TritFormal.TritParity.Carry.rustWord a b).fst
+C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-parity-results\CompiledCarryWrongAdd.lean:247:2: error: 'change' tactic failed, pattern
+  writeN
+      (write8 heap (out + 8)
+        (BitVec.ofNat 8
+          (BitVec.uaddOverflow (b ^^^ 12297829382473034410#64 ||| a) (~~~a &&& (b ^^^ 12297829382473034410#64))).toNat))
+      out
+      ((b ^^^ 12297829382473034410#64 ||| a) + (~~~a &&& (b ^^^ 12297829382473034410#64)) ^^^ 12297829382473034410#64)
+      8 =
+    ?m.79
+is not definitionally equal to target
+  (compiled out a b caller heap flags).heap =
+    writeN (write8 heap (out + 8) (BitVec.ofNat 8 (TritFormal.TritParity.Carry.rustWord a b).snd.toNat)) out
+      (TritFormal.TritParity.Carry.rustWord a b).fst 8
+
+EXIT: 1

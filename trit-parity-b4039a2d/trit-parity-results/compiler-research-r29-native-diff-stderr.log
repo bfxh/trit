@@ -1,0 +1,18 @@
+warning: unexpected `cfg` condition name: `kani`
+   --> /mnt/e/tmp/trit-parity-tools-20261222/native-diff-ws/crates/trit-orig/src/algebra.rs:302:7
+    |
+302 | #[cfg(kani)]
+    |       ^^^^
+    |
+    = help: expected names are: `docsrs`, `feature`, and `test` and 34 more
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(kani)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: `trit-core-orig` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 1.20s
+     Running `trit-parity-tools-20261222/r29-native-target/release/assign_dump /mnt/d/tmp/trit-parity-tools-20261222/r29-miralloc/native_diff_in.txt /mnt/d/tmp/trit-parity-tools-20261222/r29-miralloc/native_diff_out.txt`

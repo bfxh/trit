@@ -1,0 +1,9 @@
+'CompiledCarryProof.actual_decoded' depends on axioms: [propext, Classical.choice]
+'CompiledCarryProof.return_pointer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CompiledCarryProof.word_result' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CompiledCarryProof.output_heap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CompiledCarryProof.no_unowned_writes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CompiledCarryProof.read_carry_byte' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CompiledCarryProof.read_word_byte' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+EXIT: 0

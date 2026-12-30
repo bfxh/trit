@@ -1,0 +1,17 @@
+TritFormal/TritSketch.lean:539:4: error: Type mismatch
+  cycle (x 0) ?m.197
+has type
+  ?m.197 (x 0 + 0) + ?m.197 (x 0 + 1) + ?m.197 (x 0 + 2) = ?m.197 0 + ?m.197 1 + ?m.197 2
+but is expected to have type
+  (((mass (unitW n) fun x_1 => f fun i => Fin.cases (x 0 + 0) (shift (rest x) x_1) i) +
+        mass (unitW n) fun x_1 => f fun i => Fin.cases (x 0 + 1) (shift (rest x) x_1) i) +
+      mass (unitW n) fun x_1 => f fun i => Fin.cases (x 0 + 2) (shift (rest x) x_1) i) =
+    ((mass (unitW n) fun x => f fun i => Fin.cases 0 x i) + mass (unitW n) fun x => f fun i => Fin.cases 1 x i) +
+      mass (unitW n) fun x => f fun i => Fin.cases 2 x i
+TritFormal/TritSketch.lean:535:24: warning: This simp argument is unused:
+  ih
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [mass, show rest (unitW (n + 1)) = unitW n from rfl, unitW, Int.one_mul, eq 0, eq 1, eq 2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

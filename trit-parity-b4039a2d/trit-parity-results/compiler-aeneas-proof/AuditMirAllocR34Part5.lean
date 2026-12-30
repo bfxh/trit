@@ -1,0 +1,104 @@
+import MirAllocAndExactBrP01
+import MirAllocAndExactPostP10
+import MirAllocAndLoopStateP01
+import MirAllocInitStateSpecC
+import MirAllocOrExactBrP10
+import MirAllocOrExactPostBB
+import MirAllocOrExactPostP10
+import MirAllocOrLoopStateBB
+
+#print axioms MirAlloc.and_ex_ok_full_evalFn_p01
+#print axioms MirAlloc.and_ex_ok_empty_evalFn_p01
+#print axioms MirAlloc.and_ex_oob43_evalFn_p01
+#print axioms MirAlloc.and_ex_oob50_evalFn_p01
+#print axioms MirAlloc.and_ex_ub55_evalFn_p01
+#print axioms MirAlloc.and_ex_ok_full_parsed_p01
+#print axioms MirAlloc.and_ex_ok_empty_parsed_p01
+#print axioms MirAlloc.and_ex_oob43_parsed_p01
+#print axioms MirAlloc.and_ex_oob50_parsed_p01
+#print axioms MirAlloc.and_ex_ub55_parsed_p01
+#print axioms MirAlloc.and_tag_exact_classify_evalFn_p01
+#print axioms MirAlloc.and_tag_exact_classify_parsed_p01
+#print axioms MirAlloc.and_pok_allzero_p10_b42
+#print axioms MirAlloc.and_pok_allzero_p10_b14
+#print axioms MirAlloc.and_pok_allzero_p10_b15
+#print axioms MirAlloc.and_pok_allzero_p10_b18
+#print axioms MirAlloc.and_pok_allzero_p10_b19
+#print axioms MirAlloc.and_pok_allzero0_p10_b42
+#print axioms MirAlloc.and_pok_allzero0_p10_b14
+#print axioms MirAlloc.and_pok_allzero0_p10_b15
+#print axioms MirAlloc.and_pok_allzero0_p10_b18
+#print axioms MirAlloc.and_pok_allzero0_p10_b19
+#print axioms MirAlloc.and_pok_nz_p10_b42
+#print axioms MirAlloc.and_pok_nz_p10_b14
+#print axioms MirAlloc.and_pok_nz_p10_b15
+#print axioms MirAlloc.and_pok_nz_p10_b18
+#print axioms MirAlloc.and_pok_nz_p10_b19
+#print axioms MirAlloc.and_pok_allzero_p10
+#print axioms MirAlloc.and_pok_allzero0_p10
+#print axioms MirAlloc.and_pok_nz_p10
+#print axioms MirAlloc.andst_p01_g5_c8
+#print axioms MirAlloc.andst_p01_g5_c9
+#print axioms MirAlloc.andst_p01_g5
+#print axioms MirAlloc.andst_p01_g4_last
+#print axioms MirAlloc.andst_p01_g4_nl
+#print axioms MirAlloc.andst_p01_g4
+#print axioms MirAlloc.andst_p01_g3_rem0
+#print axioms MirAlloc.andst_p01_g3_remnz
+#print axioms MirAlloc.andst_p01_g3
+#print axioms MirAlloc.andst_p01_g2
+#print axioms MirAlloc.andst_p01_g1
+#print axioms MirAlloc.andst_p01_g0
+#print axioms MirAlloc.andst_p01_g6
+#print axioms MirAlloc.and_to_loop_state_p01
+#print axioms MirAlloc.initStateSpec_s0Of
+#print axioms MirAlloc.or_ex_ok_full_evalFn_p10
+#print axioms MirAlloc.or_ex_ok_empty_evalFn_p10
+#print axioms MirAlloc.or_ex_oob43_evalFn_p10
+#print axioms MirAlloc.or_ex_oob46_evalFn_p10
+#print axioms MirAlloc.or_ex_ub55_evalFn_p10
+#print axioms MirAlloc.or_ex_ok_full_parsed_p10
+#print axioms MirAlloc.or_ex_ok_empty_parsed_p10
+#print axioms MirAlloc.or_ex_oob43_parsed_p10
+#print axioms MirAlloc.or_ex_oob46_parsed_p10
+#print axioms MirAlloc.or_ex_ub55_parsed_p10
+#print axioms MirAlloc.or_tag_exact_classify_evalFn_p10
+#print axioms MirAlloc.or_tag_exact_classify_parsed_p10
+#print axioms MirAlloc.or_pok_bb_b42
+#print axioms MirAlloc.or_pok_bb_b13
+#print axioms MirAlloc.or_pok_bb_b16
+#print axioms MirAlloc.or_pok_bb_b18
+#print axioms MirAlloc.or_pok_bb_b19
+#print axioms MirAlloc.or_pok_bb
+#print axioms MirAlloc.or_pok_allzero_p10_b42
+#print axioms MirAlloc.or_pok_allzero_p10_b14
+#print axioms MirAlloc.or_pok_allzero_p10_b15
+#print axioms MirAlloc.or_pok_allzero_p10_b18
+#print axioms MirAlloc.or_pok_allzero_p10_b19
+#print axioms MirAlloc.or_pok_allzero0_p10_b42
+#print axioms MirAlloc.or_pok_allzero0_p10_b14
+#print axioms MirAlloc.or_pok_allzero0_p10_b15
+#print axioms MirAlloc.or_pok_allzero0_p10_b18
+#print axioms MirAlloc.or_pok_allzero0_p10_b19
+#print axioms MirAlloc.or_pok_nz_p10_b42
+#print axioms MirAlloc.or_pok_nz_p10_b14
+#print axioms MirAlloc.or_pok_nz_p10_b15
+#print axioms MirAlloc.or_pok_nz_p10_b18
+#print axioms MirAlloc.or_pok_nz_p10_b19
+#print axioms MirAlloc.or_pok_allzero_p10
+#print axioms MirAlloc.or_pok_allzero0_p10
+#print axioms MirAlloc.or_pok_nz_p10
+#print axioms MirAlloc.orst_bb_g5_c8
+#print axioms MirAlloc.orst_bb_g5_c9
+#print axioms MirAlloc.orst_bb_g5
+#print axioms MirAlloc.orst_bb_g4_last
+#print axioms MirAlloc.orst_bb_g4_nl
+#print axioms MirAlloc.orst_bb_g4
+#print axioms MirAlloc.orst_bb_g3_rem0
+#print axioms MirAlloc.orst_bb_g3_remnz
+#print axioms MirAlloc.orst_bb_g3
+#print axioms MirAlloc.orst_bb_g2
+#print axioms MirAlloc.orst_bb_g1
+#print axioms MirAlloc.orst_bb_g0
+#print axioms MirAlloc.orst_bb_g6
+#print axioms MirAlloc.or_to_loop_state_bb

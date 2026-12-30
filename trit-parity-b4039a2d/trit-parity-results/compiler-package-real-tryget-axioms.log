@@ -1,0 +1,9 @@
+=== AuditPackedRealTryGet typecheck ===
+'ExtractPackedRealTryGetProof.try_get_closure_call_once_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractPackedRealTryGetProof.real_try_get_query_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractPackedRealTryGetProof.exists_ok_of_map_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractPackedRealTryGetProof.convRealTernary_eq' does not depend on any axioms
+'ExtractPackedRealTryGetProof.convRealError_eq' does not depend on any axioms
+'ExtractPackedRealTryGetProof.real_read_inv_to_query' depends on axioms: [propext]
+'ExtractPackedRealTryGetProof.real_try_get_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

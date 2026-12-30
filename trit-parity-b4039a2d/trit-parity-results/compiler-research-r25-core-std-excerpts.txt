@@ -1,0 +1,157 @@
+=== core/src/option.rs:1224-1233 (Option::map_or body) sha256=693df7245cf3e669b2c442b62c96c76c43ad1f9cfe79f6bf4306e71c32fa9f5d ===
+1224:     pub const fn map_or<U, F>(self, default: U, f: F) -> U
+1225:     where
+1226:         F: [const] FnOnce(T) -> U + [const] Destruct,
+1227:         U: [const] Destruct,
+1228:     {
+1229:         match self {
+1230:             Some(t) => f(t),
+1231:             None => default,
+1232:         }
+1233:     }
+
+=== core/src/iter/traits/accum.rs:47-58 (integer_sum_product macro impl Sum for $a) sha256=6555f677413d4f09131fb4544f8b4b9780cd9b8398c1495e10cf74be9b3c402b ===
+47: macro_rules! integer_sum_product {
+48:     (@impls $zero:expr, $one:expr, #[$attr:meta], $($a:ty)*) => ($(
+49:         #[$attr]
+50:         impl Sum for $a {
+51:             fn sum<I: Iterator<Item=Self>>(iter: I) -> Self {
+52:                 iter.fold(
+53:                     $zero,
+54:                     #[rustc_inherit_overflow_checks]
+55:                     |a, b| a + b,
+56:                 )
+57:             }
+58:         }
+
+=== core/src/iter/traits/accum.rs:206-206 (integer_sum_product instantiation including usize) sha256=6555f677413d4f09131fb4544f8b4b9780cd9b8398c1495e10cf74be9b3c402b ===
+206: integer_sum_product! { i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize }
+
+=== core/src/iter/adapters/map.rs:84-89 (map_fold closure) sha256=43edceb9d52c0c0da4ecabf3f761081672f2c929aa2aada78686504c16bb68ef ===
+84: fn map_fold<T, B, Acc>(
+85:     mut f: impl FnMut(T) -> B,
+86:     mut g: impl FnMut(Acc, B) -> Acc,
+87: ) -> impl FnMut(Acc, T) -> Acc {
+88:     move |acc, elt| g(acc, f(elt))
+89: }
+
+=== core/src/iter/adapters/map.rs:106-108 (Map::next) sha256=43edceb9d52c0c0da4ecabf3f761081672f2c929aa2aada78686504c16bb68ef ===
+106:     fn next(&mut self) -> Option<B> {
+107:         self.iter.next().map(&mut self.f)
+108:     }
+
+=== core/src/iter/adapters/map.rs:126-131 (Map::fold) sha256=43edceb9d52c0c0da4ecabf3f761081672f2c929aa2aada78686504c16bb68ef ===
+126:     fn fold<Acc, G>(self, init: Acc, g: G) -> Acc
+127:     where
+128:         G: FnMut(Acc, Self::Item) -> Acc,
+129:     {
+130:         self.iter.fold(init, map_fold(self.f, g))
+131:     }
+
+=== core/src/slice/iter/macros.rs:40-60 (is_empty! and len! macros) sha256=8db181ab6087b436dcc4c350efc7283ecc4912e34ca20d8bf7460fca5084c26c ===
+40: macro_rules! is_empty {
+41:     ($self: ident) => {
+42:         if_zst!($self,
+43:             len => len == 0,
+44:             end => $self.ptr == end,
+45:         )
+46:     };
+47: }
+48: 
+49: macro_rules! len {
+50:     ($self: ident) => {{
+51:         if_zst!($self,
+52:             len => len,
+53:             end => {
+54:                 // To get rid of some bounds checks (see `position`), we use ptr_sub instead of
+55:                 // offset_from (Tested by `codegen/slice-position-bounds-check`.)
+56:                 // SAFETY: by the type invariant pointers are aligned and `start <= end`
+57:                 unsafe { end.offset_from_unsigned($self.ptr) }
+58:             },
+59:         )
+60:     }};
+
+=== core/src/slice/iter/macros.rs:157-192 (slice Iter::next macro body) sha256=8db181ab6087b436dcc4c350efc7283ecc4912e34ca20d8bf7460fca5084c26c ===
+157:             fn next(&mut self) -> Option<$elem> {
+158:                 // intentionally not using the helpers because this is
+159:                 // one of the most mono'd things in the library.
+160: 
+161:                 let ptr = self.ptr;
+162:                 let end_or_len = self.end_or_len;
+163:                 // SAFETY: See inner comments. (For some reason having multiple
+164:                 // block breaks inlining this -- if you can fix that please do!)
+165:                 unsafe {
+166:                     if T::IS_ZST {
+167:                         let len = end_or_len.addr();
+168:                         if len == 0 {
+169:                             return None;
+170:                         }
+171:                         // SAFETY: just checked that it's not zero, so subtracting one
+172:                         // cannot wrap.  (Ideally this would be `checked_sub`, which
+173:                         // does the same thing internally, but as of 2025-02 that
+174:                         // doesn't optimize quite as small in MIR.)
+175:                         self.end_or_len = without_provenance_mut(len.unchecked_sub(1));
+176:                     } else {
+177:                         // SAFETY: by type invariant, the `end_or_len` field is always
+178:                         // non-null for a non-ZST pointee.  (This transmute ensures we
+179:                         // get `!nonnull` metadata on the load of the field.)
+180:                         if ptr == crate::intrinsics::transmute::<$ptr, NonNull<T>>(end_or_len) {
+181:                             return None;
+182:                         }
+183:                         // SAFETY: since it's not empty, per the check above, moving
+184:                         // forward one keeps us inside the slice, and this is valid.
+185:                         self.ptr = ptr.add(1);
+186:                     }
+187:                     // SAFETY: Now that we know it wasn't empty and we've moved past
+188:                     // the first one (to avoid giving a duplicate `&mut` next time),
+189:                     // we can give out a reference to it.
+190:                     Some({ptr}.$into_ref())
+191:                 }
+192:             }
+
+=== core/src/slice/iter/macros.rs:254-284 (slice Iter::fold specialized do-while loop) sha256=8db181ab6087b436dcc4c350efc7283ecc4912e34ca20d8bf7460fca5084c26c ===
+254:             fn fold<B, F>(self, init: B, mut f: F) -> B
+255:                 where
+256:                     F: FnMut(B, Self::Item) -> B,
+257:             {
+258:                 // this implementation consists of the following optimizations compared to the
+259:                 // default implementation:
+260:                 // - do-while loop, as is llvm's preferred loop shape,
+261:                 //   see https://releases.llvm.org/16.0.0/docs/LoopTerminology.html#more-canonical-loops
+262:                 // - bumps an index instead of a pointer since the latter case inhibits
+263:                 //   some optimizations, see #111603
+264:                 // - avoids Option wrapping/matching
+265:                 if is_empty!(self) {
+266:                     return init;
+267:                 }
+268:                 let mut acc = init;
+269:                 let mut i = 0;
+270:                 let len = len!(self);
+271:                 loop {
+272:                     // SAFETY: the loop iterates `i in 0..len`, which always is in bounds of
+273:                     // the slice allocation
+274:                     acc = f(acc, unsafe { & $( $mut_ )? *self.ptr.add(i).as_ptr() });
+275:                     // SAFETY: `i` can't overflow since it'll only reach usize::MAX if the
+276:                     // slice had that length, in which case we'll break out of the loop
+277:                     // after the increment
+278:                     i = unsafe { i.unchecked_add(1) };
+279:                     if i == len {
+280:                         break;
+281:                     }
+282:                 }
+283:                 acc
+284:             }
+
+=== core/src/num/uint_macros.rs:161-163 (u64 count_ones = intrinsics::ctpop) sha256=a46db2d975bcc5365f741333f3ff323ec3a18baa2901dec1b158d381b58f975b ===
+161:         pub const fn count_ones(self) -> u32 {
+162:             return intrinsics::ctpop(self);
+163:         }
+
+=== core/src/iter/traits/iterator.rs:3701-3707 (Iterator::sum default body) sha256=3133c1c06e4c36ee1267098b84aecc80563743f334f733a71b90d05f69a7121f ===
+3701:     fn sum<S>(self) -> S
+3702:     where
+3703:         Self: Sized,
+3704:         S: [const] Sum<Self::Item>,
+3705:     {
+3706:         Sum::sum(self)
+3707:     }

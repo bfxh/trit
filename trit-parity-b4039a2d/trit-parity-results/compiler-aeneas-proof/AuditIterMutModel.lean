@@ -1,0 +1,27 @@
+import IterMutAdapterModelProofs
+#print axioms IterMutModelProof.slice_setAtNat_val
+#print axioms IterMutModelProof.enumerateIterMutBack_none
+#print axioms IterMutModelProof.enumerateIterMutBack_some_val
+#print axioms IterMutModelProof.enumerateIterMutBack_ignores_returned_index
+#print axioms IterMutModelProof.enumerateIterMutBack_writebacks_commute
+#print axioms IterMutModelProof.enumerateIterMutNext_lt_spec
+#print axioms IterMutModelProof.enumerateIterMutNext_ge_none
+#print axioms IterMutModelProof.enumerateIterMutStart_spec
+#print axioms IterMutModelProof.nthOpt_lt
+#print axioms IterMutModelProof.mNext_rejected_with_live_loan
+#print axioms IterMutModelProof.mNext_idle_some_spec
+#print axioms IterMutModelProof.mNext_idle_exhausted_spec
+#print axioms IterMutModelProof.mLoanWrite_some_fields
+#print axioms IterMutModelProof.mLoanWrite_wrong_token_none
+#print axioms IterMutModelProof.mLoanWrite_no_loan_none
+#print axioms IterMutModelProof.mLoanEnd_some_fields
+#print axioms IterMutModelProof.mLoanEnd_wrong_token_none
+#print axioms IterMutModelProof.mNext_preserves_WfLoan
+#print axioms IterMutModelProof.mLoanWrite_preserves_WfLoan
+#print axioms IterMutModelProof.mLoanEnd_preserves_WfLoan
+#print axioms IterMutModelProof.mLoanWrite_self_loan_eq
+#print axioms IterMutModelProof.mLoanEnd_self_loan_eq
+#print axioms IterMutModelProof.mLoanWrite_loan_index_value
+#print axioms IterMutModelProof.mLoanWrite_other_index_unchanged
+#print axioms IterMutModelProof.loan_cycle_write_persists_and_next_advances
+#print axioms IterMutModelProof.enumerateIterMut_matches_loan_cycle

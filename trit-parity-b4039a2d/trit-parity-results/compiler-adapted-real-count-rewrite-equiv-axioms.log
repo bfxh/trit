@@ -1,0 +1,6 @@
+=== AuditCountRewriteEquiv typecheck ===
+'ExtractAdaptedRealCount.idxLoopSum_eq_total_add_map_sum' depends on axioms: [propext, Quot.sound]
+'ExtractAdaptedRealCount.idxLoopSum_zero_eq_map_sum' depends on axioms: [propext, Quot.sound]
+'ExtractAdaptedRealCount.count_unknowns_refines_map_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealCount.count_unknowns_refines_idx_loop_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

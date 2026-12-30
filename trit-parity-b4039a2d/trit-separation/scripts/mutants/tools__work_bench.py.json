@@ -1,0 +1,14 @@
+[
+ {
+  "name": "work_bench: 根目录包含判定 or 写成 and",
+  "file": "tools/work_bench.py",
+  "old": "    if root.resolve() not in target.parents and target != root.resolve():",
+  "new": "    if root.resolve() not in target.parents or target != root.resolve():",
+  "pkg": "tools/work_bench.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "-SelfTest"
+  ]
+ }
+]

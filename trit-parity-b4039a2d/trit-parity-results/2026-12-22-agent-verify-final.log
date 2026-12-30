@@ -1,0 +1,25 @@
+WORKDIR: E:\tmp\trit-parity-20261222.B0tOpE
+COMMAND: E:\tmp\trit-parity-python.XxTA1G\Scripts\python.exe tools/agent_verify.py -Root . -Changed crates/trit-core/src/pack.rs,crates/trit-core/src/pack/pack_alloc.rs,crates/trit-core/src/pack/pack_decode.rs,crates/trit-core/src/pack/pack_encode.rs,crates/trit-core/src/value.rs,crates/trit-mdd/examples/mod3_parity.rs,crates/trit-ops/src/pack.rs,docs/README.md,docs/research/TRIT-MOD3-DEGREE.md,docs/research/TRIT-PARITY.md,lean/TritFormal.lean,lean/TritFormal/TritMod3.lean,lean/TritFormal/TritParity.lean,lean/TritFormal/TritSketch.lean,scripts/god_object_surface.json,scripts/ledger-snapshot/CLAIMS.md,scripts/ledger-snapshot/LEDGER.md,scripts/module_budget_baseline.json,scripts/mutants/scripts__release.py.json,scripts/mutants/trit-core.json,scripts/release.py,tools/refactor_guard.py,tools/selftest.ps1,tools/tests/test_refactor_guard.py -Lang rust -DryRun --brief -Receipt C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-parity-results\2026-12-22-agent-verify-final.json
+memory: 未初始化（项目没有 .agent/memory），跳过
+  timeline: 5 条到期，需要重新确认（不是自动关闭）
+    [limitation/open] lac1ec29f Node 适配器只在 fixture 上验证过
+        首次 2026-11-19  已存活 32.6d  发生 1 次  上次 2026-11-19
+    [boundary/open] b27761469 Rust 受影响分析只到包级，改一个模块要跑整包
+        首次 2026-11-19  已存活 32.6d  发生 1 次  上次 2026-11-19
+    [risk/open] r4c77dcdf 跨语言调用边未建模，只能靠 -AssumeIsolated 声明
+        首次 2026-11-19  已存活 32.6d  发生 1 次  上次 2026-11-19
+    [boundary/open] b540d8a40 policy 是命令分类器，不是内核沙箱
+        首次 2026-11-19  已存活 32.6d  发生 1 次  上次 2026-11-19
+    [limitation/open] l4839d875 journal 只覆盖 Root 之下的树
+        首次 2026-11-19  已存活 32.6d  发生 1 次  上次 2026-11-19
+  提示：到期项要么 resolve（带证据），要么 touch（还是存在），要么 accept（本轮不做但给定新期限）
+constraints: scope-matched 6/8 rule(s) (pruned 2 out-of-scope)
+constraints: WARN [no-new-unwrap] crates/trit-core/src/pack.rs (3 line(s)): unpack_into(&bytes, values.len(), &mut out).unwrap();
+constraints: BLOCK [public-api-change] crates/trit-core/src/pack.rs (9 line(s)): pub fn pack_into(values: &[Ternary], out: &mut [u8]) -> Result<(), PackError> {
+                      公开面变化会波及所有调用方与集成测试；确认要改就 -Allow public-api-change
+constraints: BLOCK [public-api-change] crates/trit-core/src/pack/pack_alloc.rs (1 line(s)): pub fn unpack(bytes: &[u8], len: usize) -> Result<Vec<Ternary>, PackError> {
+                      公开面变化会波及所有调用方与集成测试；确认要改就 -Allow public-api-change
+constraints: 拒绝 -- 2 条禁止操作（warn 1 条）
+agent-verify: 拒绝 -- 改动触碰了本仓的禁止操作（见上）
+
+EXIT: 1

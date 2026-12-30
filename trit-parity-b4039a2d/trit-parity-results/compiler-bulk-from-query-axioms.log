@@ -1,0 +1,12 @@
+=== ExtractBulkFromQuery axioms ===
+'ExtractBulkFromQuery.try_get_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.try_get_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.get_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.get_ge_panic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.try_word_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.is_binary_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.to_bools_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.try_from_binary_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.try_from_binary_construct_wrapper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.from_binary_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

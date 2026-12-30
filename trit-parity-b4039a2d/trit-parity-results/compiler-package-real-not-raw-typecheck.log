@@ -1,0 +1,18 @@
+=== raw-notop ===
+Raw.lean:51:10: error: Type mismatch
+  core.slice.iter.IteratorIterMut.next
+has type
+  core.slice.iter.IterMut ?m.3 →
+    Result
+      (Option ?m.3 ×
+        core.slice.iter.IterMut ?m.3 × (core.slice.iter.IterMut ?m.3 → Option ?m.3 → core.slice.iter.IterMut ?m.3))
+but is expected to have type
+  core.slice.iter.IterMut T → Result (Option T × core.slice.iter.IterMut T)
+Raw.lean:144:7: error(lean.unknownIdentifier): Unknown constant `Aeneas.Std.core.slice.iter.IterMut.Insts.CoreIterTraitsIteratorIteratorMutAT`
+Raw.lean:141:5: error: expected a product type, got
+  core.iter.adapters.enumerate.Enumerate (core.slice.iter.IterMut U64)
+Raw.lean:127:2: warning: declaration uses `sorry`
+Raw.lean:195:7: error(lean.unknownIdentifier): Unknown constant `Aeneas.Std.core.slice.iter.IterMut.Insts.CoreIterTraitsIteratorIteratorMutAT`
+Raw.lean:189:67: error: expected a product type, got
+  core.iter.adapters.enumerate.Enumerate (core.slice.iter.IterMut U64)
+EXIT=1

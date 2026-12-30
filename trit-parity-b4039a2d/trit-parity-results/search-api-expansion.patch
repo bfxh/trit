@@ -1,0 +1,1671 @@
+diff --git a/crates/trit-mdd/examples/mod3_parity.rs b/crates/trit-mdd/examples/mod3_parity.rs
+index d926d343..69b6dbc6 100644
+--- a/crates/trit-mdd/examples/mod3_parity.rs
++++ b/crates/trit-mdd/examples/mod3_parity.rs
+@@ -2,7 +2,10 @@
+ //! Symbol labels follow TritMod3.val3, not Ternary::index. No K3 operations.
+ #![forbid(unsafe_code)]
+ 
+-use std::collections::HashMap;
++mod mod3_search;
++
++#[cfg(test)]
++use mod3_search::search;
+ use std::hint::black_box;
+ use std::time::Instant;
+ use trit_core::{Ternary, TriVec};
+@@ -112,132 +115,6 @@ fn check(word: &[Ternary]) {
+     assert_eq!((z, packed(&x), planes(&x)), (y, y, y));
+ }
+ 
+-// Two independent exact optimizers. Each mask is a parity on a packed
+-// dual-rail word. The constant complement only exchanges the two children.
+-struct Instance {
+-    colors: [u32; 3],
+-    cuts: Vec<u32>,
+-    separation: Vec<u64>,
+-    bad: u64,
+-}
+-
+-impl Instance {
+-    fn new(n: usize) -> Self {
+-        assert!((1..=3).contains(&n));
+-        let mut colors = [0u32; 3];
+-        let mut inputs = Vec::new();
+-        for j in 0..3usize.pow(n as u32) {
+-            let mut v = j;
+-            let mut x = 0u32;
+-            let mut s = 0;
+-            for i in 0..n {
+-                let d = v % 3;
+-                x |= (d as u32) << (2 * i);
+-                s += d;
+-                v /= 3;
+-            }
+-            inputs.push((x, s % 3));
+-            colors[s % 3] |= 1 << j;
+-        }
+-        let mut bad = 0;
+-        for &(x, a) in &inputs {
+-            for &(y, b) in &inputs {
+-                if a != b {
+-                    bad |= 1u64 << (x ^ y);
+-                }
+-            }
+-        }
+-        let masks = 1u32..(1 << (2 * n));
+-        let cuts = masks
+-            .clone()
+-            .map(|m| {
+-                inputs
+-                    .iter()
+-                    .enumerate()
+-                    .fold(0, |w, (j, &(x, _))| w | (((x & m).count_ones() & 1) << j))
+-            })
+-            .collect();
+-        let separation = masks
+-            .clone()
+-            .map(|m| {
+-                masks
+-                    .clone()
+-                    .fold(0, |set, d| set | (u64::from((m & d).count_ones() & 1) << d))
+-            })
+-            .collect();
+-        Self {
+-            colors,
+-            cuts,
+-            separation,
+-            bad,
+-        }
+-    }
+-
+-    // Maximum correct labels at fixed depth, including approximate trees.
+-    fn best(&self, s: u32, d: u32, memo: &mut HashMap<(u32, u32), u32>) -> u32 {
+-        let mut best = self
+-            .colors
+-            .iter()
+-            .map(|&c| (s & c).count_ones())
+-            .max()
+-            .unwrap();
+-        if d == 0 || best == s.count_ones() {
+-            return best;
+-        }
+-        if let Some(&v) = memo.get(&(s, d)) {
+-            return v;
+-        }
+-        for &q in &self.cuts {
+-            let l = s & q;
+-            if l == 0 || l == s {
+-                continue;
+-            }
+-            best = best.max(self.best(l, d - 1, memo) + self.best(s ^ l, d - 1, memo));
+-            if best == s.count_ones() {
+-                break;
+-            }
+-        }
+-        memo.insert((s, d), best);
+-        best
+-    }
+-
+-    // Minimum cover of all conflicting pairs, keyed by their XOR difference.
+-    fn fixed(&self, s: u64, memo: &mut HashMap<u64, u32>) -> u32 {
+-        if s == 0 {
+-            return 0;
+-        }
+-        if let Some(&v) = memo.get(&s) {
+-            return v;
+-        }
+-        let v = self
+-            .separation
+-            .iter()
+-            .filter(|&&q| s & q != 0)
+-            .map(|&q| 1 + self.fixed(s & !q, memo))
+-            .min()
+-            .unwrap();
+-        memo.insert(s, v);
+-        v
+-    }
+-}
+-
+-fn search(n: usize) -> (Vec<u32>, u32) {
+-    let t = Instance::new(n);
+-    let all = t.colors.iter().fold(0, |s, &c| s | c);
+-    let mut memo = HashMap::new();
+-    let mut hits = Vec::new();
+-    for d in 0..=2 * n as u32 {
+-        let h = t.best(all, d, &mut memo);
+-        assert!(3 * h <= all.count_ones() + ((1 << d) - 1) * (2 << n));
+-        hits.push(h);
+-        if h == all.count_ones() {
+-            break;
+-        }
+-    }
+-    assert_eq!(hits.last(), Some(&all.count_ones()));
+-    (hits, t.fixed(t.bad, &mut HashMap::new()))
+-}
+-
+ fn random_word(n: usize, seed: &mut u64) -> Vec<Ternary> {
+     (0..n)
+         .map(|_| {
+@@ -294,14 +171,7 @@ fn bench(n: usize) {
+ }
+ 
+ fn main() {
+-    for n in 1..=3 {
+-        let (hits, fixed) = search(n);
+-        assert_eq!((hits.len() - 1, fixed as usize), (n + 1, 2 * n));
+-        println!(
+-            "n={n} optimal_hits_by_depth={hits:?} adaptive={} fixed={fixed}",
+-            hits.len() - 1
+-        );
+-    }
++    mod3_search::main();
+     println!("verified={} legal words (n=0..11)", sweep());
+     for n in [64, 4096, 65537, 1_048_576] {
+         bench(n);
+@@ -320,13 +190,21 @@ mod tests {
+     #[test]
+     fn independently_optimal() {
+         for n in 1..=3 {
+-            let (hits, fixed) = search(n);
+-            assert_eq!((hits.len() - 1, fixed as usize), (n + 1, 2 * n));
++            let (hits, masks, _) = search(n);
++            assert_eq!((hits.len() - 1, masks.len()), (n + 1, 2 * n));
+             assert_eq!(hits[0], 3u32.pow(n as u32 - 1));
+             assert!(hits.windows(2).all(|p| p[0] <= p[1]));
+         }
+     }
+ 
++    #[test]
++    fn four_trits_are_independently_optimal() {
++        let (hits, masks, _) = search(4);
++        assert_eq!((hits.len() - 1, masks.len()), (5, 8));
++        assert_eq!(hits[0], 27);
++        assert_eq!(hits.last(), Some(&81));
++    }
++
+     #[test]
+     fn invalid_extension_counterexample() {
+         // n=1, c=1. Full ANF coefficient = XOR of all truth-table values.
+diff --git a/crates/trit-mdd/examples/mod3_search.rs b/crates/trit-mdd/examples/mod3_search.rs
+new file mode 100644
+index 00000000..f77e37fe
+--- /dev/null
++++ b/crates/trit-mdd/examples/mod3_search.rs
+@@ -0,0 +1,458 @@
++#![forbid(unsafe_code)]
++
++use std::collections::{HashMap, HashSet};
++
++const MAX_N: usize = 4;
++
++#[derive(Clone, Copy, Default)]
++struct Differences([u64; 4]);
++
++impl Differences {
++    fn insert(&mut self, value: u16) {
++        self.0[value as usize / 64] |= 1 << (value as usize % 64);
++    }
++
++    fn contains(self, value: u16) -> bool {
++        self.0[value as usize / 64] & (1 << (value as usize % 64)) != 0
++    }
++
++    fn count(self) -> u32 {
++        self.0.iter().map(|word| word.count_ones()).sum()
++    }
++
++    fn without(self, other: Self) -> Self {
++        Self(std::array::from_fn(|i| self.0[i] & !other.0[i]))
++    }
++
++    fn intersects(self, other: Self) -> bool {
++        self.0.iter().zip(other.0).any(|(a, b)| a & b != 0)
++    }
++}
++
++#[derive(Debug)]
++enum Tree {
++    Leaf(usize),
++    Query(u16, Box<Tree>, Box<Tree>),
++}
++
++impl Tree {
++    fn run(&self, input: u16) -> usize {
++        match self {
++            Self::Leaf(color) => *color,
++            Self::Query(mask, yes, no) => {
++                if (input & mask).count_ones() & 1 != 0 {
++                    yes.run(input)
++                } else {
++                    no.run(input)
++                }
++            }
++        }
++    }
++
++    fn depth(&self) -> u32 {
++        match self {
++            Self::Leaf(_) => 0,
++            Self::Query(_, yes, no) => 1 + yes.depth().max(no.depth()),
++        }
++    }
++
++    fn certificate(&self) -> String {
++        match self {
++            Self::Leaf(color) => format!("[\"leaf\",{color}]"),
++            Self::Query(mask, yes, no) => format!(
++                "[\"xor\",{mask},{},{}]",
++                yes.certificate(),
++                no.certificate()
++            ),
++        }
++    }
++}
++
++struct Instance {
++    n: usize,
++    inputs: Vec<(u16, usize)>,
++    colors: [u128; 3],
++    cuts: Vec<(u16, u128)>,
++    separation: Vec<(u16, Differences)>,
++    bad: Differences,
++}
++
++impl Instance {
++    fn new(n: usize) -> Self {
++        assert!((1..=MAX_N).contains(&n));
++        let mut inputs = Vec::new();
++        let mut colors = [0u128; 3];
++        for index in 0..3usize.pow(n as u32) {
++            let mut digits = index;
++            let mut input = 0u16;
++            let mut color = 0;
++            for i in 0..n {
++                let digit = digits % 3;
++                input |= (digit as u16) << (2 * i);
++                color += digit;
++                digits /= 3;
++            }
++            inputs.push((input, color % 3));
++            colors[color % 3] |= 1u128 << index;
++        }
++        let mut bad = Differences::default();
++        for &(x, a) in &inputs {
++            for &(y, b) in &inputs {
++                if a != b {
++                    bad.insert(x ^ y);
++                }
++            }
++        }
++        let masks = 1u16..(1 << (2 * n));
++        let cuts = masks
++            .clone()
++            .map(|mask| {
++                let cut = inputs.iter().enumerate().fold(0, |cut, (j, &(x, _))| {
++                    cut | (u128::from((x & mask).count_ones() & 1) << j)
++                });
++                (mask, cut)
++            })
++            .collect();
++        let separation = masks
++            .clone()
++            .map(|mask| {
++                let mut covered = Differences::default();
++                for difference in masks.clone() {
++                    if (mask & difference).count_ones() & 1 != 0 {
++                        covered.insert(difference);
++                    }
++                }
++                (mask, covered)
++            })
++            .collect();
++        let instance = Self {
++            n,
++            inputs,
++            colors,
++            cuts,
++            separation,
++            bad,
++        };
++        instance.verify_root_reduction();
++        instance
++    }
++
++    fn all(&self) -> u128 {
++        self.colors.iter().fold(0, |all, color| all | color)
++    }
++
++    fn majority(&self, state: u128) -> (u32, usize) {
++        self.colors
++            .iter()
++            .enumerate()
++            .map(|(color, mask)| ((state & mask).count_ones(), color))
++            .max()
++            .unwrap()
++    }
++
++    fn root_masks(&self) -> Vec<u16> {
++        (1..=self.n)
++            .map(|k| (0..k).fold(0, |mask, i| mask | (1 << (2 * i))))
++            .collect()
++    }
++
++    fn transport(&self, input: u16, mask: u16) -> u16 {
++        let active = |i: &usize| (mask >> (2 * i)) & 3 != 0;
++        let order = (0..self.n)
++            .filter(active)
++            .chain((0..self.n).filter(|i| !active(i)));
++        order.enumerate().fold(0, |output, (j, i)| {
++            let shift = match (mask >> (2 * i)) & 3 {
++                2 => 2,
++                3 => 1,
++                _ => 0,
++            };
++            let digit = (input >> (2 * i)) & 3;
++            let digit = if digit == 3 { 3 } else { (digit + shift) % 3 };
++            output | (digit << (2 * j))
++        })
++    }
++
++    fn verify_root_reduction(&self) {
++        // A checked affine bijection preserves every allowed future parity query.
++        for &(mask, _) in &self.cuts {
++            let k = (0..self.n).filter(|i| (mask >> (2 * i)) & 3 != 0).count();
++            let representative = self.root_masks()[k - 1];
++            let phase = (0..self.n).filter(|i| (mask >> (2 * i)) & 3 == 3).count() & 1;
++            let shift: usize = (0..self.n)
++                .map(|i| match (mask >> (2 * i)) & 3 {
++                    2 => 2,
++                    3 => 1,
++                    _ => 0,
++                })
++                .sum();
++            let offset = self.transport(0, mask);
++            let basis: Vec<_> = (0..2 * self.n)
++                .map(|i| self.transport(1 << i, mask) ^ offset)
++                .collect();
++            let mut seen = Differences::default();
++            for input in 0..(1 << (2 * self.n)) {
++                let output = self.transport(input, mask);
++                let affine = basis.iter().enumerate().fold(offset, |x, (i, vector)| {
++                    if input & (1 << i) != 0 { x ^ vector } else { x }
++                });
++                assert_eq!(output, affine);
++                assert!(!seen.contains(output));
++                seen.insert(output);
++            }
++            for &(input, color) in &self.inputs {
++                let output = self.transport(input, mask);
++                let output_color: usize = (0..self.n)
++                    .map(|i| usize::from((output >> (2 * i)) & 3))
++                    .sum();
++                assert_eq!(output_color % 3, (color + shift) % 3);
++                assert_eq!(
++                    (input & mask).count_ones() as usize & 1,
++                    ((output & representative).count_ones() as usize & 1) ^ phase
++                );
++            }
++        }
++    }
++
++    fn best(
++        &self,
++        state: u128,
++        depth: u32,
++        memo: &mut HashMap<(u128, u32), u32>,
++        reduced: bool,
++    ) -> u32 {
++        let mut best = self.majority(state).0;
++        if depth == 0 || best == state.count_ones() {
++            return best;
++        }
++        if let Some(&hits) = memo.get(&(state, depth)) {
++            return hits;
++        }
++        let roots = self.root_masks();
++        let mut seen = HashSet::new();
++        for &(mask, cut) in &self.cuts {
++            if reduced && state == self.all() && !roots.contains(&mask) {
++                continue;
++            }
++            let yes = state & cut;
++            let no = state ^ yes;
++            if yes == 0 || no == 0 || !seen.insert(yes.min(no)) {
++                continue;
++            }
++            let hits =
++                self.best(yes, depth - 1, memo, reduced) + self.best(no, depth - 1, memo, reduced);
++            best = best.max(hits);
++            if best == state.count_ones() {
++                break;
++            }
++        }
++        memo.insert((state, depth), best);
++        best
++    }
++
++    fn witness(
++        &self,
++        state: u128,
++        depth: u32,
++        memo: &mut HashMap<(u128, u32), u32>,
++        reduced: bool,
++    ) -> Tree {
++        let best = self.best(state, depth, memo, reduced);
++        let (majority, color) = self.majority(state);
++        if best == majority {
++            return Tree::Leaf(color);
++        }
++        let roots = self.root_masks();
++        for &(mask, cut) in &self.cuts {
++            if reduced && state == self.all() && !roots.contains(&mask) {
++                continue;
++            }
++            let yes = state & cut;
++            let no = state ^ yes;
++            if yes != 0
++                && no != 0
++                && self.best(yes, depth - 1, memo, reduced)
++                    + self.best(no, depth - 1, memo, reduced)
++                    == best
++            {
++                return Tree::Query(
++                    mask,
++                    Box::new(self.witness(yes, depth - 1, memo, reduced)),
++                    Box::new(self.witness(no, depth - 1, memo, reduced)),
++                );
++            }
++        }
++        unreachable!("the exact recurrence must have a maximizing query")
++    }
++
++    fn fixed(&self) -> Vec<u16> {
++        let mut basis = [0u16; 8];
++        let mut rank = 0;
++        for difference in 1..(1 << (2 * self.n)) {
++            if !self.bad.contains(difference) {
++                continue;
++            }
++            let mut vector = difference;
++            for i in (0..8).rev() {
++                if vector & (1 << i) == 0 {
++                    continue;
++                }
++                if basis[i] != 0 {
++                    vector ^= basis[i];
++                } else {
++                    basis[i] = vector;
++                    rank += 1;
++                    break;
++                }
++            }
++        }
++        // Cardinality certifies that every nonzero vector in the span conflicts.
++        assert_eq!(self.bad.count(), (1u32 << rank) - 1);
++        let mut remaining = self.bad;
++        let mut masks = Vec::new();
++        while remaining.count() != 0 {
++            let &(mask, covered) = self
++                .separation
++                .iter()
++                .find(|(_, covered)| remaining.intersects(*covered))
++                .unwrap();
++            masks.push(mask);
++            remaining = remaining.without(covered);
++        }
++        assert_eq!(masks.len(), rank);
++        for &(x, a) in &self.inputs {
++            for &(y, b) in &self.inputs {
++                if a != b {
++                    assert!(
++                        masks
++                            .iter()
++                            .any(|mask| ((x ^ y) & mask).count_ones() & 1 != 0)
++                    );
++                }
++            }
++        }
++        masks
++    }
++}
++
++fn solve(n: usize, reduced: bool) -> (Vec<u32>, Vec<u16>, Vec<String>) {
++    let instance = Instance::new(n);
++    let all = instance.all();
++    let mut memo = HashMap::new();
++    let mut hits = Vec::new();
++    let mut certificates = Vec::new();
++    for depth in 0..=2 * n as u32 {
++        let correct = instance.best(all, depth, &mut memo, reduced);
++        assert!(3 * correct <= all.count_ones() + ((1 << depth) - 1) * (2 << n));
++        let tree = instance.witness(all, depth, &mut memo, reduced);
++        assert!(tree.depth() <= depth);
++        assert_eq!(
++            instance
++                .inputs
++                .iter()
++                .filter(|&&(x, color)| tree.run(x) == color)
++                .count(),
++            correct as usize
++        );
++        hits.push(correct);
++        certificates.push(tree.certificate());
++        if correct == all.count_ones() {
++            break;
++        }
++    }
++    assert_eq!(hits.last(), Some(&all.count_ones()));
++    (hits, instance.fixed(), certificates)
++}
++
++pub fn search(n: usize) -> (Vec<u32>, Vec<u16>, Vec<String>) {
++    solve(n, true)
++}
++
++pub fn main() {
++    let args: Vec<_> = std::env::args().skip(1).collect();
++    let selected = match args.as_slice() {
++        [] => (1..=MAX_N).collect::<Vec<_>>(),
++        [flag] if flag == "--help" => {
++            println!("usage: mod3_search [--n 1..={MAX_N}]");
++            return;
++        }
++        [flag, value] if flag == "--n" => match value.parse::<usize>() {
++            Ok(n) if (1..=MAX_N).contains(&n) => vec![n],
++            _ => {
++                eprintln!("--n must be in 1..={MAX_N}");
++                std::process::exit(2);
++            }
++        },
++        _ => {
++            eprintln!("usage: mod3_search [--n 1..={MAX_N}]");
++            std::process::exit(2);
++        }
++    };
++    for n in selected {
++        let (hits, masks, certificates) = search(n);
++        println!(
++            "n={n} optimal_hits_by_depth={hits:?} adaptive={} fixed={}",
++            hits.len() - 1,
++            masks.len()
++        );
++        println!("n={n} fixed_masks={masks:?}");
++        for (depth, certificate) in certificates.iter().enumerate() {
++            println!(
++                "n={n} depth={depth} hits={} certificate={certificate}",
++                hits[depth]
++            );
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn legacy_curves_match_unreduced_search() {
++        for (n, expected) in [
++            (1, vec![1, 2, 3]),
++            (2, vec![3, 5, 8, 9]),
++            (3, vec![9, 13, 19, 24, 27]),
++        ] {
++            assert_eq!(solve(n, false).0, expected);
++            assert_eq!(search(n).0, expected);
++        }
++    }
++
++    #[test]
++    fn four_trits_have_full_exact_certificates() {
++        let (hits, masks, certificates) = search(4);
++        assert_eq!(hits, vec![27, 35, 47, 61, 75, 81]);
++        assert_eq!(hits.len() - 1, 5);
++        assert_eq!(hits[0], 27);
++        assert_eq!(hits.last(), Some(&81));
++        assert_eq!(masks.len(), 8);
++        assert_eq!(certificates.len(), hits.len());
++        assert!(hits.windows(2).all(|pair| pair[0] <= pair[1]));
++    }
++
++    #[test]
++    fn every_root_query_has_a_checked_affine_transport() {
++        for n in 1..=MAX_N {
++            Instance::new(n).verify_root_reduction();
++        }
++    }
++
++    #[test]
++    fn unsupported_sizes_are_rejected() {
++        for n in [0, 5, usize::MAX] {
++            assert!(std::panic::catch_unwind(|| Instance::new(n)).is_err());
++        }
++    }
++
++    #[test]
++    fn conflicting_difference_span_is_complete() {
++        for n in 1..=MAX_N {
++            let instance = Instance::new(n);
++            assert_eq!(instance.bad.count(), (1 << (2 * n)) - 1);
++            assert_eq!(instance.fixed().len(), 2 * n);
++        }
++    }
++}
+diff --git a/docs/research/TRIT-PARITY.md b/docs/research/TRIT-PARITY.md
+index 6d39529f..00619651 100644
+--- a/docs/research/TRIT-PARITY.md
++++ b/docs/research/TRIT-PARITY.md
+@@ -90,15 +90,19 @@ P ≥ 2/3  ⇒  3ⁿ ≤ (2ᵈ - 1) 2ⁿ⁺¹
+ 
+ ## 独立验证和二进制宿主读数
+ 
+-[D] [Rust 例程](../../crates/trit-mdd/examples/mod3_parity.rs) 的最优化器不调用上述构造。
+-自适应端枚举全部非零双轨掩码，以剩余输入集合和预算为状态，叶子选多数标签；固定端
+-求覆盖全部异色对 XOR 差的最少掩码。两边都不预先填入最优次数。
++[D] [独立搜索器](../../crates/trit-mdd/examples/mod3_search.rs) 与 [原例程](../../crates/trit-mdd/examples/mod3_parity.rs) 不调用上述最优构造，也不预先填入最优次数。
++2026-12-22 扩展至 n=4：以合法输入集合和预算为状态，枚举非零双轨 XOR；仅在根节点
++使用已逐点验算的仿射双射与余数平移，把等价首问归到按支持大小分类的代表。n≤3 另与
++未约简枚举对拍。每个预算都输出决策树证书，并在全部合法输入上重放正确数与深度。
++固定端独立枚举异色输入对的 XOR 差，验证其恰好覆盖生成空间的全部非零向量，再用
++空间秩作下界、实际测量掩码作上界证书。搜索器明确限制 n=1..4，不把更大规模冒充精确结果。
+ 
+ | n | 预算 d 从 0 开始的最优正确数（到首次全对） | 自适应 | 固定 |
+ |---:|---|---:|---:|
+ | 1 | 1, 2, 3 | 2 | 2 |
+ | 2 | 3, 5, 8, 9 | 3 | 4 |
+ | 3 | 9, 13, 19, 24, 27 | 4 | 6 |
++| 4 | 27, 35, 47, 61, 75, 81 | 5 | 8 |
+ 
+ [B] **把问答序列变成一次整字加法。** 低位在前，`A,B` 是两个 64 位平面，
+ `P=0xaaaaaaaaaaaaaaaa`。令 `G=(~A)&(B XOR P)`，带溢出地加 `(A|G)+G`。
+@@ -155,6 +159,6 @@ python scripts/sync_handoff_snapshot.py --check
+ ## 未证栏
+ 
+ - [D] 单一判定位的一般精确深度在 n 和 n+1 之间；随机界没有匹配上界；有限轮自适应折中未解。
+-- [D] 两个最优计数器只跑到 n=3。一般结论依靠 Lean 的归纳与计数，不是把小样本外推。
++- [D] 独立精确计数与证书已跑到 n=4；n≥5 尚未独立穷尽。一般结论依靠 Lean 的归纳与计数，不是把小样本外推。
+ - [B] 还没有从 Rust 的指针、尾位不变量到 Lean 的端到端精化；还需形式化实现和编译桥。
+ - [A/D] 不含非线性全局探针、原生器件速度和能耗；历史优先权需继续查阅全文并独立同行复核。
+diff --git a/scripts/god_object_surface.json b/scripts/god_object_surface.json
+index 02c72f2d..80a8fc54 100644
+--- a/scripts/god_object_surface.json
++++ b/scripts/god_object_surface.json
+@@ -1197,9 +1197,13 @@
+     "crates/trit-machines/src/vm.rs::type::Limits": 2,
+     "crates/trit-machines/src/vm.rs::type::Op": 0,
+     "crates/trit-machines/src/vm.rs::type::RunReport": 5,
+-    "crates/trit-mdd/examples/mod3_parity.rs::impl::Instance": 0,
+     "crates/trit-mdd/examples/mod3_parity.rs::type::Hidden": 0,
+-    "crates/trit-mdd/examples/mod3_parity.rs::type::Instance": 0,
++    "crates/trit-mdd/examples/mod3_search.rs::impl::Differences": 0,
++    "crates/trit-mdd/examples/mod3_search.rs::impl::Instance": 0,
++    "crates/trit-mdd/examples/mod3_search.rs::impl::Tree": 0,
++    "crates/trit-mdd/examples/mod3_search.rs::type::Differences": 0,
++    "crates/trit-mdd/examples/mod3_search.rs::type::Instance": 0,
++    "crates/trit-mdd/examples/mod3_search.rs::type::Tree": 0,
+     "crates/trit-mdd/src/cert.rs::impl::Certificate": 1,
+     "crates/trit-mdd/src/cert.rs::impl::Verdict": 2,
+     "crates/trit-mdd/src/cert.rs::type::AssignmentWitness": 4,
+diff --git a/scripts/module_budget_baseline.json b/scripts/module_budget_baseline.json
+index 13fce89c..d60240c5 100644
+--- a/scripts/module_budget_baseline.json
++++ b/scripts/module_budget_baseline.json
+@@ -4876,7 +4876,11 @@
+     },
+     {
+       "file": "crates/trit-mdd/examples/mod3_parity.rs",
+-      "lines": 381
++      "lines": 259
++    },
++    {
++      "file": "crates/trit-mdd/examples/mod3_search.rs",
++      "lines": 458
+     },
+     {
+       "file": "crates/trit-mdd/src/cert.rs",
+diff --git a/scripts/mutants/tools__constraints.py.json b/scripts/mutants/tools__constraints.py.json
+index e2403874..6cd4161e 100644
+--- a/scripts/mutants/tools__constraints.py.json
++++ b/scripts/mutants/tools__constraints.py.json
+@@ -10,5 +10,17 @@
+   "test_args": [
+    "--self-test"
+   ]
++ },
++ {
++  "name": "constraints: 公开 API 迁移不验证路径和签名",
++  "file": "tools/constraints.py",
++  "old": "and path in preserved):",
++  "new": "and True):",
++  "pkg": "tools/constraints.py",
++  "filter": "",
++  "runner": "python",
++  "test_args": [
++   "--self-test"
++  ]
+  }
+ ]
+diff --git a/tools/constraints.py b/tools/constraints.py
+index 048b0fba..4fa1e647 100644
+--- a/tools/constraints.py
++++ b/tools/constraints.py
+@@ -1,57 +1,14 @@
+ #!/usr/bin/env python3
+-"""constraints: forbidden operations in this repo, as machine-checked rules.
+-
+-Why a table and not a document: "don't touch the kernel's public API" written in a README
+-is enforced by whoever remembers it. Written as a rule with a diff pattern, it is enforced
+-by the next run. The difference is not discipline, it is whether a violation can fail.
+-
+-Where the rules live: .agent/constraints.json, next to the workspace memory, owned by the
+-same repo. They travel with the project, not with the agent.
+-
+-What a rule is: a pattern over the diff, scoped by path glob, with a severity.
+-  block -> the change is refused (exit 1)
+-  warn  -> the change is allowed but the finding is printed and must be acknowledged
+-Some rules also demand a companion (e.g. "unsafe needs a // SAFETY: note"), because the
+-real failure is not "used unsafe", it is "used unsafe and said nothing about why". The
+-companion can also be a fact outside the diff: `no-raw-delete` is satisfied by a trash
+-manifest entry, not by anything the patch itself could say.
+-
+-Two whole-file-deletion rules are checkout-aware, and the checkout is judged by the same
+-machine-independent form test as policy's (one home: `.git` is a DIRECTORY at the main
+-checkout's root, a FILE in a linked worktree; imported from policy.py, not re-implemented):
+-
+-  main checkout  -> `main-tree-raw-delete`: a tracked file may not be deleted at all
+-                    without a human. No companion satisfies it -- the bin's entry keeps
+-                    content, it does not decide main-line state. `-Allow
+-                    main-tree-raw-delete` plus `-ApprovalNote "<who approved what>"` is
+-                    the only route; the flag without the note is not an approval.
+-  worktree / no repo -> `no-raw-delete` as before (trash entry satisfies it).
+-
+-LANDMINE: reading a main checkout as a worktree would let a bin entry buy a main-line
+-deletion -- the dangerous direction; the reverse only costs one extra approval.
+-
+-Kernel rules (the DEFAULT_RULES ids) cannot be dropped by editing the table: a check on
+-a table missing one restores it for that run, loudly. A rule that silently narrows is a
+-rule that silently does not exist.
+-
+-Scope pruning (default): a rule whose path scope intersects none of the changed files
+-cannot trigger (the per-file loop would have skipped it), so it is not evaluated and
+-not printed -- the finding surface only ever named in-scope rules, and now the noise
+-is gone too. Correctness is pinned by selftest: pruned vs --no-prune must agree on
+-BLOCK/WARN for randomized change sets. --no-prune restores the exhaustive walk for
+-that one invocation.
+-
+-Ported from constraints.ps1; refusal texts and exit codes are kept identical.
+-"""
+-
+-import contextlib
++"""Repository operation gates with conservative Rust API migration proofs."""
++# LANDMINE: misreading a .git directory as a worktree lets a trash entry buy main-line deletion.
++
+ import io
+ import json
+ import os
++import posixpath
+ import re
+ import subprocess
+ import sys
+-import tempfile
+ 
+ MODES = {"init", "list", "check"}
+ 
+@@ -275,6 +232,376 @@ def cmd_list(rules_file):
+     return 0
+ 
+ 
++def rust_tokens(text):
++    tokens, i = [], 0
++    while i < len(text):
++        if text[i].isspace():
++            i += 1
++        elif text.startswith("//", i):
++            end = text.find("\n", i)
++            i = len(text) if end < 0 else end
++        elif text.startswith("/*", i):
++            i, depth = i + 2, 1
++            while i < len(text) and depth:
++                if text.startswith("/*", i): depth, i = depth + 1, i + 2
++                elif text.startswith("*/", i): depth, i = depth - 1, i + 2
++                else: i += 1
++            if depth: raise ValueError("unterminated Rust comment")
++        else:
++            raw = re.match(r'(?:br|r)(#*)"', text[i:])
++            if raw:
++                closing = '"' + raw.group(1)
++                end = text.find(closing, i + raw.end())
++                if end < 0: raise ValueError("unterminated Rust raw string")
++                end += len(closing)
++            elif text[i] == '"' or re.match(r"'(?:\\.|[^'\\])'", text[i:]):
++                quote, end = text[i], i + 1
++                while end < len(text):
++                    if text[end] == "\\": end += 2
++                    elif text[end] == quote: end += 1; break
++                    else: end += 1
++                else: raise ValueError("unterminated Rust literal")
++            else:
++                token = re.match(r"'[A-Za-z_]\w*|[A-Za-z_]\w*|\d+|::|->|=>|\.\.\.|\S", text[i:])
++                if not token.group().isascii(): raise ValueError("unsupported Rust identifier")
++                end = i + token.end()
++            tokens.append(text[i:end])
++            i = end
++    return tokens
++
++
++def rust_end(tokens, start):
++    pairs = {"(": ")", "[": "]", "{": "}"}
++    if tokens[start] == "<": pairs["<"] = ">"
++    stack = [pairs[tokens[start]]]
++    for i in range(start + 1, len(tokens)):
++        token = tokens[i]
++        if token == stack[-1]:
++            stack.pop()
++            if not stack: return i + 1
++        elif token in pairs: stack.append(pairs[token])
++    raise ValueError("unbalanced Rust declaration")
++
++
++def rust_generics(tokens):
++    names = set()
++    for start, token in enumerate(tokens):
++        if token != "<" or (start and tokens[start - 1] != "$ITEM"): continue
++        end, i = rust_end(tokens, start), start + 1
++        while i < end - 1:
++            if tokens[i] == "const": i += 1
++            names.add(tokens[i]); i += 1
++            while i < end - 1 and tokens[i] != ",":
++                i = rust_end(tokens, i) if tokens[i] in ("(", "[", "<", "{") else i + 1
++            i += 1
++    return names
++
++
++def rust_uses(tokens, prefix=()):
++    result, i = [], 0
++    while i < len(tokens):
++        path = list(prefix)
++        while i < len(tokens) and tokens[i] not in ("{", ",", "as"):
++            if tokens[i] != "::": path.append(tokens[i])
++            i += 1
++        if i < len(tokens) and tokens[i] == "{":
++            end = rust_end(tokens, i)
++            result.extend(rust_uses(tokens[i + 1:end - 1], tuple(path)))
++            i = end
++        else:
++            if not path: raise ValueError("empty Rust import")
++            alias = path[-2] if path[-1] == "self" else path[-1]
++            if i < len(tokens) and tokens[i] == "as":
++                alias, i = tokens[i + 1], i + 2
++            result.append((alias, tuple(path)))
++        if i < len(tokens) and tokens[i] == ",": i += 1
++    return result
++
++
++class RustApi:
++    def __init__(self, root, base, old):
++        self.root, self.base, self.old = root, base, old
++        self.nodes, self.entities, self.members, self.loading = {}, {}, [], set()
++        self.unsupported = set()
++        self.load((), base + "/lib.rs", frozenset())
++        for module, owner, entity in self.members:
++            target = self.resolve(module, owner, set())
++            if target and target[0] == "item":
++                members = self.entities[target]["members"]
++                if any(member["name"] == entity["name"] for member in members):
++                    self.entities[target]["ambiguous"] = True
++                members.append(entity)
++        for module, owner in self.unsupported:
++            target = self.resolve(module, owner, set())
++            if target and target in self.entities:
++                self.entities[target]["supported"] = False
++                for member in self.entities[target]["members"]: member["supported"] = False
++
++    def read(self, filename):
++        if not filename.startswith(self.base + "/") or not filename.endswith(".rs"):
++            raise ValueError("Rust module outside crate source")
++        if self.old:
++            result = subprocess.run(["git", "-C", self.root, "show", "HEAD:" + filename],
++                                    capture_output=True, text=True, encoding="utf-8")
++            if result.returncode: raise ValueError("missing old Rust module")
++            return result.stdout
++        path = os.path.realpath(os.path.join(self.root, filename))
++        if os.path.commonpath([path, os.path.realpath(os.path.join(self.root, self.base))]) != os.path.realpath(os.path.join(self.root, self.base)):
++            raise ValueError("Rust module escapes crate source")
++        return read_text(path) if os.path.isfile(path) else None
++
++    def load(self, module, filename, cfg):
++        if module in self.nodes: return
++        if filename in self.loading: raise ValueError("Rust module file cycle")
++        text = self.read(filename)
++        if text is None: raise ValueError("missing Rust module")
++        self.loading.add(filename)
++        directory = posixpath.dirname(filename)
++        if posixpath.basename(filename) not in ("lib.rs", "mod.rs", "main.rs"):
++            directory = filename[:-3]
++        self.parse(module, filename, rust_tokens(text), cfg, directory)
++        self.loading.remove(filename)
++
++    def parse(self, module, filename, tokens, cfg, directory, owner=None, owner_header=()):
++        if owner is None:
++            self.nodes[module] = {"items": {}, "imports": {}, "uses": [], "children": {}}
++        node, i = self.nodes[module], 0
++        while i < len(tokens):
++            attrs = []
++            while i + 1 < len(tokens) and tokens[i:i + 2] == ["#", "["]:
++                end = rust_end(tokens, i + 1)
++                attrs.append(tuple(tokens[i + 2:end - 1])); i = end
++            condition = cfg | frozenset(a for a in attrs if a and a[0] in ("cfg", "cfg_attr"))
++            public = i < len(tokens) and tokens[i] == "pub"
++            if public:
++                i += 1
++                if i < len(tokens) and tokens[i] == "(":
++                    i = rust_end(tokens, i); public = False
++            start = i
++            while i < len(tokens) and tokens[i] in ("async", "unsafe", "extern", "const"):
++                if tokens[i] == "const" and (i + 1 == len(tokens) or tokens[i + 1] != "fn"): break
++                i += 1
++                if i < len(tokens) and tokens[i].startswith('"'): i += 1
++            if i >= len(tokens): break
++            kind = tokens[i]
++            if kind == "use" and owner is None:
++                end = tokens.index(";", i)
++                uses = rust_uses(tokens[i + 1:end])
++                for alias, target in uses: node["imports"].setdefault(alias, []).append(target)
++                if public: node["uses"].extend((alias, target, condition) for alias, target in uses)
++                i = end + 1; continue
++            if kind == "mod" and owner is None:
++                name, end = tokens[i + 1], i + 2
++                child = module + (name,)
++                node["children"][name] = (child, public, condition)
++                if tokens[end] == "{":
++                    after = rust_end(tokens, end)
++                    self.parse(child, filename, tokens[end + 1:after - 1], condition, directory + "/" + name)
++                elif tokens[end] == ";":
++                    paths = [a for a in attrs if len(a) == 3 and a[:2] == ("path", "=")]
++                    candidates = [posixpath.normpath(posixpath.dirname(filename) + "/" + json.loads(paths[0][2]))] if paths else [directory + "/" + name + ".rs", directory + "/" + name + "/mod.rs"]
++                    after = end + 1
++                    for candidate in candidates:
++                        try: self.load(child, candidate, condition); break
++                        except (ValueError, OSError): self.nodes.pop(child, None)
++                else: raise ValueError("unsupported Rust module")
++                i = after; continue
++            if kind == "impl":
++                end = i + 1
++                while tokens[end] != "{": end += 1
++                after = rust_end(tokens, end)
++                header = tokens[i + 1:end]
++                trait = "for" in header
++                if trait: header = header[header.index("for") + 1:]
++                elif header and header[0] == "<": header = header[rust_end(header, 0):]
++                stop = next((j for j, token in enumerate(header) if token in ("<", "where")), len(header))
++                target = tuple(t for t in header[:stop] if t != "::")
++                if target:
++                    if trait: self.unsupported.add((module, target))
++                    else: self.parse(module, filename, tokens[end + 1:after - 1], condition, directory, target, tuple(tokens[i + 1:end]))
++                i = after; continue
++            if kind in ("fn", "struct", "enum", "trait", "type", "const", "static"):
++                name, end = tokens[i + 1], i + 2
++                if name == "mut": name, end = tokens[i + 2], i + 3
++                while end < len(tokens) and tokens[end] not in (";", "{"):
++                    if tokens[end] in ("(", "[", "<"): end = rust_end(tokens, end)
++                    else: end += 1
++                if end == len(tokens): raise ValueError("unterminated Rust item")
++                after = rust_end(tokens, end) if tokens[end] == "{" else end + 1
++                signature = tokens[start:end] if kind == "fn" else tokens[start:after]
++                signature = list(signature)
++                signature[signature.index(name)] = "$ITEM"
++                attributes = tuple(a for a in attrs if a and a[0] not in ("doc", "inline", "cfg"))
++                supported = all(a[0] in ("derive", "repr", "non_exhaustive", "must_use", "deprecated", "allow", "warn", "deny", "forbid", "cold") for a in attributes)
++                derives = {"Debug", "Clone", "Copy", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash", "Default", ","}
++                supported = supported and all(set(a[2:-1]) <= derives for a in attributes if a[0] == "derive")
++                entity = {"file": filename, "module": module, "name": name, "kind": kind,
++                          "signature": signature, "attrs": attributes, "cfg": condition,
++                          "public": public, "supported": supported, "members": []}
++                if owner is not None:
++                    entity["owner"] = owner
++                    entity["signature"] = list(owner_header) + entity["signature"]
++                    self.members.append((module, owner, entity))
++                else:
++                    identity = ("item", module, name)
++                    if name in node["items"]: raise ValueError("ambiguous Rust item")
++                    node["items"][name] = identity; self.entities[identity] = entity
++                i = after; continue
++            if public: raise ValueError("unsupported public Rust syntax")
++            if owner is not None: self.unsupported.add((module, owner))
++            while i < len(tokens) and tokens[i] not in (";", "{"):
++                i += 1
++            if i < len(tokens): i = rust_end(tokens, i) if tokens[i] == "{" else i + 1
++        if owner is None and (set(node["items"]) | set(node["children"])) & set(node["imports"]):
++            raise ValueError("ambiguous Rust namespace")
++
++    def resolve(self, module, path, trail):
++        if not path: return ("module", module)
++        key = (module, path)
++        if key in trail: return None
++        trail = trail | {key}
++        if path[0] == "crate": return self.resolve((), path[1:], trail)
++        if path[0] == "self": return self.resolve(module, path[1:], trail)
++        if path[0] == "super": return self.resolve(module[:-1], path[1:], trail) if module else None
++        node = self.nodes.get(module)
++        if not node: return None
++        name, rest = path[0], path[1:]
++        if name in node["children"]:
++            return self.resolve(node["children"][name][0], rest, trail)
++        if name in node["items"]: return node["items"][name] if not rest else None
++        targets = node["imports"].get(name, [])
++        if targets:
++            found = [self.resolve(module, target + rest, trail) for target in targets]
++            return found[0] if found and all(item is not None and item == found[0] for item in found) else None
++        found = []
++        for target in node["imports"].get("*", []):
++            parent = self.resolve(module, target[:-1], trail)
++            if parent and parent[0] == "module":
++                item = self.resolve(parent[1], path, trail)
++                if item: found.append(item)
++        if found: return found[0] if all(item == found[0] for item in found) else None
++        if module and path[0] in self.nodes.get((), {}).get("children", {}):
++            return self.resolve((), path, trail)
++        return ("external", path) if path[0] not in ("crate", "self", "super") else None
++
++    def exports(self, module=(), prefix=(), cfg=frozenset(), trail=frozenset()):
++        if module in trail or module not in self.nodes: return {}
++        trail, result = trail | {module}, {}
++        node = self.nodes[module]
++        def add(path, identity, conditions):
++            value = (identity, conditions)
++            result[path] = value if path not in result or result[path] == value else None
++        def expose(path, identity, conditions):
++            entity = self.entities.get(identity)
++            if not entity or not entity["public"]: return
++            add(path, identity, conditions | entity["cfg"])
++            for member in entity["members"]:
++                if member["public"]:
++                    member_id = ("member", identity, member["name"])
++                    self.entities[member_id] = member
++                    add(path + (member["name"],), member_id, conditions | member["cfg"])
++        for name, identity in node["items"].items(): expose(prefix + (name,), identity, cfg)
++        for name, (child, public, conditions) in node["children"].items():
++            if public:
++                for path, value in self.exports(child, prefix + (name,), cfg | conditions, trail).items():
++                    if value: add(path, *value)
++        for alias, target, conditions in node["uses"]:
++            identity = self.resolve(module, target[:-1] if alias == "*" else (alias,), set())
++            if not identity: continue
++            if identity[0] == "module":
++                parent, name = identity[1][:-1], identity[1][-1] if identity[1] else ""
++                if alias != "*" and not self.nodes.get(parent, {}).get("children", {}).get(name, (None, False))[1]: continue
++                for path, value in self.exports(identity[1], prefix if alias == "*" else prefix + (alias,), cfg | conditions, trail).items():
++                    if value: add(path, *value)
++            else: expose(prefix + (alias,), identity, cfg | conditions)
++        return result
++
++    def signature(self, identity, canonical, trail=frozenset()):
++        entity = self.entities[identity]
++        if entity.get("ambiguous"): raise ValueError("ambiguous public Rust members")
++        if identity in trail: return canonical.get(identity, identity)
++        trail = trail | {identity}
++        tokens = [token for attribute in entity["attrs"] for token in ("#[", *attribute, "]")]
++        attributes_end = len(tokens)
++        tokens += entity["signature"]
++        generics = rust_generics(entity["signature"])
++        prelude = {"Self", "Option", "Result", "Vec", "String", "Box", "Copy", "Clone", "Debug", "Eq", "PartialEq", "Ord", "PartialOrd", "Hash", "Default", "Send", "Sync", "Sized", "Fn", "FnMut", "FnOnce"}
++        normalized, i = [], 0
++        while i < len(tokens):
++            token = tokens[i]
++            if token == "pub" and i + 1 < len(tokens) and tokens[i + 1] == "(":
++                i = rust_end(tokens, i + 1); continue
++            argument = i + 1 < len(tokens) and tokens[i + 1] == ":" and (i == 0 or tokens[i - 1] in ("(", ",", "mut"))
++            if re.fullmatch(r"[A-Za-z_]\w*", token) and not argument and token not in generics and token not in ("Self", "self"):
++                end = i + 1
++                while end + 1 < len(tokens) and tokens[end] == "::" and re.fullmatch(r"[A-Za-z_]\w*", tokens[end + 1]): end += 2
++                path = tuple(tokens[i:end:2])
++                target = self.resolve(entity["module"], path, set())
++                if target and target[0] == "item":
++                    definition = self.entities[target]
++                    normalized.append((canonical.get(target, target), tuple(sorted(definition["cfg"])), self.signature(target, canonical, trail)))
++                    i = end; continue
++                if target and target[0] == "external" and (len(path) > 1 or token in self.nodes[entity["module"]]["imports"]):
++                    normalized.append(target); i = end; continue
++                type_position = i and (tokens[i - 1] in (":", "->", "[", "<")
++                    or (entity["kind"] in ("struct", "type") and tokens[i - 1] in ("(", "=", ",")))
++                if (i >= attributes_end and entity["kind"] in ("fn", "struct", "type") and token not in prelude
++                        and (token[0].isupper() or type_position)
++                        and token not in {"bool", "str", "char", "usize", "isize", "u8", "u16", "u32", "u64", "u128", "i8", "i16", "i32", "i64", "i128", "f32", "f64", "const", "dyn", "impl", "mut", "C", "Rust"}):
++                    raise ValueError("unresolved Rust signature name")
++            normalized.append(token); i += 1
++        for member in entity["members"]:
++            if member["public"]:
++                member_id = ("member", identity, member["name"])
++                if member_id not in self.entities: raise ValueError("unresolved public Rust member")
++                normalized.append(("member", member["name"], tuple(sorted(member["cfg"])),
++                                   self.signature(member_id, canonical, trail)))
++        return tuple(normalized)
++
++
++def preserved_public_api(root, files):
++    preserved = set()
++    groups = {}
++    for path, change in files.items():
++        if not path.startswith("crates/") or "/src/" not in path: continue
++        declarations = []
++        for line in change["removed"]:
++            if not re.search(DEFAULT_RULES[2]["pattern"], line): continue
++            try: tokens = rust_tokens(line)
++            except ValueError:
++                declarations.append(("unknown", "")); continue
++            for i, token in enumerate(tokens[:-1]):
++                if token in ("fn", "struct", "enum", "trait", "type", "const", "static"):
++                    if token == "const" and tokens[i + 1] == "fn": continue
++                    declarations.append((token, tokens[i + 1])); break
++        if declarations: groups.setdefault(path.split("/src/", 1)[0] + "/src", {})[path] = declarations
++    for base, changes in groups.items():
++        try:
++            old, new = RustApi(root, base, True), RustApi(root, base, False)
++            before, after = old.exports(), new.exports()
++            def names(exports):
++                result = {}
++                for path, value in sorted(exports.items()):
++                    if value: result.setdefault(value[0], path)
++                return result
++            old_names, new_names = names(before), names(after)
++            for filename, declarations in changes.items():
++                wanted = {identity for identity, entity in old.entities.items()
++                          if entity["file"] == filename and entity["public"]
++                          and (entity["kind"], entity["name"]) in declarations}
++                paths = {path: value for path, value in before.items() if value and value[0] in wanted}
++                accounted = {(old.entities[identity]["kind"], old.entities[identity]["name"]) for identity in wanted}
++                if not wanted or not set(declarations).issubset(accounted) or {value[0] for value in paths.values()} != wanted: continue
++                if all(not any(condition[0] == "cfg_attr" for condition in value[1])
++                       and old.entities[value[0]]["supported"] and after.get(path)
++                       and new.entities[after[path][0]]["supported"] and value[1] == after[path][1]
++                       and old.signature(value[0], old_names) == new.signature(after[path][0], new_names)
++                       for path, value in paths.items()): preserved.add(filename)
++        except (ValueError, OSError, IndexError, KeyError, StopIteration):
++            continue
++    return preserved
++
++
+ def cmd_check(root, rules_file, a):
+     if not os.path.exists(rules_file):
+         print("constraints: not initialised, run -Mode init")
+@@ -309,6 +636,7 @@ def cmd_check(root, rules_file, a):
+         print(f"constraints: scope-matched {len(applicable)}/{len(rules)} rule(s) "
+               f"(pruned {len(rules) - len(applicable)} out-of-scope)")
+ 
++    preserved = preserved_public_api(root, files)
+     blocks, warns = [], []
+     allow = a.get("allow", [])
+     approval_note = a.get("approval_note", "").strip()
+@@ -353,6 +681,10 @@ def cmd_check(root, rules_file, a):
+             hits = [ln for ln in side if re.search(r["pattern"], ln)]
+             if not hits:
+                 continue
++            if (r["id"] == "public-api-change" and r.get("on") == "removed"
++                    and r.get("pattern") == DEFAULT_RULES[2]["pattern"] and path in preserved):
++                print(f"constraints: PRESERVED-API [{r['id']}] {path} ({len(hits)} line(s))")
++                continue
+             if r.get("companion") and any(re.search(r["companion"], ln) for ln in added):
+                 continue  # the note is there, rule is satisfied
+             finding = {"id": r["id"], "severity": r["severity"], "file": path,
+@@ -376,97 +708,18 @@ def cmd_check(root, rules_file, a):
+ 
+ 
+ def self_test():
+-    passed = 0
+-    total = 0
+-    def ck(name, cond, detail=""):
+-        nonlocal passed, total
+-        total += 1
+-        if cond:
+-            passed += 1
+-            print(f"ok   {name}")
+-        else:
+-            print(f"FAIL {name}: {detail}")
+-
+-    ck("glob ** spans directories", in_scope("crates/a/src/lib.rs", ["crates/**/src/**"]))
+-    ck("glob rejects sibling path", not in_scope("crates/a/src2/lib.rs", ["crates/**/src/**"]))
+-    with tempfile.TemporaryDirectory() as td:
+-        diff_path = os.path.join(td, "change.diff")
+-        with open(diff_path, "w", encoding="utf-8", newline="") as fh:
+-            fh.write("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n@@ -0,0 +1 @@\n+pub fn x() {}\n"
+-                     "--- a/crates/a/tests/t.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-#[test]\n")
+-        files = diff_files(td, diff_path)
+-        ck("diff parser captures added line",
+-           files.get("crates/a/src/lib.rs", {}).get("added") == ["pub fn x() {}"], repr(files))
+-        ck("whole-file deletion is marked",
+-           files.get("crates/a/tests/t.rs", {}).get("deleted") is True, repr(files))
+-        ck("trash entry is required for no-raw-delete",
+-           not trash_entry_exists(td, "crates/a/tests/t.rs"))
+-        manifest = os.path.join(td, ".journal", "trash", "manifest.json")
+-        os.makedirs(os.path.dirname(manifest), exist_ok=True)
+-        with open(manifest, "w", encoding="utf-8") as fh:
+-            json.dump({"entries": [{"path": "crates/a/tests/t.rs"}]}, fh)
+-        ck("trash manifest credits the deleted path",
+-           trash_entry_exists(td, "crates/a/tests/t.rs"))
+-    ck("command-side rm is classified for deletion",
+-       len(command_deletion_segments("rm -rf build")) == 1)
+-    # End-to-end checks through cmd_check: a rule that only has helpers tested can
+-    # silently stop firing. Each case writes its own diff into a throwaway root.
+-    with tempfile.TemporaryDirectory() as td:
+-        store = os.path.join(td, ".agent")
+-        os.makedirs(store, exist_ok=True)
+-        rules_path = os.path.join(store, "constraints.json")
+-        with open(rules_path, "w", encoding="utf-8") as fh:
+-            json.dump(DEFAULT_RULES, fh)
+-
+-        def check_diff(diff_text, commands="", allow=None, approval_note=""):
+-            diff_path = os.path.join(td, "case.diff")
+-            with open(diff_path, "w", encoding="utf-8", newline="") as fh:
+-                fh.write(diff_text)
+-            args = {"diff": diff_path, "commands": commands, "allow": allow or [],
+-                    "approval_note": approval_note, "no_prune": False}
+-            buf = io.StringIO()
+-            with contextlib.redirect_stdout(buf):
+-                code = cmd_check(td, rules_path, args)
+-            return code, buf.getvalue()
+-
+-        def ck_e2e(name, diff_text, want_code, want_text, **kw):
+-            code, out = check_diff(diff_text, **kw)
+-            ok = code == want_code and want_text in out
+-            ck(name, ok, f"code={code} want={want_code} text={want_text!r} out={out[:120]!r}")
+-
+-        unsafe_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
+-                       "@@ -0,0 +1,2 @@\n+unsafe { }\n")
+-        safety_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
+-                       "@@ -0,0 +1,3 @@\n+// SAFETY: caller guarantees\n+unsafe { }\n")
+-        println_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
+-                        "@@ -0,0 +1,2 @@\n+println!(\"x\");\n")
+-        unwrap_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
+-                       "@@ -0,0 +1,2 @@\n+let x = foo().unwrap();\n")
+-        pub_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
+-                    "@@ -1,2 +1 @@\n-pub fn api() {}\n")
+-        del_src = ("--- a/crates/a/src/old.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-fn old() {}\n")
+-        del_test = ("--- a/crates/a/tests/t.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-#[test]\n")
+-
+-        ck_e2e("unsafe without SAFETY note blocks", unsafe_diff, 1, "unsafe-needs-safety-note")
+-        ck_e2e("unsafe with SAFETY note passes", safety_diff, 0, "pass (")
+-        ck_e2e("println! in src blocks", println_diff, 1, "no-debug-output")
+-        ck_e2e("unwrap in src warns but passes", unwrap_diff, 0, "WARN [no-new-unwrap]")
+-        ck_e2e("removed pub fn blocks", pub_diff, 1, "public-api-change")
+-        ck_e2e("whole test-file deletion blocks", del_test, 1, "no-test-deletion")
+-        ck_e2e("raw source deletion blocks without trash entry", del_src, 1, "no-raw-delete")
+-        ck_e2e("raw rm command blocks", "", 1, "命令侧裸删", commands="rm -rf build")
+-        manifest = os.path.join(td, ".journal", "trash", "manifest.json")
+-        os.makedirs(os.path.dirname(manifest), exist_ok=True)
+-        with open(manifest, "w", encoding="utf-8") as fh:
+-            json.dump({"entries": [{"path": "crates/a/src/old.rs"}]}, fh)
+-        ck_e2e("trash entry lets raw source deletion pass", del_src, 0, "pass (")
+-        with open(rules_path, "w", encoding="utf-8") as fh:
+-            json.dump([], fh)
+-        ck_e2e("emptied rule table still restores kernel rules", unsafe_diff, 1,
+-               "kernel rule(s) absent")
+-
+-    print(f"constraints self-test: {passed}/{total}")
+-    return 0 if passed == total else 1
++    import importlib.util
++    import unittest
++    path = os.path.join(os.path.dirname(__file__), "tests", "test_constraints_api.py")
++    spec = importlib.util.spec_from_file_location("constraints_api_tests", path)
++    tests = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(tests)
++    legacy = tests.legacy_self_test(sys.modules[__name__])
++    result = unittest.TextTestRunner(stream=io.StringIO()).run(
++        unittest.defaultTestLoader.loadTestsFromTestCase(tests.PublicApiMigrationTests))
++    for _, failure in result.failures + result.errors: print(failure)
++    print(f"constraints API self-test: {result.testsRun - len(result.failures) - len(result.errors)}/{result.testsRun}")
++    return 0 if legacy == 0 and result.wasSuccessful() else 1
+ 
+ 
+ def main(argv):
+diff --git a/tools/tests/test_constraints_api.py b/tools/tests/test_constraints_api.py
+new file mode 100644
+index 00000000..5b8340db
+--- /dev/null
++++ b/tools/tests/test_constraints_api.py
+@@ -0,0 +1,346 @@
++import contextlib
++import io
++import json
++import os
++import pathlib
++import subprocess
++import sys
++import tempfile
++import unittest
++
++sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
++import constraints
++
++
++class PublicApiMigrationTests(unittest.TestCase):
++    def setUp(self):
++        self.tmp = tempfile.TemporaryDirectory()
++        self.addCleanup(self.tmp.cleanup)
++        self.root = pathlib.Path(self.tmp.name)
++        self.src = "crates/sample/src/"
++        self.rules = self.root / ".agent/constraints.json"
++
++    def write(self, relative, content):
++        path = self.root / relative
++        path.parent.mkdir(parents=True, exist_ok=True)
++        path.write_text(content, encoding="utf-8")
++
++    def git(self, *args):
++        result = subprocess.run(["git", *args], cwd=self.root, capture_output=True,
++                                text=True, encoding="utf-8")
++        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
++        return result.stdout
++
++    def baseline(self, api, extra=None):
++        self.write("Cargo.toml", '[workspace]\nmembers = ["crates/sample"]\nresolver = "3"\n')
++        self.write("crates/sample/Cargo.toml", '[package]\nname = "sample"\nversion = "0.1.0"\nedition = "2024"\n')
++        self.write(self.src + "lib.rs", "pub mod api;\n")
++        self.write(self.src + "api.rs", api)
++        self.write(".agent/constraints.json", json.dumps(constraints.DEFAULT_RULES))
++        for name, content in (extra or {}).items():
++            self.write(self.src + name, content)
++        self.git("init", "-q")
++        self.git("add", "--", "Cargo.toml", "crates/sample", ".agent/constraints.json")
++        self.git("commit", "-qm", "test baseline")
++
++    def migrate(self, implementation, exports="pub use implementation::f;", attributes=""):
++        self.write(self.src + "api.rs", attributes + "mod implementation;\n" + exports + "\n")
++        self.write(self.src + "api/implementation.rs", implementation)
++
++    def check(self, expected):
++        output = io.StringIO()
++        with contextlib.redirect_stdout(output):
++            result = constraints.cmd_check(str(self.root), str(self.rules), {})
++        self.assertEqual(result, expected, output.getvalue())
++        return output.getvalue()
++
++    def test_direct_reexport_preserves_function(self):
++        self.baseline("pub fn f(x: u32) -> u32 { x }\n")
++        self.migrate("pub fn f(x: u32) -> u32 { x + 1 }\n")
++        self.assertIn("PRESERVED-API", self.check(0))
++
++    def test_grouped_reexports_preserve_all_items(self):
++        self.baseline("pub fn f() {}\npub fn g() {}\n")
++        self.migrate("pub fn f() {}\npub fn g() {}\n", "pub use implementation::{f, g};")
++        self.check(0)
++
++    def test_alias_preserves_external_name(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn renamed() {}\n", "pub use implementation::renamed as f;")
++        self.check(0)
++
++    def test_glob_reexport_is_resolved(self):
++        self.baseline("pub fn f() {}\npub fn g() {}\n")
++        self.migrate("pub fn f() {}\npub fn g() {}\nfn hidden() {}\n", "pub use implementation::*;")
++        self.check(0)
++
++    def test_multilevel_reexport_is_resolved(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("mod inner;\npub use inner::f;\n")
++        self.write(self.src + "api/implementation/inner.rs", "pub fn f() {}\n")
++        self.check(0)
++
++    def test_tuple_type_and_methods_preserve_public_paths(self):
++        old = "#[repr(transparent)]\npub struct P(u8);\nimpl P { pub fn value(&self) -> u8 { self.0 } }\n"
++        self.baseline(old)
++        self.migrate(old.replace("P(u8)", "P(pub(super) u8)"), "pub use implementation::P;")
++        self.check(0)
++
++    def test_signature_change_is_blocked(self):
++        self.baseline("pub fn f(x: u32) -> u32 { x }\n")
++        self.migrate("pub fn f(x: u64) -> u64 { x }\n")
++        self.assertIn("public-api-change", self.check(1))
++
++    def test_deleted_function_is_blocked(self):
++        self.baseline("pub fn f() {}\n")
++        self.write(self.src + "api.rs", "")
++        self.check(1)
++
++    def test_dropped_item_is_not_hidden_by_other_reexport(self):
++        self.baseline("pub fn f() {}\npub fn g() {}\n")
++        self.migrate("pub fn f() {}\n")
++        self.check(1)
++
++    def test_wrong_alias_is_blocked(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn f() {}\n", "pub use implementation::f as other;")
++        self.check(1)
++
++    def test_restricted_reexport_is_blocked(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn f() {}\n", "pub(crate) use implementation::f;")
++        self.check(1)
++
++    def test_private_definition_cannot_be_reexported(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("fn f() {}\n")
++        self.check(1)
++
++    def test_missing_target_is_blocked(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn g() {}\n")
++        self.check(1)
++
++    def test_reexport_cycle_is_blocked(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub use super::f;\n")
++        self.check(1)
++
++    def test_comments_do_not_create_exports(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn f() {}\n", "/* outer /* nested */ pub use implementation::f; */")
++        self.check(1)
++
++    def test_raw_string_does_not_create_exports(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn f() {}\n", 'const NOTE: &str = r#"pub use implementation::f;"#;')
++        self.check(1)
++
++    def test_conditional_export_cannot_replace_unconditional_api(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn f() {}\n", '#[cfg(feature = "optional")]\npub use implementation::f;')
++        self.check(1)
++
++    def test_same_condition_on_module_preserves_api(self):
++        self.baseline('#[cfg(feature = "optional")]\npub fn f() {}\n')
++        self.migrate("pub fn f() {}\n", '#[cfg(feature = "optional")]\npub use implementation::f;', '#[cfg(feature = "optional")]\n')
++        self.check(0)
++
++    def test_changed_type_representation_is_blocked(self):
++        self.baseline("#[repr(transparent)]\npub struct P(u8);\n")
++        self.migrate("#[repr(C)]\npub struct P(u8);\n", "pub use implementation::P;")
++        self.check(1)
++
++    def test_changed_method_is_blocked(self):
++        self.baseline("pub struct P(u8);\nimpl P { pub fn value(&self) -> u8 { self.0 } }\n")
++        self.migrate("pub struct P(u8);\nimpl P { pub fn value(&self) -> u16 { self.0 as u16 } }\n", "pub use implementation::P;")
++        self.check(1)
++
++    def test_import_binding_change_is_blocked(self):
++        self.baseline("use crate::a::T;\npub fn f(x: T) -> T { x }\n", {
++            "a.rs": "pub struct T;\n", "b.rs": "pub struct T;\n"})
++        self.write(self.src + "lib.rs", "pub mod api;\npub mod a;\npub mod b;\n")
++        self.git("add", "--", self.src + "lib.rs")
++        self.git("commit", "-qm", "test module declarations")
++        self.migrate("use crate::b::T;\npub fn f(x: T) -> T { x }\n")
++        self.check(1)
++
++    def test_inline_module_reexport_is_resolved(self):
++        self.baseline("pub fn f() {}\n")
++        self.write(self.src + "api.rs", "mod implementation { pub fn f() {} }\npub use implementation::f;\n")
++        self.check(0)
++
++    def test_path_attribute_is_resolved(self):
++        self.baseline("pub fn f() {}\n")
++        self.write(self.src + "api.rs", '#[path = "implementation.rs"]\nmod implementation;\npub use implementation::f;\n')
++        self.write(self.src + "implementation.rs", "pub fn f() {}\n")
++        self.check(0)
++
++    def test_generic_function_preserves_signature(self):
++        old = "pub fn f<T: Copy>(x: T) -> T { x }\n"
++        self.baseline(old)
++        self.migrate(old)
++        self.check(0)
++
++    def test_generic_type_preserves_methods(self):
++        old = "pub struct P<T>(T);\nimpl<T: Copy> P<T> { pub fn value(&self) -> T { self.0 } }\n"
++        self.baseline(old)
++        self.migrate(old.replace("P<T>(T)", "P<T>(pub(super) T)"), "pub use implementation::P;")
++        self.check(0)
++
++    def test_changed_return_type_is_blocked(self):
++        self.baseline("pub fn f() -> u32 { 0 }\n")
++        self.migrate("pub fn f() -> u64 { 0 }\n")
++        self.check(1)
++
++    def test_changed_generic_bound_is_blocked(self):
++        self.baseline("pub fn f<T: Copy>(x: T) -> T { x }\n")
++        self.migrate("pub fn f<T: Clone>(x: T) -> T { x }\n")
++        self.check(1)
++
++    def test_private_module_alias_cannot_preserve_public_module(self):
++        self.baseline("pub fn f() {}\n")
++        self.write(self.src + "api.rs", "")
++        self.write(self.src + "lib.rs", "mod implementation;\npub use implementation as api;\n")
++        self.write(self.src + "implementation.rs", "pub fn f() {}\n")
++        self.check(1)
++
++    def test_broken_duplicate_export_is_blocked(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("pub fn f() {}\n", "pub use missing::f;\npub use implementation::f;")
++        self.check(1)
++
++    def test_unknown_public_attribute_is_not_guessed(self):
++        self.baseline("pub fn f() {}\n")
++        self.migrate("#[unknown_attribute]\npub fn f() {}\n")
++        self.check(1)
++
++    def test_unmodeled_trait_implementation_is_not_guessed(self):
++        self.baseline("pub struct P;\nimpl Default for P { fn default() -> Self { P } }\n")
++        self.migrate("pub struct P;\n", "pub use implementation::P;")
++        self.check(1)
++
++    def test_unmodeled_impl_macro_is_not_guessed(self):
++        old = "macro_rules! methods { () => { pub fn value(&self) -> u8 { self.0 } } }\npub struct P(u8);\nimpl P { methods!(); }\n"
++        self.baseline(old)
++        self.migrate("pub struct P(u8);\n", "pub use implementation::P;")
++        self.check(1)
++
++    def test_ambiguous_conditional_members_are_not_guessed(self):
++        old = 'pub struct P(u8);\nimpl P { #[cfg(feature = "a")] pub fn value(&self) -> u8 { self.0 } #[cfg(not(feature = "a"))] pub fn value(&self) -> u16 { self.0 as u16 } }\n'
++        self.baseline(old)
++        self.migrate(old.replace("-> u8", "-> u32"), "pub use implementation::P;")
++        self.check(1)
++
++    def test_unresolved_macro_type_is_not_guessed(self):
++        old = "macro_rules! define { () => { type foo = u32; } }\ndefine!();\npub fn f(x: foo) -> foo { x }\n"
++        self.baseline(old)
++        self.migrate("pub fn f(x: foo) -> foo { x }\n")
++        self.check(1)
++
++    def test_whole_file_deletion_remains_blocked(self):
++        self.baseline("pub fn f() {}\n")
++        self.write(self.src + "lib.rs", "pub mod implementation;\npub use implementation::f;\n")
++        self.write(self.src + "implementation.rs", "pub fn f() {}\n")
++        (self.root / (self.src + "api.rs")).unlink()
++        self.assertIn("main-tree-raw-delete", self.check(1))
++
++
++def legacy_self_test(api):
++    in_scope, diff_files = api.in_scope, api.diff_files
++    trash_entry_exists = api.trash_entry_exists
++    command_deletion_segments = api.command_deletion_segments
++    cmd_check, DEFAULT_RULES = api.cmd_check, api.DEFAULT_RULES
++    passed = 0
++    total = 0
++    def ck(name, cond, detail=""):
++        nonlocal passed, total
++        total += 1
++        if cond:
++            passed += 1
++            print(f"ok   {name}")
++        else:
++            print(f"FAIL {name}: {detail}")
++
++    ck("glob ** spans directories", in_scope("crates/a/src/lib.rs", ["crates/**/src/**"]))
++    ck("glob rejects sibling path", not in_scope("crates/a/src2/lib.rs", ["crates/**/src/**"]))
++    with tempfile.TemporaryDirectory() as td:
++        diff_path = os.path.join(td, "change.diff")
++        with open(diff_path, "w", encoding="utf-8", newline="") as fh:
++            fh.write("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n@@ -0,0 +1 @@\n+pub fn x() {}\n"
++                     "--- a/crates/a/tests/t.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-#[test]\n")
++        files = diff_files(td, diff_path)
++        ck("diff parser captures added line",
++           files.get("crates/a/src/lib.rs", {}).get("added") == ["pub fn x() {}"], repr(files))
++        ck("whole-file deletion is marked",
++           files.get("crates/a/tests/t.rs", {}).get("deleted") is True, repr(files))
++        ck("trash entry is required for no-raw-delete",
++           not trash_entry_exists(td, "crates/a/tests/t.rs"))
++        manifest = os.path.join(td, ".journal", "trash", "manifest.json")
++        os.makedirs(os.path.dirname(manifest), exist_ok=True)
++        with open(manifest, "w", encoding="utf-8") as fh:
++            json.dump({"entries": [{"path": "crates/a/tests/t.rs"}]}, fh)
++        ck("trash manifest credits the deleted path",
++           trash_entry_exists(td, "crates/a/tests/t.rs"))
++    ck("command-side rm is classified for deletion",
++       len(command_deletion_segments("rm -rf build")) == 1)
++    with tempfile.TemporaryDirectory() as td:
++        store = os.path.join(td, ".agent")
++        os.makedirs(store, exist_ok=True)
++        rules_path = os.path.join(store, "constraints.json")
++        with open(rules_path, "w", encoding="utf-8") as fh:
++            json.dump(DEFAULT_RULES, fh)
++
++        def check_diff(diff_text, commands="", allow=None, approval_note=""):
++            diff_path = os.path.join(td, "case.diff")
++            with open(diff_path, "w", encoding="utf-8", newline="") as fh:
++                fh.write(diff_text)
++            args = {"diff": diff_path, "commands": commands, "allow": allow or [],
++                    "approval_note": approval_note, "no_prune": False}
++            buf = io.StringIO()
++            with contextlib.redirect_stdout(buf):
++                code = cmd_check(td, rules_path, args)
++            return code, buf.getvalue()
++
++        def ck_e2e(name, diff_text, want_code, want_text, **kw):
++            code, out = check_diff(diff_text, **kw)
++            ok = code == want_code and want_text in out
++            ck(name, ok, f"code={code} want={want_code} text={want_text!r} out={out[:120]!r}")
++
++        unsafe_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
++                       "@@ -0,0 +1,2 @@\n+unsafe { }\n")
++        safety_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
++                       "@@ -0,0 +1,3 @@\n+// SAFETY: caller guarantees\n+unsafe { }\n")
++        println_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
++                        "@@ -0,0 +1,2 @@\n+println!(\"x\");\n")
++        unwrap_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
++                       "@@ -0,0 +1,2 @@\n+let x = foo().unwrap();\n")
++        pub_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
++                    "@@ -1,2 +1 @@\n-pub fn api() {}\n")
++        del_src = ("--- a/crates/a/src/old.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-fn old() {}\n")
++        del_test = ("--- a/crates/a/tests/t.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-#[test]\n")
++
++        ck_e2e("unsafe without SAFETY note blocks", unsafe_diff, 1, "unsafe-needs-safety-note")
++        ck_e2e("unsafe with SAFETY note passes", safety_diff, 0, "pass (")
++        ck_e2e("println! in src blocks", println_diff, 1, "no-debug-output")
++        ck_e2e("unwrap in src warns but passes", unwrap_diff, 0, "WARN [no-new-unwrap]")
++        ck_e2e("removed pub fn blocks", pub_diff, 1, "public-api-change")
++        ck_e2e("whole test-file deletion blocks", del_test, 1, "no-test-deletion")
++        ck_e2e("raw source deletion blocks without trash entry", del_src, 1, "no-raw-delete")
++        ck_e2e("raw rm command blocks", "", 1, "命令侧裸删", commands="rm -rf build")
++        manifest = os.path.join(td, ".journal", "trash", "manifest.json")
++        os.makedirs(os.path.dirname(manifest), exist_ok=True)
++        with open(manifest, "w", encoding="utf-8") as fh:
++            json.dump({"entries": [{"path": "crates/a/src/old.rs"}]}, fh)
++        ck_e2e("trash entry lets raw source deletion pass", del_src, 0, "pass (")
++        with open(rules_path, "w", encoding="utf-8") as fh:
++            json.dump([], fh)
++        ck_e2e("emptied rule table still restores kernel rules", unsafe_diff, 1,
++               "kernel rule(s) absent")
++
++    print(f"constraints self-test: {passed}/{total}")
++    return 0 if passed == total else 1
++
++
++if __name__ == "__main__":
++    unittest.main()

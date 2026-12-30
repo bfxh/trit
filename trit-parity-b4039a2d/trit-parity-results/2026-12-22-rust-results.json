@@ -1,0 +1,95 @@
+[
+  {
+    "name": "example-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-mdd",
+      "--example",
+      "mod3_parity"
+    ],
+    "exit": 0,
+    "seconds": 14.97,
+    "log": "2026-12-22-example-tests.log"
+  },
+  {
+    "name": "mdd-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-mdd"
+    ],
+    "exit": 0,
+    "seconds": 3.28,
+    "log": "2026-12-22-mdd-tests.log"
+  },
+  {
+    "name": "workspace-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--workspace",
+      "--locked",
+      "--no-fail-fast"
+    ],
+    "exit": 0,
+    "seconds": 534.68,
+    "log": "2026-12-22-workspace-tests.log"
+  },
+  {
+    "name": "frontier-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-policy",
+      "--test",
+      "frontier_design"
+    ],
+    "exit": 101,
+    "seconds": 2.37,
+    "log": "2026-12-22-frontier-tests.log"
+  },
+  {
+    "name": "example-clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "--offline",
+      "--locked",
+      "-p",
+      "trit-mdd",
+      "--example",
+      "mod3_parity",
+      "--no-deps",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit": 101,
+    "seconds": 3.47,
+    "log": "2026-12-22-example-clippy.log"
+  },
+  {
+    "name": "rustfmt",
+    "command": [
+      "cargo",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    "exit": 1,
+    "seconds": 1.26,
+    "log": "2026-12-22-rustfmt.log"
+  }
+]

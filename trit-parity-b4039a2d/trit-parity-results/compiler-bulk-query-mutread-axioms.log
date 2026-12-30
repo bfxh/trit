@@ -1,0 +1,15 @@
+=== ExtractBulkQueryMutRead axioms ===
+'extract_bulk_query.TriVec.replace_unknowns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.replace_unknowns_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.invHeap_after_replace_unknowns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.try_get_refines_after_replace_unknowns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromQuery.try_word_refines_after_replace_unknowns' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ExtractBulkFromQuery.is_binary_refines_after_replace_unknowns' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ExtractBulkFromQuery.to_bools_refines_after_replace_unknowns' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+EXIT=0

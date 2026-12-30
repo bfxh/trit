@@ -1,0 +1,8 @@
+已释放 5 条
+快照已写：scripts/ledger-snapshot（3 个文件）
+digest 88e0abecaa08ac98
+OK 快照与账本一致（88e0abecaa08ac98）
+快照生成于 0 天前（30 天内不告警）
+同技术撞车：拦 0 条｜警 1 条
+  [警] 疑似重复开工（不拦）：A381（Qoder 会话 f5e9c21f）与 A382（Qoder 会话 f5e9c21f）标题共享 ['Qoder', 'count', 'fuzz', 'trit'] ⇒ 双方对齐是同一件事还是两件
+OK 没有同技术撞车（异域重叠只报警告）

@@ -1,0 +1,14 @@
+[[92mInfo[39m ] Imported: trit_core.llbc
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'map'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'sum'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2870
+
+[[92mInfo[39m ] Creating missing directory: ./UnmodCountAeneas
+[[92mInfo[39m ] Generated: ./UnmodCountAeneas/Types.lean
+[[92mInfo[39m ] Generated: ./UnmodCountAeneas/FunsExternal_Template.lean
+[[92mInfo[39m ] Generated: ./UnmodCountAeneas/Funs.lean
+[[92mInfo[39m ] Total execution time: 0.264459 seconds

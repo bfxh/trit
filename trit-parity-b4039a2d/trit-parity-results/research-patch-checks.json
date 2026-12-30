@@ -1,0 +1,20 @@
+[
+  {
+    "patch": "trit-parity-research-expansion.patch",
+    "base": "b1657fd93a03a800d7065362714bb87d74a9681a",
+    "sha256": "f3fe9217da161a98f3db0bb225e53afac9c1022142dc03d0be11ffcecb571860",
+    "files": 8,
+    "forward_exit": 0,
+    "reverse_exit": 0,
+    "errors": ""
+  },
+  {
+    "patch": "trit-parity-research-complete.patch",
+    "base": "b4039a2df19a9f297e69cdd2970dbbb61a4f570d",
+    "sha256": "3f776799ee58ae3a7c0f201decdf365c1a2ae38f4d107bd66677fcf6265954ef",
+    "files": 30,
+    "forward_exit": 0,
+    "reverse_exit": 0,
+    "errors": ""
+  }
+]

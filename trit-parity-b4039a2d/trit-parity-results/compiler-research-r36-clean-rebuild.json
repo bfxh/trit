@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-27",
+  "clean_dir": "F:\\r36-clean-rebuild-20261227",
+  "lean_binary": "E:\\tmp\\trit-parity-tools-20261222\\lean-fixed\\bin\\lean.exe",
+  "lean_path_prefix": [
+    "F:\\r36-clean-rebuild-20261227\\out",
+    "F:\\r35-work-20261226\\sim_src\\out"
+  ],
+  "modules": [
+    {
+      "module": "MirCharonSimRUTotal",
+      "rc": 0,
+      "warnings": 0,
+      "wall_sec": 11.63,
+      "olean": "out/MirCharonSimRUTotal.olean",
+      "src_sha256": "01327a7467b89d1685fa38ccfd827f2aa3ae3478ab424c19497ccbba26212009",
+      "ok": true
+    },
+    {
+      "module": "MirCharonSimLoopStep",
+      "rc": 0,
+      "warnings": 0,
+      "wall_sec": 11.58,
+      "olean": "out/MirCharonSimLoopStep.olean",
+      "src_sha256": "9337f52d1b712bbbf52ca4649e3e9512a060c3816f4d808ff0a50133f0062ce2",
+      "ok": true
+    }
+  ],
+  "all_ok": true,
+  "note": "R36 adds 2 sim modules on top of the R35 sim out dir (MirCharonSimReplaceUnknowns, MirCharonCSimCore); both compiled from source with -o into a fresh out dir, 0 warnings."
+}

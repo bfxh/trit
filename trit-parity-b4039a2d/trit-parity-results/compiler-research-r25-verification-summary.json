@@ -1,0 +1,287 @@
+{
+  "c4_proof_lines": 1485,
+  "c4_typecheck_exit": 0,
+  "c4_typecheck_warnings": 0,
+  "c4_audit_items": 26,
+  "c4_audit_zero_axiom_items": 5,
+  "c4_audit_all_std3": true,
+  "theorem_lines": {
+    "iter_fold_loop": 838,
+    "spec_iter_fold": 979,
+    "spec_outer_closure": 1068,
+    "spec_main_unmod": 1114,
+    "rewrite_loop": 1209,
+    "spec_main_rewrite": 1346,
+    "count_unknowns_mir_rewrite_equiv": 1410,
+    "count_unknowns_mir_toNat_spec": 1473,
+    "unknownsSum_toNat": 1461,
+    "pc64_toNat": 694,
+    "evalBlocks_mono": 536,
+    "spec_option_map_or": 761,
+    "spec_map_fold": 755
+  },
+  "ast_to_real_mir_correspondence": {
+    "unmod_main": {
+      "mir_line_start": 29106,
+      "mir_line_end": 29150,
+      "block_labels_match": true,
+      "per_block": {
+        "0": {
+          "real_non_storage_stmts": 1,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 1,
+          "terminators": 1,
+          "match": true
+        },
+        "1": {
+          "real_non_storage_stmts": 0,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 0,
+          "terminators": 1,
+          "match": true
+        },
+        "2": {
+          "real_non_storage_stmts": 0,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 0,
+          "terminators": 1,
+          "match": true
+        },
+        "3": {
+          "real_non_storage_stmts": 0,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 0,
+          "terminators": 1,
+          "match": true
+        },
+        "4": {
+          "real_non_storage_stmts": 1,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 1,
+          "terminators": 1,
+          "match": true
+        },
+        "5": {
+          "real_non_storage_stmts": 2,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 2,
+          "terminators": 1,
+          "match": true
+        }
+      },
+      "ok": true
+    },
+    "unmod_closure0": {
+      "mir_line_start": 29152,
+      "mir_line_end": 29263,
+      "block_labels_match": true,
+      "per_block": {
+        "0": {
+          "real_non_storage_stmts": 13,
+          "folded_pointer_temp_stmts": 12,
+          "lean_ast_stmts": 1,
+          "terminators": 1,
+          "match": true
+        },
+        "1": {
+          "real_non_storage_stmts": 0,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 0,
+          "terminators": 1,
+          "match": true
+        }
+      },
+      "ok": true
+    },
+    "unmod_closure0_0": {
+      "mir_line_start": 29265,
+      "mir_line_end": 29286,
+      "block_labels_match": true,
+      "per_block": {
+        "0": {
+          "real_non_storage_stmts": 1,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 1,
+          "terminators": 1,
+          "match": true
+        },
+        "1": {
+          "real_non_storage_stmts": 1,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 1,
+          "terminators": 1,
+          "match": true
+        }
+      },
+      "ok": true
+    },
+    "rewrite_main": {
+      "mir_line_start": 29106,
+      "mir_line_end": 29271,
+      "block_labels_match": true,
+      "per_block": {
+        "0": {
+          "real_non_storage_stmts": 1,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 1,
+          "terminators": 1,
+          "match": true
+        },
+        "1": {
+          "real_non_storage_stmts": 5,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 5,
+          "terminators": 1,
+          "match": true
+        },
+        "2": {
+          "real_non_storage_stmts": 6,
+          "folded_pointer_temp_stmts": 2,
+          "lean_ast_stmts": 4,
+          "terminators": 1,
+          "match": true
+        },
+        "3": {
+          "real_non_storage_stmts": 0,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 0,
+          "terminators": 1,
+          "match": true
+        },
+        "4": {
+          "real_non_storage_stmts": 0,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 0,
+          "terminators": 1,
+          "match": true
+        },
+        "5": {
+          "real_non_storage_stmts": 0,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 0,
+          "terminators": 1,
+          "match": true
+        },
+        "6": {
+          "real_non_storage_stmts": 1,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 1,
+          "terminators": 1,
+          "match": true
+        },
+        "7": {
+          "real_non_storage_stmts": 5,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 5,
+          "terminators": 1,
+          "match": true
+        },
+        "8": {
+          "real_non_storage_stmts": 2,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 2,
+          "terminators": 1,
+          "match": true
+        },
+        "9": {
+          "real_non_storage_stmts": 3,
+          "folded_pointer_temp_stmts": 0,
+          "lean_ast_stmts": 3,
+          "terminators": 1,
+          "match": true
+        }
+      },
+      "ok": true
+    }
+  },
+  "ast_to_real_mir_all_ok": true,
+  "folded_pointer_temp_details": {
+    "unmod_closure0_0_folded_lines": [
+      "_7 = copy ((((*_2).0: alloc::raw_vec::RawVec<u64>).0: alloc::raw_vec::RawVecInner).0: std::ptr::NonNull<u8>);",
+      "_5 = copy _7 as *const u64 (Transmute);",
+      "_6 = copy ((*_2).1: usize);",
+      "_4 = *const [u64] from (copy _5, copy _6);",
+      "_13 = &raw const (*_4);",
+      "_9 = copy _13 as std::ptr::NonNull<[u64]> (Transmute);",
+      "_15 = copy _9 as *mut [u64] (Transmute);",
+      "_14 = copy _15 as *mut u64 (PtrToPtr);",
+      "_8 = copy _14 as std::ptr::NonNull<u64> (Transmute);",
+      "_12 = copy _8 as *mut u64 (Transmute);",
+      "_11 = Offset(copy _12, copy _6);",
+      "_10 = copy _11 as *const u64 (PtrToPtr);"
+    ],
+    "rewrite_bb2_folded_lines": [
+      "_19 = copy ((((*_3).0: alloc::raw_vec::RawVec<u64>).0: alloc::raw_vec::RawVecInner).0: std::ptr::NonNull<u8>);",
+      "_17 = copy _19 as *const u64 (Transmute);"
+    ]
+  },
+  "rewrite_crate_source_identity": {
+    "src_files_count": 20,
+    "differing_files": [
+      "bulk.rs"
+    ],
+    "diff_only_function": "count_unknowns",
+    "rewrite_mir_sha256": "e1d51c90e59cf5b688d99c49a1ea716ad362b9a2b6dc086c4cb02e2dc199caa6",
+    "unmod_mir_sha256": "fe3b060e45958fb4c53d68cb169a3533bd92143a38c08932fd9fa40f047f8c3a"
+  },
+  "core_source_files": [
+    {
+      "relative_to_library": "core/src/option.rs",
+      "full_path": "E:\\tmp\\trit-parity-tools-20261222\\rustup\\toolchains\\nightly-2026-11-25-x86_64-unknown-linux-gnu\\lib\\rustlib\\src\\rust\\library\\core\\src\\option.rs",
+      "sha256": "693df7245cf3e669b2c442b62c96c76c43ad1f9cfe79f6bf4306e71c32fa9f5d",
+      "rustc_version": "rustc 1.102.0-nightly (739adecd4 2026-11-24)"
+    },
+    {
+      "relative_to_library": "core/src/iter/traits/accum.rs",
+      "full_path": "E:\\tmp\\trit-parity-tools-20261222\\rustup\\toolchains\\nightly-2026-11-25-x86_64-unknown-linux-gnu\\lib\\rustlib\\src\\rust\\library\\core\\src\\iter\\traits\\accum.rs",
+      "sha256": "6555f677413d4f09131fb4544f8b4b9780cd9b8398c1495e10cf74be9b3c402b",
+      "rustc_version": "rustc 1.102.0-nightly (739adecd4 2026-11-24)"
+    },
+    {
+      "relative_to_library": "core/src/iter/adapters/map.rs",
+      "full_path": "E:\\tmp\\trit-parity-tools-20261222\\rustup\\toolchains\\nightly-2026-11-25-x86_64-unknown-linux-gnu\\lib\\rustlib\\src\\rust\\library\\core\\src\\iter\\adapters\\map.rs",
+      "sha256": "43edceb9d52c0c0da4ecabf3f761081672f2c929aa2aada78686504c16bb68ef",
+      "rustc_version": "rustc 1.102.0-nightly (739adecd4 2026-11-24)"
+    },
+    {
+      "relative_to_library": "core/src/slice/iter/macros.rs",
+      "full_path": "E:\\tmp\\trit-parity-tools-20261222\\rustup\\toolchains\\nightly-2026-11-25-x86_64-unknown-linux-gnu\\lib\\rustlib\\src\\rust\\library\\core\\src\\slice\\iter\\macros.rs",
+      "sha256": "8db181ab6087b436dcc4c350efc7283ecc4912e34ca20d8bf7460fca5084c26c",
+      "rustc_version": "rustc 1.102.0-nightly (739adecd4 2026-11-24)"
+    },
+    {
+      "relative_to_library": "core/src/num/uint_macros.rs",
+      "full_path": "E:\\tmp\\trit-parity-tools-20261222\\rustup\\toolchains\\nightly-2026-11-25-x86_64-unknown-linux-gnu\\lib\\rustlib\\src\\rust\\library\\core\\src\\num\\uint_macros.rs",
+      "sha256": "a46db2d975bcc5365f741333f3ff323ec3a18baa2901dec1b158d381b58f975b",
+      "rustc_version": "rustc 1.102.0-nightly (739adecd4 2026-11-24)"
+    },
+    {
+      "relative_to_library": "core/src/iter/traits/iterator.rs",
+      "full_path": "E:\\tmp\\trit-parity-tools-20261222\\rustup\\toolchains\\nightly-2026-11-25-x86_64-unknown-linux-gnu\\lib\\rustlib\\src\\rust\\library\\core\\src\\iter\\traits\\iterator.rs",
+      "sha256": "3133c1c06e4c36ee1267098b84aecc80563743f334f733a71b90d05f69a7121f",
+      "rustc_version": "rustc 1.102.0-nightly (739adecd4 2026-11-24)"
+    }
+  ],
+  "delivery_files": {
+    "proof_file": "trit-parity-results/compiler-aeneas-proof/CountIteratorMirEquiv.lean",
+    "audit_file": "trit-parity-results/compiler-aeneas-proof/AuditCountIteratorMir.lean",
+    "typecheck_log": "trit-parity-results/compiler-research-count-mir-iter-typecheck.log",
+    "axiom_log": "trit-parity-results/compiler-research-count-mir-iter-axioms.log",
+    "rewrite_full_mir": "trit-parity-results/compiler-research-count-rewrite-full.mir",
+    "rewrite_mir_cargo_log": "trit-parity-results/compiler-research-count-rewrite-mir-cargo.log",
+    "rewrite_mir_excerpt": "trit-parity-results/compiler-research-count-rewrite-mir-excerpt.txt",
+    "core_std_excerpts": "trit-parity-results/compiler-research-r25-core-std-excerpts.txt"
+  },
+  "audit_zero_axiom_item_names": [
+    "CountMir.fnMainRewrite",
+    "CountMir.fnMainUnmod",
+    "CountMir.fnOptionMapOr",
+    "CountMir.fnSliceIterFold",
+    "CountMir.progCount"
+  ],
+  "audit_axioms_union": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ]
+}

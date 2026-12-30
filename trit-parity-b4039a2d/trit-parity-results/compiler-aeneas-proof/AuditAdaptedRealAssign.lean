@@ -1,0 +1,5 @@
+import ExtractAdaptedRealFromAssign
+#print axioms ExtractAdaptedRealFromAssign.and_assign_refines_eq
+#print axioms ExtractAdaptedRealFromAssign.and_assign_shape_error
+#print axioms ExtractAdaptedRealFromAssign.or_assign_refines_eq
+#print axioms ExtractAdaptedRealFromAssign.or_assign_shape_error

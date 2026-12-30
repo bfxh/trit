@@ -1,0 +1,13 @@
+TritFormal/TritSketch.lean:424:44: error: Application type mismatch: The argument
+  Nat.not_lt.mpr h
+has type
+  ¬↑i < xs.length
+but is expected to have type
+  List.length ?m.41 ≤ ?m.42
+in the application
+  List.getElem?_eq_none (Nat.not_lt.mpr h)
+TritFormal/TritSketch.lean:420:51: error: unsolved goals
+xs : List D
+i : Fin 64
+h : xs.length ≤ ↑i
+⊢ ¬xs[↑i]?.getD 0 = 1 ∧ ¬xs[↑i]?.getD 0 = 2

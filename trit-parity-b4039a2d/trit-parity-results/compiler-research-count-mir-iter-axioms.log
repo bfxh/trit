@@ -1,0 +1,28 @@
+=== AuditCountIteratorMir typecheck ===
+'CountMir.evalBlocks_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.evalFn_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.spec_ctpop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.spec_sum_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.spec_count_ones_closure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.spec_map_fold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.spec_option_map_or' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.spec_option_map_or_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.spec_iter_fold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.iter_fold_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.spec_outer_closure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.spec_main_unmod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.rewrite_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.spec_main_rewrite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.count_unknowns_mir_rewrite_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.foldPopSum_toNat_of_bound' depends on axioms: [propext, Quot.sound]
+'CountMir.wordPopSum_toNat_of_bound' depends on axioms: [propext, Quot.sound]
+'CountMir.unknownsSum_toNat' depends on axioms: [propext, Quot.sound]
+'CountMir.count_unknowns_mir_toNat_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CountMir.pc64_toNat' depends on axioms: [propext, Quot.sound]
+'CountMir.progCount' does not depend on any axioms
+'CountMir.fnMainUnmod' does not depend on any axioms
+'CountMir.fnMainRewrite' does not depend on any axioms
+'CountMir.fnSliceIterFold' does not depend on any axioms
+'CountMir.fnOptionMapOr' does not depend on any axioms
+'CountMir.evalBlocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

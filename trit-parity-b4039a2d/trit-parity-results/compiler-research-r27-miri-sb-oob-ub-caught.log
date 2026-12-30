@@ -1,0 +1,40 @@
+warning: unexpected `cfg` condition name: `kani`
+   --> /mnt/e/tmp/trit-parity-tools-20261222/native-diff-ws/crates/trit-orig/src/algebra.rs:302:7
+    |
+302 | #[cfg(kani)]
+    |       ^^^^
+    |
+    = help: expected names are: `docsrs`, `feature`, and `test` and 34 more
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(kani)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: `trit-core-orig` (lib) generated 1 warning
+   Compiling r27-miri-ws v0.1.0 (/mnt/e/tmp/trit-parity-tools-20261222/r27-evidence/r27-miri-ws)
+    Finished `release` profile [optimized] target(s) in 0.55s
+     Running `/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/bin/cargo-miri runner /tmp/trit-parity-tools-20261222/target-miri-sb/miri/x86_64-unknown-linux-gnu/release/miri_oob_neg`
+warning: Miri does not support optimizations: the opt-level is ignored. The only effect of selecting a Cargo profile that enables optimizations (such as --release) is to apply its remaining settings, such as whether debug assertions and overflow checks are enabled.
+
+error: Undefined Behavior: memory access failed: attempting to access 8 bytes, but got alloc308+0x18 which is at or beyond the end of the allocation of size 24 bytes
+ --> src/bin/miri_oob_neg.rs:6:24
+  |
+6 |     let bad = unsafe { p.add(3).read() };
+  |                        ^^^^^^^^^^^^^^^ Undefined Behavior occurred here
+  |
+  = help: this indicates a bug in the program: it performed an invalid operation, and caused Undefined Behavior
+  = help: see https://doc.rust-lang.org/nightly/reference/behavior-considered-undefined.html for further information
+help: alloc308 was allocated here:
+ --> src/bin/miri_oob_neg.rs:2:13
+  |
+2 |     let v = vec![0x11u64, 0x22u64, 0x33u64];
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+note: some details are omitted, run with `MIRIFLAGS=-Zmiri-backtrace=full` for a verbose backtrace
+
+error: aborting due to 1 previous error; 1 warning emitted
+
+MIRI_SB_OOB_RAW_EXIT=1

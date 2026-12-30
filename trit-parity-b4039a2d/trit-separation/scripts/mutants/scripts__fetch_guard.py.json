@@ -1,0 +1,56 @@
+[
+ {
+  "name": "fetch_guard: scheme 白名单失效（file/ftp/data 也放行）",
+  "file": "scripts/fetch_guard.py",
+  "old": "    if scheme not in ALLOWED_SCHEMES:\n",
+  "new": "    if False:\n",
+  "pkg": "scripts/fetch_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "fetch_guard: hostname 本机/内网形态黑名单失效",
+  "file": "scripts/fetch_guard.py",
+  "old": "    if host in DENIED_HOSTNAME_EXACT or host.endswith(DENIED_HOSTNAME_SUFFIXES):\n",
+  "new": "    if False:\n",
+  "pkg": "scripts/fetch_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "fetch_guard: 任一跳 IP 判据全失效（loopback/private 都放行）",
+  "file": "scripts/fetch_guard.py",
+  "old": "        flags = [name for attr, name in DENIED_IP_FLAGS if getattr(a, attr)]\n",
+  "new": "        flags = []\n",
+  "pkg": "scripts/fetch_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "fetch_guard: 重定向复检误报成首跳（归因跳数错）",
+  "file": "scripts/fetch_guard.py",
+  "old": "            _validate_hop(newurl, _hop_state.depth)\n",
+  "new": "            _validate_hop(newurl, 0)\n",
+  "pkg": "scripts/fetch_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "fetch_guard: 重定向放行时沿用旧 URL 而非 Location",
+  "file": "scripts/fetch_guard.py",
+  "old": "        return super().redirect_request(req, fp, code, msg, headers, newurl)\n",
+  "new": "        return super().redirect_request(req, fp, code, msg, headers, req.full_url)\n",
+  "pkg": "scripts/fetch_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "fetch_guard: safe_urlopen 首跳校验也标成重定向第 1 跳",
+  "file": "scripts/fetch_guard.py",
+  "old": "        _validate_hop(req.full_url, 0)\n",
+  "new": "        _validate_hop(req.full_url, 1)\n",
+  "pkg": "scripts/fetch_guard.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

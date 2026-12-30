@@ -1,0 +1,11 @@
+import ExtractBulkFromQuery
+#print axioms ExtractBulkFromQuery.try_get_lt
+#print axioms ExtractBulkFromQuery.try_get_refines
+#print axioms ExtractBulkFromQuery.get_lt
+#print axioms ExtractBulkFromQuery.get_ge_panic
+#print axioms ExtractBulkFromQuery.try_word_refines
+#print axioms ExtractBulkFromQuery.is_binary_refines
+#print axioms ExtractBulkFromQuery.to_bools_refines
+#print axioms ExtractBulkFromQuery.try_from_binary_refines
+#print axioms ExtractBulkFromQuery.try_from_binary_construct_wrapper
+#print axioms ExtractBulkFromQuery.from_binary_refines

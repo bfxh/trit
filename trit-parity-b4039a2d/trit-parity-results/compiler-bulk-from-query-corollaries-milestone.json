@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-24",
+  "stage": "Query corollaries: ReadLocalInv from InvHeap and composition of query read refinements with constructor/modifier invariant preservation",
+  "module": {
+    "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkQueryCorollaries.lean",
+    "sha256": "9be40e8b5428ac725f47aedd0f32ad25c4c3c6f080f82396a20f0bec508ab9cc",
+    "imports": [
+      "ExtractBulkFromQuery"
+    ],
+    "no_sorry_or_admit": true
+  },
+  "audit_file": {
+    "path": "trit-parity-results/compiler-aeneas-proof/AuditBulkQueryCorollaries.lean",
+    "sha256": "9db12eaeb5790f56ee5d128fe9fb4bb26b54129dde34e053287b208ad052416f",
+    "note": "Axiom audit for wrapper and composition corollaries."
+  },
+  "heap_invariant_wrappers": [
+    "read_local_inv_of_invHeap",
+    "read_inv_tail_of_invHeap",
+    "try_get_refines_of_invHeap",
+    "get_lt_of_invHeap",
+    "try_word_refines_of_invHeap",
+    "is_binary_refines_of_invHeap",
+    "to_bools_refines_of_invHeap",
+    "try_get_refines_of_conv_invHeap",
+    "try_word_refines_of_conv_invHeap",
+    "is_binary_refines_of_conv_invHeap",
+    "to_bools_refines_of_conv_invHeap"
+  ],
+  "invheap_preservation_aliases": [
+    "invHeap_setAt",
+    "invHeap_trySet",
+    "invHeap_not",
+    "invHeap_andAssign",
+    "invHeap_orAssign",
+    "invHeap_heapFromBinary",
+    "invHeap_heapFromBools",
+    "invHeap_heapFromTernary"
+  ],
+  "composition_theorems": [
+    "try_get_refines_after_setAt",
+    "try_word_refines_after_setAt",
+    "try_get_refines_after_not",
+    "try_get_refines_after_andAssign",
+    "try_get_refines_after_orAssign",
+    "try_get_refines_after_heapFromBinary"
+  ],
+  "notes": [
+    "read_local_inv_of_invHeap derives ReadLocalInv self from InvHeap (convQueryTriVec self) = WellFormed + TailZero + Disjoint by reusing read_inv_of_heap_invariants.",
+    "Wrapper theorems accept InvHeap (convQueryTriVec self) directly and discharge ReadLocalInv/TailZero internally.",
+    "Composition theorems accept a pure HeapVec h satisfying InvHeap plus a bridge hconv : convQueryTriVec self = modified_heap; the modification heap is proved InvHeap via existing *_preserves_all/constructor invariant lemmas.",
+    "The bridge hconv is explicit because the read-only query fixture has no local constructor/modifier producing a new extract_bulk_query.TriVec; pure HeapVec preservation cannot by itself synthesize a local self."
+  ],
+  "verification": {
+    "typecheck_log": "trit-parity-results/compiler-bulk-query-corollaries-typecheck.log",
+    "typecheck_exit": 0,
+    "axioms_log": "trit-parity-results/compiler-bulk-query-corollaries-axioms.log",
+    "axioms_exit": 0,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}

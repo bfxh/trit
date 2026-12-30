@@ -1,0 +1,116 @@
+{
+  "status": "engineering validation complete; open research gaps explicitly preserved",
+  "n5_full_residue": {
+    "exact_hits": [
+      81,
+      97,
+      121,
+      149,
+      187,
+      226,
+      243
+    ],
+    "adaptive_depth": 6,
+    "fixed_queries": 10,
+    "independent_inputs": 243,
+    "certificates": 7
+  },
+  "single_residue": {
+    "n4_target0_exact_depth": 5,
+    "n5": {
+      "n": 5,
+      "residue": 0,
+      "command": [
+        "E:\\cargo-target\\trit-parity-research-20261222\\release\\examples\\mod3_classifier.exe",
+        "5",
+        "0"
+      ],
+      "search_exit": 3,
+      "status": "incomplete",
+      "seconds": 63.74,
+      "reason": "INCOMPLETE: classifier decision search exceeded 2000000 states",
+      "state_budget": 2000000,
+      "optimum_claimed": false
+    },
+    "general_formula": "unproved"
+  },
+  "randomized": {
+    "n5_min_depth": 4,
+    "successes_per_input": 187,
+    "uniform_seeds": 243,
+    "general_matching_constant": "unproved"
+  },
+  "two_rounds": {
+    "n3_exact_optimum": 4,
+    "independent_inputs": 27,
+    "general_even_n_upper_bound": "3*n/2 (Lean proved)",
+    "general_optimum_for_all_rounds": "unproved"
+  },
+  "refinement": {
+    "source_sha256": {
+      "crates/trit-mdd/examples/mod3_parity.rs": "af7f8830fe9727917d481721b9e56e5e8a0983e19f101d9aa048ccf1a9caf95b",
+      "crates/trit-mdd/examples/mod3_research.rs": "072b46b02a210d8a54dd6bee406cc1cc42609be5c16580ba3b6f8d758e404658",
+      "crates/trit-mdd/examples/mod3_classifier.rs": "43381c143b7a80ebb50411ea4981b86df51c146c772a8964c7468eb994a92bff",
+      "crates/trit-mdd/examples/mod3_search.rs": "4935b1ca74ee62889c1b0210cfe76cd56a9a903fe7f28a4c437949cdfd8f3063",
+      "lean/TritFormal/TritSketch.lean": "96b845ff979a48a2ba164899e0a2b32ea72ac375c06b550eee44834a2afece3e"
+    },
+    "rust_executable_sha256": "5a98ac2ce2b8edaad9a75878ed90d9937367f0b93e6a2e17b0dc0bcc74352d68",
+    "vector_sha256": "65551acdfa9d81bb23740a0715cb423c4928cc6bf2d71cd89a0910426b7f1e9a",
+    "vector_obligations": 80,
+    "lean_exit": 0,
+    "trust_boundary": "verified UInt64/BitVec model and kernel-checked Rust-generated instances; compiler, pointers and hardware intrinsic refinement remain unproved"
+  },
+  "new_theorem_axiom_audit_count": 13,
+  "workspace": {
+    "test_result_lines": 706,
+    "passed": 5069,
+    "failed": 0,
+    "ignored": 16
+  },
+  "example_tests": {
+    "passed": 28,
+    "failed": 0,
+    "ignored": 0
+  },
+  "format": {
+    "packages": 57,
+    "root_files": 752,
+    "failed": 0
+  },
+  "preflight": {
+    "exit": 0,
+    "verdict": "dry-run",
+    "files": 30,
+    "allow_flags": false,
+    "run_tests": "dry-run is not test execution; independent full workspace and example tests passed"
+  },
+  "patches": [
+    {
+      "patch": "trit-parity-research-expansion.patch",
+      "base": "b1657fd93a03a800d7065362714bb87d74a9681a",
+      "sha256": "f3fe9217da161a98f3db0bb225e53afac9c1022142dc03d0be11ffcecb571860",
+      "files": 8,
+      "forward_exit": 0,
+      "reverse_exit": 0,
+      "errors": ""
+    },
+    {
+      "patch": "trit-parity-research-complete.patch",
+      "base": "b4039a2df19a9f297e69cdd2970dbbb61a4f570d",
+      "sha256": "3f776799ee58ae3a7c0f201decdf365c1a2ae38f4d107bd66677fcf6265954ef",
+      "files": 30,
+      "forward_exit": 0,
+      "reverse_exit": 0,
+      "errors": ""
+    }
+  ],
+  "source": {
+    "source_index_files": 4652,
+    "source_match": true,
+    "tree": "ba7ec5fc14a5897fbb3dbf2dd296ecd299849541",
+    "complete_patch_files": 30,
+    "project_commit_created": false
+  },
+  "compiler_pointer_intrinsic_end_to_end_proof": false,
+  "project_code_committed_or_pushed": false
+}

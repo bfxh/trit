@@ -1,0 +1,21 @@
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/CompiledCarryProof.lean:175:61: error: unexpected token 'section'; expected ')'
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/CompiledCarryProof.lean:175:70: error: unexpected token ':'; expected command
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/CompiledCarryProof.lean:185:90: error: unexpected token '∧'; expected command
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/CompiledCarryProof.lean:187:84: error: unexpected identifier; expected command
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/CompiledCarryProof.lean:203:11: error: unexpected token 'section'; expected ':', ']' or term
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/CompiledCarryProof.lean:203:18: error: unexpected token ']'; expected command
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/CompiledCarryProof.lean:205:10: error: unexpected token 'let'; expected command
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/CompiledCarryProof.lean:210:82: error: unexpected token '+'; expected command
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/CompiledCarryProof.lean:214:0: error: Unexpected name `CompiledCarryProof` after `end`: The current section is unnamed
+
+Hint: Delete the name `CompiledCarryProof` to end the current unnamed scope; outer named scopes can then be closed using additional `end` command(s):
+  end ̵C̵o̵m̵p̵i̵l̵e̵d̵C̵a̵r̵r̵y̵P̵r̵o̵o̵f̵
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/CompiledCarryProof.lean:218:4: error: maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/CompiledCarryProof.lean:297:70: error: (kernel) application type mismatch
+  id (Eq.refl true)
+argument has type
+  true = true
+but function has type
+  decide (decodeObject object symbol = some code) = true → decide (decodeObject object symbol = some code) = true

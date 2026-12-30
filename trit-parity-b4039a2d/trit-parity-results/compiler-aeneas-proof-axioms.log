@@ -1,0 +1,11 @@
+# #print axioms on archived concrete model and proof modules; no sorryAx or project-specific axioms expected
+'extract_local.core.num.U64.count_ones' depends on axioms: [propext, Quot.sound]
+'extract_local.core.option.Option.map_or' depends on axioms: [propext, Quot.sound]
+'extract_local.core.option.Option.as_deref' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractLocalProof.carry_word_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractLocalProof.carry_word_components' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractPackedProof.packed_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractLocalProof.total_rowOfBits_val3' depends on axioms: [propext, Quot.sound]
+'ExtractLocalProof.encode_lhs_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractLocalProof.striped_eq_toNat' depends on axioms: [propext, Quot.sound]
+# exit=0

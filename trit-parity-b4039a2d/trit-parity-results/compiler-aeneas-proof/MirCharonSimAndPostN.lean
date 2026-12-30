@@ -1,0 +1,418 @@
+import MirCharonSimAndPostP
+import MirCharonSimReplaceUnknownsNoneLift
+
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unreachableTactic false
+set_option linter.unnecessarySimpa false
+set_option maxHeartbeats 100000000
+set_option maxRecDepth 200000
+
+namespace MirAlloc
+
+theorem andL_post_p_core_none
+    (locs0 : List (Nat × MVal)) (s0 : MState) (nf0 : Nat)
+    (f0v f1v : MVal) (r1B l2B l2C l2L : Nat)
+    (h1 : lookupL locs0 (encSlot 1 1) = some (MVal.ptr (PRef.mk r1B [] false)))
+    (h17 : lookupL locs0 (encSlot 1 17) = some (MVal.opt (some (vecValA l2B l2C l2L))))
+    (hmem1 : lookupL s0.mem r1B = some (MVal.prod [f0v, f1v, MVal.opt none]))
+    (hokT : heapAddrOk s0.live r1B = true)
+    (eR : CEnv)
+    (heR_17 : lookupL eR.locs (encSlot 1 17) = some (MVal.opt (some MVal.undef)))
+    (heR_107 : lookupL eR.locs (encSlot 1 107) = some MVal.undef)
+    (hru : EvalSpec (.inUserBody charonAst_did34 [MVal.ptr (PRef.mk r1B [] false), vecValA l2B l2C l2L]
+             (CEnv.mk (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal locs0 (encSlot 1 17) (MVal.opt (some MVal.undef))) (encSlot 1 107) (vecValA l2B l2C l2L)) (encSlot 1 108) (MVal.ptr (PRef.mk r1B [] false))) (encSlot 1 107) MVal.undef) (encSlot 1 109) (vecValA l2B l2C l2L)) (encSlot 1 108) MVal.undef) (encSlot 1 109) MVal.undef) s0 initUw 1 nf0)) (.cCallOk (MVal.prod []) eR)) :
+    EvalSpec
+      (.inStmts [CAS_716, CAS_717, CAS_719, CAS_720, CAS_722, CAS_862, CAS_863, CAS_864, CAS_865,
+         CAS_866, CAS_867, CAS_878, CAS_879, CAS_880, CAS_881, CAS_888, CAS_889, CAS_890, CAS_891]
+        (CEnv.mk locs0 s0 initUw 1 nf0))
+      (.cRet (CEnv.mk (setLocal (setLocal (setLocal (setLocal eR.locs (encSlot 1 106) (MVal.prod [])) (encSlot 1 111) (MVal.prod [])) (encSlot 1 111) MVal.undef) (encSlot 1 0) (MVal.en 0 [MVal.prod []])) eR.st initUw 1 eR.nextFrame)) := by
+  let V : MVal := vecValA l2B l2C l2L
+  let P : MVal := MVal.ptr (PRef.mk r1B [] false)
+  let l0' : List (Nat × MVal) := setLocal locs0 (encSlot 1 17) (MVal.opt (some MVal.undef))
+  let lA : List (Nat × MVal) := setLocal l0' (encSlot 1 107) V
+  let lB : List (Nat × MVal) := setLocal lA (encSlot 1 108) P
+  let lB' : List (Nat × MVal) := setLocal lB (encSlot 1 107) MVal.undef
+  let lC : List (Nat × MVal) := setLocal lB' (encSlot 1 109) V
+  let lD : List (Nat × MVal) := setLocal (setLocal lC (encSlot 1 108) MVal.undef) (encSlot 1 109) MVal.undef
+  let e0 : CEnv := CEnv.mk locs0 s0 initUw 1 nf0
+  let l1 : List (Nat × MVal) := setLocal eR.locs (encSlot 1 106) (MVal.prod [])
+  let l2 : List (Nat × MVal) := setLocal l1 (encSlot 1 111) (MVal.prod [])
+  let l3 : List (Nat × MVal) := setLocal l2 (encSlot 1 111) MVal.undef
+  let Lfin : List (Nat × MVal) := setLocal l3 (encSlot 1 0) (MVal.en 0 [MVal.prod []])
+  -- ===================== 716..722 storage no-ops =====================
+  have h716 : EvalSpec (.inOne CAS_716 e0) (.cNext e0) := evalSpec_storageDead 716 29 e0
+  have h717 : EvalSpec (.inOne CAS_717 e0) (.cNext e0) := evalSpec_storageDead 717 27 e0
+  have h719 : EvalSpec (.inOne CAS_719 e0) (.cNext e0) := evalSpec_storageDead 719 26 e0
+  have h720 : EvalSpec (.inOne CAS_720 e0) (.cNext e0) := evalSpec_storageDead 720 22 e0
+  have h722 : EvalSpec (.inOne CAS_722 e0) (.cNext e0) := evalSpec_storageLive 722 106 e0
+  -- ===================== CAB_53 (switch 862 tag 1) =====================
+  have h786 : EvalSpec (.inOne CAS_786 e0) (.cNext e0) := evalSpec_storageLive 786 107 e0
+  -- 787: L107 := move L17[v1, f0]
+  have hrp787 : readPlace s0 locs0 (mapPPlace 1 (CPlace.mk 17 [CPStep.cField (some 1) 0])) = some V := by
+    rw [show mapPPlace 1 (CPlace.mk 17 [CPStep.cField (some 1) 0]) =
+      PPlace.mk (encSlot 1 17) [PStep.variant 1, PStep.field 0] from rfl]
+    exact readPlace_variant1_field0 s0 locs0 (encSlot 1 17) V h17
+  have hrv787 : cEvalRVal s0 locs0 1
+      (CRValue.crUse (COperand.coMove (CPlace.mk 17 [CPStep.cField (some 1) 0]))) = some V := by
+    rw [cEvalRVal_crUse_move']
+    exact hrp787
+  have hinv787 : cInvalidateRvMoves s0 locs0 1
+      (CRValue.crUse (COperand.coMove (CPlace.mk 17 [CPStep.cField (some 1) 0]))) = (l0', s0) := by
+    simp only [cInvalidateRvMoves, andL_cInvalidateOpMoves_move_v1f0 s0 locs0 1 17 V h17]
+    rfl
+  have hst787 : applyStore s0 l0' (mapPPlace 1 (CPlace.mk 107 [])) V = some (lA, s0) :=
+    applyStore_mapPPlace_nil s0 l0' 1 107 V
+  have h787 : EvalSpec (.inOne CAS_787 e0) (.cNext (CEnv.mk lA s0 initUw 1 nf0)) :=
+    evalSpec_assign (e := e0) hrv787 hinv787 hst787
+  have h788 : EvalSpec (.inOne CAS_788 (CEnv.mk lA s0 initUw 1 nf0)) (.cNext (CEnv.mk lA s0 initUw 1 nf0)) :=
+    evalSpec_storageLive 788 108 (CEnv.mk lA s0 initUw 1 nf0)
+  -- 789: L108 := &mut L1[deref]
+  have hl1_lA : lookupL lA (encSlot 1 1) = some (MVal.ptr (PRef.mk r1B [] false)) := by
+    show lookupL (setLocal l0' (encSlot 1 107) V) (encSlot 1 1) = _
+    rw [lookupL_set_ne l0' (encSlot 1 107) (encSlot 1 1) V (by decide)]
+    show lookupL (setLocal locs0 (encSlot 1 17) (MVal.opt (some MVal.undef))) (encSlot 1 1) = _
+    rw [lookupL_set_ne locs0 (encSlot 1 17) (encSlot 1 1) (MVal.opt (some MVal.undef)) (by decide)]
+    exact h1
+  have hrd789 : readAtRef s0 lA (PRef.mk r1B [] false) =
+      some (MVal.prod [f0v, f1v, MVal.opt none]) :=
+    andL_readAtRef_addr_nil (s := s0) (locs := lA) (addr := r1B) hokT hmem1
+  have hrv789 : cEvalRVal s0 lA 1
+      (CRValue.crRef (CPlace.mk 1 [CPStep.cDeref]) CRefKind.crTwoPhaseMut) = some P := by
+    rw [cEvalRVal_crRef']
+    show addrOfPlace s0 lA (mapPPlace 1 (CPlace.mk 1 [CPStep.cDeref])) = some P
+    rw [show mapPPlace 1 (CPlace.mk 1 [CPStep.cDeref]) = PPlace.mk (encSlot 1 1) [PStep.deref] from rfl]
+    refine addrOfPlace_deref' s0 lA (encSlot 1 1) (PRef.mk r1B [] false)
+      (MVal.prod [f0v, f1v, MVal.opt none]) hl1_lA hrd789 ?_
+    intro sb ln h
+    cases h
+  have hinv789 : cInvalidateRvMoves s0 lA 1
+      (CRValue.crRef (CPlace.mk 1 [CPStep.cDeref]) CRefKind.crTwoPhaseMut) = (lA, s0) := by
+    simp only [cInvalidateRvMoves]
+  have hst789 : applyStore s0 lA (mapPPlace 1 (CPlace.mk 108 [])) P = some (lB, s0) :=
+    applyStore_mapPPlace_nil s0 lA 1 108 P
+  have h789 : EvalSpec (.inOne CAS_789 (CEnv.mk lA s0 initUw 1 nf0)) (.cNext (CEnv.mk lB s0 initUw 1 nf0)) :=
+    evalSpec_assign (e := CEnv.mk lA s0 initUw 1 nf0) hrv789 hinv789 hst789
+  have h790 : EvalSpec (.inOne CAS_790 (CEnv.mk lB s0 initUw 1 nf0)) (.cNext (CEnv.mk lB s0 initUw 1 nf0)) :=
+    evalSpec_storageLive 790 109 (CEnv.mk lB s0 initUw 1 nf0)
+  -- 791: L109 := move L107
+  have hl107_lB : lookupL lB (encSlot 1 107) = some V := by
+    show lookupL (setLocal lA (encSlot 1 108) P) (encSlot 1 107) = _
+    rw [lookupL_set_ne lA (encSlot 1 108) (encSlot 1 107) P (by decide)]
+    show lookupL (setLocal l0' (encSlot 1 107) V) (encSlot 1 107) = _
+    exact lookupL_set_self l0' (encSlot 1 107) V
+  have hrp791 : readPlace s0 lB (mapPPlace 1 (CPlace.mk 107 [])) = some V := by
+    rw [show mapPPlace 1 (CPlace.mk 107 []) = PPlace.mk (encSlot 1 107) [] from rfl, readPlace_nil']
+    exact hl107_lB
+  have hrv791 : cEvalRVal s0 lB 1 (CRValue.crUse (COperand.coMove (CPlace.mk 107 []))) = some V := by
+    rw [cEvalRVal_crUse_move']
+    exact hrp791
+  have hinv791 : cInvalidateRvMoves s0 lB 1 (CRValue.crUse (COperand.coMove (CPlace.mk 107 []))) = (lB', s0) :=
+    cInvalidateRvMoves_move_nil s0 lB 1 107
+  have hst791 : applyStore s0 lB' (mapPPlace 1 (CPlace.mk 109 [])) V = some (lC, s0) :=
+    applyStore_mapPPlace_nil s0 lB' 1 109 V
+  have h791 : EvalSpec (.inOne CAS_791 (CEnv.mk lB s0 initUw 1 nf0)) (.cNext (CEnv.mk lC s0 initUw 1 nf0)) :=
+    evalSpec_assign (e := CEnv.mk lB s0 initUw 1 nf0) hrv791 hinv791 hst791
+  -- 835: L106 := did34(&mut *L108, move L109)
+  have hl108_lC : lookupL lC (encSlot 1 108) = some P := by
+    show lookupL (setLocal lB' (encSlot 1 109) V) (encSlot 1 108) = _
+    rw [lookupL_set_ne lB' (encSlot 1 109) (encSlot 1 108) V (by decide)]
+    show lookupL (setLocal lB (encSlot 1 107) MVal.undef) (encSlot 1 108) = _
+    rw [lookupL_set_ne lB (encSlot 1 107) (encSlot 1 108) MVal.undef (by decide)]
+    show lookupL (setLocal lA (encSlot 1 108) P) (encSlot 1 108) = _
+    exact lookupL_set_self lA (encSlot 1 108) P
+  have hl109_lC : lookupL lC (encSlot 1 109) = some V :=
+    lookupL_set_self lB' (encSlot 1 109) V
+  have hop108 : cEvalOperand s0 lC 1 (COperand.coMove (CPlace.mk 108 [])) = some P := by
+    show readPlace s0 lC (mapPPlace 1 (CPlace.mk 108 [])) = some P
+    rw [show mapPPlace 1 (CPlace.mk 108 []) = PPlace.mk (encSlot 1 108) [] from rfl, readPlace_nil']
+    exact hl108_lC
+  have hop109 : cEvalOperand s0 lC 1 (COperand.coMove (CPlace.mk 109 [])) = some V := by
+    show readPlace s0 lC (mapPPlace 1 (CPlace.mk 109 [])) = some V
+    rw [show mapPPlace 1 (CPlace.mk 109 []) = PPlace.mk (encSlot 1 109) [] from rfl, readPlace_nil']
+    exact hl109_lC
+  have hargs835 : cEvalOperands s0 lC 1
+      [COperand.coMove (CPlace.mk 108 []), COperand.coMove (CPlace.mk 109 [])] = some [P, V] :=
+    cEvalOperands_two s0 lC 1 _ _ P V hop108 hop109
+  have hinv835 : cInvalidateOpsMoves s0 lC 1
+      [COperand.coMove (CPlace.mk 108 []), COperand.coMove (CPlace.mk 109 [])] = (lD, s0) :=
+    andL_cInvalidateOpsMoves_move2_nil s0 lC 1 108 109
+  have hmc835 : EvalSpec (.inModelCall 835 34 [P, V] (CEnv.mk lD s0 initUw 1 nf0))
+      (.cCallOk (MVal.prod []) eR) :=
+    evalSpec_inModelCall_user (sid := 835) (funId := 34) (did := 34) (b := charonAst_did34)
+      (vals := [P, V]) (e := CEnv.mk lD s0 initUw 1 nf0) (r := .cCallOk (MVal.prod []) eR)
+      (by rfl) (by rfl) hru
+  have hst835 : applyStore eR.st eR.locs (mapPPlace 1 (CPlace.mk 106 [])) (MVal.prod []) = some (l1, eR.st) :=
+    applyStore_mapPPlace_nil eR.st eR.locs 1 106 (MVal.prod [])
+  have h835 : EvalSpec (.inOne CAS_835 (CEnv.mk lC s0 initUw 1 nf0))
+      (.cNext (CEnv.mk l1 eR.st initUw 1 eR.nextFrame)) := by
+    refine evalSpec_call_ok (sid := 835) (funId := 34) (dest := CPlace.mk 106 []) (ou := CAB_54)
+      (e := CEnv.mk lC s0 initUw 1 nf0) hargs835 hinv835 ?_ hst835
+    exact hmc835
+  have h836 : EvalSpec (.inOne CAS_836 (CEnv.mk l1 eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk l1 eR.st initUw 1 eR.nextFrame)) :=
+    evalSpec_storageDead 836 109 (CEnv.mk l1 eR.st initUw 1 eR.nextFrame)
+  have h837 : EvalSpec (.inOne CAS_837 (CEnv.mk l1 eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk l1 eR.st initUw 1 eR.nextFrame)) :=
+    evalSpec_storageDead 837 108 (CEnv.mk l1 eR.st initUw 1 eR.nextFrame)
+  -- 859: drop L107 (dkVec, undef -> skip)
+  have hrp859 : readPlace eR.st l1 (mapPPlace 1 (CPlace.mk 107 [])) = some MVal.undef := by
+    rw [show mapPPlace 1 (CPlace.mk 107 []) = PPlace.mk (encSlot 1 107) [] from rfl, readPlace_nil']
+    show lookupL (setLocal eR.locs (encSlot 1 106) (MVal.prod [])) (encSlot 1 107) = _
+    rw [lookupL_set_ne eR.locs (encSlot 1 106) (encSlot 1 107) (MVal.prod []) (by decide)]
+    exact heR_107
+  have h859 : EvalSpec (.inOne CAS_859 (CEnv.mk l1 eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk l1 eR.st initUw 1 eR.nextFrame)) :=
+    evalSpec_drop_skip (dk := DropKind.dkVec) (e := CEnv.mk l1 eR.st initUw 1 eR.nextFrame)
+      (v := MVal.undef) rfl hrp859 rfl
+  have h860 : EvalSpec (.inOne CAS_860 (CEnv.mk l1 eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk l1 eR.st initUw 1 eR.nextFrame)) :=
+    evalSpec_storageDead 860 107 (CEnv.mk l1 eR.st initUw 1 eR.nextFrame)
+  -- block fold
+  have hblk53 : EvalSpec (.inStmts CAB_53.stmts e0) (.cNext (CEnv.mk l1 eR.st initUw 1 eR.nextFrame)) := by
+    show EvalSpec (.inStmts [CAS_786, CAS_787, CAS_788, CAS_789, CAS_790, CAS_791, CAS_835,
+      CAS_836, CAS_837, CAS_859, CAS_860] e0) _
+    exact evalSpec_stmts_cons h786
+      (evalSpec_stmts_cons h787
+        (evalSpec_stmts_cons h788
+          (evalSpec_stmts_cons h789
+            (evalSpec_stmts_cons h790
+              (evalSpec_stmts_cons h791
+                (evalSpec_stmts_cons h835
+                  (evalSpec_stmts_cons h836
+                    (evalSpec_stmts_cons h837
+                      (evalSpec_stmts_cons h859
+                        (evalSpec_stmts_cons h860 (evalSpec_stmts_nil _)))))))))))
+  -- switch 862
+  have hscr862 : cScrTag s0 locs0 1 (CScrutinee.csDisc (CPlace.mk 17 [])) = some 1 :=
+    cScrTag_csDisc_opt_some s0 locs0 1 17 V h17
+  have hsel862 : cSelectBranch 1
+      ([(Prod.mk (CPat.cpDisc 5 0) 0), (Prod.mk (CPat.cpDisc 5 1) 1)] : List (CPat × Nat)) (none : Option Nat) = some 1 := by
+    simp [cSelectBranch, cPatTag]
+  have hnth862 : nthOpt [CAB_47, CAB_53] 1 = some CAB_53 := rfl
+  have h862 : EvalSpec (.inOne CAS_862 e0) (.cNext (CEnv.mk l1 eR.st initUw 1 eR.nextFrame)) :=
+    evalSpec_switch (sid := 862) hscr862 hsel862 hnth862 hblk53
+  -- ===================== 863..891 =====================
+  have h863 : EvalSpec (.inOne CAS_863 (CEnv.mk l1 eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk l1 eR.st initUw 1 eR.nextFrame)) :=
+    evalSpec_storageDead 863 106 _
+  have h864 : EvalSpec (.inOne CAS_864 (CEnv.mk l1 eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk l1 eR.st initUw 1 eR.nextFrame)) :=
+    evalSpec_storageLive 864 111 _
+  have hrv865 : cEvalRVal eR.st l1 1 (CRValue.crAggregate 0 true (none : Option Nat) []) = some (MVal.prod []) :=
+    cEvalRVal_crAggregate_unit eR.st l1 1
+  have hinv865 : cInvalidateRvMoves eR.st l1 1 (CRValue.crAggregate 0 true (none : Option Nat) []) = (l1, eR.st) := by
+    simp only [cInvalidateRvMoves, cInvalidateOpsMoves]
+  have hst865 : applyStore eR.st l1 (mapPPlace 1 (CPlace.mk 111 [])) (MVal.prod []) = some (l2, eR.st) :=
+    applyStore_mapPPlace_nil eR.st l1 1 111 (MVal.prod [])
+  have h865 : EvalSpec (.inOne CAS_865 (CEnv.mk l1 eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk l2 eR.st initUw 1 eR.nextFrame)) :=
+    evalSpec_assign (e := CEnv.mk l1 eR.st initUw 1 eR.nextFrame) hrv865 hinv865 hst865
+  have hl111 : lookupL l2 (encSlot 1 111) = some (MVal.prod []) :=
+    lookupL_set_self l1 (encSlot 1 111) (MVal.prod [])
+  have hrv866 : cEvalRVal eR.st l2 1
+      (CRValue.crAggregate 10 false (some 0 : Option Nat) [COperand.coMove (CPlace.mk 111 [])]) =
+      some (MVal.en 0 [MVal.prod []]) :=
+    cEvalRVal_crAggregate_en0_single eR.st l2 1 111 (MVal.prod []) hl111
+  have hinv866 : cInvalidateRvMoves eR.st l2 1
+      (CRValue.crAggregate 10 false (some 0 : Option Nat) [COperand.coMove (CPlace.mk 111 [])]) = (l3, eR.st) := by
+    show cInvalidateOpsMoves eR.st l2 1 [COperand.coMove (CPlace.mk 111 [])] = (l3, eR.st)
+    simp only [cInvalidateOpsMoves, cInvalidateOpsMoves_nil, cInvalidateOpMoves_move_nil]
+    rfl
+  have hst866 : applyStore eR.st l3 (mapPPlace 1 (CPlace.mk 0 [])) (MVal.en 0 [MVal.prod []]) = some (Lfin, eR.st) :=
+    applyStore_mapPPlace_nil eR.st l3 1 0 (MVal.en 0 [MVal.prod []])
+  have h866 : EvalSpec (.inOne CAS_866 (CEnv.mk l2 eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame)) :=
+    evalSpec_assign (e := CEnv.mk l2 eR.st initUw 1 eR.nextFrame) hrv866 hinv866 hst866
+  have h867 : EvalSpec (.inOne CAS_867 (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame)) :=
+    evalSpec_storageDead 867 111 _
+  -- 878: drop L17 (opt (some undef) -> skip)
+  have hl17fin : lookupL Lfin (encSlot 1 17) = some (MVal.opt (some MVal.undef)) := by
+    show lookupL (setLocal l3 (encSlot 1 0) (MVal.en 0 [MVal.prod []])) (encSlot 1 17) = _
+    rw [lookupL_set_ne l3 (encSlot 1 0) (encSlot 1 17) (MVal.en 0 [MVal.prod []]) (by decide)]
+    show lookupL (setLocal l2 (encSlot 1 111) MVal.undef) (encSlot 1 17) = _
+    rw [lookupL_set_ne l2 (encSlot 1 111) (encSlot 1 17) MVal.undef (by decide)]
+    show lookupL (setLocal l1 (encSlot 1 111) (MVal.prod [])) (encSlot 1 17) = _
+    rw [lookupL_set_ne l1 (encSlot 1 111) (encSlot 1 17) (MVal.prod []) (by decide)]
+    show lookupL (setLocal eR.locs (encSlot 1 106) (MVal.prod [])) (encSlot 1 17) = _
+    rw [lookupL_set_ne eR.locs (encSlot 1 106) (encSlot 1 17) (MVal.prod []) (by decide)]
+    exact heR_17
+  have hrp878 : readPlace eR.st Lfin (mapPPlace 1 (CPlace.mk 17 [])) = some (MVal.opt (some MVal.undef)) := by
+    rw [show mapPPlace 1 (CPlace.mk 17 []) = PPlace.mk (encSlot 1 17) [] from rfl, readPlace_nil']
+    exact hl17fin
+  have h878 : EvalSpec (.inOne CAS_878 (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame)) :=
+    evalSpec_drop_skip (dk := DropKind.dkOptVec) (e := CEnv.mk Lfin eR.st initUw 1 eR.nextFrame)
+      (v := MVal.opt (some MVal.undef)) rfl hrp878 rfl
+  have h879 : EvalSpec (.inOne CAS_879 (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame)) := evalSpec_storageDead 879 17 _
+  have h880 : EvalSpec (.inOne CAS_880 (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame)) := evalSpec_storageDead 880 13 _
+  have h881 : EvalSpec (.inOne CAS_881 (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame)) := evalSpec_storageDead 881 11 _
+  have h888 : EvalSpec (.inOne CAS_888 (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame)) := evalSpec_storageDead 888 3 _
+  have h889 : EvalSpec (.inOne CAS_889 (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame)) := evalSpec_storageDead 889 2 _
+  have h890 : EvalSpec (.inOne CAS_890 (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame))
+      (.cNext (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame)) := evalSpec_storageDead 890 1 _
+  have h891 : EvalSpec (.inOne CAS_891 (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame))
+      (.cRet (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame)) :=
+    evalSpec_return 891 (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame)
+
+  have htail : EvalSpec (.inStmts
+      [CAS_863, CAS_864, CAS_865, CAS_866, CAS_867, CAS_878, CAS_879, CAS_880, CAS_881, CAS_888, CAS_889, CAS_890, CAS_891]
+      (CEnv.mk l1 eR.st initUw 1 eR.nextFrame)) (.cRet (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame)) :=
+    evalSpec_stmts_cons h863
+      (evalSpec_stmts_cons h864
+        (evalSpec_stmts_cons h865
+          (evalSpec_stmts_cons h866
+            (evalSpec_stmts_cons h867
+              (evalSpec_stmts_cons h878
+                (evalSpec_stmts_cons h879
+                  (evalSpec_stmts_cons h880
+                    (evalSpec_stmts_cons h881
+                      (evalSpec_stmts_cons h888
+                        (evalSpec_stmts_cons h889
+                          (evalSpec_stmts_cons h890 (evalSpec_stmts_stop h891 (by intro e' h'; cases h')))))))))))))
+  have hrest : EvalSpec (.inStmts
+      [CAS_862, CAS_863, CAS_864, CAS_865, CAS_866, CAS_867, CAS_878, CAS_879, CAS_880, CAS_881, CAS_888, CAS_889, CAS_890, CAS_891]
+      e0) (.cRet (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame)) :=
+    evalSpec_stmts_cons h862 htail
+  have hall : EvalSpec (.inStmts [CAS_716, CAS_717, CAS_719, CAS_720, CAS_722, CAS_862, CAS_863, CAS_864, CAS_865,
+         CAS_866, CAS_867, CAS_878, CAS_879, CAS_880, CAS_881, CAS_888, CAS_889, CAS_890, CAS_891] e0) (.cRet (CEnv.mk Lfin eR.st initUw 1 eR.nextFrame)) :=
+    evalSpec_stmts_cons h716 (evalSpec_stmts_cons h717 (evalSpec_stmts_cons h719 (evalSpec_stmts_cons h720
+      (evalSpec_stmts_cons h722 hrest))))
+  exact hall
+
+theorem andL_post_p01_all0
+    (locs0 : List (Nat × MVal)) (s0 : MState) (nf0 : Nat)
+    (f0v f1v : MVal) (r1B l2B l2C l2L : Nat)
+    (h1 : lookupL locs0 (encSlot 1 1) = some (MVal.ptr (PRef.mk r1B [] false)))
+    (h17 : lookupL locs0 (encSlot 1 17) = some (MVal.opt (some (vecValA l2B l2C l2L))))
+    (hmem1 : lookupL s0.mem r1B = some (MVal.prod [f0v, f1v, MVal.opt none]))
+    (hokT : heapAddrOk s0.live r1B = true)
+    (hnf0 : 2 ≤ nf0)
+    (hl2C_lt : l2C < 18446744073709551616) (hl2L_lt : l2L < 18446744073709551616) (hl2B_lt : l2B < 18446744073709551616)
+    (halign : (BitVec.ofNat 64 l2B).toNat + 8 * l2L = (BitVec.ofNat 64 (l2B + 8 * (BitVec.ofNat 64 (BitVec.ofNat 64 l2L).toNat).toNat)).toNat)
+    (hwords0 : ∀ k : Nat, k < l2L → (∃ ew : W, lookupL s0.mem ((BitVec.ofNat 64 l2B).toNat + 8 * k) = some (MVal.u ew) ∧ ew.toNat = 0 ∧ heapAddrOk s0.live ((BitVec.ofNat 64 l2B).toNat + 8 * k) = true))
+    (hl2C0 : l2C ≠ 0)
+    (hpil2 : pairInLive s0.live l2B (l2C * 8) = true)
+  : ∃ eR : CEnv, eR.st = (MState.mk (uninitWordsFrom (l2B) ((l2C) * 8 / 8) ++ ((((MState.mk (setLocal s0.mem (r1B) (MVal.prod [(f0v), (f1v), (MVal.opt none)])) s0.live s0.nextPtr s0.allocLog s0.freeLog)))).mem) ((((((MState.mk (setLocal s0.mem (r1B) (MVal.prod [(f0v), (f1v), (MVal.opt none)])) s0.live s0.nextPtr s0.allocLog s0.freeLog)))).live).filter (fun q => !(q.1 == (l2B)))) ((((MState.mk (setLocal s0.mem (r1B) (MVal.prod [(f0v), (f1v), (MVal.opt none)])) s0.live s0.nextPtr s0.allocLog s0.freeLog)))).nextPtr ((((MState.mk (setLocal s0.mem (r1B) (MVal.prod [(f0v), (f1v), (MVal.opt none)])) s0.live s0.nextPtr s0.allocLog s0.freeLog)))).allocLog (((((MState.mk (setLocal s0.mem (r1B) (MVal.prod [(f0v), (f1v), (MVal.opt none)])) s0.live s0.nextPtr s0.allocLog s0.freeLog)))).freeLog ++ [((l2B), (l2C) * 8)])) ∧ eR.uw = initUw ∧ eR.frameId = 1 ∧ eR.nextFrame = nf0 + 1 + 2 * l2L ∧
+      (∀ sl : Nat, sl < 1048576 → lookupL eR.locs (encSlot 1 sl) = lookupL (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal locs0 (encSlot 1 17) (MVal.opt (some MVal.undef))) (encSlot 1 107) (vecValA l2B l2C l2L)) (encSlot 1 108) (MVal.ptr (PRef.mk r1B [] false))) (encSlot 1 107) MVal.undef) (encSlot 1 109) (vecValA l2B l2C l2L)) (encSlot 1 108) MVal.undef) (encSlot 1 109) MVal.undef) (encSlot 1 sl)) ∧
+      EvalSpec
+        (.inStmts [CAS_716, CAS_717, CAS_719, CAS_720, CAS_722, CAS_862, CAS_863, CAS_864, CAS_865,
+         CAS_866, CAS_867, CAS_878, CAS_879, CAS_880, CAS_881, CAS_888, CAS_889, CAS_890, CAS_891]
+          (CEnv.mk locs0 s0 initUw 1 nf0))
+        (.cRet (CEnv.mk (setLocal (setLocal (setLocal (setLocal eR.locs (encSlot 1 106) (MVal.prod [])) (encSlot 1 111) (MVal.prod [])) (encSlot 1 111) MVal.undef) (encSlot 1 0) (MVal.en 0 [MVal.prod []])) eR.st initUw 1 eR.nextFrame)) := by
+  let V : MVal := vecValA l2B l2C l2L
+  let P : MVal := MVal.ptr (PRef.mk r1B [] false)
+  let l0' : List (Nat × MVal) := setLocal locs0 (encSlot 1 17) (MVal.opt (some MVal.undef))
+  let lA : List (Nat × MVal) := setLocal l0' (encSlot 1 107) V
+  let lB : List (Nat × MVal) := setLocal lA (encSlot 1 108) P
+  let lB' : List (Nat × MVal) := setLocal lB (encSlot 1 107) MVal.undef
+  let lC : List (Nat × MVal) := setLocal lB' (encSlot 1 109) V
+  let lD : List (Nat × MVal) := setLocal (setLocal lC (encSlot 1 108) MVal.undef) (encSlot 1 109) MVal.undef
+  let cE : CEnv := CEnv.mk lD s0 initUw 1 nf0
+  obtain ⟨eR, heR_st, heR_uw, heR_fid, heR_nf, heR_locs, hru⟩ :=
+    ru_all0_none_lift_user cE hnf0 f0v f1v r1B l2B l2C l2L hl2C_lt hl2L_lt hl2B_lt hmem1 hokT halign hwords0 hl2C0 hpil2
+  have hD17 : lookupL lD (encSlot 1 17) = some (MVal.opt (some MVal.undef)) := by
+    show lookupL (setLocal (setLocal lC (encSlot 1 108) MVal.undef) (encSlot 1 109) MVal.undef) (encSlot 1 17) = _
+    rw [lookupL_set_ne _ (encSlot 1 109) (encSlot 1 17) MVal.undef (by decide)]
+    rw [lookupL_set_ne _ (encSlot 1 108) (encSlot 1 17) MVal.undef (by decide)]
+    show lookupL (setLocal lB' (encSlot 1 109) V) (encSlot 1 17) = _
+    rw [lookupL_set_ne lB' (encSlot 1 109) (encSlot 1 17) V (by decide)]
+    show lookupL (setLocal lB (encSlot 1 107) MVal.undef) (encSlot 1 17) = _
+    rw [lookupL_set_ne lB (encSlot 1 107) (encSlot 1 17) MVal.undef (by decide)]
+    show lookupL (setLocal lA (encSlot 1 108) P) (encSlot 1 17) = _
+    rw [lookupL_set_ne lA (encSlot 1 108) (encSlot 1 17) P (by decide)]
+    show lookupL (setLocal l0' (encSlot 1 107) V) (encSlot 1 17) = _
+    rw [lookupL_set_ne l0' (encSlot 1 107) (encSlot 1 17) V (by decide)]
+    show lookupL (setLocal locs0 (encSlot 1 17) (MVal.opt (some MVal.undef))) (encSlot 1 17) = _
+    exact lookupL_set_self locs0 (encSlot 1 17) (MVal.opt (some MVal.undef))
+  have hD107 : lookupL lD (encSlot 1 107) = some MVal.undef := by
+    show lookupL (setLocal (setLocal lC (encSlot 1 108) MVal.undef) (encSlot 1 109) MVal.undef) (encSlot 1 107) = _
+    rw [lookupL_set_ne _ (encSlot 1 109) (encSlot 1 107) MVal.undef (by decide)]
+    rw [lookupL_set_ne _ (encSlot 1 108) (encSlot 1 107) MVal.undef (by decide)]
+    show lookupL (setLocal lB' (encSlot 1 109) V) (encSlot 1 107) = _
+    rw [lookupL_set_ne lB' (encSlot 1 109) (encSlot 1 107) V (by decide)]
+    show lookupL (setLocal lB (encSlot 1 107) MVal.undef) (encSlot 1 107) = _
+    exact lookupL_set_self lB (encSlot 1 107) MVal.undef
+  have heR_17 : lookupL eR.locs (encSlot 1 17) = some (MVal.opt (some MVal.undef)) := by
+    rw [heR_locs 17 (by decide)]
+    exact hD17
+  have heR_107 : lookupL eR.locs (encSlot 1 107) = some MVal.undef := by
+    rw [heR_locs 107 (by decide)]
+    exact hD107
+  have heval := andL_post_p_core_none locs0 s0 nf0 f0v f1v r1B l2B l2C l2L h1 h17 hmem1 hokT
+    eR heR_17 heR_107 hru
+  exact ⟨eR, heR_st, heR_uw, heR_fid, heR_nf, heR_locs, heval⟩
+
+
+theorem andL_post_p01_hasnz
+    (locs0 : List (Nat × MVal)) (s0 : MState) (nf0 : Nat)
+    (f0v f1v : MVal) (r1B l2B l2C l2L : Nat)
+    (h1 : lookupL locs0 (encSlot 1 1) = some (MVal.ptr (PRef.mk r1B [] false)))
+    (h17 : lookupL locs0 (encSlot 1 17) = some (MVal.opt (some (vecValA l2B l2C l2L))))
+    (hmem1 : lookupL s0.mem r1B = some (MVal.prod [f0v, f1v, MVal.opt none]))
+    (hokT : heapAddrOk s0.live r1B = true)
+    (hnf0 : 2 ≤ nf0)
+    (hl2C_lt : l2C < 18446744073709551616) (hl2L_lt : l2L < 18446744073709551616) (hl2B_lt : l2B < 18446744073709551616)
+    (j : Nat)
+    (hltj : ((BitVec.ofNat 64 ((l2B)))).toNat + 8 * j < ((BitVec.ofNat 64 ((l2B) + 8 * ((BitVec.ofNat 64 (((BitVec.ofNat 64 l2L)).toNat))).toNat))).toNat)
+    (hpre0 : ∀ k : Nat, k < j → (∃ ew : W, lookupL s0.mem (((BitVec.ofNat 64 ((l2B)))).toNat + 8 * k) = some (MVal.u ew) ∧ ew.toNat = 0 ∧ heapAddrOk s0.live (((BitVec.ofNat 64 ((l2B)))).toNat + 8 * k) = true))
+    (hj0 : ∃ ew : W, lookupL s0.mem (((BitVec.ofNat 64 ((l2B)))).toNat + 8 * j) = some (MVal.u ew) ∧ ew.toNat ≠ 0 ∧ heapAddrOk s0.live (((BitVec.ofNat 64 ((l2B)))).toNat + 8 * j) = true)
+  : ∃ eR : CEnv, eR.st = (MState.mk (setLocal s0.mem (r1B) (MVal.prod [(f0v), (f1v), (MVal.opt (some (MVal.prod [(MVal.prod [(MVal.prod [(MVal.ptr (PRef.mk (l2B) [] (false))), (MVal.u ((BitVec.ofNat 64 l2C))), (MVal.prod [])]), (MVal.prod [])]), (MVal.u ((BitVec.ofNat 64 l2L)))])))])) s0.live s0.nextPtr s0.allocLog s0.freeLog) ∧ eR.uw = initUw ∧ eR.frameId = 1 ∧ eR.nextFrame = nf0 + 2 * j + 3 ∧
+      (∀ sl : Nat, sl < 1048576 → lookupL eR.locs (encSlot 1 sl) = lookupL (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal locs0 (encSlot 1 17) (MVal.opt (some MVal.undef))) (encSlot 1 107) (vecValA l2B l2C l2L)) (encSlot 1 108) (MVal.ptr (PRef.mk r1B [] false))) (encSlot 1 107) MVal.undef) (encSlot 1 109) (vecValA l2B l2C l2L)) (encSlot 1 108) MVal.undef) (encSlot 1 109) MVal.undef) (encSlot 1 sl)) ∧
+      EvalSpec
+        (.inStmts [CAS_716, CAS_717, CAS_719, CAS_720, CAS_722, CAS_862, CAS_863, CAS_864, CAS_865,
+         CAS_866, CAS_867, CAS_878, CAS_879, CAS_880, CAS_881, CAS_888, CAS_889, CAS_890, CAS_891]
+          (CEnv.mk locs0 s0 initUw 1 nf0))
+        (.cRet (CEnv.mk (setLocal (setLocal (setLocal (setLocal eR.locs (encSlot 1 106) (MVal.prod [])) (encSlot 1 111) (MVal.prod [])) (encSlot 1 111) MVal.undef) (encSlot 1 0) (MVal.en 0 [MVal.prod []])) eR.st initUw 1 eR.nextFrame)) := by
+  let V : MVal := vecValA l2B l2C l2L
+  let P : MVal := MVal.ptr (PRef.mk r1B [] false)
+  let l0' : List (Nat × MVal) := setLocal locs0 (encSlot 1 17) (MVal.opt (some MVal.undef))
+  let lA : List (Nat × MVal) := setLocal l0' (encSlot 1 107) V
+  let lB : List (Nat × MVal) := setLocal lA (encSlot 1 108) P
+  let lB' : List (Nat × MVal) := setLocal lB (encSlot 1 107) MVal.undef
+  let lC : List (Nat × MVal) := setLocal lB' (encSlot 1 109) V
+  let lD : List (Nat × MVal) := setLocal (setLocal lC (encSlot 1 108) MVal.undef) (encSlot 1 109) MVal.undef
+  let cE : CEnv := CEnv.mk lD s0 initUw 1 nf0
+  obtain ⟨eR, heR_st, heR_uw, heR_fid, heR_nf, heR_locs, hru⟩ :=
+    ru_hasnz_none_lift_user cE hnf0 f0v f1v r1B l2B l2C l2L hl2C_lt hl2L_lt hl2B_lt hmem1 hokT j hltj hpre0 hj0
+  have hD17 : lookupL lD (encSlot 1 17) = some (MVal.opt (some MVal.undef)) := by
+    show lookupL (setLocal (setLocal lC (encSlot 1 108) MVal.undef) (encSlot 1 109) MVal.undef) (encSlot 1 17) = _
+    rw [lookupL_set_ne _ (encSlot 1 109) (encSlot 1 17) MVal.undef (by decide)]
+    rw [lookupL_set_ne _ (encSlot 1 108) (encSlot 1 17) MVal.undef (by decide)]
+    show lookupL (setLocal lB' (encSlot 1 109) V) (encSlot 1 17) = _
+    rw [lookupL_set_ne lB' (encSlot 1 109) (encSlot 1 17) V (by decide)]
+    show lookupL (setLocal lB (encSlot 1 107) MVal.undef) (encSlot 1 17) = _
+    rw [lookupL_set_ne lB (encSlot 1 107) (encSlot 1 17) MVal.undef (by decide)]
+    show lookupL (setLocal lA (encSlot 1 108) P) (encSlot 1 17) = _
+    rw [lookupL_set_ne lA (encSlot 1 108) (encSlot 1 17) P (by decide)]
+    show lookupL (setLocal l0' (encSlot 1 107) V) (encSlot 1 17) = _
+    rw [lookupL_set_ne l0' (encSlot 1 107) (encSlot 1 17) V (by decide)]
+    show lookupL (setLocal locs0 (encSlot 1 17) (MVal.opt (some MVal.undef))) (encSlot 1 17) = _
+    exact lookupL_set_self locs0 (encSlot 1 17) (MVal.opt (some MVal.undef))
+  have hD107 : lookupL lD (encSlot 1 107) = some MVal.undef := by
+    show lookupL (setLocal (setLocal lC (encSlot 1 108) MVal.undef) (encSlot 1 109) MVal.undef) (encSlot 1 107) = _
+    rw [lookupL_set_ne _ (encSlot 1 109) (encSlot 1 107) MVal.undef (by decide)]
+    rw [lookupL_set_ne _ (encSlot 1 108) (encSlot 1 107) MVal.undef (by decide)]
+    show lookupL (setLocal lB' (encSlot 1 109) V) (encSlot 1 107) = _
+    rw [lookupL_set_ne lB' (encSlot 1 109) (encSlot 1 107) V (by decide)]
+    show lookupL (setLocal lB (encSlot 1 107) MVal.undef) (encSlot 1 107) = _
+    exact lookupL_set_self lB (encSlot 1 107) MVal.undef
+  have heR_17 : lookupL eR.locs (encSlot 1 17) = some (MVal.opt (some MVal.undef)) := by
+    rw [heR_locs 17 (by decide)]
+    exact hD17
+  have heR_107 : lookupL eR.locs (encSlot 1 107) = some MVal.undef := by
+    rw [heR_locs 107 (by decide)]
+    exact hD107
+  have heval := andL_post_p_core_none locs0 s0 nf0 f0v f1v r1B l2B l2C l2L h1 h17 hmem1 hokT
+    eR heR_17 heR_107 hru
+  exact ⟨eR, heR_st, heR_uw, heR_fid, heR_nf, heR_locs, heval⟩
+
+end MirAlloc

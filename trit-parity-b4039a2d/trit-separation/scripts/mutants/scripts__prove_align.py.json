@@ -1,0 +1,74 @@
+[
+  {
+    "name": "prove-align: 不一致也当通过（比对变空转）",
+    "file": "scripts/prove_align.py",
+    "old": "        if want != got:",
+    "new": "        if want == got:",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 规范形顺序反过来（排序失效）",
+    "file": "scripts/prove_align.py",
+    "old": "        value = int(coeff)\n        if value == 0:\n            continue\n        items.append((exps, value))\n    items.sort(key=lambda item: item[0])",
+    "new": "        value = int(coeff)\n        if value == 0:\n            continue\n        items.append((exps, value))\n    items.sort(key=lambda item: item[0], reverse=True)",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 项表补零少一位（指数槽位漂移）",
+    "file": "scripts/prove_align.py",
+    "old": "        exps = exps + [0] * (3 - len(exps))",
+    "new": "        exps = exps + [0] * (2 - len(exps))",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 系数按十进制拼（64 进制失效）",
+    "file": "scripts/prove_align.py",
+    "old": "        value = value * 64 + index",
+    "new": "        value = value * 10 + index",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 反例点坐标顺序写反",
+    "file": "scripts/prove_align.py",
+    "old": "f\"{point['x']},{point['y']},{point['z']}\",",
+    "new": "f\"{point['y']},{point['x']},{point['z']}\",",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 不接受证伪的退出码 2",
+    "file": "scripts/prove_align.py",
+    "old": "return returncode in (0, 2) and exists",
+    "new": "return returncode == 0 and exists",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 证伪项只留两槽（项坐标截断）",
+    "file": "scripts/prove_align.py",
+    "old": "        term = term[:3]",
+    "new": "        term = term[:2]",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 模证伪的模数写错一位",
+    "file": "scripts/prove_align.py",
+    "old": "            str(int(data[\"certificate\"][\"modulus\"])),",
+    "new": "            str(int(data[\"certificate\"][\"modulus\"]) + 1),",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

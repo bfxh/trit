@@ -1,0 +1,18 @@
+[package]
+name = "trit-schedule"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "三值依赖的静态 DAG 调度器（trit 0.12）"
+
+[dependencies]
+trit-core.workspace = true
+trit-fsguard.workspace = true
+serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2.0.21"
+serde_json = "1.0.154"
+
+[dev-dependencies]
+tempfile = "3.27"

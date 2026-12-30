@@ -1,0 +1,45 @@
+{
+  "runs": 5,
+  "rows": 20,
+  "verified_per_run": 265720,
+  "serial_session_builds": true,
+  "packed_slower_rows": 20,
+  "medians": [
+    {
+      "n": 64,
+      "planes": 0.03202,
+      "packed": 0.0351,
+      "adaptive": 1.05848,
+      "ratio": 0.913,
+      "ratio_min": 0.907,
+      "ratio_max": 0.916
+    },
+    {
+      "n": 4096,
+      "planes": 0.00315,
+      "packed": 0.00477,
+      "adaptive": 1.88627,
+      "ratio": 0.663,
+      "ratio_min": 0.648,
+      "ratio_max": 0.666
+    },
+    {
+      "n": 65537,
+      "planes": 0.00297,
+      "packed": 0.00378,
+      "adaptive": 3.66073,
+      "ratio": 0.771,
+      "ratio_min": 0.759,
+      "ratio_max": 0.791
+    },
+    {
+      "n": 1048576,
+      "planes": 0.00295,
+      "packed": 0.00405,
+      "adaptive": 3.91397,
+      "ratio": 0.729,
+      "ratio_min": 0.728,
+      "ratio_max": 0.758
+    }
+  ]
+}

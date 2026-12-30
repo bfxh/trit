@@ -1,0 +1,110 @@
+[
+ {
+  "name": "ratchet_guard: 计数变大也放行",
+  "file": "scripts/ratchet_guard.py",
+  "old": "        if value <= old:",
+  "new": "        if True:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: 超预算新文件也放行",
+  "file": "scripts/ratchet_guard.py",
+  "old": "            if limit is None or value <= limit:",
+  "new": "            if True:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: 删掉有数的台账不判红",
+  "file": "scripts/ratchet_guard.py",
+  "old": "            if base_text is not None and extract(kind, base_text):",
+  "new": "            if False:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: 注释行也算欠账",
+  "file": "scripts/ratchet_guard.py",
+  "old": "            if not line or line.startswith(\"#\"):",
+  "new": "            if not line:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: 拿不到 base 不判红",
+  "file": "scripts/ratchet_guard.py",
+  "old": "    if probe.returncode != 0:",
+  "new": "    if False:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: 测试下限变少也放行",
+  "file": "scripts/ratchet_guard.py",
+  "old": "            if value < old:",
+  "new": "            if False:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: record glob 放宽藏起规矩不判红",
+  "file": "scripts/ratchet_guard.py",
+  "old": "            if rows:\n                out.append(f\"role-widened={pattern}::{rel}（新增 record 覆盖藏起 {len(rows)} 条未落到门禁的规矩句）\")",
+  "new": "            if False:\n                out.append(f\"role-widened={pattern}::{rel}（新增 record 覆盖藏起 {len(rows)} 条未落到门禁的规矩句）\")",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: record 行不解析（宽 glob 漏检）",
+  "file": "scripts/ratchet_guard.py",
+  "old": "        if len(parts) >= 2 and parts[1] == \"record\":",
+  "new": "        if False:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: Lean 证明域缩水不判红",
+  "file": "scripts/ratchet_guard.py",
+  "old": "        if hits(rel, base_scope) and not hits(rel, cur_scope):",
+  "new": "        if False:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: 未证明面被移出清单不判红",
+  "file": "scripts/ratchet_guard.py",
+  "old": "        if hits(rel, base_pending) and not (hits(rel, cur_scope) or hits(rel, cur_pending)):",
+  "new": "        if False:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: crate 表态降级不判红",
+  "file": "scripts/ratchet_guard.py",
+  "old": "        if CRATE_RANK.get(current, -1) < CRATE_RANK.get(state, -1):",
+  "new": "        if False:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: pending 搬进 scope 仍算缩水",
+  "file": "scripts/ratchet_guard.py",
+  "old": "        if hits(rel, base_pending) and not (hits(rel, cur_scope) or hits(rel, cur_pending)):",
+  "new": "        if hits(rel, base_pending) and not hits(rel, cur_pending):",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

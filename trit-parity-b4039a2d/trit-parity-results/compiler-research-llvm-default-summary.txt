@@ -1,0 +1,6 @@
+tag=default extracted_blocks=5
+func=define noundef range(i32 0, 65) i32 @count_ones_probe(i64 noundef %x) unnamed_addr #0 { ctpop_refs=1 popcnt_text=False lines=12
+func=define noundef i64 @opt_map_or_probe(i64 noundef range(i64 0, 2) %o.0, i64 %o.1, i64 noundef %d) unn ctpop_refs=0 popcnt_text=False lines=16
+func=define noundef zeroext i1 @opt_is_none_or_probe(i64 noundef range(i64 0, 2) %o.0, i64 %o.1) unnamed_ ctpop_refs=0 popcnt_text=False lines=17
+func=define noundef i64 @res_unwrap_or_else_probe(i64 noundef range(i64 0, 2) %r.0, i64 noundef %r.1) unn ctpop_refs=0 popcnt_text=False lines=14
+func=define noundef zeroext i1 @slice_all_probe(ptr noalias nofree noundef nonnull readonly align 8 captu ctpop_refs=0 popcnt_text=False lines=28

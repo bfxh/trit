@@ -1,0 +1,14 @@
+{
+  "source_sha256": {
+    "crates/trit-mdd/examples/mod3_parity.rs": "af7f8830fe9727917d481721b9e56e5e8a0983e19f101d9aa048ccf1a9caf95b",
+    "crates/trit-mdd/examples/mod3_research.rs": "072b46b02a210d8a54dd6bee406cc1cc42609be5c16580ba3b6f8d758e404658",
+    "crates/trit-mdd/examples/mod3_classifier.rs": "43381c143b7a80ebb50411ea4981b86df51c146c772a8964c7468eb994a92bff",
+    "crates/trit-mdd/examples/mod3_search.rs": "4935b1ca74ee62889c1b0210cfe76cd56a9a903fe7f28a4c437949cdfd8f3063",
+    "lean/TritFormal/TritSketch.lean": "96b845ff979a48a2ba164899e0a2b32ea72ac375c06b550eee44834a2afece3e"
+  },
+  "rust_executable_sha256": "5a98ac2ce2b8edaad9a75878ed90d9937367f0b93e6a2e17b0dc0bcc74352d68",
+  "vector_sha256": "65551acdfa9d81bb23740a0715cb423c4928cc6bf2d71cd89a0910426b7f1e9a",
+  "vector_obligations": 80,
+  "lean_exit": 0,
+  "trust_boundary": "verified UInt64/BitVec model and kernel-checked Rust-generated instances; compiler, pointers and hardware intrinsic refinement remain unproved"
+}

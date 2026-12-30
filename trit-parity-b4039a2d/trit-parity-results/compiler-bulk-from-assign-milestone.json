@@ -1,0 +1,200 @@
+{
+  "date": "2026-12-23",
+  "stage": "Bounded single-operation pair pilot: and_assign/or_assign concrete std models and refinement against HeapVec andAssign/orAssign and mut* wrappers",
+  "scope": {
+    "operations": [
+      "TriVec::and_assign",
+      "TriVec::or_assign"
+    ],
+    "fixture": "trit-parity-results/compiler-bulk-assign-aeneas-probe.rs",
+    "extracted_raw_model": "trit-parity-results/compiler-bulk-assign-aeneas-probe.lean",
+    "raw_extract_log": "trit-parity-results/compiler-bulk-assign-aeneas-probe.log",
+    "raw_typecheck_log": "trit-parity-results/compiler-bulk-assign-raw-typecheck.log",
+    "concrete_model": "trit-parity-results/compiler-aeneas-proof/ExtractBulkAssignConcrete.lean",
+    "bounds": [
+      "Only TriVec::and_assign and TriVec::or_assign are covered by this pilot; replace_unknowns is modeled as their helper, while other TriVec operations and the full bulk.rs crate remain outside scope.",
+      "The fixture is a simplified copy of bulk.rs and_assign/or_assign plus local Algebra, ShapeError, check_shape, replace_unknowns and last_mask/mask_of. The match that computed (o, x) in bulk.rs was rewritten into equivalent branch-wise assignments to let Aeneas translate the fixture; the extraction log records the successful translation.",
+      "The raw Aeneas model declares four external axioms: core.iter.traits.iterator.Iterator.all.default (unused by the generated functions), core.option.Option.as_ref, core.option.Option.map_or, and the slice Iter::all axiom. The concrete copy removes the unused Iterator.all.default declaration and replaces the three used axioms with hand-written optionAsRef/optionMapOr/sliceIterAllAux-sliceIterAllModel models; no axiom declarations remain.",
+      "The hand-written Option and slice-Iter::all models and Aeneas std definitions (Vec.with_capacity/push/index/index_mut, Range iterator, Result Try branch/from_residual, etc.) are not proved equivalent to actual Rust core/alloc implementations.",
+      "In-bounds refinement requires AssignLocalInv self and AssignLocalInv other: each ones.val.length = wordCount len.val and, when unknowns = some planes, planes.val.length = ones.val.length. Shape mismatch returns an abstract ShapeError; there is no panic branch in and_assign/or_assign.",
+      "The &mut self write-back consistency is stated against the existing pure functional MutOutcome/mutAndAssign/mutOrAssign wrappers; Rust borrowing/aliasing, Stacked Borrows and Vec capacity/reallocation are not modeled.",
+      "Aeneas/Charon translation soundness and full rustc/LLVM/hardware compilation refinement remain unproved.",
+      "Package-dependency extraction TriVec axioms remain untouched."
+    ]
+  },
+  "proof_files": {
+    "concrete_model": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkAssignConcrete.lean",
+      "sha256": "5bb58b7941ee7b3d7be935bb56277ae83b786db8368c06edf512bd9a11edd3be",
+      "note": "Generated ExtractBulkAssign model with optionAsRef/optionMapOr and sliceIterAllAux/sliceIterAllModel replacing the used axioms, and the unused Iterator.all.default declaration removed. No axiom declarations remain."
+    },
+    "helpers": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkAssignHelpers.lean",
+      "sha256": "6804bbd5956b5a545a7b215754999c910bc6373e6f2b0f0afc7488f94f4eb7c1",
+      "module": "ExtractBulkAssignHelpers",
+      "note": "Conversions, AssignLocalInv, mask/Option/closure/vector/range helpers, replace_unknowns model, option-pair continuation, output word functions and binary reduction lemmas."
+    },
+    "and_module": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkAssignAnd.lean",
+      "sha256": "f3d256e4bf316538c926712340adf30dd30497b75aa555a0e01ee57457ab7b62",
+      "module": "ExtractBulkAssignAnd",
+      "note": "andBodyReduced, and_body_step, prefix invariants, and_loop_correct_none/some; kept under the 800-line budget."
+    },
+    "or_module": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkAssignOr.lean",
+      "sha256": "a82defe81794d34e919c5fc1bcc580bf5fd4c8a27995c8b33b210341b7db568d",
+      "module": "ExtractBulkAssignOr",
+      "note": "orBodyReduced, or_body_step, prefix invariants, or_loop_correct_none/some; kept under the 800-line budget."
+    },
+    "proof": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkFromAssign.lean",
+      "sha256": "2ddc114444768c1b3cf251b893137a66974cd68e2130887611a69b9baf621282",
+      "module": "ExtractBulkFromAssign",
+      "imports": [
+        "ExtractBulkAssignAnd",
+        "ExtractBulkAssignOr"
+      ],
+      "no_sorry_or_admit": true
+    }
+  },
+  "replaced_std_axioms": [
+    {
+      "axiom": "core.option.Option.as_ref",
+      "concrete_model": "extract_bulk_assign.optionAsRef",
+      "description": "Option values are modeled immutably; returns ok o.",
+      "proof_theorems": [
+        "assign_option_as_ref_eq"
+      ]
+    },
+    {
+      "axiom": "core.option.Option.map_or",
+      "concrete_model": "extract_bulk_assign.optionMapOr",
+      "description": "none => ok d; some x => inst.call_once f x.",
+      "proof_theorems": [
+        "assign_option_map_or_none",
+        "assign_option_map_or_some",
+        "option_pair_cont"
+      ]
+    },
+    {
+      "axiom": "core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all",
+      "concrete_model": "extract_bulk_assign.sliceIterAllAux / sliceIterAllModel",
+      "description": "Iterates remaining slice elements in order, threading FnMut state, returning false at first failing predicate and true otherwise.",
+      "proof_theorems": [
+        "sliceIterAllAux_unit_zero",
+        "replace_unknowns_closure_call_mut",
+        "replace_unknowns_model"
+      ]
+    },
+    {
+      "axiom": "core.iter.traits.iterator.Iterator.all.default",
+      "concrete_model": "removed (unused extracted declaration)",
+      "description": "The raw model declares this trait default axiom, but the generated and_assign/or_assign functions do not reference it; the concrete copy removes the declaration.",
+      "proof_theorems": []
+    }
+  ],
+  "main_theorems": {
+    "and_assign_refines_eq": "For AssignLocalInv self, AssignLocalInv other and equal lengths, exists self1 with and_assign self other alg = ok (Ok (), self1), convAssignTriVec self1 = HeapVec.andAssign ..., and mutAndAssign ... = MutOutcome.ok (convAssignTriVec self1).",
+    "and_assign_shape_error": "For unequal lengths, exists e with and_assign self other alg = ok (Err e, self), convAssignShapeError e = {left := self.len.val, right := other.len.val}, and mutAndAssign ... = MutOutcome.fail (convAssignTriVec self).",
+    "or_assign_refines_eq": "For AssignLocalInv self, AssignLocalInv other and equal lengths, exists self1 with or_assign self other alg = ok (Ok (), self1), convAssignTriVec self1 = HeapVec.orAssign ..., and mutOrAssign ... = MutOutcome.ok (convAssignTriVec self1).",
+    "or_assign_shape_error": "For unequal lengths, exists e with or_assign self other alg = ok (Err e, self), convAssignShapeError e = {left := self.len.val, right := other.len.val}, and mutOrAssign ... = MutOutcome.fail (convAssignTriVec self)."
+  },
+  "supporting_theorems": {
+    "mask_option_closure_helpers": [
+      "assign_last_mask_refines",
+      "assign_mask_of_refines",
+      "assign_option_as_ref_eq",
+      "assign_option_map_or_none",
+      "assign_option_map_or_some",
+      "and_assign_closure_index",
+      "and_assign_closure1_index",
+      "or_assign_closure_index",
+      "or_assign_closure1_index",
+      "option_pair_cont",
+      "optionIndexWord_bv"
+    ],
+    "replace_unknowns_helpers": [
+      "u64_decide_zero_iff_bv",
+      "replace_unknowns_closure_call_mut",
+      "sliceIterAllAux_unit_zero",
+      "replace_unknowns_model"
+    ],
+    "vector_range_shape_helpers": [
+      "vec_index_ok",
+      "with_capacity_val",
+      "vec_push_ok",
+      "localWords_append",
+      "word_bv_eq_heapWordAt",
+      "range_lt_eq",
+      "range_lt_false",
+      "range_next_none",
+      "range_next_some",
+      "check_shape_ok",
+      "check_shape_err",
+      "branch_ok",
+      "branch_err",
+      "from_residual_err",
+      "finish_step_none",
+      "finish_step_some",
+      "assign_both_binary_cont"
+    ],
+    "loop_and_word_helpers": [
+      "AndOnesPrefix",
+      "AndUnknownPrefix",
+      "andOnesPrefix_zero",
+      "andOnesPrefix_set_step",
+      "andUnknownPrefix_zero",
+      "andUnknownPrefix_push_step",
+      "andOnesPrefix_read_bv",
+      "and_body_step_none",
+      "and_body_step",
+      "and_loop_correct_none",
+      "and_loop_correct_some",
+      "OrOnesPrefix",
+      "OrUnknownPrefix",
+      "orOnesPrefix_zero",
+      "orOnesPrefix_set_step",
+      "orUnknownPrefix_zero",
+      "orUnknownPrefix_push_step",
+      "orOnesPrefix_read_bv",
+      "or_body_step_none",
+      "or_body_step",
+      "or_loop_correct_none",
+      "or_loop_correct_some",
+      "andOnesOut_binary",
+      "orOnesOut_binary",
+      "localWords_eq_ofFn_of_wordBv?"
+    ]
+  },
+  "verification": {
+    "raw_typecheck_log": "trit-parity-results/compiler-bulk-assign-raw-typecheck.log",
+    "raw_typecheck_exit": 0,
+    "concrete_typecheck_log": "trit-parity-results/compiler-bulk-assign-concrete-typecheck.log",
+    "concrete_typecheck_exit": 0,
+    "helpers_typecheck_log": "trit-parity-results/compiler-bulk-assign-helpers-typecheck.log",
+    "helpers_typecheck_exit": 0,
+    "and_typecheck_log": "trit-parity-results/compiler-bulk-assign-and-typecheck.log",
+    "and_typecheck_exit": 0,
+    "or_typecheck_log": "trit-parity-results/compiler-bulk-assign-or-typecheck.log",
+    "or_typecheck_exit": 0,
+    "proof_typecheck_log": "trit-parity-results/compiler-bulk-from-assign-typecheck.log",
+    "proof_typecheck_exit": 0,
+    "axioms_log": "trit-parity-results/compiler-bulk-from-assign-axioms.log",
+    "axioms_exit": 0,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "remaining_gaps": [
+    "No mechanized refinement for replace_unknowns as a standalone public operation, not (covered separately), and_assign/or_assign in the real bulk.rs crate, or other TriVec operations.",
+    "No proof that optionAsRef, optionMapOr, sliceIterAllAux/sliceIterAllModel or Aeneas std definitions match actual Rust core/alloc implementations.",
+    "No proof of Aeneas/Charon translation semantics from Rust to Lean; the fixture's match expression was refactored to equivalent branch-wise assignments to avoid an Aeneas translation error.",
+    "No Rust borrow checker/Stacked Borrows/aliasing model; MutOutcome/mutAndAssign/mutOrAssign are pure functional write-back wrappers.",
+    "No Vec heap allocation/capacity/reallocation model; Vec is a list wrapper, and Vec.with_capacity is modeled as an empty vector.",
+    "In-bounds model equality needs AssignLocalInv on both operands (word count and unknown-plane length invariants).",
+    "No full rustc/LLVM/hardware compilation-chain refinement.",
+    "Package-dependency extraction TriVec axioms remain untouched."
+  ]
+}

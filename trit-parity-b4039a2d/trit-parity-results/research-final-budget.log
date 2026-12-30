@@ -1,0 +1,5 @@
+baseline updated: 2694 files (limit=800, over-budget debt=0)
+module budget: limit=800 files=2694 capped=2694 debt=0
+OK 每个 .rs 都在自己的上限内（默认棘轮，全仓依赖面）
+文档卫生：470 个文件在扫，片段 302 个待聚合，CHANGELOG 基线 214163 字节
+OK CHANGELOG 形状完好，盘符路径没有新增

@@ -1,0 +1,7 @@
+n=4 residue=0 classifier_hits=[54, 54, 63, 73, 80, 81] depth=5
+n=4 residue=0 depth=0 hits=54 certificate=["leaf",0]
+n=4 residue=0 depth=1 hits=54 certificate=["leaf",0]
+n=4 residue=0 depth=2 hits=63 certificate=["xor",87,["xor",174,["leaf",1],["leaf",0]],["leaf",0]]
+n=4 residue=0 depth=3 hits=73 certificate=["xor",87,["xor",7,["xor",186,["leaf",1],["leaf",0]],["xor",169,["leaf",1],["leaf",0]]],["xor",10,["xor",161,["leaf",0],["leaf",1]],["leaf",0]]]
+n=4 residue=0 depth=4 hits=80 certificate=["xor",85,["xor",170,["xor",15,["leaf",1],["xor",51,["leaf",1],["leaf",0]]],["xor",5,["xor",16,["leaf",1],["leaf",0]],["xor",1,["leaf",1],["leaf",0]]]],["xor",171,["xor",11,["xor",32,["leaf",1],["leaf",0]],["xor",3,["leaf",1],["leaf",0]]],["xor",14,["leaf",0],["xor",50,["leaf",0],["leaf",1]]]]]
+n=4 residue=0 depth=5 hits=81 certificate=["xor",1,["xor",4,["xor",16,["xor",64,["leaf",0],["xor",128,["leaf",0],["leaf",1]]],["xor",32,["xor",128,["leaf",1],["leaf",0]],["xor",64,["leaf",1],["leaf",0]]]],["xor",8,["xor",96,["leaf",0],["xor",144,["leaf",0],["leaf",1]]],["xor",80,["leaf",0],["xor",176,["leaf",1],["leaf",0]]]]],["xor",2,["xor",88,["xor",8,["xor",176,["leaf",1],["leaf",0]],["xor",164,["leaf",0],["leaf",1]]],["xor",36,["xor",148,["leaf",1],["leaf",0]],["leaf",0]]],["xor",84,["xor",4,["xor",176,["leaf",1],["leaf",0]],["xor",168,["leaf",1],["leaf",0]]],["xor",44,["leaf",0],["xor",156,["leaf",0],["leaf",1]]]]]]

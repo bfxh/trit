@@ -1,0 +1,25 @@
+warning: `cargo miri setup` failed for target `x86_64-unknown-linux-gnu`; falling back to rustc's default sysroot: error: no such command: `miri`
+
+help: a command with a similar name exists: `fix`
+
+help: view all installed commands with `cargo --list`
+help: find a package to install `miri` with `cargo search cargo-miri`
+   Compiling extract_packed v0.1.0 (/mnt/e/tmp/trit-parity-tools-20261222/extract-real-assign)
+warning: reading the discriminant of an opaque enum. Add `--include core::ops::control_flow::ControlFlow` to the `charon` arguments to translate this enum.
+ --> /mnt/c/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-separation/crates/trit-core/src/bulk.rs:327:9
+
+note: the error occurred when translating `and_assign`, which is (transitively) used at the following location(s):
+ --> src/lib.rs:6:5
+  |
+6 |     x.and_assign(other, alg)
+  |     ------------------------
+warning: reading the discriminant of an opaque enum. Add `--include core::ops::control_flow::ControlFlow` to the `charon` arguments to translate this enum.
+ --> /mnt/c/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-separation/crates/trit-core/src/bulk.rs:368:9
+
+note: the error occurred when translating `or_assign`, which is (transitively) used at the following location(s):
+  --> src/lib.rs:10:5
+   |
+10 |     x.or_assign(other, alg)
+   |     -----------------------
+warning: The extraction generated 2 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.95s

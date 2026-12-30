@@ -1,0 +1,2 @@
+import ExtractAdaptedRealFromTernary
+#print axioms ExtractAdaptedRealFromTernary.from_ternary_refines

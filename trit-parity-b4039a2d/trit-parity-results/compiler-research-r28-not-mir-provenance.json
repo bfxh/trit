@@ -1,0 +1,99 @@
+{
+  "round": 28,
+  "date": "2026-12-25",
+  "method": "TriVec::not (&mut self) real rustc MIR with MIR inliner enabled",
+  "rust_source": {
+    "crate": "trit-core-orig (unmodified)",
+    "path": "crates/trit-orig/src/bulk.rs",
+    "absolute_path": "/mnt/e/tmp/trit-parity-tools-20261222/native-diff-ws/crates/trit-orig/src/bulk.rs",
+    "sha256": "0077cda3ff5ef6089475d0c5b72bffc3aa0eb7b417df8ee45a39b73f09bb4b73",
+    "fn_not_lines": "317-323",
+    "fn_not_source": "    pub fn not(&mut self) {\n        let mask = last_mask(self.len);\n        for (w, ones) in self.ones.iter_mut().enumerate() {\n            let x = self.unknowns.as_ref().map_or(0, |planes| planes[w]);\n            *ones = !(*ones | x) & mask_of(w, self.len, mask);\n        }\n    }",
+    "last_mask_and_mask_of_lines": "427-437",
+    "last_mask_and_mask_of_source": "fn last_mask(len: usize) -> u64 {\n    match len % 64 {\n        0 => u64::MAX,\n        r => (1u64 << r) - 1,\n    }\n}\n\nfn mask_of(word: usize, len: usize, last: u64) -> u64 {\n    let words = len.div_ceil(64);\n    if word + 1 == words { last } else { u64::MAX }\n}"
+  },
+  "rustc_invocation": {
+    "script": "compiler-research-r28-export-not-script.sh",
+    "cargo_log": "compiler-research-r28-export-not-cargo.log",
+    "not_cargo_exit": 0,
+    "workdir_wsl": "/mnt/e/tmp/trit-parity-tools-20261222/native-diff-ws",
+    "package": "trit-core-orig",
+    "profile": "--release",
+    "offline": true,
+    "rustc_flags": [
+      "-Z",
+      "inline-mir=yes",
+      "-Z",
+      "inline-mir-threshold=1000",
+      "-Z",
+      "inline-mir-hint-threshold=1000",
+      "--emit=mir"
+    ],
+    "toolchain": "nightly-2026-11-25-x86_64-unknown-linux-gnu",
+    "rustc_version_cmd_output": "rustc 1.102.0-nightly (739adecd4 2026-11-24)",
+    "target_c_dir": "/tmp/trit-parity-tools-20261222/target-r28-inline-not"
+  },
+  "full_mir_dump": {
+    "sha256": "84e89821a836d8debace012948d84876a4ef42708c030526ab36386893f73734",
+    "size_bytes": 7038870,
+    "cr_count": 0
+  },
+  "slice": {
+    "delivered_file": "compiler-research-r28-triVec-not-inlined.mir",
+    "sha256": "d1c65f5ec12f8246ad81da4aa4b8be71195bbff370540f8f0ca0c38875254431",
+    "size_bytes": 17705,
+    "cr_count": 0,
+    "function_header": "fn bulk::<impl at crates/trit-orig/src/bulk.rs:93:1: 93:12>::not(_1: &mut TriVec) -> () {",
+    "physical_lines": 473,
+    "split_newline_elements": 474,
+    "full_mir_1based_lines": [
+      55275,
+      55747
+    ],
+    "exact_contiguous_match_count_in_full": 1,
+    "pure_ascii": true
+  },
+  "parsed_ast_structure": {
+    "fid": 5000,
+    "params": [
+      1
+    ],
+    "entry": 0,
+    "blocks_count": 19,
+    "block_labels": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "assignP_statements": 65,
+    "assume_statements": 0,
+    "terminators_total": 19,
+    "terminator_kinds": {
+      "goto": 10,
+      "switchInt": 5,
+      "assertTerm": 2,
+      "ret": 1,
+      "unreachable": 1,
+      "Call": 0
+    },
+    "elided_StorageLive_lines": 52,
+    "elided_StorageDead_lines": 62,
+    "elision_policy": "StorageLive/StorageDead markers, `let`/`debug` declarations, and `scope`/`{`/`}` scope-brace scaffolding are skipped by `stepLineN` (same policy as R26); all 65 non-Storage assignment statements and all 19 terminators are parsed into NOT_FN and matched by kernel `by decide` chunk proofs."
+  }
+}

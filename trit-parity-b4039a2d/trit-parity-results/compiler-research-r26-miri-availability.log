@@ -1,0 +1,60 @@
+=== rustc --version --verbose ===
+rustc 1.102.0-nightly (739adecd4 2026-11-24)
+binary: rustc
+commit-hash: 739adecd444342128b4ef32cbbd8352856cb1651
+commit-date: 2026-11-24
+host: x86_64-unknown-linux-gnu
+release: 1.102.0-nightly
+LLVM version: 23.1.6
+=== rustup component list --installed (if rustup binary present) ===
+cargo-x86_64-unknown-linux-gnu
+llvm-tools-x86_64-unknown-linux-gnu
+rust-src
+rust-std-x86_64-unknown-linux-gnu
+rustc-x86_64-unknown-linux-gnu
+rustc-dev-x86_64-unknown-linux-gnu
+RUSTUP_LIST_EXIT=0
+=== /mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/components file ===
+cargo-x86_64-unknown-linux-gnu
+rust-src
+rust-std-x86_64-unknown-linux-gnu
+rustc-x86_64-unknown-linux-gnu
+llvm-tools-preview-x86_64-unknown-linux-gnu
+rustc-dev-x86_64-unknown-linux-gnu
+=== find toolchain for miri binaries ===
+/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc/src/lib.miri.rs
+/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/backtrace/src/backtrace/miri.rs
+/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/backtrace/src/symbolize/miri.rs
+/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/compiler-builtins/ci/miri.sh
+/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/compiler-builtins/compiler-builtins/src/lib.miri.rs
+/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/lib.miri.rs
+/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/hashbrown/ci/miri.sh
+/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/panic_unwind/src/miri.rs
+/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std/src/lib.miri.rs
+/mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/stdarch/aarch64-miri-tests.txt
+FIND_MIRI_DONE (empty above means no miri files in toolchain dir)
+=== ls CARGO_HOME/bin ===
+total 0
+drwxrwxrwx 1 lbx13 lbx13 4096 Dec 22 15:14 .
+drwxrwxrwx 1 lbx13 lbx13 4096 Dec 25 06:02 ..
+lrwxrwxrwx 1 lbx13 lbx13   29 Dec 22 15:14 rustup -> /home/lbx13/.cargo/bin/rustup
+=== rustc -Z help ub-checks / inline-mir flags ===
+    -Z                         extra-const-ub-checks=val -- turns on more checks to detect const UB, which can be slow (default: no)
+    -Z                                    inline-mir=val -- enable MIR inlining (default: no)
+    -Z                inline-mir-forwarder-threshold=val -- inlining threshold when the caller is a simple forwarding function (default: 30)
+    -Z                     inline-mir-hint-threshold=val -- inlining threshold for functions with inline hint (default: 100)
+    -Z                     inline-mir-preserve-debug=val -- when MIR inlining, whether to preserve debug info for callee variables (default: preserve for debuginfo != None, otherwise remove)
+    -Z                          inline-mir-threshold=val -- a default MIR inlining threshold (default: 50)
+    -Z                next-solver-overflow-fcw-limit=val -- set the depth limit for displaying the overflow FCW chain (final limit = min(this, recursion_limit_from_crate * 2))
+    -Z                                     ub-checks=val -- emit runtime checks for Undefined Behavior (default: -Cdebug-assertions)
+=== BINARY-ONLY miri check (toolchain bin dirs) ===
+ls /mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/bin:
+cargo
+rustc
+rustdoc
+rust-gdb
+rust-gdbgui
+rust-lldb
+find /mnt/e/tmp/trit-parity-tools-20261222/rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/bin and rustlib bin for *miri*:
+MIRI_BIN_FIND_EXIT=0
+CONCLUSION: no cargo-miri or miri binary exists in toolchain bin directories; miri rustup component is not installed. Note: rustup component list output above lists only 6 components (cargo, llvm-tools, rust-src, rust-std, rustc, rustc-dev). No network install attempted.

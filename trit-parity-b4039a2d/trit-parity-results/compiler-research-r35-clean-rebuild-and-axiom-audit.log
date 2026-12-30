@@ -1,0 +1,159 @@
+Dependency integrity verified: R29 .lean=71, r30v3=43, r31=18, r32=8, r33=37, r34=47
+R35 sources copied and clean-checked: 474 modules (463 parse + 11 sim), 17938 theorems
+topological order length=474
+audit split into 36 parts, theorem counts=[500, 497, 497, 500, 499, 499, 501, 498, 498, 498, 498, 500, 498, 498, 497, 497, 497, 496, 501, 499, 500, 500, 498, 499, 498, 496, 497, 498, 500, 498, 500, 499, 497, 495, 496, 499] sum=17938
+CLEAN 23/474 MirCharonCSimCore: rc=0 warns=0 wall=12.79s peak=3571MB olean=True
+CLEAN 24/474 MirCharonCSimModels: rc=0 warns=0 wall=13.2s peak=3565MB olean=True
+CLEAN 25/474 MirCharonSOpParse: rc=0 warns=0 wall=2.75s peak=658MB olean=True
+CLEAN 28/474 MirCharonCSimCallLemmas: rc=0 warns=0 wall=12.7s peak=3538MB olean=True
+CLEAN 29/474 MirCharonCSimExtraLemmas: rc=0 warns=0 wall=12.84s peak=3556MB olean=True
+CLEAN 30/474 MirCharonCSimIterAll: rc=0 warns=0 wall=14.97s peak=3626MB olean=True
+CLEAN 33/474 MirCharonSimClosures: rc=0 warns=0 wall=14.85s peak=3829MB olean=True
+CLEAN 34/474 MirCharonSimEarlyBridge: rc=0 warns=0 wall=16.57s peak=4330MB olean=True
+CLEAN 35/474 MirCharonSimReplaceUnknowns: rc=0 warns=0 wall=16.89s peak=3975MB olean=True
+CLEAN 36/474 MirCharonSimSmall3: rc=0 warns=0 wall=15.02s peak=3959MB olean=True
+CLEAN 50/474 R35ALeaf109: rc=0 warns=0 wall=3.9s peak=798MB olean=True
+CLEAN 75/474 R35ALeaf131: rc=0 warns=0 wall=1.76s peak=539MB olean=True
+CLEAN 100/474 R35ALeaf154: rc=0 warns=0 wall=1.4s peak=473MB olean=True
+CLEAN 125/474 R35ALeaf177: rc=0 warns=0 wall=4.28s peak=821MB olean=True
+CLEAN 150/474 R35ALeaf2: rc=0 warns=0 wall=1.78s peak=548MB olean=True
+CLEAN 175/474 R35ALeaf221: rc=0 warns=0 wall=1.81s peak=539MB olean=True
+CLEAN 200/474 R35ALeaf244: rc=0 warns=0 wall=1.67s peak=505MB olean=True
+CLEAN 225/474 R35ALeaf267: rc=0 warns=0 wall=1.78s peak=503MB olean=True
+CLEAN 250/474 R35ALeaf29: rc=0 warns=0 wall=3.16s peak=685MB olean=True
+CLEAN 275/474 R35ALeaf311: rc=0 warns=0 wall=1.35s peak=508MB olean=True
+CLEAN 300/474 R35ALeaf334: rc=0 warns=0 wall=1.23s peak=475MB olean=True
+CLEAN 325/474 R35ALeaf41: rc=0 warns=0 wall=1.71s peak=511MB olean=True
+CLEAN 350/474 R35ALeaf64: rc=0 warns=0 wall=2.22s peak=570MB olean=True
+CLEAN 375/474 R35ALeaf87: rc=0 warns=0 wall=1.81s peak=532MB olean=True
+CLEAN 390/474 MirCharonSimLastMask: rc=0 warns=0 wall=34.94s peak=3606MB olean=True
+CLEAN 392/474 R35ATask0: rc=0 warns=0 wall=1.72s peak=1316MB olean=True
+CLEAN 393/474 R35ATask1: rc=0 warns=0 wall=1.69s peak=1322MB olean=True
+CLEAN 394/474 R35ATask2: rc=0 warns=0 wall=1.97s peak=1353MB olean=True
+CLEAN 395/474 R35ATask3: rc=0 warns=0 wall=2.42s peak=1416MB olean=True
+CLEAN 396/474 R35ATask4: rc=0 warns=0 wall=2.22s peak=1395MB olean=True
+CLEAN 397/474 R35ATask5: rc=0 warns=0 wall=2.26s peak=1393MB olean=True
+CLEAN 398/474 R35ATask55: rc=0 warns=0 wall=4.74s peak=1709MB olean=True
+CLEAN 399/474 R35ATask6: rc=0 warns=0 wall=2.36s peak=1401MB olean=True
+CLEAN 400/474 R35ATask7: rc=0 warns=0 wall=2.58s peak=1427MB olean=True
+CLEAN 401/474 R35ATask8: rc=0 warns=0 wall=2.56s peak=1421MB olean=True
+CLEAN 402/474 R35ATask9: rc=0 warns=0 wall=2.54s peak=1423MB olean=True
+CLEAN 403/474 R35ATask10: rc=0 warns=0 wall=2.56s peak=1435MB olean=True
+CLEAN 404/474 R35ATask11: rc=0 warns=0 wall=2.56s peak=1444MB olean=True
+CLEAN 405/474 R35ATask12: rc=0 warns=0 wall=2.82s peak=1475MB olean=True
+CLEAN 406/474 R35ATask13: rc=0 warns=0 wall=2.81s peak=1467MB olean=True
+CLEAN 407/474 R35ATask14: rc=0 warns=0 wall=3.0s peak=1501MB olean=True
+CLEAN 408/474 R35ATask15: rc=0 warns=0 wall=3.39s peak=1577MB olean=True
+CLEAN 409/474 R35ATask16: rc=0 warns=0 wall=3.87s peak=1579MB olean=True
+CLEAN 410/474 R35ATask17: rc=0 warns=0 wall=4.27s peak=1658MB olean=True
+CLEAN 411/474 R35ATask18: rc=0 warns=0 wall=4.08s peak=1613MB olean=True
+CLEAN 412/474 R35ATask19: rc=0 warns=0 wall=4.52s peak=1664MB olean=True
+CLEAN 413/474 R35ATask20: rc=0 warns=0 wall=4.69s peak=1708MB olean=True
+CLEAN 414/474 R35ATask21: rc=0 warns=0 wall=5.08s peak=1766MB olean=True
+CLEAN 415/474 R35ATask22: rc=0 warns=0 wall=5.0s peak=1710MB olean=True
+CLEAN 416/474 R35ATask23: rc=0 warns=0 wall=5.21s peak=1760MB olean=True
+CLEAN 417/474 R35ATask24: rc=0 warns=0 wall=5.76s peak=1842MB olean=True
+CLEAN 418/474 R35ATask25: rc=0 warns=0 wall=6.18s peak=1883MB olean=True
+CLEAN 419/474 R35ATask26: rc=0 warns=0 wall=6.76s peak=1983MB olean=True
+CLEAN 420/474 R35ATask27: rc=0 warns=0 wall=6.51s peak=1957MB olean=True
+CLEAN 421/474 R35ATask28: rc=0 warns=0 wall=6.47s peak=1937MB olean=True
+CLEAN 422/474 R35ATask29: rc=0 warns=0 wall=6.43s peak=1941MB olean=True
+CLEAN 423/474 R35ATask30: rc=0 warns=0 wall=7.03s peak=2015MB olean=True
+CLEAN 424/474 R35ATask31: rc=0 warns=0 wall=6.9s peak=2037MB olean=True
+CLEAN 425/474 R35ATask32: rc=0 warns=0 wall=7.33s peak=2087MB olean=True
+CLEAN 426/474 R35ATask33: rc=0 warns=0 wall=7.63s peak=2129MB olean=True
+CLEAN 427/474 R35ATask34: rc=0 warns=0 wall=8.28s peak=2175MB olean=True
+CLEAN 428/474 R35ATask35: rc=0 warns=0 wall=8.14s peak=2198MB olean=True
+CLEAN 429/474 R35ATask36: rc=0 warns=0 wall=8.5s peak=2248MB olean=True
+CLEAN 430/474 R35ATask37: rc=0 warns=0 wall=8.54s peak=2254MB olean=True
+CLEAN 431/474 R35ATask38: rc=0 warns=0 wall=9.57s peak=2375MB olean=True
+CLEAN 432/474 R35ATask39: rc=0 warns=0 wall=8.39s peak=2289MB olean=True
+CLEAN 433/474 R35ATask40: rc=0 warns=0 wall=8.54s peak=2311MB olean=True
+CLEAN 434/474 R35ATask41: rc=0 warns=0 wall=8.89s peak=2340MB olean=True
+CLEAN 435/474 R35ATask42: rc=0 warns=0 wall=9.32s peak=2406MB olean=True
+CLEAN 436/474 R35ATask43: rc=0 warns=0 wall=9.69s peak=2446MB olean=True
+CLEAN 437/474 R35ATask44: rc=0 warns=0 wall=10.62s peak=2577MB olean=True
+CLEAN 438/474 R35ATask45: rc=0 warns=0 wall=12.35s peak=2586MB olean=True
+CLEAN 439/474 R35ATask46: rc=0 warns=0 wall=11.52s peak=2610MB olean=True
+CLEAN 440/474 R35ATask47: rc=0 warns=0 wall=12.0s peak=2633MB olean=True
+CLEAN 441/474 R35ATask48: rc=0 warns=0 wall=11.87s peak=2747MB olean=True
+CLEAN 442/474 R35ATask49: rc=0 warns=0 wall=12.43s peak=2790MB olean=True
+CLEAN 443/474 R35ATask50: rc=0 warns=0 wall=13.21s peak=2910MB olean=True
+CLEAN 444/474 R35ATask51: rc=0 warns=0 wall=13.14s peak=2921MB olean=True
+CLEAN 445/474 R35ATask52: rc=0 warns=0 wall=13.32s peak=2972MB olean=True
+CLEAN 446/474 R35ATask53: rc=0 warns=0 wall=13.86s peak=2987MB olean=True
+CLEAN 447/474 R35ATask54: rc=0 warns=0 wall=6.67s peak=2220MB olean=True
+CLEAN 448/474 R35ATask56: rc=0 warns=0 wall=15.72s peak=3275MB olean=True
+CLEAN 449/474 R35ATask57: rc=0 warns=0 wall=15.04s peak=3191MB olean=True
+CLEAN 450/474 R35ATask58: rc=0 warns=0 wall=15.62s peak=3249MB olean=True
+CLEAN 451/474 R35ATask59: rc=0 warns=0 wall=15.77s peak=3289MB olean=True
+CLEAN 452/474 R35ATask60: rc=0 warns=0 wall=16.17s peak=3347MB olean=True
+CLEAN 453/474 R35ATask61: rc=0 warns=0 wall=16.93s peak=3486MB olean=True
+CLEAN 454/474 R35ATask62: rc=0 warns=0 wall=18.11s peak=3514MB olean=True
+CLEAN 455/474 R35ATask63: rc=0 warns=0 wall=17.27s peak=3645MB olean=True
+CLEAN 456/474 R35ATask64: rc=0 warns=0 wall=17.86s peak=3548MB olean=True
+CLEAN 457/474 R35ATask65: rc=0 warns=0 wall=17.93s peak=3708MB olean=True
+CLEAN 458/474 R35ATask66: rc=0 warns=0 wall=19.27s peak=3882MB olean=True
+CLEAN 459/474 R35ATask67: rc=0 warns=0 wall=20.19s peak=4031MB olean=True
+CLEAN 460/474 R35ATask68: rc=0 warns=0 wall=16.48s peak=3632MB olean=True
+CLEAN 461/474 R35ATask69: rc=0 warns=0 wall=5.66s peak=1995MB olean=True
+CLEAN 462/474 R35ATask70: rc=0 warns=0 wall=5.93s peak=2188MB olean=True
+CLEAN 463/474 R35ATask71: rc=0 warns=0 wall=6.76s peak=2447MB olean=True
+CLEAN 464/474 R35ATask72: rc=0 warns=0 wall=6.96s peak=2446MB olean=True
+CLEAN 465/474 R35ATask73: rc=0 warns=0 wall=19.21s peak=3167MB olean=True
+CLEAN 466/474 R35ATask74: rc=0 warns=0 wall=14.88s peak=3070MB olean=True
+CLEAN 467/474 R35ATask75: rc=0 warns=0 wall=18.85s peak=3359MB olean=True
+CLEAN 468/474 R35ATask76: rc=0 warns=0 wall=15.04s peak=3282MB olean=True
+CLEAN 469/474 R35ATask77: rc=0 warns=0 wall=25.99s peak=4383MB olean=True
+CLEAN 470/474 R35ATask78: rc=0 warns=0 wall=26.01s peak=4426MB olean=True
+CLEAN 471/474 R35ATask79: rc=0 warns=0 wall=29.98s peak=5075MB olean=True
+CLEAN 472/474 R35ATask80: rc=0 warns=0 wall=29.58s peak=5052MB olean=True
+CLEAN 473/474 MirCharonAllBodyParse: rc=0 warns=0 wall=3.54s peak=2197MB olean=True
+CLEAN 474/474 MirCharonAstBridge: rc=0 warns=0 wall=1.66s peak=2197MB olean=True
+ALL_MODULES_COMPILED 474 sum_wall=1746.8s
+RESUME reconstructed module_results for 474 modules sum_wall=1746.81s (peaks recorded for tasks/sim/allbody/astbridge/every-25th from driver log)
+CLEAN ENVGATE part 1/36: rc=0 warns=0 pairs=500 wall=14.33s
+CLEAN ENVGATE part 6/36: rc=0 warns=0 pairs=499 wall=5.04s
+CLEAN ENVGATE part 12/36: rc=0 warns=0 pairs=500 wall=5.14s
+CLEAN ENVGATE part 18/36: rc=0 warns=0 pairs=496 wall=5.24s
+CLEAN ENVGATE part 24/36: rc=0 warns=0 pairs=499 wall=7.14s
+CLEAN ENVGATE part 30/36: rc=0 warns=0 pairs=498 wall=5.02s
+CLEAN ENVGATE part 36/36: rc=0 warns=0 pairs=499 wall=4.9s
+EnvFullNamesCheck (chunked 36 parts): all ok, total count=17938, total warns=0
+CLEAN AUDIT AuditR35SimParsePart1: rc=0 warns=0 wall=21.41s peak=4551MB
+CLEAN AUDIT AuditR35SimParsePart2: rc=0 warns=0 wall=1.81s peak=1903MB
+CLEAN AUDIT AuditR35SimParsePart3: rc=0 warns=0 wall=1.85s peak=1921MB
+CLEAN AUDIT AuditR35SimParsePart4: rc=0 warns=0 wall=1.65s peak=1699MB
+CLEAN AUDIT AuditR35SimParsePart5: rc=0 warns=0 wall=1.61s peak=1553MB
+CLEAN AUDIT AuditR35SimParsePart6: rc=0 warns=0 wall=1.61s peak=1390MB
+CLEAN AUDIT AuditR35SimParsePart7: rc=0 warns=0 wall=2.27s peak=1937MB
+CLEAN AUDIT AuditR35SimParsePart8: rc=0 warns=0 wall=13.41s peak=5191MB
+CLEAN AUDIT AuditR35SimParsePart9: rc=0 warns=0 wall=12.45s peak=4560MB
+CLEAN AUDIT AuditR35SimParsePart10: rc=0 warns=0 wall=18.12s peak=4749MB
+CLEAN AUDIT AuditR35SimParsePart11: rc=0 warns=0 wall=1.79s peak=2050MB
+CLEAN AUDIT AuditR35SimParsePart12: rc=0 warns=0 wall=1.5s peak=1426MB
+CLEAN AUDIT AuditR35SimParsePart13: rc=0 warns=0 wall=1.52s peak=1417MB
+CLEAN AUDIT AuditR35SimParsePart14: rc=0 warns=0 wall=1.61s peak=1658MB
+CLEAN AUDIT AuditR35SimParsePart15: rc=0 warns=0 wall=12.15s peak=4732MB
+CLEAN AUDIT AuditR35SimParsePart16: rc=0 warns=0 wall=12.13s peak=4775MB
+CLEAN AUDIT AuditR35SimParsePart17: rc=0 warns=0 wall=12.17s peak=4817MB
+CLEAN AUDIT AuditR35SimParsePart18: rc=0 warns=0 wall=1.55s peak=1735MB
+CLEAN AUDIT AuditR35SimParsePart19: rc=0 warns=0 wall=12.12s peak=4602MB
+CLEAN AUDIT AuditR35SimParsePart20: rc=0 warns=0 wall=1.62s peak=1935MB
+CLEAN AUDIT AuditR35SimParsePart21: rc=0 warns=0 wall=1.68s peak=1339MB
+CLEAN AUDIT AuditR35SimParsePart22: rc=0 warns=0 wall=1.67s peak=1408MB
+CLEAN AUDIT AuditR35SimParsePart23: rc=0 warns=0 wall=12.34s peak=4402MB
+CLEAN AUDIT AuditR35SimParsePart24: rc=0 warns=0 wall=1.78s peak=2196MB
+CLEAN AUDIT AuditR35SimParsePart25: rc=0 warns=0 wall=1.78s peak=1811MB
+CLEAN AUDIT AuditR35SimParsePart26: rc=0 warns=0 wall=1.66s peak=1800MB
+CLEAN AUDIT AuditR35SimParsePart27: rc=0 warns=0 wall=1.55s peak=1611MB
+CLEAN AUDIT AuditR35SimParsePart28: rc=0 warns=0 wall=11.96s peak=4678MB
+CLEAN AUDIT AuditR35SimParsePart29: rc=0 warns=0 wall=1.5s peak=1531MB
+CLEAN AUDIT AuditR35SimParsePart30: rc=0 warns=0 wall=1.58s peak=1596MB
+CLEAN AUDIT AuditR35SimParsePart31: rc=0 warns=0 wall=1.68s peak=1757MB
+CLEAN AUDIT AuditR35SimParsePart32: rc=0 warns=0 wall=1.65s peak=2196MB
+CLEAN AUDIT AuditR35SimParsePart33: rc=0 warns=0 wall=1.6s peak=1929MB
+CLEAN AUDIT AuditR35SimParsePart34: rc=0 warns=0 wall=1.6s peak=1859MB
+CLEAN AUDIT AuditR35SimParsePart35: rc=0 warns=0 wall=1.61s peak=1831MB
+CLEAN AUDIT AuditR35SimParsePart36: rc=0 warns=0 wall=1.56s peak=1682MB
+CLEAN R35 FINAL ok=True audited=17938 missing=0 extra=0 nonSTD3=0 sorryAx=False dist={'Classical.choice,Quot.sound,propext': 48, 'Quot.sound,propext': 12085, '(none)': 5720, 'propext': 85}

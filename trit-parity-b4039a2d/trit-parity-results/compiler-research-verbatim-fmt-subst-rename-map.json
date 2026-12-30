@@ -1,0 +1,128 @@
+[
+  {
+    "raw_pos": 7127,
+    "raw_name": "bulk.TriVecError.Insts.CoreFmtDisplay.fmt",
+    "local_name": "vTriVecErrorFmt",
+    "raw_block": "def bulk.TriVecError.Insts.CoreFmtDisplay.fmt\n  (self : bulk.TriVecError) (__formatter : core.fmt.Formatter) :\n  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)\n  := do\n  match self with\n  | bulk.TriVecError.PlaneTooSmall len need actual =>\n    let __display_len ←\n      Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display\n        Usize.Insts.CoreFmtDisplay len\n    let __display_need ←\n      Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display\n        Usize.Insts.CoreFmtDisplay need\n    let __display_actual ←\n      Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display\n        Usize.Insts.CoreFmtDisplay actual\n    let a ←\n      core.fmt.rt.Argument.new_display (Shared0T.Insts.CoreFmtDisplay\n        Usize.Insts.CoreFmtDisplay) __display_len\n    let a1 ←\n      core.fmt.rt.Argument.new_display (Shared0T.Insts.CoreFmtDisplay\n        Usize.Insts.CoreFmtDisplay) __display_need\n    let a2 ←\n      core.fmt.rt.Argument.new_display (Shared0T.Insts.CoreFmtDisplay\n        Usize.Insts.CoreFmtDisplay) __display_actual\n    let a3 ←\n      core.fmt.Arguments.new\n        (Array.make 62#usize [\n          25#u8, 228#u8, 189#u8, 141#u8, 229#u8, 185#u8, 179#u8, 233#u8,\n          157#u8, 162#u8, 228#u8, 184#u8, 141#u8, 232#u8, 182#u8, 179#u8,\n          228#u8, 187#u8, 165#u8, 232#u8, 166#u8, 134#u8, 231#u8, 155#u8,\n          150#u8, 32#u8, 192#u8, 14#u8, 32#u8, 228#u8, 189#u8, 141#u8, 239#u8,\n          188#u8, 154#u8, 233#u8, 156#u8, 128#u8, 232#u8, 166#u8, 129#u8,\n          32#u8, 192#u8, 16#u8, 32#u8, 119#u8, 111#u8, 114#u8, 100#u8, 115#u8,\n          239#u8, 188#u8, 140#u8, 229#u8, 174#u8, 158#u8, 233#u8, 153#u8,\n          133#u8, 32#u8, 192#u8, 0#u8\n          ]) (Array.make 3#usize [ a, a1, a2 ])\n    core.fmt.Formatter.write_fmt __formatter a3\n  | bulk.TriVecError.IndexOutOfRange index len =>\n    let __display_index ←\n      Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display\n        Usize.Insts.CoreFmtDisplay index\n    let __display_len ←\n      Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display\n        Usize.Insts.CoreFmtDisplay len\n    let a ←\n      core.fmt.rt.Argument.new_display (Shared0T.Insts.CoreFmtDisplay\n        Usize.Insts.CoreFmtDisplay) __display_index\n    let a1 ←\n      core.fmt.rt.Argument.new_display (Shared0T.Insts.CoreFmtDisplay\n        Usize.Insts.CoreFmtDisplay) __display_len\n    let a2 ←\n      core.fmt.Arguments.new\n        (Array.make 30#usize [\n          7#u8, 231#u8, 180#u8, 162#u8, 229#u8, 188#u8, 149#u8, 32#u8, 192#u8,\n          14#u8, 32#u8, 232#u8, 182#u8, 138#u8, 231#u8, 149#u8, 140#u8, 239#u8,\n          188#u8, 136#u8, 108#u8, 101#u8, 110#u8, 61#u8, 192#u8, 3#u8, 239#u8,\n          188#u8, 137#u8, 0#u8\n          ]) (Array.make 2#usize [ a, a1 ])\n    core.fmt.Formatter.write_fmt __formatter a2\n  | bulk.TriVecError.WordOutOfRange word words =>\n    let __display_word ←\n      Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display\n        Usize.Insts.CoreFmtDisplay word\n    let __display_words ←\n      Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display\n        Usize.Insts.CoreFmtDisplay words\n    let a ←\n      core.fmt.rt.Argument.new_display (Shared0T.Insts.CoreFmtDisplay\n        Usize.Insts.CoreFmtDisplay) __display_word\n    let a1 ←\n      core.fmt.rt.Argument.new_display (Shared0T.Insts.CoreFmtDisplay\n        Usize.Insts.CoreFmtDisplay) __display_words\n    let a2 ←\n      core.fmt.Arguments.new\n        (Array.make 35#usize [\n          10#u8, 229#u8, 173#u8, 151#u8, 231#u8, 180#u8, 162#u8, 229#u8,\n          188#u8, 149#u8, 32#u8, 192#u8, 16#u8, 32#u8, 232#u8, 182#u8, 138#u8,\n          231#u8, 149#u8, 140#u8, 239#u8, 188#u8, 136#u8, 119#u8, 111#u8,\n          114#u8, 100#u8, 115#u8, 61#u8, 192#u8, 3#u8, 239#u8, 188#u8, 137#u8,\n          0#u8\n          ]) (Array.make 2#usize [ a, a1 ])\n    core.fmt.Formatter.write_fmt __formatter a2",
+    "mapped_block": "def vTriVecErrorFmt\n  (self : _root_.trit_core.bulk.TriVecError) (__formatter : core.fmt.Formatter) :\n  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)\n  := do\n  match self with\n  | _root_.trit_core.bulk.TriVecError.PlaneTooSmall len need actual =>\n    let __display_len ←\n      Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display\n        Usize.Insts.CoreFmtDisplay len\n    let __display_need ←\n      Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display\n        Usize.Insts.CoreFmtDisplay need\n    let __display_actual ←\n      Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display\n        Usize.Insts.CoreFmtDisplay actual\n    let a ←\n      core.fmt.rt.Argument.new_display (Shared0T.Insts.CoreFmtDisplay\n        Usize.Insts.CoreFmtDisplay) __display_len\n    let a1 ←\n      core.fmt.rt.Argument.new_display (Shared0T.Insts.CoreFmtDisplay\n        Usize.Insts.CoreFmtDisplay) __display_need\n    let a2 ←\n      core.fmt.rt.Argument.new_display (Shared0T.Insts.CoreFmtDisplay\n        Usize.Insts.CoreFmtDisplay) __display_actual\n    let a3 ←\n      core.fmt.Arguments.new\n        (Array.make 62#usize [\n          25#u8, 228#u8, 189#u8, 141#u8, 229#u8, 185#u8, 179#u8, 233#u8,\n          157#u8, 162#u8, 228#u8, 184#u8, 141#u8, 232#u8, 182#u8, 179#u8,\n          228#u8, 187#u8, 165#u8, 232#u8, 166#u8, 134#u8, 231#u8, 155#u8,\n          150#u8, 32#u8, 192#u8, 14#u8, 32#u8, 228#u8, 189#u8, 141#u8, 239#u8,\n          188#u8, 154#u8, 233#u8, 156#u8, 128#u8, 232#u8, 166#u8, 129#u8,\n          32#u8, 192#u8, 16#u8, 32#u8, 119#u8, 111#u8, 114#u8, 100#u8, 115#u8,\n          239#u8, 188#u8, 140#u8, 229#u8, 174#u8, 158#u8, 233#u8, 153#u8,\n          133#u8, 32#u8, 192#u8, 0#u8\n          ]) (Array.make 3#usize [ a, a1, a2 ])\n    core.fmt.Formatter.write_fmt __formatter a3\n  | _root_.trit_core.bulk.TriVecError.IndexOutOfRange index len =>\n    let __display_index ←\n      Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display\n        Usize.Insts.CoreFmtDisplay index\n    let __display_len ←\n      Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display\n        Usize.Insts.CoreFmtDisplay len\n    let a ←\n      core.fmt.rt.Argument.new_display (Shared0T.Insts.CoreFmtDisplay\n        Usize.Insts.CoreFmtDisplay) __display_index\n    let a1 ←\n      core.fmt.rt.Argument.new_display (Shared0T.Insts.CoreFmtDisplay\n        Usize.Insts.CoreFmtDisplay) __display_len\n    let a2 ←\n      core.fmt.Arguments.new\n        (Array.make 30#usize [\n          7#u8, 231#u8, 180#u8, 162#u8, 229#u8, 188#u8, 149#u8, 32#u8, 192#u8,\n          14#u8, 32#u8, 232#u8, 182#u8, 138#u8, 231#u8, 149#u8, 140#u8, 239#u8,\n          188#u8, 136#u8, 108#u8, 101#u8, 110#u8, 61#u8, 192#u8, 3#u8, 239#u8,\n          188#u8, 137#u8, 0#u8\n          ]) (Array.make 2#usize [ a, a1 ])\n    core.fmt.Formatter.write_fmt __formatter a2\n  | _root_.trit_core.bulk.TriVecError.WordOutOfRange word words =>\n    let __display_word ←\n      Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display\n        Usize.Insts.CoreFmtDisplay word\n    let __display_words ←\n      Shared0T.Insts.ThiserrorDisplayAsDisplayASharedAT.as_display\n        Usize.Insts.CoreFmtDisplay words\n    let a ←\n      core.fmt.rt.Argument.new_display (Shared0T.Insts.CoreFmtDisplay\n        Usize.Insts.CoreFmtDisplay) __display_word\n    let a1 ←\n      core.fmt.rt.Argument.new_display (Shared0T.Insts.CoreFmtDisplay\n        Usize.Insts.CoreFmtDisplay) __display_words\n    let a2 ←\n      core.fmt.Arguments.new\n        (Array.make 35#usize [\n          10#u8, 229#u8, 173#u8, 151#u8, 231#u8, 180#u8, 162#u8, 229#u8,\n          188#u8, 149#u8, 32#u8, 192#u8, 16#u8, 32#u8, 232#u8, 182#u8, 138#u8,\n          231#u8, 149#u8, 140#u8, 239#u8, 188#u8, 136#u8, 119#u8, 111#u8,\n          114#u8, 100#u8, 115#u8, 61#u8, 192#u8, 3#u8, 239#u8, 188#u8, 137#u8,\n          0#u8\n          ]) (Array.make 2#usize [ a, a1 ])\n    core.fmt.Formatter.write_fmt __formatter a2"
+  },
+  {
+    "raw_pos": 11192,
+    "raw_name": "bulk.TriVecError.Insts.CoreFmtDisplay",
+    "local_name": "vTriVecErrorDisp",
+    "raw_block": "@[reducible]\ndef bulk.TriVecError.Insts.CoreFmtDisplay : core.fmt.Display bulk.TriVecError\n  := {\n  fmt := bulk.TriVecError.Insts.CoreFmtDisplay.fmt\n}",
+    "mapped_block": "@[reducible]\ndef vTriVecErrorDisp : core.fmt.Display _root_.trit_core.bulk.TriVecError\n  := {\n  fmt := vTriVecErrorFmt\n}"
+  },
+  {
+    "raw_pos": 12307,
+    "raw_name": "bulk.TriVec.try_get.closure",
+    "local_name": "vTryGetClosure",
+    "raw_block": "@[reducible]\ndef bulk.TriVec.try_get.closure := Std.Usize",
+    "mapped_block": "@[reducible]\ndef vTryGetClosure := Std.Usize"
+  },
+  {
+    "raw_pos": 12643,
+    "raw_name": "bulk.TriVec.try_get.closure.Insts.CoreOpsFunctionFnOnceTupleShared1VecU64U64.call_once",
+    "local_name": "vTryGetCallOnce",
+    "raw_block": "def\n  bulk.TriVec.try_get.closure.Insts.CoreOpsFunctionFnOnceTupleShared1VecU64U64.call_once\n  (c : bulk.TriVec.try_get.closure) (tupled_args : alloc.vec.Vec Std.U64) :\n  Result Std.U64\n  := do\n  let i ← c / 64#usize\n  let i1 ←\n    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64)\n      tupled_args i\n  let i2 ← c % 64#usize\n  let i3 ← i1 >>> i2\n  ok (i3 &&& 1#u64)",
+    "mapped_block": "def\n  vTryGetCallOnce\n  (c : vTryGetClosure) (tupled_args : alloc.vec.Vec Std.U64) :\n  Result Std.U64\n  := do\n  let i ← c / 64#usize\n  let i1 ←\n    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64)\n      tupled_args i\n  let i2 ← c % 64#usize\n  let i3 ← i1 >>> i2\n  ok (i3 &&& 1#u64)"
+  },
+  {
+    "raw_pos": 13342,
+    "raw_name": "bulk.TriVec.try_get.closure.Insts.CoreOpsFunctionFnOnceTupleShared1VecU64U64",
+    "local_name": "vTryGetClosureInst",
+    "raw_block": "@[reducible]\ndef\n  bulk.TriVec.try_get.closure.Insts.CoreOpsFunctionFnOnceTupleShared1VecU64U64\n  : core.ops.function.FnOnce bulk.TriVec.try_get.closure (alloc.vec.Vec\n  Std.U64) Std.U64 := {\n  call_once :=\n    bulk.TriVec.try_get.closure.Insts.CoreOpsFunctionFnOnceTupleShared1VecU64U64.call_once\n}",
+    "mapped_block": "@[reducible]\ndef\n  vTryGetClosureInst\n  : core.ops.function.FnOnce vTryGetClosure (alloc.vec.Vec\n  Std.U64) Std.U64 := {\n  call_once :=\n    vTryGetCallOnce\n}"
+  },
+  {
+    "raw_pos": 13777,
+    "raw_name": "bulk.TriVec.try_get",
+    "local_name": "vTryGet",
+    "raw_block": "def bulk.TriVec.try_get\n  (self : bulk.TriVec) (i : Std.Usize) :\n  Result (core.result.Result value.Ternary bulk.TriVecError)\n  := do\n  if i >= self.len\n  then\n    ok (core.result.Result.Err (bulk.TriVecError.IndexOutOfRange i self.len))\n  else\n    let i1 ← i / 64#usize\n    let i2 ←\n      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64)\n        self.ones i1\n    let i3 ← i % 64#usize\n    let i4 ← i2 >>> i3\n    let ones ← lift (i4 &&& 1#u64)\n    let o ← core.option.Option.as_ref self.unknowns\n    let unknowns ←\n      core.option.Option.map_or\n        bulk.TriVec.try_get.closure.Insts.CoreOpsFunctionFnOnceTupleShared1VecU64U64\n        o 0#u64 i\n    match ones with\n    | 1#uscalar =>\n      match unknowns with\n      | 0#uscalar => ok (core.result.Result.Ok value.Ternary.True)\n      | _ => ok (core.result.Result.Ok value.Ternary.False)\n    | 0#uscalar =>\n      match unknowns with\n      | 1#uscalar => ok (core.result.Result.Ok value.Ternary.Unknown)\n      | _ => ok (core.result.Result.Ok value.Ternary.False)\n    | _ => ok (core.result.Result.Ok value.Ternary.False)",
+    "mapped_block": "def vTryGet\n  (self : _root_.trit_core.bulk.TriVec) (i : Std.Usize) :\n  Result (core.result.Result _root_.trit_core.value.Ternary _root_.trit_core.bulk.TriVecError)\n  := do\n  if i >= self.len\n  then\n    ok (core.result.Result.Err (_root_.trit_core.bulk.TriVecError.IndexOutOfRange i self.len))\n  else\n    let i1 ← i / 64#usize\n    let i2 ←\n      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64)\n        self.ones i1\n    let i3 ← i % 64#usize\n    let i4 ← i2 >>> i3\n    let ones ← lift (i4 &&& 1#u64)\n    let o ← core.option.Option.as_ref self.unknowns\n    let unknowns ←\n      core.option.Option.map_or\n        vTryGetClosureInst\n        o 0#u64 i\n    match ones with\n    | 1#uscalar =>\n      match unknowns with\n      | 0#uscalar => ok (core.result.Result.Ok _root_.trit_core.value.Ternary.True)\n      | _ => ok (core.result.Result.Ok _root_.trit_core.value.Ternary.False)\n    | 0#uscalar =>\n      match unknowns with\n      | 1#uscalar => ok (core.result.Result.Ok _root_.trit_core.value.Ternary.Unknown)\n      | _ => ok (core.result.Result.Ok _root_.trit_core.value.Ternary.False)\n    | _ => ok (core.result.Result.Ok _root_.trit_core.value.Ternary.False)"
+  },
+  {
+    "raw_pos": 15017,
+    "raw_name": "bulk.TriVec.get.closure",
+    "local_name": "vGetClosure",
+    "raw_block": "@[reducible]\ndef bulk.TriVec.get.closure := Unit",
+    "mapped_block": "@[reducible]\ndef vGetClosure := Unit"
+  },
+  {
+    "raw_pos": 15351,
+    "raw_name": "bulk.TriVec.get.closure.Insts.CoreOpsFunctionFnOnceTupleTriVecErrorTernary.call_once",
+    "local_name": "vGetCallOnce",
+    "raw_block": "def\n  bulk.TriVec.get.closure.Insts.CoreOpsFunctionFnOnceTupleTriVecErrorTernary.call_once\n  (c : bulk.TriVec.get.closure) (tupled_args : bulk.TriVecError) :\n  Result value.Ternary\n  := do\n  let a ←\n    core.fmt.rt.Argument.new_display bulk.TriVecError.Insts.CoreFmtDisplay\n      tupled_args\n  let _ ←\n    core.fmt.Arguments.new (Array.make 2#usize [ 192#u8, 0#u8 ])\n      (Array.make 1#usize [ a ])\n  fail panic",
+    "mapped_block": "def\n  vGetCallOnce\n  (c : vGetClosure) (tupled_args : _root_.trit_core.bulk.TriVecError) :\n  Result _root_.trit_core.value.Ternary\n  := do\n  let a ←\n    core.fmt.rt.Argument.new_display vTriVecErrorDisp\n      tupled_args\n  let _ ←\n    core.fmt.Arguments.new (Array.make 2#usize [ 192#u8, 0#u8 ])\n      (Array.make 1#usize [ a ])\n  fail panic"
+  },
+  {
+    "raw_pos": 16085,
+    "raw_name": "bulk.TriVec.get.closure.Insts.CoreOpsFunctionFnOnceTupleTriVecErrorTernary",
+    "local_name": "vGetClosureInst",
+    "raw_block": "@[reducible]\ndef bulk.TriVec.get.closure.Insts.CoreOpsFunctionFnOnceTupleTriVecErrorTernary\n  : core.ops.function.FnOnce bulk.TriVec.get.closure bulk.TriVecError\n  value.Ternary := {\n  call_once :=\n    bulk.TriVec.get.closure.Insts.CoreOpsFunctionFnOnceTupleTriVecErrorTernary.call_once\n}",
+    "mapped_block": "@[reducible]\ndef vGetClosureInst\n  : core.ops.function.FnOnce vGetClosure _root_.trit_core.bulk.TriVecError\n  _root_.trit_core.value.Ternary := {\n  call_once :=\n    vGetCallOnce\n}"
+  },
+  {
+    "raw_pos": 16505,
+    "raw_name": "bulk.TriVec.get",
+    "local_name": "vGet",
+    "raw_block": "def bulk.TriVec.get\n  (self : bulk.TriVec) (i : Std.Usize) : Result value.Ternary := do\n  let r ← bulk.TriVec.try_get self i\n  core.result.Result.unwrap_or_else\n    bulk.TriVec.get.closure.Insts.CoreOpsFunctionFnOnceTupleTriVecErrorTernary\n    r ()",
+    "mapped_block": "def vGet\n  (self : _root_.trit_core.bulk.TriVec) (i : Std.Usize) : Result _root_.trit_core.value.Ternary := do\n  let r ← vTryGet self i\n  core.result.Result.unwrap_or_else\n    vGetClosureInst\n    r ()"
+  },
+  {
+    "raw_pos": 23397,
+    "raw_name": "bulk.TriVec.try_word.closure",
+    "local_name": "vTryWordClosure",
+    "raw_block": "@[reducible]\ndef bulk.TriVec.try_word.closure := Std.Usize",
+    "mapped_block": "@[reducible]\ndef vTryWordClosure := Std.Usize"
+  },
+  {
+    "raw_pos": 23736,
+    "raw_name": "bulk.TriVec.try_word.closure.Insts.CoreOpsFunctionFnOnceTupleShared1VecU64U64.call_once",
+    "local_name": "vTryWordCallOnce",
+    "raw_block": "def\n  bulk.TriVec.try_word.closure.Insts.CoreOpsFunctionFnOnceTupleShared1VecU64U64.call_once\n  (c : bulk.TriVec.try_word.closure) (tupled_args : alloc.vec.Vec Std.U64) :\n  Result Std.U64\n  := do\n  alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64)\n    tupled_args c",
+    "mapped_block": "def\n  vTryWordCallOnce\n  (c : vTryWordClosure) (tupled_args : alloc.vec.Vec Std.U64) :\n  Result Std.U64\n  := do\n  alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64)\n    tupled_args c"
+  },
+  {
+    "raw_pos": 24336,
+    "raw_name": "bulk.TriVec.try_word.closure.Insts.CoreOpsFunctionFnOnceTupleShared1VecU64U64",
+    "local_name": "vTryWordClosureInst",
+    "raw_block": "@[reducible]\ndef\n  bulk.TriVec.try_word.closure.Insts.CoreOpsFunctionFnOnceTupleShared1VecU64U64\n  : core.ops.function.FnOnce bulk.TriVec.try_word.closure (alloc.vec.Vec\n  Std.U64) Std.U64 := {\n  call_once :=\n    bulk.TriVec.try_word.closure.Insts.CoreOpsFunctionFnOnceTupleShared1VecU64U64.call_once\n}",
+    "mapped_block": "@[reducible]\ndef\n  vTryWordClosureInst\n  : core.ops.function.FnOnce vTryWordClosure (alloc.vec.Vec\n  Std.U64) Std.U64 := {\n  call_once :=\n    vTryWordCallOnce\n}"
+  },
+  {
+    "raw_pos": 24775,
+    "raw_name": "bulk.TriVec.try_word",
+    "local_name": "vTryWord",
+    "raw_block": "def bulk.TriVec.try_word\n  (self : bulk.TriVec) (word : Std.Usize) :\n  Result (core.result.Result bits.TriBit bulk.TriVecError)\n  := do\n  let i := alloc.vec.Vec.len self.ones\n  if word >= i\n  then\n    let i1 := alloc.vec.Vec.len self.ones\n    ok (core.result.Result.Err (bulk.TriVecError.WordOutOfRange word i1))\n  else\n    let i1 ←\n      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64)\n        self.ones word\n    let o ← core.option.Option.as_ref self.unknowns\n    let i2 ←\n      core.option.Option.map_or\n        bulk.TriVec.try_word.closure.Insts.CoreOpsFunctionFnOnceTupleShared1VecU64U64\n        o 0#u64 word\n    ok (core.result.Result.Ok { ones := i1, unknowns := i2 })",
+    "mapped_block": "def vTryWord\n  (self : _root_.trit_core.bulk.TriVec) (word : Std.Usize) :\n  Result (core.result.Result _root_.trit_core.bits.TriBit _root_.trit_core.bulk.TriVecError)\n  := do\n  let i := alloc.vec.Vec.len self.ones\n  if word >= i\n  then\n    let i1 := alloc.vec.Vec.len self.ones\n    ok (core.result.Result.Err (_root_.trit_core.bulk.TriVecError.WordOutOfRange word i1))\n  else\n    let i1 ←\n      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64)\n        self.ones word\n    let o ← core.option.Option.as_ref self.unknowns\n    let i2 ←\n      core.option.Option.map_or\n        vTryWordClosureInst\n        o 0#u64 word\n    ok (core.result.Result.Ok { ones := i1, unknowns := i2 })"
+  },
+  {
+    "raw_pos": 25618,
+    "raw_name": "bulk.TriVec.word.closure",
+    "local_name": "vWordClosure",
+    "raw_block": "@[reducible]\ndef bulk.TriVec.word.closure := Unit",
+    "mapped_block": "@[reducible]\ndef vWordClosure := Unit"
+  },
+  {
+    "raw_pos": 25953,
+    "raw_name": "bulk.TriVec.word.closure.Insts.CoreOpsFunctionFnOnceTupleTriVecErrorTriBit.call_once",
+    "local_name": "vWordCallOnce",
+    "raw_block": "def\n  bulk.TriVec.word.closure.Insts.CoreOpsFunctionFnOnceTupleTriVecErrorTriBit.call_once\n  (c : bulk.TriVec.word.closure) (tupled_args : bulk.TriVecError) :\n  Result bits.TriBit\n  := do\n  let a ←\n    core.fmt.rt.Argument.new_display bulk.TriVecError.Insts.CoreFmtDisplay\n      tupled_args\n  let _ ←\n    core.fmt.Arguments.new (Array.make 2#usize [ 192#u8, 0#u8 ])\n      (Array.make 1#usize [ a ])\n  fail panic",
+    "mapped_block": "def\n  vWordCallOnce\n  (c : vWordClosure) (tupled_args : _root_.trit_core.bulk.TriVecError) :\n  Result _root_.trit_core.bits.TriBit\n  := do\n  let a ←\n    core.fmt.rt.Argument.new_display vTriVecErrorDisp\n      tupled_args\n  let _ ←\n    core.fmt.Arguments.new (Array.make 2#usize [ 192#u8, 0#u8 ])\n      (Array.make 1#usize [ a ])\n  fail panic"
+  },
+  {
+    "raw_pos": 26686,
+    "raw_name": "bulk.TriVec.word.closure.Insts.CoreOpsFunctionFnOnceTupleTriVecErrorTriBit",
+    "local_name": "vWordClosureInst",
+    "raw_block": "@[reducible]\ndef bulk.TriVec.word.closure.Insts.CoreOpsFunctionFnOnceTupleTriVecErrorTriBit\n  : core.ops.function.FnOnce bulk.TriVec.word.closure bulk.TriVecError\n  bits.TriBit := {\n  call_once :=\n    bulk.TriVec.word.closure.Insts.CoreOpsFunctionFnOnceTupleTriVecErrorTriBit.call_once\n}",
+    "mapped_block": "@[reducible]\ndef vWordClosureInst\n  : core.ops.function.FnOnce vWordClosure _root_.trit_core.bulk.TriVecError\n  _root_.trit_core.bits.TriBit := {\n  call_once :=\n    vWordCallOnce\n}"
+  },
+  {
+    "raw_pos": 27106,
+    "raw_name": "bulk.TriVec.word",
+    "local_name": "vWord",
+    "raw_block": "def bulk.TriVec.word\n  (self : bulk.TriVec) (word : Std.Usize) : Result bits.TriBit := do\n  let r ← bulk.TriVec.try_word self word\n  core.result.Result.unwrap_or_else\n    bulk.TriVec.word.closure.Insts.CoreOpsFunctionFnOnceTupleTriVecErrorTriBit\n    r ()",
+    "mapped_block": "def vWord\n  (self : _root_.trit_core.bulk.TriVec) (word : Std.Usize) : Result _root_.trit_core.bits.TriBit := do\n  let r ← vTryWord self word\n  core.result.Result.unwrap_or_else\n    vWordClosureInst\n    r ()"
+  }
+]

@@ -1,0 +1,88 @@
+COMMAND: cargo test --offline --locked -p trit-mdd --example mod3_parity
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling zerocopy v0.8.63
+   Compiling cfg-if v1.0.5
+   Compiling syn v3.0.9
+   Compiling autocfg v1.5.1
+   Compiling num-traits v0.2.19
+   Compiling getrandom v0.2.17
+   Compiling serde_core v1.0.230
+   Compiling rand_core v0.6.4
+   Compiling serde v1.0.230
+   Compiling thiserror v2.0.21
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.3.1
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.230
+   Compiling num-integer v0.1.47
+   Compiling rand v0.8.8
+   Compiling num-bigint v0.4.8
+   Compiling byteorder v1.5.0
+   Compiling fxhash v0.2.1
+   Compiling trit-core v0.12.0 (C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-core)
+   Compiling num-rational v0.4.2
+   Compiling biodivine-lib-bdd v0.6.3
+   Compiling trit-eval v0.12.0 (C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-eval)
+   Compiling trit-mdd v0.12.0 (C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-mdd)
+   Compiling trit-bdd v0.12.0 (C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-bdd)
+   Compiling trit-bench v0.12.0 (C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-bench)
+    Finished `test` profile [unoptimized] target(s) in 14.51s
+     Running unittests examples\mod3_parity.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-mdd/a17d1180fba485ba\out\mod3_parity-a17d1180fba485ba.exe)
+
+running 5 tests
+test tests::invalid_extension_counterexample ... ok
+test tests::every_response_matches_the_full_adder ... ok
+test tests::independently_optimal ... ok
+test tests::padded_blocks_and_extremes ... ok
+test tests::legal_domain ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+
+EXIT: 0

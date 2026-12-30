@@ -1,0 +1,77 @@
+{
+  "n": 5,
+  "residue": 0,
+  "exact_hit_curve": [
+    162,
+    162,
+    174,
+    192,
+    219,
+    239,
+    243
+  ],
+  "cost_depth_certificates": [
+    {
+      "depth": 0,
+      "claimed_hits": 162,
+      "replayed_hits": 162,
+      "tree_depth": 0,
+      "certificate_sha256": "67742652fb0047727aa46f650c86dcd8720930527c9bc6d0bd1cf16a33a7c7f3"
+    },
+    {
+      "depth": 1,
+      "claimed_hits": 162,
+      "replayed_hits": 162,
+      "tree_depth": 0,
+      "certificate_sha256": "67742652fb0047727aa46f650c86dcd8720930527c9bc6d0bd1cf16a33a7c7f3"
+    },
+    {
+      "depth": 2,
+      "claimed_hits": 174,
+      "replayed_hits": 174,
+      "tree_depth": 2,
+      "certificate_sha256": "71c445e4db6a67711477ebd6a0ed6e0ac5e5ca50577fcc9b08faa21a03b16854"
+    },
+    {
+      "depth": 3,
+      "claimed_hits": 192,
+      "replayed_hits": 192,
+      "tree_depth": 3,
+      "certificate_sha256": "547ba739705b7216186599950f20a10287420438c68910e7b6f96fd591bd8544"
+    },
+    {
+      "depth": 4,
+      "claimed_hits": 219,
+      "replayed_hits": 219,
+      "tree_depth": 4,
+      "certificate_sha256": "ef9d76cc9cde49ff701d50174813af8a746f545abd8d7304b7e6595317f94891"
+    },
+    {
+      "depth": 5,
+      "claimed_hits": 239,
+      "replayed_hits": 239,
+      "tree_depth": 5,
+      "certificate_sha256": "5d29846aec5b08e4cdaf30bc2ee02f8f756778206a502851f75c50c32142890e"
+    },
+    {
+      "depth": 6,
+      "claimed_hits": 243,
+      "replayed_hits": 243,
+      "tree_depth": 6,
+      "certificate_sha256": "2d59188bc744836e57174dc7cced997f2004778f0fce0a265db6344545f649bb"
+    }
+  ],
+  "cxx_depth0_4_log": "research-classifier5-curve-depths0-4.log",
+  "cxx_depth5_root_orbit_hits": {
+    "1": 232,
+    "5": 239,
+    "21": 239,
+    "85": 238,
+    "341": 236,
+    "342": 238
+  },
+  "cxx_depth5_all_roots_completed": true,
+  "cxx_depth5_log": "research-classifier5-curve-roots-all.log",
+  "rust_cli_log": "research-rust-classify5-curve.log",
+  "note": "depth 5 optimum 239 comes from exhaustive C++ DP over all six color-preserving root orbits; depth 6 is exact by classifier protocol/depth-6 certificate; each Rust depth certificate independently replayed on 243 inputs"
+}

@@ -1,0 +1,11 @@
+[package]
+name = "trit-native-harness"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+trit-core-orig = { path = "../trit-orig" }
+trit-core-assign-adapt = { path = "../trit-assign-adapt" }
+trit-core-count-adapt = { path = "../trit-count-adapt" }

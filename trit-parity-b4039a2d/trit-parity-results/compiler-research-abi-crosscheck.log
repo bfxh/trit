@@ -1,0 +1,4 @@
+S1: PASS lean offsets=[0, 8, 16] total=24 max_align=8 == rustc repr(C) size=24 align=8 offsets=[0, 8, 16]
+S2: PASS lean offsets=[0, 8, 16] total=24 max_align=8 == rustc repr(C) size=24 align=8 offsets=[0, 8, 16]
+S3: PASS lean offsets=[0, 16, 32] total=48 max_align=16 == rustc repr(C) size=48 align=16 offsets=[0, 16, 32]
+ABI_CROSSCHECK_OK

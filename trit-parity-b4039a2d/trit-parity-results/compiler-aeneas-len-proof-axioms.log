@@ -1,0 +1,6 @@
+# #print axioms on len/tail-padding logical correctness theorem
+'ExtractLenProof.packed_correct_logical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractLenProof.packedFold_eq_logicalFold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractLenProof.logicalFold_eq_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractLenProof.packedFold_eq_range_foldl' depends on axioms: [propext, Classical.choice, Quot.sound]
+# exit=0

@@ -1,0 +1,74 @@
+[
+  {
+    "name": "budget: 超预算新文件不再点名 OVER",
+    "file": "scripts/module_budget.py",
+    "old": "            if lines > LIMIT:",
+    "new": "            if False:",
+    "pkg": "scripts/module_budget.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "budget: 变胖不再判红（GREW 失效）",
+    "file": "scripts/module_budget.py",
+    "old": "        if lines > limit:",
+    "new": "        if False:",
+    "pkg": "scripts/module_budget.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "budget: 变瘦不给 STALE 提醒",
+    "file": "scripts/module_budget.py",
+    "old": "        elif lines < cap:\n            notices.append(f\"STALE: {file} 变瘦到 {lines}（上限 {cap}），可 --update 收紧\")",
+    "new": "        elif lines < cap:\n            pass",
+    "pkg": "scripts/module_budget.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "budget: 台账孤儿不提醒",
+    "file": "scripts/module_budget.py",
+    "old": "        if file not in sizes:",
+    "new": "        if False:",
+    "pkg": "scripts/module_budget.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "budget: --update 不再拒绝抬高上限",
+    "file": "scripts/module_budget.py",
+    "old": "        if new > allowed:",
+    "new": "        if False:",
+    "pkg": "scripts/module_budget.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "budget: --update 放过新超预算文件",
+    "file": "scripts/module_budget.py",
+    "old": "    too_big = [f\"{f} {n} > {LIMIT}\" for f, n in sorted(sizes.items()) if f not in caps and n > LIMIT]",
+    "new": "    too_big = [f\"{f} {n} > {LIMIT}\" for f, n in sorted(sizes.items()) if f not in caps and n > LIMIT * 2]",
+    "pkg": "scripts/module_budget.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "budget: 查台账时不取上限（全部当未登记）",
+    "file": "scripts/module_budget.py",
+    "old": "        cap = caps.get(file)",
+    "new": "        cap = None",
+    "pkg": "scripts/module_budget.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "budget: 读台账不认新格式（caps 键失效）",
+    "file": "scripts/module_budget.py",
+    "old": "    if \"caps\" in data:",
+    "new": "    if False:",
+    "pkg": "scripts/module_budget.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

@@ -1,0 +1,33 @@
+=== ExtractAdaptedRealQbwBool typecheck ===
+D:\tmp\trit-parity-tools-20261222\adapted-real-qbw-check\ExtractAdaptedRealQbwBool.lean:33:4: warning: Unused tactic linter: `change _ = heapBitAt (localWords planes.val) i` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-qbw-check\ExtractAdaptedRealQbwBool.lean:58:45: warning: This simp argument is unused:
+  hilt'
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [HeapVec.toPacked, convQueryTriVec, HeapVec.unknownBit, HeapVec.optionBit, hu]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-qbw-check\ExtractAdaptedRealQbwBool.lean:129:8: warning: Unused tactic linter: `change (0#64).getLsbD (i % 64) = false` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-qbw-check\ExtractAdaptedRealQbwBool.lean:203:8: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-qbw-check\ExtractAdaptedRealQbwBool.lean:213:32: warning: Variable name `htail` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _htail
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-qbw-check\ExtractAdaptedRealQbwBool.lean:366:10: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-qbw-check\ExtractAdaptedRealQbwBool.lean:380:10: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+EXIT=0

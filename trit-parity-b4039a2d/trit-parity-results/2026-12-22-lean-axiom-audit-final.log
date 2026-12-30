@@ -1,0 +1,17 @@
+COMMAND: lake env lean --stdin
+'TritFormal.TritParity.Sketch.separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.Sketch.forced_injection' depends on axioms: [propext, Quot.sound]
+'TritFormal.TritParity.adaptive_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.dual_rail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.bit_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.bit_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.single_rail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.random_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.Carry.word64' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.hard_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.cost_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.affine_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.two_thirds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TritFormal.TritParity.random64' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+EXIT: 0

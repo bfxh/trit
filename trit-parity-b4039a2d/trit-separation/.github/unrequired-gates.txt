@@ -1,0 +1,7 @@
+# 跑了门禁脚本、但不能设成必需检查的 workflow job —— 例外要写理由，不是豁免通道。
+# 能被设成必需的都该进 .github/required-checks.txt；ci_integrity.py 的反向判据：
+# PR 上会跑的 job 只要 run 里调用了 scripts/ 或 tools/ 下的门禁脚本，就必须在必需
+# 清单里或在这张表里；表里的条目死了（job 没了 / 不再跑门禁 / 已变必需）也判红。
+# 语法：<workflow 文件名> <job id> <理由≥4字>
+
+agent-quality.yml agent-quality 只在触碰 agent 工作面的 PR 上按 paths 过滤触发；设成必需检查会让其余 PR 永远等不到这个 check，由 PR diff 复核

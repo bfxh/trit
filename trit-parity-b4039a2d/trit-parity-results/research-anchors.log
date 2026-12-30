@@ -1,0 +1,4 @@
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe scripts/mutant_anchors.py
+OK 登记表 2631 条：文件都在、锚点唯一、包内无重名
+
+EXIT: 0

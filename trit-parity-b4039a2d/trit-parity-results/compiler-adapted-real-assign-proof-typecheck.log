@@ -1,0 +1,60 @@
+=== ExtractAdaptedRealFromAssign typecheck ===
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealFromAssign.lean:59:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealFromAssign.lean:118:8: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealFromAssign.lean:194:21: warning: This simp argument is unused:
+  convAssignAlgebra
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [HeapVec.andAssignK, HeapVec.withNormUnknowns, hlocalV, hlocalP, andOnesOut, andUnknownOut]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealFromAssign.lean:199:21: warning: This simp argument is unused:
+  convAssignAlgebra
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [HeapVec.andAssignK, HeapVec.withNormUnknowns, hlocalV, hlocalP, andOnesOut, andUnknownOut]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealFromAssign.lean:204:21: warning: This simp argument is unused:
+  convAssignAlgebra
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [HeapVec.andAssignB, HeapVec.withNormUnknowns, hlocalV, hlocalP, andOnesOut, andUnknownOut]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealFromAssign.lean:278:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealFromAssign.lean:337:8: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealFromAssign.lean:413:21: warning: This simp argument is unused:
+  convAssignAlgebra
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [HeapVec.orAssignK, HeapVec.withNormUnknowns, hlocalV, hlocalP, orOnesOut, orUnknownOut]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealFromAssign.lean:418:21: warning: This simp argument is unused:
+  convAssignAlgebra
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [HeapVec.orAssignK, HeapVec.withNormUnknowns, hlocalV, hlocalP, orOnesOut, orUnknownOut]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+D:\tmp\trit-parity-tools-20261222\adapted-real-assign-check\ExtractAdaptedRealFromAssign.lean:423:21: warning: This simp argument is unused:
+  convAssignAlgebra
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [HeapVec.orAssignB, HeapVec.withNormUnknowns, hlocalV, hlocalP, orOnesOut, orUnknownOut]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+EXIT=0

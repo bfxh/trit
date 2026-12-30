@@ -1,0 +1,12 @@
+[package]
+name = "trit-gemm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "三值 CPU 稠密 GEMM：双导轨位并行 + 分块 + 行并行，附标量参考与吞吐读数（不属于稳定 API）"
+publish = false
+
+[dependencies]
+trit-dot.workspace = true

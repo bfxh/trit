@@ -1,0 +1,36 @@
+{
+  "status": "Aeneas Lean backend compiled and both extracted Lean models typechecked; full compiler/memory/Vec provenance refinement still incomplete",
+  "backend": {
+    "source": "aeneas backends/lean at tag nightly-2026.12.22-6aaefc2 (commit 6aaefc2be07fd1dc53a4074c383c29b33ff369fb)",
+    "lean_version": "4.36.0",
+    "modules_compiled": 272,
+    "failed": 0,
+    "seconds": 727.6,
+    "log": "compiler-aeneas-lean-backend-build.log",
+    "how": "direct Lean compilation in topological order with LEAN_PATH rooted at local build dir; Mathlib/deps oleans came from existing host cache extracted with leantar 0.1.20 (traces pinned git=mathlib4@fc4f59e577feb1a4956671bc04ac18aaaf8cd842)",
+    "toolchain_repair": "isolated copy lean-fixed made from WSL Lean 4.36 core plus host bin/include because host toolchain copy had one unreadable directory and 3 zero-filled files; global toolchain not modified",
+    "note": "no Mathlib source checkout was completed; only cached oleans and their package paths were used"
+  },
+  "model_typecheck": {
+    "ExtractPacked": {
+      "unmodified": true,
+      "exit": 0,
+      "lean_sha256": "700b62b7c3e14b64e5ed33761b7cff4d2905d7fbcb55fe14462e5562e92fed29",
+      "source_result": "compiler-aeneas-package.lean"
+    },
+    "ExtractLocal": {
+      "unmodified": false,
+      "exit": 0,
+      "lean_sha256_of_check_copy": "087626e86a432c93d69e0d372da4a87c50b517b129fd0c661932dd7e4a2363c5",
+      "source_result": "compiler-aeneas-local.lean",
+      "required_patch": "line 78 core.option.Option.as_deref (core.ops.deref.DerefVec Std.U64) -> core.option.Option.as_deref (@core.ops.deref.DerefVec Std.U64)",
+      "reason": "Aeneas printer emitted implicit type argument positionally for this external model call in the local fixture"
+    },
+    "limits": [
+      "typechecking only; no theorem about packed/carry_word execution was stated or proved",
+      "generated files still declare external axioms (count_ones, Option map_or/as_deref, and TriVec in package version)",
+      "Aeneas Rust-to-Lean semantics, Vec allocation/capacity/provenance/borrows and rustc/LLVM/hardware refinement remain unproved"
+    ]
+  },
+  "log": "compiler-aeneas-model-typecheck.log"
+}

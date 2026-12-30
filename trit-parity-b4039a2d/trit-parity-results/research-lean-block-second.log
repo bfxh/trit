@@ -1,0 +1,31 @@
+TritFormal/TritSketch.lean:325:28: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  WordBits.countOnes (pack ?x)
+in the target expression
+  (have result := (pack (transcript x false), last x false);
+      WordBits.countOnes result.fst + result.snd.toNat + 2) %
+      3 =
+    ↑(total x)
+
+x : Row 64
+b : Option Word64
+hb : b.getD 0 = pack (rail 2 x)
+⊢ (have result := (pack (transcript x false), last x false);
+      WordBits.countOnes result.fst + result.snd.toNat + 2) %
+      3 =
+    ↑(total x)
+TritFormal/TritSketch.lean:399:4: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  e ≥ 0
+  0 ≤ d ≤ 1
+  0 ≤ c ≤ 64
+  b ≥ 0
+  a ≥ 0
+  67*a - b ≥ 0
+  67*a - b - e ≤ -68
+where
+ a := ↑words.length
+ b := ↑(packedSum words)
+ c := ↑(WordBits.countOnes (rustWord w.fst (w.snd.getD 0)).fst)
+ d := ↑(rustWord w.fst (w.snd.getD 0)).snd.toNat
+ e := ↑(have result := rustWord w.fst (w.snd.getD 0);
+  WordBits.countOnes result.fst + result.snd.toNat + 2)

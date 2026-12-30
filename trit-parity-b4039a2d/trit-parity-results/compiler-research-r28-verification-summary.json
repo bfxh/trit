@@ -1,0 +1,482 @@
+{
+  "date": "2026-12-25",
+  "round": 28,
+  "stage_label": "二十七续",
+  "title": "Kernel whole-`String` internal line-splitting and parsing bridge (closing R27 List String line-split boundary for count_unknowns and not) + writable `mem` store model and real in-place `TriVec::not` MIR postcondition & memory-frame proofs",
+  "user_selected_boundaries": [
+    "parseMirStringLines 接收 List String（逐行 String 列表），单个整段 String 文本切分成行的函数未在内核定理中证明（行切分以显式 List String 字面量给出并由脚本逐字符核验）。",
+    "形式等价仍是在 MirFull.evalBlocks 片段语义内，不证明 Charon/Aeneas 翻译器可靠性或 rustc 内联器正确性；and_assign/or_assign 所需的可写 mem 模型及其 MIR 等价、未改源码 Charon/Aeneas 直接推回仍未做。"
+  ],
+  "clean_rebuild_and_audit": {
+    "clean_dir": "D:\\tmp\\trit-parity-tools-20261222\\r28-clean-rebuild-v2",
+    "topological_modules_compiled": 32,
+    "project_modules": 31,
+    "r26_r27_dep_modules_manifest_verified": 17,
+    "new_code_modules": 14,
+    "audit_module": "AuditMirStoreR28",
+    "extra_paths": null,
+    "job_object_memory_limit_mb": 6144,
+    "all_exit_0": true,
+    "warnings_count": 0,
+    "audit_items": 627,
+    "axiom_distribution": {
+      "": 2,
+      "Classical.choice, Quot.sound, propext": 549,
+      "Quot.sound, propext": 29,
+      "propext": 47
+    },
+    "all_within_std3": true,
+    "sorryAx_count": 0,
+    "native_axioms_count": 0,
+    "total_wall_sec": 292.899,
+    "audit_note": "627 #print axioms directives all verified present in sources before compiling and parsed report count asserted equal to 627 (no Unknown constant). Includes all 473 not per-line String `by decide` theorems, all 40 chunk parse `by decide` theorems, all 40 chunk String-map lemmas, all 22 block-step lemmas, and all headline whole-String / writable-mem theorems.",
+    "source_and_slice_verification_log": "compiler-research-r28-source-and-slice-verify.log"
+  },
+  "whole_string_bridge": {
+    "parser_entry": "MirFull.parseMirWholeString (MirWholeStringBridge.lean): parseMirLinesC fid (splitCodesNL (lineCodesOfStr raw)) — takes ONE String `raw` and performs line splitting internally via pure kernel `splitCodesNL` on character codes before parsing.",
+    "string_line_parser_definition": "MirFull.lineCodesOfStr s := s.toList.map Char.toNat (R27 MirStrCore), MirFull.splitCodesNL splits a code list on code 10 and returns trailing `[]` after a final newline (matching Rust `split('\\n')`).",
+    "universal_symbolic_lemmas": [
+      "MirFull.splitCodesNL_flattenWithNl : for ANY List (List Nat) `lss` whose lines contain no 10, splitCodesNL (flattenWithNl lss) = lss ++ [[]] (proved by induction on lss, not on one literal).",
+      "MirFull.parseMirWholeString_join_generic : for ANY List String `ls` whose lines' codes contain no 10, parseMirWholeString fid (joinLinesWithNl ls) = parseMirLinesC fid ((ls.map lineCodesOfStr) ++ [[]]). Proof uses String.toList_append and List.map_append symbolically so String.toList is NEVER reduced on the concatenated whole String (avoids R26 kernel OOM).",
+      "MirStore.parseMirStoreWholeString_join_generic : analogous universal symbolic internal line-splitting lemma for the writable-mem store parser."
+    ],
+    "how_per_line_string_bridge_avoids_oom": "RAW_WHOLE_U := joinLinesWithNl PHYS_U (329 physical line String literals) and RAW_WHOLE_R := joinLinesWithNl PHYS_R (166 literals) are defined via `++` without evaluating String.toList on the whole concatenation; each physical line's `lineCodesOfStr` on each line literal is already proved by kernel `by decide` in R27 MirStrBatch modules, composed via 42 R27 chunk_str_map lemmas into `phys_u_map_append_eq` / `phys_r_map_append_eq`. Python separately verifies `PHYS_U`/`PHYS_R` joined with '\\n' reproduce manifested R26 `.mir` slices byte-for-byte (sha256 ee9f66... and e76d5e...).",
+    "main_parse_theorems": [
+      "MirFull.parse_mir_whole_u_ok : parseMirWholeString 1000 RAW_WHOLE_U = some FU",
+      "MirFull.parse_mir_whole_r_ok : parseMirWholeString 2000 RAW_WHOLE_R = some FR"
+    ],
+    "headline_whole_string_theorems": [
+      "MirFull.whole_string_mir_count_unknowns_equiv (runParsed on parseMirWholeString of one whole String argument per function: unmodified == rewrite == .ok (uSumW uo) under len <= 2^60-1 and natPopOpt < 2^64)",
+      "MirFull.whole_string_mir_nat_exact",
+      "MirFull.whole_string_mir_rewrite_nat_mod (unconditional mod 2^64 theorem on rewrite whole-String parse run)"
+    ],
+    "boundary_closed": "Closes R27 boundary paragraph 1 for count_unknowns: a single whole `String` argument is split into lines INSIDE `parseMirWholeString` by `splitCodesNL`, and internal splitting correctness is proved by universal symbolic Lean kernel theorems (plus per-line String `by decide` conversion). It is no longer necessary to pass an externally split `List String` to the theorem.",
+    "not_whole_string_bridge": "MirStore.parseMirStoreWholeString (and parseMirStoreStringLines) likewise proved to parse RAW_WHOLE_NOT_STR (one String built by joinLinesWithNl over 473 String literals) to NOT_FN via MirStore.parse_mir_store_not_whole_string_ok and parse_mir_store_not_string_ok; Python verified the 473 String literals joined with trailing '\\n' equal the pure-LF not .mir slice byte-for-byte (sha256 d1c65f...)."
+  },
+  "writable_mem_and_not": {
+    "model": {
+      "namespace": "MirStore (MirStoreSemantics.lean)",
+      "mem": "explicit byte-address association list `List (Nat × MVal)`; `setLocal` prepends `(addr, v)` and `lookupL` searches head-first, so prepending is persistent store update; `lookupL_set_self` and `lookupL_set_ne` proved.",
+      "place_and_pointer_model": "PRef { baseAddr, path } with PStep `deref | field | variant | indexLocal` and `.fat dataAddr lenW` slice fat pointers; goPlace/addrOfPlace resolve local slot -> deref in `mem` -> field/variant/slice index steps; write resolution `goWTarget`/`resolveWriteTarget`/`applyStore` supports local slot overwrite (`steps = []` never reads old value, leaves `mem` untouched), local struct field path update (`updateMValPath` on `.prod`/`.opt` variant payload), and memory store (`lookupL mem r.baseAddr = some bv` then `setLocal mem r.baseAddr nbv`).",
+      "outcomes": "Outcome = .ok v mem | .panicked code cblocks drops | .ub code | .outOfBudget; `evalBlocks` threads `(locs, mem, uw)` and `.ok` carries final memory `m1`.",
+      "no_call_fragment": "MirStore.Tm has 7 constructors (`ret | goto | switchInt | unreachable | resume | assertTerm | dropT`), NO `Call`; MirStoreParser has no `Call` parser branch. Kernel `by decide` negative theorem `store_parser_rejects_call_line` proves a real `call` line from R26 MIR returns `none` from `parseBodyLine`.",
+      "frame_lemmas": "evalBlocks_mono_m (generalized over mem/locs/cur/uw/r for non-outOfBudget outcomes), NotMemInv pointwise memory invariant (hTri header intact, hDone first i words equal final output, hRest remaining ones words still initial, hFrame every address outside ones word range keeps exact initial lookupL value) and its store-update lemma notMemInv_store."
+    },
+    "mir_provenance_and_counts": {
+      "fid": 5000,
+      "params": [
+        1
+      ],
+      "entry": 0,
+      "blocks_count": 19,
+      "block_labels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      "assignP_statements": 65,
+      "assume_statements": 0,
+      "terminators_total": 19,
+      "terminator_kinds": {
+        "goto": 10,
+        "switchInt": 5,
+        "assertTerm": 2,
+        "ret": 1,
+        "unreachable": 1,
+        "Call": 0
+      },
+      "elided_StorageLive_lines": 52,
+      "elided_StorageDead_lines": 62,
+      "elision_policy": "StorageLive/StorageDead markers, `let`/`debug` declarations, and `scope`/`{`/`}` scope-brace scaffolding are skipped by `stepLineN` (same policy as R26); all 65 non-Storage assignment statements and all 19 terminators are parsed into NOT_FN and matched by kernel `by decide` chunk proofs."
+    },
+    "slice_provenance": {
+      "delivered_file": "compiler-research-r28-triVec-not-inlined.mir",
+      "sha256": "d1c65f5ec12f8246ad81da4aa4b8be71195bbff370540f8f0ca0c38875254431",
+      "size_bytes": 17705,
+      "cr_count": 0,
+      "function_header": "fn bulk::<impl at crates/trit-orig/src/bulk.rs:93:1: 93:12>::not(_1: &mut TriVec) -> () {",
+      "physical_lines": 473,
+      "split_newline_elements": 474,
+      "full_mir_1based_lines": [
+        55275,
+        55747
+      ],
+      "exact_contiguous_match_count_in_full": 1,
+      "pure_ascii": true
+    },
+    "rust_source_ref": "crates/trit-orig/src/bulk.rs:317-323 (`*ones = !(*ones | x) & mask_of(w, self.len, mask)` at line 321; last_mask at 427-432 and mask_of at 434-437 correspond directly to maskInitW and maskFor).",
+    "kernel_parse_theorems": [
+      "MirStore.parse_mir_store_not_lines_ok : parseMirStoreLines 5000 ALL_LINES_NOT = some NOT_FN (40 chunk kernel `by decide` theorems composed by parseLinesS_append_eq; ALL_LINES_NOT verified == 474 code lines of raw.split('\\n')).",
+      "MirStore.parse_mir_store_not_string_ok : parseMirStoreStringLines 5000 ALL_STR_FULL_NOT = some NOT_FN (473 per-line `by decide` lineCodesOfStr String theorems + 40 chunk map lemmas).",
+      "MirStore.parse_mir_store_not_whole_string_ok : parseMirStoreWholeString 5000 RAW_WHOLE_NOT_STR = some NOT_FN (one whole String input)."
+    ],
+    "main_theorems": [
+      "MirStore.not_fn_mem_post (evalFn on NOT_FN on initMemNot returns .ok (.prod []) memFin for SOME memFin; every ones word j < ones.length equals `some (.u (notWord (maskInitW bitLen) bitLen w (unkAt uopt j) j))` where w is initial ones[j] and unkAt uopt j is 0 for None or unknowns[j] for Some; every address outside ones slice word addresses has lookupL unchanged from initial memory).",
+      "MirStore.not_fn_header_and_unknowns_preserved (explicitly states TriVec header at T equals original triValS and all unknowns words equal original words).",
+      "MirStore.not_fn_panics_when_unknowns_empty (when uopt = some [] and ones != [], real bb10 bounds `assert(w < unknowns.len)` fails at i=0 and execution panics with code `PC_ASSERT_BASE + 10` — proves bounds checks are genuinely enforced in the model, not skipped).",
+      "End-to-end parsed-source theorems: MirStore.parsed_not_lines_mem_post, parsed_not_string_lines_mem_post, parsed_not_whole_string_mem_post, parsed_not_whole_string_header_unk_preserved, parsed_not_whole_string_oob_panics (all stated directly on `runParsedS (parse...)` of the parsed String/whole-String/code-line outputs)."
+    ],
+    "fuel_and_address_assumptions": [
+      "T < Dones and Dones + 8 * ones.length <= DU (TriVec struct header and unknowns word addresses disjoint from ones slice words).",
+      "bitLen < 2^64 and ones.length < 2^64 (usize word/count values fit without wrap; loop counter AddWithOverflow never overflows).",
+      "For uopt = some uxs: uxs.length < 2^64 and ones.length <= uxs.length (the real TriVec shape invariant unknowns.len == ones.len implies this; if unknowns is shorter, bounds check panics as separately proved).",
+      "Explicit linear fuel bounds: 200 * (ones.length + 1) + 5000 <= fuel for normal postcondition (5000 <= fuel for OOB panic at first iteration).",
+      "Semantics formula uses maskInitW (last_mask) and cdNat/div64W (div_ceil via Div/Rem/Gt/Add on real MIR arithmetic) matching bulk.rs `last_mask`/`mask_of`; stored value `notWord` is exact `BitVec.and (BitVec.not (BitVec.or ow xw)) (maskFor ...)` = `(!(*ones | x)) & mask`."
+    ],
+    "clean_and_audit": "Clean 32-module from-source rebuild in fresh empty out/ (17 R26/R27 manifest-verified .lean dependencies + 14 new code modules + 1 audit module; extra_paths=None; Windows Job Object 6 GiB per-process/job hard memory cap; sequential one lean.exe at a time): all 32 EXIT=0, 0 warnings; 627 #print axioms reports all subset of STD3 {propext, Classical.choice, Quot.sound}, 0 sorryAx, 0 *_native axioms (see compiler-research-r28-clean-typecheck.log and compiler-research-r28-axioms.log)."
+  },
+  "remaining_honest_boundaries": [
+    "and_assign / or_assign full `Vec` heap allocator models (Vec::with_capacity / push / replace_unknowns, heap allocation and growth with Call terminators and Drop glue) and their MIR equivalence remain NOT proved. Round 28 closes writable `mem` store semantics and real MIR equivalence/postcondition on `MirStore.evalBlocks` for `TriVec::not` (an in-place store method with zero Call terminators and zero heap allocation, storing through a pointer into an existing `ones` slice).",
+    "Formal equivalence for both count_unknowns and TriVec::not holds inside our explicit fragment interpreter semantics (`MirFull.evalBlocks` for count_unknowns and `MirStore.evalBlocks` for writable-`mem` `not`). These do NOT prove Charon/Aeneas translator soundness or rustc MIR inliner soundness, and are not formal proofs of equivalence with official rustc/Miri semantics.",
+    "Unmodified-source Charon/Aeneas direct pushback (running Charon and Aeneas on unmodified source to produce Aeneas Lean and proving refinement to existing specifications) remains NOT done.",
+    "Lean parser theorems prove that the exact `.mir` text strings (verified byte-for-byte against rustc `.mir` dump lines by Python scripts) parse in our kernel `by decide` fragment parser to NOT_FN / FU / FR. General parser soundness/completeness for all Rust/MIR syntax outside this fragment is not claimed; `Call` is explicitly rejected by the store parser.",
+    "`.lean` String literals on disk vs `.mir` file bytes correspondence is verified by Python scripts (sha256 and byte equality in compiler-research-r28-source-and-slice-verify.log); per-line `String.toList` character-code conversion and internal line splitting `splitCodesNL` are proved in the Lean kernel."
+  ],
+  "theorem_line_anchors": {
+    "splitCodesNL": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirWholeStringBridge.lean",
+      "line": 15,
+      "total_lines": 699
+    },
+    "parseMirWholeString": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirWholeStringBridge.lean",
+      "line": 39,
+      "total_lines": 699
+    },
+    "splitCodesNL_flattenWithNl": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirWholeStringBridge.lean",
+      "line": 65,
+      "total_lines": 699
+    },
+    "parseMirWholeString_join_generic": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirWholeStringBridge.lean",
+      "line": 97,
+      "total_lines": 699
+    },
+    "parse_mir_whole_u_ok": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirWholeStringBridge.lean",
+      "line": 633,
+      "total_lines": 699
+    },
+    "parse_mir_whole_r_ok": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirWholeStringBridge.lean",
+      "line": 645,
+      "total_lines": 699
+    },
+    "whole_string_mir_count_unknowns_equiv": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirWholeStringBridge.lean",
+      "line": 668,
+      "total_lines": 699
+    },
+    "whole_string_mir_nat_exact": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirWholeStringBridge.lean",
+      "line": 679,
+      "total_lines": 699
+    },
+    "whole_string_mir_rewrite_nat_mod": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirWholeStringBridge.lean",
+      "line": 690,
+      "total_lines": 699
+    },
+    "lookupL_set_self": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreSemantics.lean",
+      "line": 141,
+      "total_lines": 633
+    },
+    "lookupL_set_ne": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreSemantics.lean",
+      "line": 145,
+      "total_lines": 633
+    },
+    "applyStore": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreSemantics.lean",
+      "line": 326,
+      "total_lines": 633
+    },
+    "evalStmts_store": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreSemantics.lean",
+      "line": 472,
+      "total_lines": 633
+    },
+    "evalBlocks_store": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreSemantics.lean",
+      "line": 522,
+      "total_lines": 633
+    },
+    "evalFn_store": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreSemantics.lean",
+      "line": 563,
+      "total_lines": 633
+    },
+    "parseRVal_store": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreParser.lean",
+      "line": 249,
+      "total_lines": 822
+    },
+    "parseBodyLine_store": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreParser.lean",
+      "line": 416,
+      "total_lines": 822
+    },
+    "parseMirStoreLines": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreParser.lean",
+      "line": 776,
+      "total_lines": 822
+    },
+    "parseLinesS_append_eq": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreParser.lean",
+      "line": 815,
+      "total_lines": 822
+    },
+    "NOT_FN": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreNotAst.lean",
+      "line": 5,
+      "total_lines": 28
+    },
+    "parse_mir_store_not_lines_ok": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreNotChunks.lean",
+      "line": 776,
+      "total_lines": 789
+    },
+    "store_parser_rejects_call_line": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreNotChunks.lean",
+      "line": 786,
+      "total_lines": 789
+    },
+    "parseMirStoreStringLines": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreStringBridge.lean",
+      "line": 19,
+      "total_lines": 76
+    },
+    "parseMirStoreWholeString": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreStringBridge.lean",
+      "line": 24,
+      "total_lines": 76
+    },
+    "parseMirStoreWholeString_join_generic": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreStringBridge.lean",
+      "line": 29,
+      "total_lines": 76
+    },
+    "parse_mir_store_not_string_ok": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreStringBridge.lean",
+      "line": 57,
+      "total_lines": 76
+    },
+    "parse_mir_store_not_whole_string_ok": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreStringBridge.lean",
+      "line": 64,
+      "total_lines": 76
+    },
+    "NotMemInv": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreBase.lean",
+      "line": 325,
+      "total_lines": 403
+    },
+    "notMemInv_store": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreBase.lean",
+      "line": 346,
+      "total_lines": 403
+    },
+    "evalBlocks_mono_m": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreBase.lean",
+      "line": 20,
+      "total_lines": 403
+    },
+    "not_loop": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreLoop.lean",
+      "line": 101,
+      "total_lines": 850
+    },
+    "not_fn_mem_post": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreLoop.lean",
+      "line": 768,
+      "total_lines": 850
+    },
+    "not_fn_header_and_unknowns_preserved": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreNotResults.lean",
+      "line": 20,
+      "total_lines": 275
+    },
+    "not_fn_panics_when_unknowns_empty": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreNotResults.lean",
+      "line": 51,
+      "total_lines": 275
+    },
+    "runParsedS": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreNotResults.lean",
+      "line": 175,
+      "total_lines": 275
+    },
+    "parsed_not_lines_mem_post": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreNotResults.lean",
+      "line": 196,
+      "total_lines": 275
+    },
+    "parsed_not_string_lines_mem_post": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreNotResults.lean",
+      "line": 213,
+      "total_lines": 275
+    },
+    "parsed_not_whole_string_mem_post": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreNotResults.lean",
+      "line": 232,
+      "total_lines": 275
+    },
+    "parsed_not_whole_string_header_unk_preserved": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreNotResults.lean",
+      "line": 249,
+      "total_lines": 275
+    },
+    "parsed_not_whole_string_oob_panics": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreNotResults.lean",
+      "line": 265,
+      "total_lines": 275
+    }
+  },
+  "lean_files": [
+    "trit-parity-results/compiler-aeneas-proof/MirWholeStringBridge.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStoreSemantics.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStoreParser.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStoreNotAst.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStoreNotChunks.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStoreStrBatch1.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStoreStrBatch2.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStoreStrBatch3.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStoreStrBatch4.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStoreStringBridge.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStoreBase.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStoreBlocks.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStoreLoop.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirStoreNotResults.lean",
+    "trit-parity-results/compiler-aeneas-proof/AuditMirStoreR28.lean"
+  ],
+  "new_files_before_summary": [
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/AuditMirStoreR28.lean",
+      "sha256": "e1d38a07651cfcd5ec493bf75bffa39c531ec7c9ed5d749d2acb2b4f3e48e18a",
+      "size_bytes": 26561
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreBase.lean",
+      "sha256": "d28fb184ce58dcefa2a950b2aa37535bdd792756459bb29752836f9ffcc8555c",
+      "size_bytes": 18925
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreBlocks.lean",
+      "sha256": "3fb022851f16f43a94bbcefdd73ca43553b6863aa06f386addc50b75d2a5f237",
+      "size_bytes": 46707
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreLoop.lean",
+      "sha256": "570549b4e45cdb34b12edb16b5867e9c1575f61cd937b5c9db9f188e9f289415",
+      "size_bytes": 156756
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreNotAst.lean",
+      "sha256": "0e678f4640faf5a3c2468888cd121966b720cd72544564baeb3ef0bed0bd7f66",
+      "size_bytes": 5409
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreNotChunks.lean",
+      "sha256": "ab0842fdf9863e446b25bc2f4cdc8417ea9a2f5fd32f63ccbd7c926e1918884d",
+      "size_bytes": 150623
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreNotResults.lean",
+      "sha256": "9dd0df077b68a94540be1ff77f37b8e03355d75eb72c8304fd9321cefb478e93",
+      "size_bytes": 37202
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreParser.lean",
+      "sha256": "ec6c9334ac12df1d808ae1c5ebf0a73c4efe5c58ace278c0a29e79681992fe02",
+      "size_bytes": 30809
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreSemantics.lean",
+      "sha256": "0fcbcb9b74be352699105a24920a6046fb03355a2891feba85f457941b3069a8",
+      "size_bytes": 22230
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreStrBatch1.lean",
+      "sha256": "a57566eef0b29552242221dbe6a11f3b9e63828c3630f9dfb2038d4d1d983807",
+      "size_bytes": 74184
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreStrBatch2.lean",
+      "sha256": "e2e435f44daaba2596927e8c85dd1f7ca288bb044b7abf776de4e95e2a5f8c86",
+      "size_bytes": 67586
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreStrBatch3.lean",
+      "sha256": "decc736e1639e31bad7d8c15fe739c98cf17f62415c44ef21a3869331546fd5e",
+      "size_bytes": 53140
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreStrBatch4.lean",
+      "sha256": "9de1b87841cd013556e1ff976d3cc0617744ed91e60c969f87a027889cfb10a7",
+      "size_bytes": 45999
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirStoreStringBridge.lean",
+      "sha256": "de8417f86aedd61607194ea9665718200c924e0b73f5766ed2a6c713cf2e728d",
+      "size_bytes": 6932
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirWholeStringBridge.lean",
+      "sha256": "29830d13f52674c517426573836a16203217d09ffc38631113160c68bfebc105",
+      "size_bytes": 33130
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r28-axioms.log",
+      "sha256": "90cbc2ee8f280ae1dc1fc0224ea8dc7a3b8fb0d7359369e94b8d253c395f7f95",
+      "size_bytes": 54718
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r28-clean-typecheck.log",
+      "sha256": "0035cf92db12ef7b11ec6591a228f876937d31156779ffa5bdac14b71537c197",
+      "size_bytes": 61439
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r28-export-not-cargo.log",
+      "sha256": "4d34dd20b048c0ed123f49c1fc9d2d1cbd1a8de0229e2c921f2402f08b782e2b",
+      "size_bytes": 1297
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r28-export-not-script.sh",
+      "sha256": "14d04d22c193f06de89ebba96d3cfb421372b2114c6ef36c36ebbaaa89dd6fdf",
+      "size_bytes": 1037
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r28-not-mir-provenance.json",
+      "sha256": "65861fa70eb606eeff29a8cd8a5511fece27c327661fe0cf2589808b7fea3c30",
+      "size_bytes": 3485
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r28-source-and-slice-verify.log",
+      "sha256": "080d6d10f82a6b244fe8a2f660964dd9e73ad33c2f8a609403d5d2d78dc866bf",
+      "size_bytes": 1919
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r28-triVec-not-inlined.mir",
+      "sha256": "d1c65f5ec12f8246ad81da4aa4b8be71195bbff370540f8f0ca0c38875254431",
+      "size_bytes": 17705
+    }
+  ]
+}

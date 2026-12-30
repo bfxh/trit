@@ -1,0 +1,3 @@
+=== AuditAdaptedRealBools typecheck ===
+'ExtractAdaptedRealFromBools.from_bools_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

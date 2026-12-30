@@ -1,0 +1,6 @@
+WORKDIR: E:\tmp\trit-parity-20261222.B0tOpE
+COMMAND: C:\Users\lbx13\AppData\Local\Programs\Python\Python314\python.exe scripts/module_budget.py
+module budget: limit=800 files=2691 capped=2691 debt=0
+OK 每个 .rs 都在自己的上限内（默认棘轮，全仓依赖面）
+
+EXIT: 0

@@ -1,0 +1,8 @@
+n=5 depth=0 hits=162 depth_seconds=0.000 expanded=0 memo=0
+n=5 depth=1 hits=162 depth_seconds=0.000 expanded=0 memo=0
+n=5 depth=2 hits=174 depth_seconds=0.000 expanded=12 memo=12
+n=5 depth=3 hits=192 depth_seconds=0.003 expanded=2236 memo=2236
+n=5 depth=4 hits=219 depth_seconds=1.636 expanded=586777 memo=586777
+d1 states=584541 avg_size=0.00 avg_masks=893.87 separable=163
+by_depth: 0=0 1=584541 2=2224 3=12 4=0 5=0 6=0
+n=5 curve=162,162,174,192,219 total_seconds=1.640 expanded=586777 memo=586777

@@ -1,0 +1,21 @@
+=== AuditVecReallocAlloc typecheck ===
+'VecReallocModel.writeBytesFixed_take_upto' depends on axioms: [propext, Quot.sound]
+'VecReallocModel.findLiveBlock_dealloc_ne' depends on axioms: [propext]
+'VecReallocModel.dealloc_preserves_other_ptrRead' depends on axioms: [propext]
+'VecReallocModel.findLiveBlock_ptrWrite' depends on axioms: [propext]
+'VecReallocModel.ptrWrite_preserves_other_alloc_ptrRead' depends on axioms: [propext]
+'VecReallocModel.ptrWrite_live_block_info' depends on axioms: [propext]
+'VecReallocModel.vecNew_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'VecReallocModel.vecPush_in_place_spec' depends on axioms: [propext, Quot.sound]
+'VecReallocModel.vecPush_realloc_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'VecReallocModel.vecPush_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'VecReallocModel.vecPushList_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'VecReallocModel.vecTruncate_spec' depends on axioms: [propext, Quot.sound]
+'VecReallocModel.truncate_then_push_in_place' depends on axioms: [propext, Quot.sound]
+'VecReallocModel.vecNew' does not depend on any axioms
+'VecReallocModel.vecPush' does not depend on any axioms
+'VecReallocModel.vecPushList' does not depend on any axioms
+'VecReallocModel.vecTruncate' does not depend on any axioms
+'VecReallocModel.vecLogicalBytes' does not depend on any axioms
+'VecReallocModel.VecWf' does not depend on any axioms
+EXIT=0

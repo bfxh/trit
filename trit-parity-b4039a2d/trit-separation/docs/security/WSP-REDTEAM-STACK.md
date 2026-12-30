@@ -1,0 +1,111 @@
+# trit 容器栈红队：结构化攻击读数（2026-11-14）
+
+攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
+逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
+自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs`（共 32 条，CI 常跑），每条对应下面一个发现。
+
+## 发现与修复（同 PR 修复）
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R1 | **WSP2 行数分配炸弹**：`from_wsp2` 在校验和之后直接 `Vec::with_capacity(rows)`，rows 取自容器头（u32）。15 字节的 `rows=u32::MAX` 文件让 64 位平台试图分配 ~16GB ⇒ `handle_alloc_error` abort | 高（DoS） | 15 B | 分配前护栏：`rows × 4` ≤ 剩余字节（每行至少 4 B scale），否则 `Wire` 错误 |
+| R2 | **WSP3 声明长度炸弹**：`from_wsp3` 把头部 `raw_len`（u64）直通 `rle_decode` 的 `with_capacity`。13 字节文件声明 2^40 ⇒ TB 级分配 abort | 高（DoS） | 13 B | 护栏：`raw_len ≤ 压缩数据 × 130`（PackBits 理论最大展开率），超出报「解压上界」 |
+| R3 | **WSP4 符号数炸弹**：`huffman_decode` 的 `with_capacity(raw_len)` 同型。266 字节（256 码长表 + 头）声明 2^40 符号 ⇒ abort | 高（DoS） | 266 B | 护栏：每个符号至少 1 bit ⇒ `raw_len ≤ 位流字节 × 8` |
+| R4 | **WSPM blob 偏移溢出**：`start + len`（均取自 entry，u64）在 usize 上直接相加——debug 构建溢出 panic，release 回绕后可能落到错误区间 | 中 | 修改 8 字节 | `u64::checked_add` 后再与 `payload_end` 比较，溢出显式报错 |
+| R5 | **manifest 路径穿越读**：`pack-model` / `export-gguf` / `export-safetensors-dir` 对清单 `tensors[].file` 直接 `Path::join`——`Path::join` 遇绝对路径直接覆盖前缀，`../` 也能走出目录 ⇒ 攻击者给的清单能让打包命令把**任意文件**打进容器 | 中（信息泄露） | 改 1 个 JSON 字段 | 新增 `cli/safe_path.rs`：只接受清单目录内的普通相对路径（拒绝绝对路径/`..`/空串），三个读取点统一接入 |
+| R6 | 解析器里残留的 `expect`（截断场景）逐一复核：均在长度前置检查之后（`bytes.len() < HEADER+8` 等），不可达 ⇒ 记录在案，不改 | 信息 | — | 无 |
+
+未改的近似点（已自然安全）：`rle_decode` 逐条 `checked_add` + 超长即断；
+`huffman_decode` 位流 `bits.get(pos/8)` 显式截断错误；`canonical_codes` Kraft
+不等式校验在解码侧拦截恶意码表；`wspm` 的 `count.min(1024)` 限制 capacity、
+`bias_ref` 自引用/越界/重复名/零形状在 blob 解码前拒绝。
+
+## 攻击者模型与边界
+
+- **在范围内**：能投递容器/清单文件给 trit CLI 或库的攻击者（供应链投毒、
+  下载的模型包、共享目录）；目标是崩溃（DoS）、OOM abort、越界读、把本地
+  文件走私进容器。
+- **不在范围内**：内存安全（全仓 `#![forbid(unsafe_code)]`，无 unsafe ⇒ 无
+  RCE 级原语）；密码学校验和绕过（FNV 本来就不是抗篡改承诺，防篡改走审计
+  哈希链，见 `docs/audit` 相关文档）；有密钥场景的对抗。
+
+## 复算
+
+```bash
+cargo test -p trit-wspace --test redteam --test redteam_round2 --test redteam_round3 --test redteam_round4 --test redteam_round5 --test redteam_round6
+```
+
+修复前用同一文件可在 Windows 上复现 abort（R1/R2/R3 在 Linux overcommit 下
+表现为分配成功后优雅报错或慢速 OOM，平台差异本身也是读数的一部分）。
+
+## 给后续红队的入口
+
+- 模型侧（比特翻转攻击三值工件）见 `docs/security/WSP-REDTEAM-MODEL.md`；
+- 审计日志的篡改/重放已有哈希链与重放测试覆盖，未在本轮展开；
+- 写锁是 advisory（`docs/research/WSP-WRITE-LOCK.md`），本地多用户场景不在威胁模型内。
+
+## 第二轮补挖（2026-12-18）
+
+同一攻击模型（投递恶意容器 / 索引 / 分片 / JSON 给 CLI 或库）下继续对解析器做
+算术与分配审计，新增 6 个发现，全部已修并固化为 `tests/redteam_round2.rs` 的 R7–R12
+（总数 9 → 15）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R7 | **WSP4 码长 32 移位溢出**：`canonical_codes` 用 `u32` 执行 `>> len` / `<<= len`；单个码长 32 的 270 字节容器在 debug 下移位溢出 panic，release 下移位被掩码成 0，绕过 Kraft 校验 | 中（debug DoS / release 校验绕过） | 270 B | 码字计算改用 `u64`，保留 Kraft 上界检查后再 `u32::try_from` |
+| R8 | **WSP2 索引 JSON 偏移溢出**：`from_json` 校验 row_block 时 `trits_offset + first` 裸加，`usize::MAX` 附近的偏移可触发 debug 溢出 panic | 中（DoS） | 1 个索引 JSON | 改为 `checked_add` + 结构化 `Wire` 错误 |
+| R9 | **分片 header `count` 分配炸弹**：`parse_shard` 直接 `Vec::with_capacity(count)`，count 取自不可信 header；`count=usize::MAX` 触发 capacity overflow abort | 高（DoS） | 1 行 JSON | 预分配封顶 `count.min(1024)`，实际条目数仍由 `entries.len() == count` 精确核对 |
+| R10 | **分片 `oracle_parent + 1` 溢出**：父分片号接近 `usize::MAX` 时裸加 panic | 中（DoS） | 1 行 JSON | 改为 `checked_add(1)` 比较 |
+| R11 | **CLI `task-scale --block-size 0` 除零**：`cols.div_ceil(block_size)` 在参数校验前执行；MCP 同路径补防御（schema 已限制 `minimum: 1`） | 中（DoS） | 1 条命令 | `cols.div_ceil(block_size.max(1))` 避免展示总数计算除零；0 仍由 `scale_task_blocks` 拒绝（MCP schema 已限制 minimum 1） |
+| R12 | **JSON 三值数字截断**：`row_trits` 把任意 `i64` 直接 `as i8`，`257` 被接受为 `+1` 混入验证集 | 中（语义/校验绕过） | 1 个 oracle JSON | 先 `i8::try_from` 再 `Trit::from_i8`，越界返回 `Wire` 错误 |
+
+## 第三轮补挖（2026-12-18）
+
+继续沿「不可信容器 / JSON / MCP 参数」面审计分配放大与状态不变量，新增 6 个发现，
+全部已修并固化为 `tests/redteam_round3.rs` 的 R13–R18（总数 15 → 21）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R13 | **分类混淆矩阵平方分配放大**：`eval::evaluate` / `wire::classification_value` 把输出维度当类别数并分配 `classes × classes`；1025 类只需 1025×1 小网络 + 单样本 oracle，却尝试分配 ~8MB，放大到 3 万类时 ~7.2GB ⇒ OOM abort | 高（DoS） | ~1MB WSP1 + 小 oracle | 类别数上限 1024，超出返回 `Wire` 错误 |
+| R14 | **采样数无上限分配**：`behavior_set` / `Oracle::sampled_behavior` 对 `samples` 直接 `Vec::with_capacity(samples)`，`usize::MAX` 触发 capacity overflow panic | 高（DoS） | 1 个 CLI `--keep-samples` / MCP 参数 | 采样数上限 65_536，超出返回 `Wire` 错误；两处入口共用同一上限 |
+| R15 | **manifest 条数合计溢出**：`ShardManifest::verify_texts` 对来自 JSON 的分片 `count` 裸加 `total += item.count`，两片 `count=usize::MAX` 与 `1` 在 digest 匹配时触发 debug 溢出 panic（MCP `wsp_audit_shards` 直接可打） | 中（DoS） | 1 个 manifest JSON | 改为 `checked_add` + `Audit` 错误 |
+| R16 | **MCP `wsp_shard` 分页溢出**：`start + limit` 裸加；`start=1`、`limit=usize::MAX` 在只有 1 片时触发 debug 溢出 panic | 中（DoS） | 1 次 MCP 调用 | 改为 `start.saturating_add(limit).min(total)` |
+| R17 | **检查点计数溢出**：`checkpoint_from_value` 不校验 `applied/rolled_back/skipped/behavior_checked` 与 `entries` 的一致性，伪造 `applied=usize::MAX` 后 MCP/CLI 续放时 `applied += 1` debug 溢出 panic | 中（DoS） | 1 个 checkpoint JSON | 校验「已应用 + 已回滚 + 跳过 == entries」且 `behavior_checked <= entries`；重放计数改用 `checked_add` 返回 `Audit` 错误 |
+| R18 | **检查点越过分片数被接受**：MCP `wsp_audit_shards` 只在下一片才用 checkpoint 的 head/seq 校验，`shard > 分片数` 时循环跳过全部分片仍返回 `valid: true` 与伪造 `entries` | 中（审计结果伪造） | 1 个 checkpoint JSON | 新增 `checkpoint_guard::verify`：校验 `shard <= 分片数`，重算前缀并核对 `shard_count` / `entries` / `head`，不一致返回 `valid: false` |
+
+
+## 第四轮补挖（2026-12-18）
+
+继续沿「审计状态伪造、库输入 panic、递归/分配放大与 CLI/库边界」审计，新增 7 个发现，
+全部已修并固化为 `tests/redteam_round4.rs` 的 R19–R25（总数 21 → 28）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R19 | **检查点状态与分片前缀未绑定**：R18 后仍只核对 `shard/entries/head`，检查点里的 `artifact` 校验和、`oracles` 有效表与 `applied/rolled_back/skipped/behavior_checked` 可任意伪造；`shard == 分片数` 时 MCP 直接返回 `valid: true` 与伪造的 `final_checksum` | 中（审计结果伪造） | 1 个 checkpoint JSON | 新增 `shard::verify_checkpoint`：重算前缀链，核对最后一条 `entry.after` 与 `artifact` 校验和、有效 oracle 表、四类计数及 `shard=0` 空状态；MCP 与 CLI 共用该入口（原内联校验删除） |
+| R20 | **domain oracle 先分配后校验表**：`oracle_from_value` 的 boolean/ternary 分支先用 `2^vars`/`3^vars` 构造整张 `Oracle`（vars=20 约 100MB 含克隆），之后才检查 `table` 长度与字符；36 B JSON 即可触发大分配，检查点 `oracles` 数组可重复放大 | 高（DoS） | ~36 B JSON | 先校验 `vars` 域上限、计算期望长度并核对 `table.chars()`，通过后才逐项分配输入/输出，且不再复制第二份 inputs；输入字典序保持不变 |
+| R21 | **`GaugeRule::parse` 递归无深度上限**：`seq (` 嵌套文本递归下降直接吃栈，深层输入可栈溢出；`GaugeRule::Display` / `patch` 同型 | 中（DoS） | ~KB 级规则文本 | 解析器带深度参数，`MAX_RULE_DEPTH = 128` 超限返回 `Parse` 错误 |
+| R22 | **`normalize_rule` 左深 `Seq` 链 + 规则表无上限**：`normalize_rules` 将两两交换规则左折叠成数万层深 `Seq`，`apply`/`patch`/`Display`/drop 递归栈溢出；每次 `rule.apply` 还做大网 checksum，构造小网即可放大 CPU | 中/高（DoS） | 小 WSP1 网络 | 改为平衡折叠（迭代成对合并，深度对数级）；`normalize_rules` 加 `MAX_NORMALIZE_RULES = 65_536`；内部规则应用走无 Journal 的 `apply_edits_only`，`normalize` 逐条应用避免深树 |
+| R23 | **GPTQ `bits` 断言 panic**：`quantize_grouped_bits` 对公共 API 的 `bits` 直接 `assert!((2..=8))`，不可信 bits 触发 panic 而非返回错误 | 中（库 DoS） | 1 次库调用 | 改为返回 `Error::Wire` 并带实际 bits |
+| R24 | **CLI 非 UTF-8 参数 panic**：`std::env::args()` 遇非法 UTF-8 字节直接 panic；Linux 上传入 `0xff` 参数即可触发（退出码 101） | 低/中（CLI DoS） | 1 条命令参数 | 新增 `cli/args_utf8.rs` 用 `args_os` + `into_string` 收集参数；失败按正常 `FAIL` 退出码 1 返回 |
+| R25 | **`Weights::to_layer_with_bias` 形状未校验即切片**：公共结构体字段可构造 `values.len() < rows*cols`，随后切片 panic；`rows*cols` 裸乘溢出 | 中（库 DoS） | 1 次库调用 | 先拒绝零维、`checked_mul` 计算面积并核对 `values.len()`，再构造 `Layer`；新增空维/溢出/短数组回归 |
+
+## 第五轮补挖（2026-12-18）
+
+继续沿「权重程序协议、库输入 panic 与递归/分配放大」审计，新增 3 个发现，
+全部已修并固化为 `tests/redteam_round5.rs` 的 R26–R28（总数 28 → 31）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R26 | **`LowRankGate` 重复 rows/cols 放大 Edit 向量**：`apply` 按 `rows.len() * cols.len()` 做 `Vec::with_capacity` 并生成整份 Edit 列表；1×1 小网上传两个各 10 万项的重复索引向量即可请求超大分配（OOM abort）与 10^10 次重复写入，尽管重复坐标写入同一 `to` 幂等 | 高（库 DoS） | 1 次库调用（两个小 Vec） | 用 `HashSet` 对 rows/cols 去重并逐项校验越界，所有校验通过后按去重坐标直接 `Layer::set_trit` 写入；保持 Lean `gateTritEdits` 的幂等重复语义，不再构造 `rows×cols` 的 Edit 向量与重复写入 |
+| R27 | **`Layer::with_scales` / `Layer::zeros` 面积裸乘溢出**：公共构造入口 `rows * cols` 未检查；如 `2 × (usize::MAX/2+1)` 在 debug 下乘法溢出 panic，`zeros` 还可能在检查前按溢出/超大面积分配 | 中（库 DoS） | 1 次库调用 | 两处统一 `checked_mul` 计算面积，溢出返回 `Error::Wire`；形状核对照使用校验后的面积 |
+| R28 | **手工构造深 `Seq` 绕过解析深度上限**：`GaugeRule::parse` 已有 `MAX_RULE_DEPTH = 128`，但公共 enum 可手工构造任意深 `Seq` 再交给 `patch`/`check`/`apply` 或 `WeightProgram::digest`；`patch` 递归与 `hash_rule` 递归直接吃栈 | 中（库 DoS） | 1 次库调用（手工链） | `GaugeRule::patch` 入口加迭代深度检查复用 `MAX_RULE_DEPTH`（超限返回 `Parse`）；`weight_program::digest::hash_rule` 改显式栈前序遍历，保持摘要字节序不变；新增 130 层手工 `Seq` 回归（`apply_program` 拒绝且不改网、`digest` 不递归） |
+
+## 第六轮补挖（2026-12-18）
+
+继续沿「脚本事务语义与错误路径」审计，新增 1 个发现，已修并固化为
+`tests/redteam_round6.rs` 的 R29（总数 31 → 32）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R29 | **原子脚本遇子步骤 `Err` 不回滚**：`Script::run` 的原子序列先克隆快照，但循环内 `step.run(net, oracle)?` 在子步骤返回 `Err` 时直接 `?` 逃逸，快照被丢弃；前序步骤对 `net` 的修改留在调用方，违反原子序列「任一步失败恢复原样」契约（如 step1 合法改 bias、step2 越界补丁返回 `Err`，调用方看到 `Err` 但网络已被改） | 中（事务语义破坏） | 1 个脚本 JSON / 库调用 | 循环内显式匹配 `Err`：若 `atomic` 则把快照写回 `net` 再返回错误；非原子保持部分执行语义；同步更新 `WSPProgram.lean` 模型/定理与 `script_sequence_atomic_error_rolls_back` 向量；新增 `redteam_round6.rs` 回归 |

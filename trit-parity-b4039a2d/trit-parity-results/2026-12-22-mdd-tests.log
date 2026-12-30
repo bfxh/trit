@@ -1,0 +1,147 @@
+COMMAND: cargo test --offline --locked -p trit-mdd
+warning: unused workspace dependency `trit-data`
+  --> Cargo.toml:96:1
+   |
+96 | trit-data = { path = "crates/trit-data", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `trit-data`
+warning: unused workspace dependency `trit-embedded`
+  --> Cargo.toml:99:1
+   |
+99 | trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-embedded`
+warning: unused workspace dependency `trit-gamescan`
+  --> Cargo.toml:98:1
+   |
+98 | trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gamescan`
+warning: unused workspace dependency `trit-gemm`
+  --> Cargo.toml:94:1
+   |
+94 | trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-gemm`
+warning: unused workspace dependency `trit-orch`
+  --> Cargo.toml:95:1
+   |
+95 | trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-orch`
+warning: unused workspace dependency `trit-wspace`
+  --> Cargo.toml:97:1
+   |
+97 | trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `trit-wspace`
+warning: workspace (manifest) generated 6 warnings
+   Compiling trit-mdd v0.12.0 (C:\Users\lbx13\Doubao\chats\2026-12-17\new-chat-1\trit-parity-b4039a2d\trit-separation\crates\trit-mdd)
+    Finished `test` profile [unoptimized] target(s) in 2.70s
+     Running unittests src\lib.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-mdd/c177944573ef86c0\out\trit_mdd-c177944573ef86c0.exe)
+
+running 24 tests
+test modpoly::tests::bad_modulus_is_rejected ... ok
+test modpoly::tests::zero_coefficients_are_dropped ... ok
+test modpoly::tests::binomial_expansion_mod_5 ... ok
+test expr::tests::expansion_and_modular_evaluation_agree ... ok
+test multipoly::tests::difference_locates_first_term ... ok
+test modpoly::tests::composite_modulus_still_judges ... ok
+test modpoly::tests::frobenius_fails_mod_3 ... ok
+test modpoly::tests::negative_constants_are_normalized ... ok
+test multipoly::tests::binomial_expansion_in_one_variable ... ok
+test multipoly::tests::difference_of_squares_cancels ... ok
+test multipoly::tests::fmt_term_omits_zero_and_unit_exponents ... ok
+test residue::tests::crt_round_trips ... ok
+test multipoly::tests::square_of_sum_keeps_cross_term ... ok
+test multipoly::tests::zero_coefficients_are_dropped ... ok
+test expr::tests::degree_bound_is_structural ... ok
+test residue::tests::division_and_gcd ... ok
+test residue::tests::insufficient_degree_leaves_a_hole ... ok
+test modpoly::tests::freshmans_dream_holds_mod_3_for_cubes ... ok
+test residue::tests::irreducibility_matches_hand_checks ... ok
+test residue::tests::default_plan_reaches_the_requested_degree ... ok
+test residue::tests::arithmetic_wraps_mod_three ... ok
+test modpoly::tests::frobenius_holds_mod_2 ... ok
+test multipoly::tests::overflow_is_reported_not_wrapped ... ok
+test multipoly::tests::pow_skips_pointless_last_square ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\cert_soundness.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-mdd/77b9c2d7f5107940\out\cert_soundness-77b9c2d7f5107940.exe)
+
+running 5 tests
+test witness_rhs_mismatch_is_rejected ... ok
+test gf2_degree_bound_saturates_and_const_rejects_out_of_range ... ok
+test table_cert_missing_variables_is_rejected ... ok
+test table_cert_duplicate_variables_is_rejected ... ok
+test gf3_degree_bound_saturates_instead_of_overflowing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\gf2_proof.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-mdd/bd94e9d4224c50fb\out\gf2_proof-bd94e9d4224c50fb.exe)
+
+running 9 tests
+test field_identity_is_proven_with_recheckable_certificate ... ok
+test aes_field_multiplication_matches_known_vectors ... ok
+test insufficient_degree_reports_unknown ... ok
+test carry_arithmetic_gets_a_counterexample ... ok
+test plan_rejects_non_coprime_moduli ... ok
+test default_moduli_are_irreducible_for_every_width ... ok
+test tampered_certificate_is_rejected ... ok
+test crt_round_trips_on_pseudo_random_polynomials ... ok
+test frobenius_identity_needs_no_expansion ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests\int_expr.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-mdd/9ca839ed481b7c87\out\int_expr-9ca839ed481b7c87.exe)
+
+running 7 tests
+test degree_bound_is_structural ... ok
+test variables_are_collected_in_order ... ok
+test square_of_sum_is_proven ... ok
+test subtraction_is_negation ... ok
+test two_variable_identity_is_proven ... ok
+test frobenius_is_refuted_over_integers ... ok
+test overflow_becomes_unknown ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\proof.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-mdd/11a0e5aedcb67993\out\proof-11a0e5aedcb67993.exe)
+
+running 7 tests
+test identity_is_proven_without_expanding_the_polynomial ... ok
+test tampered_residue_certificate_is_rejected ... ok
+test de_morgan_is_proven_with_a_recheckable_table_certificate ... ok
+test wrong_rule_gets_a_counterexample_that_really_evaluates_differently ... ok
+test modulus_product_is_invisible_without_the_degree_bound ... ok
+test packed_levels_keep_the_same_semantics ... ok
+test mdd_agrees_with_exhaustive_truth_tables ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\truth_table.rs (E:/cargo-target/trit-parity-20261222\debug\build\trit-mdd/152a7c39c8b8ee27\out\truth_table-152a7c39c8b8ee27.exe)
+
+running 4 tests
+test table_rejects_wrong_length_and_binary_packing ... ok
+test table_shares_isomorphic_subgraphs ... ok
+test table_is_canonical_same_root_as_build_expr ... ok
+test table_roundtrip_kleene_implies_chain ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests trit_mdd
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+EXIT: 0

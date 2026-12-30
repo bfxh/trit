@@ -1,0 +1,20 @@
+[
+ {
+  "name": "cert_manifest_gate: 篡改真值翻了第一行而不是最后一行",
+  "file": "scripts/cert_manifest_gate.py",
+  "old": "    lines[-1] = tail[:-1] + (\"0\" if tail[-1] != \"0\" else \"1\")",
+  "new": "    lines[0] = tail[:-1] + (\"0\" if tail[-1] != \"0\" else \"1\")",
+  "pkg": "scripts/cert_manifest_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "cert_manifest_gate: 反例赋值点改成 1（点没变到该变的地方）",
+  "file": "scripts/cert_manifest_gate.py",
+  "old": "    return tamper_json(text, (\"counterexample\", \"point\", \"x\"), 2)",
+  "new": "    return tamper_json(text, (\"counterexample\", \"point\", \"x\"), 1)",
+  "pkg": "scripts/cert_manifest_gate.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

@@ -1,0 +1,792 @@
+Round 28 clean from-source rebuild (31 project modules + 1 audit module = 32 modules, fresh empty out/, extra_paths=None, Windows Job Object 6 GiB per-process & job hard memory cap, sequential one lean.exe at a time)
+All 32 modules EXIT=0, JOB_ASSIGNED=1, TIMED_OUT=0, 0 warnings, 0 errors; per-module WALL_SEC sum=292.899s (range 0.587-23.396s); PEAK_PROC_MB min=442 max=4017 (limit 6144 MB).
+Topological module order: MirFullSemantics, MirTokenParser, MirAsciiParser, MirAsciiChunksU, MirAsciiChunksR, MirFullEquiv, MirFullRewriteSpec, MirFullUnmodSpec, MirFullResults, MirStrCore, MirStrBatchU1, MirStrBatchU2, MirStrBatchU3, MirStrBatchU4, MirStrBatchR1, MirStrBatchR2, MirStringBridge, MirWholeStringBridge, MirStoreSemantics, MirStoreParser, MirStoreNotAst, MirStoreNotChunks, MirStoreStrBatch1, MirStoreStrBatch2, MirStoreStrBatch3, MirStoreStrBatch4, MirStoreStringBridge, MirStoreBase, MirStoreBlocks, MirStoreLoop, MirStoreNotResults, AuditMirStoreR28
+17 R26/R27 dependency .lean files verified byte-for-byte against SHA256SUMS.before-round28 manifest hashes before compiling.
+
+##### MODULE MirFullSemantics #####
+=== MirFullSemantics typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.776 TIMED_OUT=0 PEAK_PROC_MB=3558 PEAK_JOB_MB=3558
+EXIT=0
+
+##### MODULE MirTokenParser #####
+=== MirTokenParser typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.540 TIMED_OUT=0 PEAK_PROC_MB=3533 PEAK_JOB_MB=3533
+EXIT=0
+
+##### MODULE MirAsciiParser #####
+=== MirAsciiParser typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.391 TIMED_OUT=0 PEAK_PROC_MB=3521 PEAK_JOB_MB=3521
+EXIT=0
+
+##### MODULE MirAsciiChunksU #####
+=== MirAsciiChunksU typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=10.548 TIMED_OUT=0 PEAK_PROC_MB=3887 PEAK_JOB_MB=3887
+EXIT=0
+
+##### MODULE MirAsciiChunksR #####
+=== MirAsciiChunksR typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=8.195 TIMED_OUT=0 PEAK_PROC_MB=3666 PEAK_JOB_MB=3666
+EXIT=0
+
+##### MODULE MirFullEquiv #####
+=== MirFullEquiv typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.410 TIMED_OUT=0 PEAK_PROC_MB=3566 PEAK_JOB_MB=3566
+EXIT=0
+
+##### MODULE MirFullRewriteSpec #####
+=== MirFullRewriteSpec typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.930 TIMED_OUT=0 PEAK_PROC_MB=3557 PEAK_JOB_MB=3557
+EXIT=0
+
+##### MODULE MirFullUnmodSpec #####
+=== MirFullUnmodSpec typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.769 TIMED_OUT=0 PEAK_PROC_MB=3600 PEAK_JOB_MB=3600
+EXIT=0
+
+##### MODULE MirFullResults #####
+=== MirFullResults typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=8.924 TIMED_OUT=0 PEAK_PROC_MB=3947 PEAK_JOB_MB=3947
+EXIT=0
+
+##### MODULE MirStrCore #####
+=== MirStrCore typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=0.587 TIMED_OUT=0 PEAK_PROC_MB=442 PEAK_JOB_MB=442
+EXIT=0
+
+##### MODULE MirStrBatchU1 #####
+=== MirStrBatchU1 typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=23.396 TIMED_OUT=0 PEAK_PROC_MB=2850 PEAK_JOB_MB=2850
+EXIT=0
+
+##### MODULE MirStrBatchU2 #####
+=== MirStrBatchU2 typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=15.253 TIMED_OUT=0 PEAK_PROC_MB=2382 PEAK_JOB_MB=2382
+EXIT=0
+
+##### MODULE MirStrBatchU3 #####
+=== MirStrBatchU3 typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=12.451 TIMED_OUT=0 PEAK_PROC_MB=1041 PEAK_JOB_MB=1041
+EXIT=0
+
+##### MODULE MirStrBatchU4 #####
+=== MirStrBatchU4 typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=14.063 TIMED_OUT=0 PEAK_PROC_MB=1277 PEAK_JOB_MB=1277
+EXIT=0
+
+##### MODULE MirStrBatchR1 #####
+=== MirStrBatchR1 typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=6.612 TIMED_OUT=0 PEAK_PROC_MB=799 PEAK_JOB_MB=799
+EXIT=0
+
+##### MODULE MirStrBatchR2 #####
+=== MirStrBatchR2 typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=6.177 TIMED_OUT=0 PEAK_PROC_MB=909 PEAK_JOB_MB=909
+EXIT=0
+
+##### MODULE MirStringBridge #####
+=== MirStringBridge typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.115 TIMED_OUT=0 PEAK_PROC_MB=3591 PEAK_JOB_MB=3591
+EXIT=0
+
+##### MODULE MirWholeStringBridge #####
+=== MirWholeStringBridge typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.635 TIMED_OUT=0 PEAK_PROC_MB=3695 PEAK_JOB_MB=3695
+EXIT=0
+
+##### MODULE MirStoreSemantics #####
+=== MirStoreSemantics typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.631 TIMED_OUT=0 PEAK_PROC_MB=3549 PEAK_JOB_MB=3549
+EXIT=0
+
+##### MODULE MirStoreParser #####
+=== MirStoreParser typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.692 TIMED_OUT=0 PEAK_PROC_MB=3553 PEAK_JOB_MB=3553
+EXIT=0
+
+##### MODULE MirStoreNotAst #####
+=== MirStoreNotAst typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.053 TIMED_OUT=0 PEAK_PROC_MB=3491 PEAK_JOB_MB=3491
+EXIT=0
+
+##### MODULE MirStoreNotChunks #####
+=== MirStoreNotChunks typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=11.826 TIMED_OUT=0 PEAK_PROC_MB=3938 PEAK_JOB_MB=3938
+EXIT=0
+
+##### MODULE MirStoreStrBatch1 #####
+=== MirStoreStrBatch1 typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=15.212 TIMED_OUT=0 PEAK_PROC_MB=1036 PEAK_JOB_MB=1036
+EXIT=0
+
+##### MODULE MirStoreStrBatch2 #####
+=== MirStoreStrBatch2 typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=12.064 TIMED_OUT=0 PEAK_PROC_MB=841 PEAK_JOB_MB=841
+EXIT=0
+
+##### MODULE MirStoreStrBatch3 #####
+=== MirStoreStrBatch3 typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=8.135 TIMED_OUT=0 PEAK_PROC_MB=955 PEAK_JOB_MB=955
+EXIT=0
+
+##### MODULE MirStoreStrBatch4 #####
+=== MirStoreStrBatch4 typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.738 TIMED_OUT=0 PEAK_PROC_MB=1013 PEAK_JOB_MB=1013
+EXIT=0
+
+##### MODULE MirStoreStringBridge #####
+=== MirStoreStringBridge typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=8.625 TIMED_OUT=0 PEAK_PROC_MB=3794 PEAK_JOB_MB=3794
+EXIT=0
+
+##### MODULE MirStoreBase #####
+=== MirStoreBase typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.275 TIMED_OUT=0 PEAK_PROC_MB=3636 PEAK_JOB_MB=3636
+EXIT=0
+
+##### MODULE MirStoreBlocks #####
+=== MirStoreBlocks typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.697 TIMED_OUT=0 PEAK_PROC_MB=3755 PEAK_JOB_MB=3755
+EXIT=0
+
+##### MODULE MirStoreLoop #####
+=== MirStoreLoop typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=10.598 TIMED_OUT=0 PEAK_PROC_MB=4017 PEAK_JOB_MB=4017
+EXIT=0
+
+##### MODULE MirStoreNotResults #####
+=== MirStoreNotResults typecheck (memory limit 6144 MB, timeout 900s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.433 TIMED_OUT=0 PEAK_PROC_MB=3662 PEAK_JOB_MB=3662
+EXIT=0
+
+##### MODULE AuditMirStoreR28 #####
+=== AuditMirStoreR28 typecheck (memory limit 6144 MB, timeout 600s) ===
+JOB_ASSIGNED=1 ASSIGN_ERR=0 WALL_SEC=7.148 TIMED_OUT=0 PEAK_PROC_MB=3607 PEAK_JOB_MB=3607
+'MirFull.splitCodesNL_flattenWithNl' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirFull.parseMirWholeString_join_generic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirFull.splitCodesNL_append_nl' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirFull.phys_u_map_append_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirFull.phys_r_map_append_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirFull.parse_mir_whole_u_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirFull.parse_mir_whole_r_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirFull.whole_string_mir_count_unknowns_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirFull.whole_string_mir_nat_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirFull.whole_string_mir_rewrite_nat_mod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirFull.line_str_U_c0_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirFull.line_str_R_c0_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.smoke_ptr_store_exact' depends on axioms: [propext, Quot.sound]
+'MirStore.smoke_ptr_store_other_addr_kept' does not depend on any axioms
+'MirStore.smoke_local_field_store_exact' depends on axioms: [propext, Quot.sound]
+'MirStore.applyStore_local_nil' depends on axioms: [propext]
+'MirStore.lookupL_set_self' depends on axioms: [propext]
+'MirStore.lookupL_set_ne' depends on axioms: [propext]
+'MirStore.evalBlocks_mono_m' depends on axioms: [propext, Quot.sound]
+'MirStore.lookupL_sliceMemWords' depends on axioms: [propext, Quot.sound]
+'MirStore.lookupL_sliceMemWords_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.memInit_not_tri' depends on axioms: [propext]
+'MirStore.memInit_not_ones_word' depends on axioms: [propext, Quot.sound]
+'MirStore.memInit_not_unk_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.notMemInv_init' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.notMemInv_store' depends on axioms: [propext, Quot.sound]
+'MirStore.notMemInv_unk_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.parseLinesS_ALL_LINES_NOT_ok' depends on axioms: [propext]
+'MirStore.parse_mir_store_not_lines_ok' depends on axioms: [propext]
+'MirStore.parse_mir_store_not_string_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.parse_mir_store_not_whole_string_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.parseMirStoreWholeString_join_generic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.all_phys_str_map_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.all_str_full_not_map_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.store_parser_rejects_call_line' depends on axioms: [propext]
+'MirStore.all_lines_not_no_nl' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.phys_str_map_append_nil_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.ec_concat_append_nil_eq' does not depend on any axioms
+'MirStore.chunk_NOT_0_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_1_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_2_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_3_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_4_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_5_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_6_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_7_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_8_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_9_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_10_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_11_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_12_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_13_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_14_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_15_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_16_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_17_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_17' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_18_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_18' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_19_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_19' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_20_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_20' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_21_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_21' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_22_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_22' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_23_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_23' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_24_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_24' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_25_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_25' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_26_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_26' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_27_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_27' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_28_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_29_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_29' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_30_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_30' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_31_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_31' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_32_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_32' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_33_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_33' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_34_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_34' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_35_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_35' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_36_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_36' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_37_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_37' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_38_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_38' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.chunk_NOT_39_ok' depends on axioms: [propext]
+'MirStore.chunk_str_map_NOT_39' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c0_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c0_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c0_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c0_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c0_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c0_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c0_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c0_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c0_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c0_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c0_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c0_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c1_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c1_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c1_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c1_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c1_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c1_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c1_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c1_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c1_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c1_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c2_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c2_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c2_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c2_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c2_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c2_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c2_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c2_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c2_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c2_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c2_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c2_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c3_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c3_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c3_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c3_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c3_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c3_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c3_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c3_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c3_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c3_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c3_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c3_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c4_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c4_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c4_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c4_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c4_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c4_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c4_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c4_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c4_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c4_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c4_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c4_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c5_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c5_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c5_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c5_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c5_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c5_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c5_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c5_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c5_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c5_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c5_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c5_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c6_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c6_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c6_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c6_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c6_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c6_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c6_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c6_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c6_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c6_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c6_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c6_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c7_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c7_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c7_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c7_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c7_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c7_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c7_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c7_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c7_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c7_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c7_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c7_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c8_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c8_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c8_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c8_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c8_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c8_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c8_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c8_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c8_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c8_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c8_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c8_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c9_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c9_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c9_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c9_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c9_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c9_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c9_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c9_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c9_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c9_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c9_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c9_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c10_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c10_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c10_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c10_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c10_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c10_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c10_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c10_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c10_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c10_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c10_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c10_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c11_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c11_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c11_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c11_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c11_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c11_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c11_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c11_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c11_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c11_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c11_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c11_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c12_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c12_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c12_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c12_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c12_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c12_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c12_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c12_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c12_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c12_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c12_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c12_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c13_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c13_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c13_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c13_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c13_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c13_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c13_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c13_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c13_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c13_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c13_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c13_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c14_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c14_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c14_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c14_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c14_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c14_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c14_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c14_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c14_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c14_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c14_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c14_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c15_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c15_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c15_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c15_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c15_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c15_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c15_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c15_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c15_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c15_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c15_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c15_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c16_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c16_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c16_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c16_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c16_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c16_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c16_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c16_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c16_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c16_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c16_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c16_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c17_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c17_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c17_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c17_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c17_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c17_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c17_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c17_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c17_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c17_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c17_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c17_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c18_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c18_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c18_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c18_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c18_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c18_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c18_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c18_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c18_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c18_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c18_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c18_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c19_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c19_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c19_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c19_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c19_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c19_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c19_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c19_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c19_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c19_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c19_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c19_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c20_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c20_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c20_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c20_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c20_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c20_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c20_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c20_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c20_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c20_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c20_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c20_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c21_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c21_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c21_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c21_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c21_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c21_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c21_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c21_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c21_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c21_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c21_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c21_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c22_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c22_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c22_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c22_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c22_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c22_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c22_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c22_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c22_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c22_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c22_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c22_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c23_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c23_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c23_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c23_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c23_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c23_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c23_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c23_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c23_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c23_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c23_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c23_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c24_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c24_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c24_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c24_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c24_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c24_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c24_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c24_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c24_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c24_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c24_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c24_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c25_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c25_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c25_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c25_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c25_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c25_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c25_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c25_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c25_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c25_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c25_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c25_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c26_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c26_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c26_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c26_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c26_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c26_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c26_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c26_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c26_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c26_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c26_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c26_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c27_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c27_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c27_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c27_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c27_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c27_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c27_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c27_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c27_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c27_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c27_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c27_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c28_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c28_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c28_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c28_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c28_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c28_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c28_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c28_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c28_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c28_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c28_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c28_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c29_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c29_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c29_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c29_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c29_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c29_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c29_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c29_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c29_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c29_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c29_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c29_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c30_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c30_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c30_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c30_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c30_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c30_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c30_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c30_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c30_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c30_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c30_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c30_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c31_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c31_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c31_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c31_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c31_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c31_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c31_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c31_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c31_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c31_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c31_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c31_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c32_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c32_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c32_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c32_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c32_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c32_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c32_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c32_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c32_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c32_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c32_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c32_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c33_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c33_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c33_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c33_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c33_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c33_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c33_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c33_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c33_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c33_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c33_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c33_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c34_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c34_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c34_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c34_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c34_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c34_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c34_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c34_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c34_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c34_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c34_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c34_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c35_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c35_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c35_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c35_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c35_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c35_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c35_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c35_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c35_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c35_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c35_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c35_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c36_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c36_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c36_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c36_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c36_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c36_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c36_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c36_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c36_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c36_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c36_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c36_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c37_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c37_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c37_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c37_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c37_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c37_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c37_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c37_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c37_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c37_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c37_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c37_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c38_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c38_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c38_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c38_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c38_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c38_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c38_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c38_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c38_8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c38_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c38_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c38_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c39_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c39_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c39_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c39_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.line_str_NOT_c39_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.step_bb0' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb3' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb4' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb5' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb1_8' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb1_7' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb7' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb8' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb6_none' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb6_some' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb9' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb10' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb12' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb11_rem0' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb11_remNe' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb16' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb17' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb18_13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.step_bb18_14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.step_bb13' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb14' depends on axioms: [propext, Quot.sound]
+'MirStore.step_bb15' depends on axioms: [propext, Quot.sound]
+'MirStore.not_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.not_header_to_ret' depends on axioms: [propext, Quot.sound]
+'MirStore.not_fn_mem_post' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.not_fn_header_and_unknowns_preserved' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.not_fn_panics_when_unknowns_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.notWord_eq_unfold' depends on axioms: [propext, Quot.sound]
+'MirStore.runParsedS_of_lines_eq' depends on axioms: [propext, Quot.sound]
+'MirStore.runParsedS_of_str_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.runParsedS_of_whole_str_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.parsed_not_lines_mem_post' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.parsed_not_string_lines_mem_post' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.parsed_not_whole_string_mem_post' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.parsed_not_whole_string_header_unk_preserved' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MirStore.parsed_not_whole_string_oob_panics' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0
+

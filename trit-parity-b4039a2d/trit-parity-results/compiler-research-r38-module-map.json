@@ -1,0 +1,492 @@
+{
+ "round": 38,
+ "date": "2026-12-30",
+ "sim_source_root": "F:\\r35-work-20261226\\sim_src",
+ "formal_root": "trit-parity-results/compiler-aeneas-proof",
+ "mapping": [
+  {
+   "sim_source": "_hbr_obs.lean",
+   "formal_module": "MirCharonSimHbrObs",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrObs.lean"
+  },
+  {
+   "sim_source": "_hbr_value_and.lean",
+   "formal_module": "MirCharonSimAndHbrValue",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrValue.lean"
+  },
+  {
+   "sim_source": "_hbr_replstate.lean",
+   "formal_module": "MirCharonSimOrHbrReplState",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrReplState.lean"
+  },
+  {
+   "sim_source": "_hbr_replstate_and.lean",
+   "formal_module": "MirCharonSimAndHbrReplState",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrReplState.lean"
+  },
+  {
+   "sim_source": "_probe_pre.lean",
+   "formal_module": "MirCharonSimOrHbrPre10",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrPre10.lean"
+  },
+  {
+   "sim_source": "_probe_pre_p01.lean",
+   "formal_module": "MirCharonSimOrHbrPre01",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrPre01.lean"
+  },
+  {
+   "sim_source": "_probe_pre_p11.lean",
+   "formal_module": "MirCharonSimOrHbrPre11",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrPre11.lean"
+  },
+  {
+   "sim_source": "_probe_branch.lean",
+   "formal_module": "MirCharonSimOrHbrBranch",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrBranch.lean"
+  },
+  {
+   "sim_source": "_probe_eval.lean",
+   "formal_module": "MirCharonSimOrHbrEval",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrEval.lean"
+  },
+  {
+   "sim_source": "_probe_bridge.lean",
+   "formal_module": "MirCharonSimOrHbrObs",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrObs.lean"
+  },
+  {
+   "sim_source": "_andpre_p10.lean",
+   "formal_module": "MirCharonSimAndHbrPre10",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrPre10.lean"
+  },
+  {
+   "sim_source": "_andpre_p01.lean",
+   "formal_module": "MirCharonSimAndHbrPre01",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrPre01.lean"
+  },
+  {
+   "sim_source": "_andpre_p11.lean",
+   "formal_module": "MirCharonSimAndHbrPre11",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrPre11.lean"
+  },
+  {
+   "sim_source": "_probe_branch_and.lean",
+   "formal_module": "MirCharonSimAndHbrBranch",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrBranch.lean"
+  },
+  {
+   "sim_source": "_probe_eval_and.lean",
+   "formal_module": "MirCharonSimAndHbrEval",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrEval.lean"
+  },
+  {
+   "sim_source": "_probe_bridge_and.lean",
+   "formal_module": "MirCharonSimAndHbrObs",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrObs.lean"
+  },
+  {
+   "sim_source": "_probe_bb_and.lean",
+   "formal_module": "MirCharonSimAndHbrObsBb",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrObsBb.lean"
+  },
+  {
+   "sim_source": "_replx_drop.lean",
+   "formal_module": "MirCharonSimReplxDrop",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimReplxDrop.lean"
+  },
+  {
+   "sim_source": "_replx_top.lean",
+   "formal_module": "MirCharonSimReplxTop",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimReplxTop.lean"
+  },
+  {
+   "sim_source": "_hbr_whole.lean",
+   "formal_module": "MirCharonSimHbrWhole",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrWhole.lean"
+  },
+  {
+   "sim_source": "_hbr_empty_bb.lean",
+   "formal_module": "MirCharonSimHbrEmptyBb",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrEmptyBb.lean"
+  },
+  {
+   "sim_source": "_orevalfnobs.lean",
+   "formal_module": "MirCharonSimOrEvalFnObsAlign",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrEvalFnObsAlign.lean"
+  },
+  {
+   "sim_source": "_andevalfnobs.lean",
+   "formal_module": "MirCharonSimAndEvalFnObsAlign",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndEvalFnObsAlign.lean"
+  },
+  {
+   "sim_source": "_hbr_obs_align.lean",
+   "formal_module": "MirCharonSimHbrObsAlign",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrObsAlign.lean"
+  },
+  {
+   "sim_source": "_hbr_final.lean",
+   "formal_module": "MirCharonSimHbrFinal",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrFinal.lean"
+  },
+  {
+   "sim_source": "_andprem_zero.lean",
+   "formal_module": "MirCharonSimAndPreMZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreMZero.lean"
+  },
+  {
+   "sim_source": "_orprelift_lp01x.lean",
+   "formal_module": "MirCharonSimOrPreLiftLp01X",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp01X.lean"
+  },
+  {
+   "sim_source": "_orprepjoin01x.lean",
+   "formal_module": "MirCharonSimOrPrepJoin01X",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepJoin01X.lean"
+  },
+  {
+   "sim_source": "_orprestatic01x.lean",
+   "formal_module": "MirCharonSimOrPreStatic01X",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreStatic01X.lean"
+  },
+  {
+   "sim_source": "_runzero.lean",
+   "formal_module": "MirCharonSimOrReplZeroNoneDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrReplZeroNoneDzero.lean"
+  },
+  {
+   "sim_source": "_orpostn_dzero.lean",
+   "formal_module": "MirCharonSimOrPostNDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPostNDzero.lean"
+  },
+  {
+   "sim_source": "_ortail01_dzero.lean",
+   "formal_module": "MirCharonSimOrTail01Dzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTail01Dzero.lean"
+  },
+  {
+   "sim_source": "_orpreptail01x_dzero.lean",
+   "formal_module": "MirCharonSimOrPrepTail01XDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail01XDzero.lean"
+  },
+  {
+   "sim_source": "_orprecaller01x_dzero.lean",
+   "formal_module": "MirCharonSimOrPreCaller01XDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller01XDzero.lean"
+  },
+  {
+   "sim_source": "_orprebody01x_dzero.lean",
+   "formal_module": "MirCharonSimOrPreBody01XDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody01XDzero.lean"
+  },
+  {
+   "sim_source": "_orpreinst01x_dzero.lean",
+   "formal_module": "MirCharonSimOrPreInst01XDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst01XDzero.lean"
+  },
+  {
+   "sim_source": "_orpretotal01x_dzero.lean",
+   "formal_module": "MirCharonSimOrPreTotal01XDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal01XDzero.lean"
+  },
+  {
+   "sim_source": "_orinitbridge01x_dzero.lean",
+   "formal_module": "MirCharonSimOrInitBridge01XDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge01XDzero.lean"
+  },
+  {
+   "sim_source": "_orprelift_lp11x.lean",
+   "formal_module": "MirCharonSimOrPreLiftLp11X",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp11X.lean"
+  },
+  {
+   "sim_source": "_ruzero5.lean",
+   "formal_module": "MirCharonSimOrReplZeroSomeDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrReplZeroSomeDzero.lean"
+  },
+  {
+   "sim_source": "_orpostp_dzero.lean",
+   "formal_module": "MirCharonSimOrPostPDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPostPDzero.lean"
+  },
+  {
+   "sim_source": "_ortail11_dzero.lean",
+   "formal_module": "MirCharonSimOrTail11Dzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTail11Dzero.lean"
+  },
+  {
+   "sim_source": "_orpreptail11x_dzero.lean",
+   "formal_module": "MirCharonSimOrPrepTail11XDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail11XDzero.lean"
+  },
+  {
+   "sim_source": "_orprecaller11x_dzero.lean",
+   "formal_module": "MirCharonSimOrPreCaller11XDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller11XDzero.lean"
+  },
+  {
+   "sim_source": "_orprebody11x_dzero.lean",
+   "formal_module": "MirCharonSimOrPreBody11XDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody11XDzero.lean"
+  },
+  {
+   "sim_source": "_orpreinst11x_dzero.lean",
+   "formal_module": "MirCharonSimOrPreInst11XDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst11XDzero.lean"
+  },
+  {
+   "sim_source": "_orpretotal11x_dzero.lean",
+   "formal_module": "MirCharonSimOrPreTotal11XDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal11XDzero.lean"
+  },
+  {
+   "sim_source": "_orinitbridge11x_dzero.lean",
+   "formal_module": "MirCharonSimOrInitBridge11XDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge11XDzero.lean"
+  },
+  {
+   "sim_source": "_orprelift_lp10x.lean",
+   "formal_module": "MirCharonSimOrPreLiftLp10X",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp10X.lean"
+  },
+  {
+   "sim_source": "_ortailp_dzero.lean",
+   "formal_module": "MirCharonSimOrTailPDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTailPDzero.lean"
+  },
+  {
+   "sim_source": "_orprepjoinz_zero.lean",
+   "formal_module": "MirCharonSimOrPrepJoinZZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepJoinZZero.lean"
+  },
+  {
+   "sim_source": "_orpreptailz_dzero.lean",
+   "formal_module": "MirCharonSimOrPrepTailZDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTailZDzero.lean"
+  },
+  {
+   "sim_source": "_orprestatic_zero.lean",
+   "formal_module": "MirCharonSimOrPreStaticZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreStaticZero.lean"
+  },
+  {
+   "sim_source": "_orprecallerz_dzero.lean",
+   "formal_module": "MirCharonSimOrPreCallerZDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCallerZDzero.lean"
+  },
+  {
+   "sim_source": "_orprebodyz_dzero.lean",
+   "formal_module": "MirCharonSimOrPreBodyZDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBodyZDzero.lean"
+  },
+  {
+   "sim_source": "_orpreinstz_dzero.lean",
+   "formal_module": "MirCharonSimOrPreInstZDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInstZDzero.lean"
+  },
+  {
+   "sim_source": "_orpretotal_dzero.lean",
+   "formal_module": "MirCharonSimOrPreTotalDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotalDzero.lean"
+  },
+  {
+   "sim_source": "_orinitbridge_p_dzero.lean",
+   "formal_module": "MirCharonSimOrInitBridgePDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridgePDzero.lean"
+  },
+  {
+   "sim_source": "_hbr_empty_dzero.lean",
+   "formal_module": "MirCharonSimOrHbrEmptyDzero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrEmptyDzero.lean"
+  },
+  {
+   "sim_source": "_ruzero3.lean",
+   "formal_module": "MirCharonSimOrReplZeroSomeFull",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrReplZeroSomeFull.lean"
+  },
+  {
+   "sim_source": "_orpostp_zero.lean",
+   "formal_module": "MirCharonSimOrPostPZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPostPZero.lean"
+  },
+  {
+   "sim_source": "_ortailp_zero.lean",
+   "formal_module": "MirCharonSimOrTailPZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTailPZero.lean"
+  },
+  {
+   "sim_source": "_orpreptailz_zero.lean",
+   "formal_module": "MirCharonSimOrPrepTailZZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTailZZero.lean"
+  },
+  {
+   "sim_source": "_orprecallerz_zero.lean",
+   "formal_module": "MirCharonSimOrPreCallerZZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCallerZZero.lean"
+  },
+  {
+   "sim_source": "_orprebodyz_zero.lean",
+   "formal_module": "MirCharonSimOrPreBodyZZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBodyZZero.lean"
+  },
+  {
+   "sim_source": "_orpreinstz_zero.lean",
+   "formal_module": "MirCharonSimOrPreInstZZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInstZZero.lean"
+  },
+  {
+   "sim_source": "_orpretotal_zero.lean",
+   "formal_module": "MirCharonSimOrPreTotalZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotalZero.lean"
+  },
+  {
+   "sim_source": "_orinitbridge_p_zero.lean",
+   "formal_module": "MirCharonSimOrInitBridgePZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridgePZero.lean"
+  },
+  {
+   "sim_source": "_ortail11_zero.lean",
+   "formal_module": "MirCharonSimOrTail11Zero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTail11Zero.lean"
+  },
+  {
+   "sim_source": "_orpreptail11z_zero.lean",
+   "formal_module": "MirCharonSimOrPrepTail11XZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail11XZero.lean"
+  },
+  {
+   "sim_source": "_orprecaller11z_zero.lean",
+   "formal_module": "MirCharonSimOrPreCaller11XZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller11XZero.lean"
+  },
+  {
+   "sim_source": "_orprebody11z_zero.lean",
+   "formal_module": "MirCharonSimOrPreBody11XZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody11XZero.lean"
+  },
+  {
+   "sim_source": "_orpreinst11z_zero.lean",
+   "formal_module": "MirCharonSimOrPreInst11XZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst11XZero.lean"
+  },
+  {
+   "sim_source": "_orpretotal11x_zero.lean",
+   "formal_module": "MirCharonSimOrPreTotal11XZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal11XZero.lean"
+  },
+  {
+   "sim_source": "_orinitbridge11x_zero.lean",
+   "formal_module": "MirCharonSimOrInitBridge11XZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge11XZero.lean"
+  },
+  {
+   "sim_source": "_hbr_empty_zero10.lean",
+   "formal_module": "MirCharonSimOrHbrEmptyZero",
+   "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrEmptyZero.lean"
+  }
+ ],
+ "import_rewrites": {
+  "_orevalfnalign": "MirCharonSimOrEvalFnAlign",
+  "_orinitalign": "MirCharonSimOrInitAlign",
+  "_orztest": "MirCharonSimOrZTest",
+  "_orinitdispatch": "MirCharonSimOrInitDispatch",
+  "_andevalfnalign": "MirCharonSimAndEvalFnAlign",
+  "_andloopfull": "MirCharonSimAndLoopFull",
+  "_andinitalign": "MirCharonSimAndInitAlign",
+  "_andprem": "MirCharonSimAndPreM",
+  "_orpostp": "MirCharonSimOrPostP",
+  "_ruzero5": "MirCharonSimOrReplZeroSomeDzero",
+  "_ortailp": "MirCharonSimOrTailP",
+  "_orpostp_dzero": "MirCharonSimOrPostPDzero",
+  "_orpostn": "MirCharonSimOrPostN",
+  "_runzero": "MirCharonSimOrReplZeroNoneDzero",
+  "_ortail01": "MirCharonSimOrTail01",
+  "_orpostn_dzero": "MirCharonSimOrPostNDzero",
+  "_orprelift_pbase": "MirCharonSimOrPreLiftPBase",
+  "_andprem_zero": "MirCharonSimAndPreMZero",
+  "_orprepjoinz": "MirCharonSimOrPrepJoinZ",
+  "_orprestatic": "MirCharonSimOrPreStatic",
+  "_orpreptailz": "MirCharonSimOrPrepTailZ",
+  "_orprelift_lp10x": "MirCharonSimOrPreLiftLp10X",
+  "_ortailp_dzero": "MirCharonSimOrTailPDzero",
+  "_orprepjoinz_zero": "MirCharonSimOrPrepJoinZZero",
+  "_orprelift_lp01x": "MirCharonSimOrPreLiftLp01X",
+  "_orprepjoin01x": "MirCharonSimOrPrepJoin01X",
+  "_orprestatic01x": "MirCharonSimOrPreStatic01X",
+  "_ortail01_dzero": "MirCharonSimOrTail01Dzero",
+  "_orprelift_lp11x": "MirCharonSimOrPreLiftLp11X",
+  "_ortail11_dzero": "MirCharonSimOrTail11Dzero",
+  "_orprecallerz": "MirCharonSimOrPreCallerZ",
+  "_orpreptailz_dzero": "MirCharonSimOrPrepTailZDzero",
+  "_orprestatic_zero": "MirCharonSimOrPreStaticZero",
+  "_orpreptail01x_dzero": "MirCharonSimOrPrepTail01XDzero",
+  "_orpreptail11x_dzero": "MirCharonSimOrPrepTail11XDzero",
+  "_orprebodyz": "MirCharonSimOrPreBodyZ",
+  "_orprecallerz_dzero": "MirCharonSimOrPreCallerZDzero",
+  "_orprecaller01x_dzero": "MirCharonSimOrPreCaller01XDzero",
+  "_orprecaller11x_dzero": "MirCharonSimOrPreCaller11XDzero",
+  "_orpreinstz": "MirCharonSimOrPreInstZ",
+  "_orprebodyz_dzero": "MirCharonSimOrPreBodyZDzero",
+  "_orprebody01x_dzero": "MirCharonSimOrPreBody01XDzero",
+  "_orprebody11x_dzero": "MirCharonSimOrPreBody11XDzero",
+  "_orpretotal": "MirCharonSimOrPreTotal",
+  "_orpreinstz_dzero": "MirCharonSimOrPreInstZDzero",
+  "_orpreinst01x_dzero": "MirCharonSimOrPreInst01XDzero",
+  "_orpreinst11x_dzero": "MirCharonSimOrPreInst11XDzero",
+  "_orinitbridge_p": "MirCharonSimOrInitBridgeP",
+  "_orpretotal_dzero": "MirCharonSimOrPreTotalDzero",
+  "_orpretotal01x_dzero": "MirCharonSimOrPreTotal01XDzero",
+  "_orpretotal11x_dzero": "MirCharonSimOrPreTotal11XDzero",
+  "_orinitbridge_p_dzero": "MirCharonSimOrInitBridgePDzero",
+  "_orinitbridge01x_dzero": "MirCharonSimOrInitBridge01XDzero",
+  "_orinitbridge11x_dzero": "MirCharonSimOrInitBridge11XDzero",
+  "_replx_top": "MirCharonSimReplxTop",
+  "_hbr_obs": "MirCharonSimHbrObs",
+  "_ruzero3": "MirCharonSimOrReplZeroSomeFull",
+  "_orpostp_zero": "MirCharonSimOrPostPZero",
+  "_ortailp_zero": "MirCharonSimOrTailPZero",
+  "_orpreptailz_zero": "MirCharonSimOrPrepTailZZero",
+  "_orprecallerz_zero": "MirCharonSimOrPreCallerZZero",
+  "_orprebodyz_zero": "MirCharonSimOrPreBodyZZero",
+  "_orpreinstz_zero": "MirCharonSimOrPreInstZZero",
+  "_orpretotal_zero": "MirCharonSimOrPreTotalZero",
+  "_orinitbridge_p_zero": "MirCharonSimOrInitBridgePZero",
+  "_ortail11_zero": "MirCharonSimOrTail11Zero",
+  "_orpreptail11z_zero": "MirCharonSimOrPrepTail11XZero",
+  "_orprecaller11z_zero": "MirCharonSimOrPreCaller11XZero",
+  "_orprebody11z_zero": "MirCharonSimOrPreBody11XZero",
+  "_orpreinst11z_zero": "MirCharonSimOrPreInst11XZero",
+  "_orpretotal11x_zero": "MirCharonSimOrPreTotal11XZero",
+  "_orinitbridge11x_zero": "MirCharonSimOrInitBridge11XZero",
+  "_hbr_empty_zero10": "MirCharonSimOrHbrEmptyZero"
+ },
+ "unified_import": "MirCharonSimAndOrAll (76 R38 new module imports total; 17 single-zero imports appended this step)",
+ "key_theorems": [
+  "MirCharonSimOrHbrObs.or_bb_cEvalBody_lookupEq_evalFn",
+  "MirCharonSimOrHbrObs.or_p10_cEvalBody_lookupEq_evalFn",
+  "MirCharonSimOrHbrObs.or_p01_cEvalBody_lookupEq_evalFn",
+  "MirCharonSimOrHbrObs.or_p11_cEvalBody_lookupEq_evalFn",
+  "MirCharonSimAndHbrObs.and_bb_cEvalBody_lookupEq_evalFn",
+  "MirCharonSimAndHbrObs.and_p10_cEvalBody_lookupEq_evalFn",
+  "MirCharonSimAndHbrObs.and_p01_cEvalBody_lookupEq_evalFn",
+  "MirCharonSimAndHbrObs.and_p11_cEvalBody_lookupEq_evalFn",
+  "MirCharonSimHbrWhole.or_whole_function_evalfn_obs_bridge",
+  "MirCharonSimHbrWhole.and_whole_function_evalfn_obs_bridge",
+  "MirCharonSimHbrEmptyBb.or_bb_empty_cEvalBody_lookupEq_evalFn",
+  "MirCharonSimHbrEmptyBb.and_bb_empty_cEvalBody_lookupEq_evalFn",
+  "MirCharonSimOrEvalFnObsAlign.or_initShapeConclObsEvalFn_total",
+  "MirCharonSimAndEvalFnObsAlign.and_initShapeConclObsEvalFn_total",
+  "MirCharonSimHbrObsAlign.or_initShapeConclObsEvalFn_total",
+  "MirCharonSimHbrObsAlign.and_initShapeConclObsEvalFn_total",
+  "MirCharonSimHbrObsAlign.or_bb_empty_initShapeConclObsEvalFn",
+  "MirCharonSimHbrObsAlign.and_bb_empty_initShapeConclObsEvalFn",
+  "MirCharonSimHbrFinal.or_final_initShapeConclObsEvalFn_total",
+  "MirCharonSimHbrFinal.and_final_initShapeConclObsEvalFn_total",
+  "MirCharonSimOrHbrEmptyDzero.or_p10_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+  "MirCharonSimOrHbrEmptyDzero.or_p01_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+  "MirCharonSimOrHbrEmptyDzero.or_p11_empty_dzero_cEvalBody_outcomeLookupEq_evalFn",
+  "MirCharonSimOrHbrEmptyZero.or_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn",
+  "MirCharonSimOrHbrEmptyZero.or_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn"
+ ],
+ "final_interface": "MirCharonSimHbrFinal (observational EvalFnAlign interface promoted; old literal modules retained as historical interfaces); standalone double-zero and single-zero or_assign empty bridges in MirCharonSimOrHbrEmptyDzero / MirCharonSimOrHbrEmptyZero; full n1=0 interface still open"
+}

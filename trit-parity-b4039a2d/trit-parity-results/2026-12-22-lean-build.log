@@ -1,0 +1,4 @@
+COMMAND: lake build
+error: failed to allocate 636560 bytes for file 'c:\Users\lbx13\.elan\toolchains\leanprover--lean4---v4.37.1\lib\lean\Lean\PrettyPrinter\Delaborator\Basic.ir'
+
+EXIT: 1

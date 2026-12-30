@@ -1,0 +1,20 @@
+Copied 4647 source files
+ M crates/trit-core/src/pack.rs
+ M crates/trit-core/src/pack/pack_alloc.rs
+ M crates/trit-core/src/value.rs
+ M crates/trit-ops/src/pack.rs
+ M docs/README.md
+ M docs/research/TRIT-MOD3-DEGREE.md
+ M lean/TritFormal.lean
+ M lean/TritFormal/TritMod3.lean
+ M scripts/god_object_surface.json
+ M scripts/module_budget_baseline.json
+ M tools/refactor_guard.py
+ M tools/selftest.ps1
+?? crates/trit-core/src/pack/pack_decode.rs
+?? crates/trit-core/src/pack/pack_encode.rs
+?? crates/trit-mdd/examples/
+?? docs/research/TRIT-PARITY.md
+?? lean/TritFormal/TritParity.lean
+?? lean/TritFormal/TritSketch.lean
+?? tools/tests/test_refactor_guard.py

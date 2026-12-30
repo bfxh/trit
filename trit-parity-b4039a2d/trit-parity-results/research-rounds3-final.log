@@ -1,0 +1,7 @@
+n=3 rounds=2 optimal_cost=4 first_masks=[5, 18]
+n=3 answers=0 second_masks=[32, 9]
+n=3 answers=1 second_masks=[32, 8]
+n=3 answers=2 second_masks=[34, 9]
+n=3 answers=3 second_masks=[42, 1]
+
+EXIT: 0

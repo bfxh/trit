@@ -1,0 +1,10 @@
+TritFormal/TritSketch.lean:541:4: error: Type mismatch
+  cycle (x 0) ?m.221
+has type
+  ?m.221 (x 0 + 0) + ?m.221 (x 0 + 1) + ?m.221 (x 0 + 2) = ?m.221 0 + ?m.221 1 + ?m.221 2
+but is expected to have type
+  (((mass (unitW n) fun y => f fun i => Fin.cases (x 0 + 0) y i) +
+        mass (unitW n) fun y => f fun i => Fin.cases (x 0 + 1) y i) +
+      mass (unitW n) fun y => f fun i => Fin.cases (x 0 + 2) y i) =
+    ((mass (unitW n) fun x => f fun i => Fin.cases 0 x i) + mass (unitW n) fun x => f fun i => Fin.cases 1 x i) +
+      mass (unitW n) fun x => f fun i => Fin.cases 2 x i

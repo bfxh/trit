@@ -1,0 +1,171 @@
+{
+  "n": 4,
+  "paired_certificate": {
+    "first_masks": [
+      5,
+      80
+    ],
+    "second_masks": {
+      "0": [
+        2,
+        9,
+        32,
+        144
+      ],
+      "1": [
+        10,
+        32,
+        144
+      ],
+      "2": [
+        2,
+        9,
+        160
+      ],
+      "3": [
+        10,
+        160
+      ]
+    },
+    "worst_second_round": 4,
+    "total_cost": 6,
+    "cell_sizes": {
+      "0": 25,
+      "1": 20,
+      "2": 20,
+      "3": 16
+    },
+    "verified": true
+  },
+  "cost5_lower_bound": {
+    "method": "SAT encoding of first-round masks and per-cell second-round separation, validated against n=3 cost-3 UNSAT/cost-4 SAT",
+    "n4_q1_1_to_4_cases": 16,
+    "n4_q1_5_cases": 4,
+    "all_unsat": true,
+    "q1_0": "excluded by fixed-query rank lower bound 2n=8 from Instance::fixed()",
+    "root_reduction": "existing Instance::verify_root_reduction test verifies affine transport; first query normalized to 1,5,21,85",
+    "logs": [
+      {
+        "file": "research-rounds4-cost5-sat.log",
+        "cases": [
+          {
+            "name": "rounds_n4_c5_q11_r1",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q11_r5",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q11_r21",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q11_r85",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q12_r1",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q12_r5",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q12_r21",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q12_r85",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q13_r1",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q13_r5",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q13_r21",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q13_r85",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q14_r1",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q14_r5",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q14_r21",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q14_r85",
+            "exit": 20
+          }
+        ]
+      },
+      {
+        "file": "research-rounds4-cost5-q1-5.log",
+        "cases": [
+          {
+            "name": "rounds_n4_c5_q15_r1",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q15_r5",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q15_r21",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n4_c5_q15_r85",
+            "exit": 20
+          }
+        ]
+      },
+      {
+        "file": "research-rounds4-n3-check.log",
+        "cases": [
+          {
+            "name": "rounds_n3_c3_q11_r1",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n3_c3_q11_r5",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n3_c3_q11_r21",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n3_c3_q12_r1",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n3_c3_q12_r5",
+            "exit": 20
+          },
+          {
+            "name": "rounds_n3_c3_q12_r21",
+            "exit": 20
+          }
+        ]
+      }
+    ]
+  },
+  "optimal_two_round_cost": 6,
+  "note": "paired construction gives cost 6; exhaustive SAT rules out total cost 5; lower bound also has adaptive_lower n+1=5"
+}

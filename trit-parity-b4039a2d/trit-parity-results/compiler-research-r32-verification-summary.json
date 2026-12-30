@@ -1,0 +1,610 @@
+{
+  "date": "2026-12-26",
+  "round": 32,
+  "stage_label": "三十二续",
+  "title": "A: stdOsFFI2 (via real S_PROG sevalFn alloc/dealloc chains) integrated into synchronous dual evalBlocks simulation with SRel + exact calls trace + MState Outcome identical to original + RunGoodOn/checkOutcomeB transfers; B: shape-error exact Outcome equations (sFin = s literally) on arbitrary header-bearing s, s0Of and evalParsedFromWhole with zero layout/capacity/length-order/algTag assumptions; D2: unmodified-source Charon extraction and 21 Aeneas runs full evidence archive",
+  "user_context": "User selected 3 R31 boundary paragraphs via <选中文本> and answered 「都可以」 after assistant presented concrete options A, B, C, D1/D2, E and pre-stated split rule (E may go to R33 as a whole if too large for one clean round; never deliver half-finished work).",
+  "scope_delivered_in_R32": [
+    "A (7 modules, 56 theorems)",
+    "B (1 module, 11 theorems)",
+    "D2 real Charon/Aeneas tool experiment evidence archive (script/tool level, explicitly labeled non-Lean-theorem)"
+  ],
+  "scope_not_delivered_in_R32_deferred_to_user_choice_for_R33": [
+    "C (remove hn12/hu1l/hu2l via full prefix loop OOB classification + algTag >= 3 unreachable classification)",
+    "D1 in literal form is not directly expressible as AST equality (Charon LLBC AST type/representation differs from MirAlloc.Func PROG CallKindA model); revised Lean parser + modeling-map bridge is an explicit R33 option",
+    "E (SB provenance instrumented interpreter + erasure + zero-SB-violation theorems on and/or_assign) deferred per pre-announced R32/R33 split rule"
+  ],
+  "track_A_theorems": {
+    "evalFnDual_spec": true,
+    "flagship": [
+      "and_assign_stdDual_total",
+      "or_assign_stdDual_total",
+      "and_assign_stdDual_normalOk",
+      "or_assign_stdDual_normalOk"
+    ],
+    "srel_fields": [
+      "live",
+      "nextPtr",
+      "allocLog",
+      "freeLog"
+    ],
+    "calls_invariant": "dr.2.ss.calls = dr.2.tr (from c0 = []) and general c0 ++ tr in evalFnDual_spec",
+    "S_PROG_interpreter_calls_used": [
+      "sevalFn stdOsConfig2 S_PROG 64 0 ... (alloc chain fid 0 -> extern fids 7,10)",
+      "sevalFn stdOsConfig2 S_PROG 64 1 ... (dealloc chain fid 1 -> extern fid 20)"
+    ],
+    "model_ffi": "stdOsFFI2 (via stdOsConfig2.ffi = stdOsFFI2)"
+  },
+  "track_B_theorems": {
+    "general_s": [
+      "and_shape_err_exact_evalFn_s",
+      "or_shape_err_exact_evalFn_s",
+      "shape_err_evalFn_general_s"
+    ],
+    "s0Of": [
+      "and_shape_err_exact_evalFn_s0",
+      "or_shape_err_exact_evalFn_s0"
+    ],
+    "parsed": [
+      "and_shape_err_exact_parsed",
+      "or_shape_err_exact_parsed"
+    ],
+    "fuel_zero": [
+      "and_fuel_zero_exact",
+      "or_fuel_zero_exact"
+    ],
+    "sFin_eq_s_literally": true,
+    "explicit_hypotheses_removed_vs_R31_uniform_total_thms": [
+      "InitFitOk",
+      "hnm1/hnm2",
+      "hn12",
+      "halg",
+      "hu1l/hu2l",
+      "errFieldsProp predicate wrapper"
+    ]
+  },
+  "clean_rebuild_and_audit": {
+    "clean_dir": "F:\\r32-clean-rebuild-20261226",
+    "lean_binary": "E:\\tmp\\trit-parity-tools-20261222\\lean-fixed\\bin\\lean.exe",
+    "lean_path_used": "F:\\r32-clean-rebuild-20261226\\out;F:\\r31-clean-rebuild-20261226\\out;F:\\r30-clean-rebuild-v3-20261226\\out;F:\\r30-work-20261225\\work\\r29-alloc-src\\out;E:\\tmp\\trit-parity-tools-20261222\\aeneas-lean-cache\\.lake\\build\\lib\\lean",
+    "job_object_memory_limit_mb": 6144,
+    "serial_workers": 1,
+    "library_modules_compiled_with_olean": 8,
+    "audit_scripts_compiled": 2,
+    "module_and_audit_lean_invocations": 10,
+    "env_name_check_invocations": 1,
+    "total_lean_process_invocations": 11,
+    "r29_dep_hashes_verified": 71,
+    "r30_dep_olean_and_repo_lean_verified": 43,
+    "r31_dep_olean_and_repo_lean_verified": 18,
+    "max_module_peak_proc_mb": 3929,
+    "max_audit_peak_proc_mb": 3905,
+    "audit_items": 67,
+    "theorems_with_axioms": 61,
+    "theorems_without_axioms": 6,
+    "axiom_set_distribution": {
+      "Quot.sound,propext": 5,
+      "Classical.choice,Quot.sound,propext": 40,
+      "propext": 16,
+      "(none)": 6
+    },
+    "all_exit_0": true,
+    "warnings_count": 0,
+    "sorryAx_count": 0,
+    "all_within_std3": true,
+    "module_results": [
+      {
+        "module": "MirAllocShapeExact",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 32.03,
+        "peak_proc_mb": 3802,
+        "olean_exists": true,
+        "olean_sha256": "1c0d651ca4ff1bdd3791861b3864250b0e8ad9f2ed547973bc6bef4cb9e25131",
+        "thms": 11,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocStdBookA",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 14.37,
+        "peak_proc_mb": 3834,
+        "olean_exists": true,
+        "olean_sha256": "b053b2ec7eeb3200de01ac5ffd2a75711e9f34a3bbea4b4f2c738f888df3ae97",
+        "thms": 13,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocStdHookA",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 11.38,
+        "peak_proc_mb": 3816,
+        "olean_exists": true,
+        "olean_sha256": "61092d592587e123545da7aa0b254d06e248e5ee1ddee04dfdd0f4c7001a07b9",
+        "thms": 4,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocStdSRelA",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 11.89,
+        "peak_proc_mb": 3839,
+        "olean_exists": true,
+        "olean_sha256": "91da9f42f7845cd2cc0b7e1aebc801670edea2b7af350fd4ab592e25dd768a68",
+        "thms": 10,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocDualCallsA",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 11.79,
+        "peak_proc_mb": 3862,
+        "olean_exists": true,
+        "olean_sha256": "ddea2221fea3a5854eeffce3732653950bd4728f3a8f76cd90e7f07b42f2d795",
+        "thms": 14,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocDualStmtsB2",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 10.07,
+        "peak_proc_mb": 3822,
+        "olean_exists": true,
+        "olean_sha256": "8fdb4327ef0a8111bbfced22dec695062ea43b428b250adfd6fd6acf5fb3065d",
+        "thms": 3,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocDualTopA",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 10.53,
+        "peak_proc_mb": 3920,
+        "olean_exists": true,
+        "olean_sha256": "cb76fce510feb8012f1bafe7248728d0313866e5d04cde39a8b6eb46e3045ddc",
+        "thms": 4,
+        "timed_out": false
+      },
+      {
+        "module": "MirAllocStdBridgeTopA",
+        "rc": 0,
+        "warns": 0,
+        "wall_s": 40.54,
+        "peak_proc_mb": 3929,
+        "olean_exists": true,
+        "olean_sha256": "5e040fae67b1f10250857ab3a40a4a7887a1b668a3018ad2db202bc3d856c76e",
+        "thms": 8,
+        "timed_out": false
+      }
+    ],
+    "module_theorem_counts": {
+      "MirAllocDualCallsA": 14,
+      "MirAllocDualStmtsB2": 3,
+      "MirAllocDualTopA": 4,
+      "MirAllocShapeExact": 11,
+      "MirAllocStdBookA": 13,
+      "MirAllocStdBridgeTopA": 8,
+      "MirAllocStdHookA": 4,
+      "MirAllocStdSRelA": 10
+    }
+  },
+  "baseline_preservation": {
+    "baseline_manifest_rel_path": "trit-parity-results/compiler-research-r32-r31-baseline-sha256sums.txt",
+    "baseline_manifest_entries": 5725,
+    "baseline_manifest_sha256": "53f02e2acb9f0a7f3dd5c47beb1b0ee62bbebd89afdb55d4b727ab55d0209dc6",
+    "existing_files_updated_rel_paths": [
+      "00-README.md",
+      "trit-parity-results/VERIFICATION.md",
+      "trit-parity-results/compiler-aeneas-refinement-interface.md",
+      "trit-parity-results/compiler-research-gap-matrix.json",
+      "trit-parity-results/compiler-research-real-dependency-bridge.json",
+      "trit-parity-results/compiler-research-roadmap.md"
+    ],
+    "existing_files_unchanged_expected_count": 5719
+  },
+  "remaining_honest_boundaries": [
+    "A 的 `SState ↔ MState` 模拟关系 `SRel` 覆盖堆记账四字段（`live`、`nextPtr`、`allocLog`、`freeLog` 逐字段相等）并配 `ss.calls = c0 ++ tr` 精确 FFI 调用序列等式；`MState` 分量（含全部 `mem`）与 `Outcome` 与原 `evalBlocks`/`evalFn` 字面相等。不声称对任意程序建立 `SVal` 与 `MVal` 的 `mem` 全字双射：`SVal` 无 `.undef` 构造子，精化模型 `stdOsFFI2` 写显式 `SVal.u 0`，而 `MState.mallocBlock` 写 `uninitWordsFrom`，两侧 `mem` 字内容不在 `SRel` 内。",
+    "B 只把形状不匹配分支提升为精确 `Outcome` 等式并去掉布局/容量/长度阶/`algTag` 假设：`bitLen1 ≠ bitLen2` 时真实 Rust `check_shape` 返回 `Err(ShapeError)`，正常 `Ok` 在此分支数学上为假，不能证也不应证。正常 `Ok` 分支对固定地址初态 `s0Of` 仍依赖 `InitFitOk`（固定槽位间距，长度超槽距时 `s0Of` 缓冲区重叠，去假设命题为假）及容量、`hn12`、`halg`、`hu1l/hu2l` 等显式假设。",
+    "C（去掉 `hn12`/`hu1l`/`hu2l` 的全长度越界分类与 `halg` 补全）本轮未交付，不拿半成品冒充。源码核查事实（供下轮直接使用）：`AND_FN` 中 `other.ones[w]`、`self.unknowns[w]`、`other.unknowns[w]` 分别在块 `43/46/50` 的 `assertTerm`（`uBlock 23` 清理展开后块 `20` `Tm.resume` 产生 `.panicked`，PC 为 `PC_ASSERT_BASE + cur = 7043/7046/7050`）；`algTag ≥ 3` 在循环内块 `55` `switchInt`（`[(0,8),(1,8),(2,9)]`，`oth = 1`）走块 `1` `Tm.unreachable`（`.ub UB_UNREACH = 900001`），仅当循环进入迭代（`ones1.length > 0`）时触发，`ones1.length = 0` 时不进入循环体。R30 循环定理及阶段段定理（如 `and_loop_bb`、`bb_g0`）以全局 `hx_n12`/`hx_halg` 为前提，需重新参数化循环前缀归纳（以当步 `w < ones2.length` 局部条件代替全局长度序）才能证明越界前缀与清理展开路径。",
+    "D1 原表述「把 Charon 导出 AST 直接等同为 `PROG`（`AND_FN`/`OR_FN`）」经源码核查在 AST 类型与表示层上不可直接成立，已明确纠正而非伪造定理：`PROG` 的 `AND_FN`/`OR_FN`（各 66 个 `Blk.mk`）是简化 MIR 模型 AST，使用自定义 `CallKindA`（`ctRustAlloc`、`ctGrowOne` 等）内建分配/增长语义；Charon 从未改 `bulk.rs` 抽出的 `and_assign`/`or_assign`（`def_id` `12`/`13`）LLBC 是 `Structured` 块（顶层 `statements` 各 70 条，含嵌套 `Loop`/`Switch`）并调用外部 `Fun` DeclId。二者 AST 类型与表示层不同（Charon AST 并非 `MirAlloc.Func`），无法不经建模映射直接做字面相等；按原字面表述直接交付不成立。本轮入库两份 Charon 原始 `.llbc`（`0aa24c...` 与无去重引用 `5f7962...`）及提取脚本供后续在 Lean 内写 Charon AST 解析器并证经显式建模映射的语义桥接。",
+    "D2 实测表明未改源码 `Charon→Aeneas` 推回 `and_assign`/`or_assign` 仍未打通：21 次 Aeneas 运行中，`--preset=aeneas` LLBC（含非去重版）共 11 次全部 `EXIT=1` 且报 2 处 `Could not match the contexts`（`bulk.rs` 行 `341:25–352:17` 与 `382:25–393:17` 的 `let (o, x) = match alg {...}`，`Interp.ml` line 684），partial 文件未生成 `and_assign`/`or_assign` 函数体；`old-defaults` 与 `raw-mir` 10 次被 Aeneas 以非 `--preset=aeneas` 拒绝导入（未篡改 JSON preset 字段）；`--ullbc` 5 次 `EXIT=0` 但生成 `Input.lean` 把 `and_assign`/`or_assign` 输出为 `axiom` 空壳公理（原文行已归档），无函数体且本项目禁用 `axiom`。",
+    "D2 关于 Charon 非去重 LLBC 中 `and_assign`/`or_assign` 对齐 574 个语句节点的比较结论（字符串叶差异仅 9 处 `BitAnd`/`BitOr` 互换、键集/列表长度差异 0 等）是随附 Python 脚本可复现的脚本级事实，不是 Lean 内核定理。",
+    "E（Lean 内 SB/TB provenance 插桩执行模型及 `and/or_assign` 无 SB 违规证明）本轮未交付，按交付前向用户说明的分批规则推迟到下一轮：`ResearchStackedBorrowsProbe` 等现有文件仍是孤立探针，未接入 `MirAlloc` 的 `evalBlocks`；SB 与 TB 严格区分，本轮不声称 SB 或 TB 已闭合。",
+    "libc C 源码（`malloc`、`free`、`posix_memalign`、`abort`）不在 Rust sysroot MIR 内，未从 C 源码证明；`SVal` 无 `.undef` 故模型写显式 `u 0` 而非 Rust `undef` 证明；`StdAllocFFIContracts` 对一般 `cfg` 仍是显式假设结构（非空见证为纯模型 `stdOsConfig2`）；Charon/Aeneas/rustc 普遍翻译可靠性、与官方 Miri/rustc 全语义等价未证明（外部二进制未在 Lean 内形式化，可做单次提取工件的内核等价桥接而非工具普遍正确性证明）；各解释器片段语义限制继续显式保留；TB（Tree Borrows）未做。"
+  ],
+  "theorem_line_anchors": {
+    "shape_err_evalFn_general_s": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocShapeExact.lean",
+      "line": 15,
+      "total_lines": 148,
+      "needle": "theorem shape_err_evalFn_general_s"
+    },
+    "and_shape_err_exact_evalFn_s": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocShapeExact.lean",
+      "line": 56,
+      "total_lines": 148,
+      "needle": "theorem and_shape_err_exact_evalFn_s"
+    },
+    "or_shape_err_exact_evalFn_s": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocShapeExact.lean",
+      "line": 68,
+      "total_lines": 148,
+      "needle": "theorem or_shape_err_exact_evalFn_s"
+    },
+    "and_shape_err_exact_evalFn_s0": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocShapeExact.lean",
+      "line": 80,
+      "total_lines": 148,
+      "needle": "theorem and_shape_err_exact_evalFn_s0"
+    },
+    "or_shape_err_exact_evalFn_s0": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocShapeExact.lean",
+      "line": 91,
+      "total_lines": 148,
+      "needle": "theorem or_shape_err_exact_evalFn_s0"
+    },
+    "and_shape_err_exact_parsed": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocShapeExact.lean",
+      "line": 102,
+      "total_lines": 148,
+      "needle": "theorem and_shape_err_exact_parsed"
+    },
+    "or_shape_err_exact_parsed": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocShapeExact.lean",
+      "line": 110,
+      "total_lines": 148,
+      "needle": "theorem or_shape_err_exact_parsed"
+    },
+    "and_fuel_zero_exact": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocShapeExact.lean",
+      "line": 118,
+      "total_lines": 148,
+      "needle": "theorem and_fuel_zero_exact"
+    },
+    "or_fuel_zero_exact": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocShapeExact.lean",
+      "line": 126,
+      "total_lines": 148,
+      "needle": "theorem or_fuel_zero_exact"
+    },
+    "evalFnDual_spec": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdBridgeTopA.lean",
+      "line": 16,
+      "total_lines": 131,
+      "needle": "theorem evalFnDual_spec"
+    },
+    "and_assign_stdDual_total": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdBridgeTopA.lean",
+      "line": 37,
+      "total_lines": 131,
+      "needle": "theorem and_assign_stdDual_total"
+    },
+    "or_assign_stdDual_total": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdBridgeTopA.lean",
+      "line": 66,
+      "total_lines": 131,
+      "needle": "theorem or_assign_stdDual_total"
+    },
+    "and_assign_stdDual_normalOk": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdBridgeTopA.lean",
+      "line": 95,
+      "total_lines": 131,
+      "needle": "theorem and_assign_stdDual_normalOk"
+    },
+    "or_assign_stdDual_normalOk": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdBridgeTopA.lean",
+      "line": 113,
+      "total_lines": 131,
+      "needle": "theorem or_assign_stdDual_normalOk"
+    },
+    "stdDual_config_uses_stdOsFFI2": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdBridgeTopA.lean",
+      "line": 32,
+      "total_lines": 131,
+      "needle": "theorem stdDual_config_uses_stdOsFFI2"
+    },
+    "stdDual_stdOsFFI2_satisfies_contracts": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdBridgeTopA.lean",
+      "line": 34,
+      "total_lines": 131,
+      "needle": "theorem stdDual_stdOsFFI2_satisfies_contracts"
+    },
+    "dualEvalBlocks": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocDualTopA.lean",
+      "line": 22,
+      "total_lines": 635,
+      "needle": "def dualEvalBlocks"
+    },
+    "evalFnDual": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocDualTopA.lean",
+      "line": 604,
+      "total_lines": 635,
+      "needle": "def evalFnDual"
+    },
+    "dualEvalBlocks_sr": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocDualTopA.lean",
+      "line": 115,
+      "total_lines": 635,
+      "needle": "theorem dualEvalBlocks_sr"
+    },
+    "dualEvalBlocks_inv": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocDualTopA.lean",
+      "line": 312,
+      "total_lines": 635,
+      "needle": "theorem dualEvalBlocks_inv"
+    },
+    "evalFnDual_sr": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocDualTopA.lean",
+      "line": 612,
+      "total_lines": 635,
+      "needle": "theorem evalFnDual_sr"
+    },
+    "evalFnDual_inv": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocDualTopA.lean",
+      "line": 623,
+      "total_lines": 635,
+      "needle": "theorem evalFnDual_inv"
+    },
+    "SBookEq": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdBookA.lean",
+      "line": 14,
+      "total_lines": 225,
+      "needle": "def SBookEq"
+    },
+    "FfiBook": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdBookA.lean",
+      "line": 60,
+      "total_lines": 225,
+      "needle": "def FfiBook"
+    },
+    "sevalBlocks_book_trace": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdBookA.lean",
+      "line": 99,
+      "total_lines": 225,
+      "needle": "theorem sevalBlocks_book_trace"
+    },
+    "sevalFn_book_trace": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdBookA.lean",
+      "line": 214,
+      "total_lines": 225,
+      "needle": "theorem sevalFn_book_trace"
+    },
+    "stdSProgAlloc": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdHookA.lean",
+      "line": 14,
+      "total_lines": 154,
+      "needle": "def stdSProgAlloc"
+    },
+    "stdSProgDealloc": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdHookA.lean",
+      "line": 19,
+      "total_lines": 154,
+      "needle": "def stdSProgDealloc"
+    },
+    "stdSProgAlloc_book": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdHookA.lean",
+      "line": 36,
+      "total_lines": 154,
+      "needle": "theorem stdSProgAlloc_book"
+    },
+    "stdSProgDealloc_book": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdHookA.lean",
+      "line": 88,
+      "total_lines": 154,
+      "needle": "theorem stdSProgDealloc_book"
+    },
+    "SRel": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdSRelA.lean",
+      "line": 14,
+      "total_lines": 248,
+      "needle": "def SRel"
+    },
+    "SAcc": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdSRelA.lean",
+      "line": 39,
+      "total_lines": 248,
+      "needle": "structure SAcc"
+    },
+    "accInv": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdSRelA.lean",
+      "line": 43,
+      "total_lines": 248,
+      "needle": "def accInv"
+    },
+    "dualDoDrop": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdSRelA.lean",
+      "line": 150,
+      "total_lines": 248,
+      "needle": "def dualDoDrop"
+    },
+    "dualDoDrop_inv": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdSRelA.lean",
+      "line": 192,
+      "total_lines": 248,
+      "needle": "theorem dualDoDrop_inv"
+    },
+    "dualEvalNonFnCall": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocDualCallsA.lean",
+      "line": 427,
+      "total_lines": 438,
+      "needle": "def dualEvalNonFnCall"
+    },
+    "dualEvalNonFnCall_sr": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocDualCallsA.lean",
+      "line": 430,
+      "total_lines": 438,
+      "needle": "theorem dualEvalNonFnCall_sr"
+    },
+    "dualEvalNonFnCall_inv": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocDualCallsA.lean",
+      "line": 433,
+      "total_lines": 438,
+      "needle": "theorem dualEvalNonFnCall_inv"
+    },
+    "dualEvalStmts": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocDualStmtsB2.lean",
+      "line": 14,
+      "total_lines": 118,
+      "needle": "def dualEvalStmts"
+    },
+    "dualEvalStmts_sr": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocDualStmtsB2.lean",
+      "line": 36,
+      "total_lines": 118,
+      "needle": "theorem dualEvalStmts_sr"
+    },
+    "dualEvalStmts_inv": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocDualStmtsB2.lean",
+      "line": 111,
+      "total_lines": 118,
+      "needle": "theorem dualEvalStmts_inv"
+    },
+    "r31_or_assign_forall_ok_evalFn": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocOrForallTop.lean",
+      "line": 19,
+      "total_lines": 183,
+      "needle": "theorem or_assign_forall_ok_evalFn"
+    },
+    "r31_and_assign_total_runGoodOn_evalFn": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocTotalAssignTop.lean",
+      "line": 15,
+      "total_lines": 113,
+      "needle": "theorem and_assign_total_runGoodOn_evalFn"
+    },
+    "r31_or_assign_total_runGoodOn_evalFn": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocTotalAssignTop.lean",
+      "line": 64,
+      "total_lines": 113,
+      "needle": "theorem or_assign_total_runGoodOn_evalFn"
+    },
+    "r31_stdOsFFI2": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdModelRefined.lean",
+      "line": 57,
+      "total_lines": 283,
+      "needle": "def stdOsFFI2"
+    },
+    "r31_StdAllocFFIContracts": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdModelRefined.lean",
+      "line": 109,
+      "total_lines": 283,
+      "needle": "structure StdAllocFFIContracts"
+    }
+  },
+  "module_theorem_counts_8_modules": {
+    "MirAllocDualCallsA": 14,
+    "MirAllocDualStmtsB2": 3,
+    "MirAllocDualTopA": 4,
+    "MirAllocShapeExact": 11,
+    "MirAllocStdBookA": 13,
+    "MirAllocStdBridgeTopA": 8,
+    "MirAllocStdHookA": 4,
+    "MirAllocStdSRelA": 10
+  },
+  "new_files_before_summary": [
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/AuditMirAllocR32Part1.lean",
+      "sha256": "f6cdeaeae0490e77da957657b44d1748ce8ec99c1f44ffe349048328b757849c",
+      "size_bytes": 1651
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/AuditMirAllocR32Part2.lean",
+      "sha256": "6b9e55db60470c32e085974b53d141981b02bb11b71d0c7fc5ed422be362c199",
+      "size_bytes": 1503
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocDualCallsA.lean",
+      "sha256": "96f0d3ecab5c4cfe3ad5c782746286c4ec41835551e68a10f4a34f8ef5f5189c",
+      "size_bytes": 20052
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocDualStmtsB2.lean",
+      "sha256": "9be3b4cc6d5b0d63c652f288ab56ee86b21ced1cebaa98a294f2ca81abe1a0f0",
+      "size_bytes": 5868
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocDualTopA.lean",
+      "sha256": "ef7285f96cc76ae8fdd3a90f49fec8c77407499a44c0d95bbe058d68ca3d743f",
+      "size_bytes": 49098
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocShapeExact.lean",
+      "sha256": "d7ec7c95be3a5cf7e603a77bf7281431d2b6a3a5ec6d22a5baecc74b2e44f41f",
+      "size_bytes": 9502
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdBookA.lean",
+      "sha256": "6c8e01d189b17f89d8e0e57b96be3c7cab43f5a28695bf96dd9a0dcae607d607",
+      "size_bytes": 14787
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdBridgeTopA.lean",
+      "sha256": "fdbbff77eae4b6817a777fc1e3bbf595fd721bcd1a3ae5c39eb428c1740fe5c1",
+      "size_bytes": 7091
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdHookA.lean",
+      "sha256": "4612286b31f6aebb72cd9583bf8b899c96beda472886bcd2e165f9c3a159eeba",
+      "size_bytes": 8940
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAllocStdSRelA.lean",
+      "sha256": "bb56bef4514a76e44036bc7793252abd779184bc7a40c8b8df19427aa2373e02",
+      "size_bytes": 10396
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r32-aeneas-matrix.sh",
+      "sha256": "82babb586fae2dc79efa5f09e72c36d7b7626209cae6b013a2919ebcf3cdc005",
+      "size_bytes": 1865
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r32-andor-unmod-nodedup.llbc",
+      "sha256": "5f79621d8c3594722c81e9812fa750d9be24a9b6f84ab56e7ce1725fb156a020",
+      "size_bytes": 1602618
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r32-andor-unmod-preset-aeneas.llbc",
+      "sha256": "0aa24c1721d95b5252de8a881a75fe5cc33a7ae3c7dc832f5d1f1bde4866ceb1",
+      "size_bytes": 974099
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r32-charon-aeneas-experiment-summary.json",
+      "sha256": "0f48210a3d66d16917974ecc7e5ec85e60bbf5d4b6e2f3538974e598f16d0a4a",
+      "size_bytes": 9874
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r32-charon-aeneas-unmod-experiment.log",
+      "sha256": "1fd286ea56477fb8ec6cfae265bb873996a9c562d5de518bc465f3b6cf04d4c9",
+      "size_bytes": 111219
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r32-charon-nodedup-extract.sh",
+      "sha256": "483276c29b63afe898269058fe075423ec4771585d3dc49cbb9d37591022f282",
+      "size_bytes": 2062
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r32-charon-unmod-extract.sh",
+      "sha256": "1f4a988242145b75a8bc274ae007a7fda50cf8be3f65a6364e674715a4049e2b",
+      "size_bytes": 3434
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r32-clean-rebuild-and-axiom-audit.log",
+      "sha256": "494b9ab1d028f596aa8add2ad25e0f743013b54856fcdf08b1080f26c9e28074",
+      "size_bytes": 7420
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r32-clean-rebuild.json",
+      "sha256": "fe1cc9df51b146bda1d6acdd8919b63af2caff6b6f8deb8f075d01d5b8829300",
+      "size_bytes": 8670
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r32-r31-baseline-sha256sums.txt",
+      "sha256": "53f02e2acb9f0a7f3dd5c47beb1b0ee62bbebd89afdb55d4b727ab55d0209dc6",
+      "size_bytes": 700416
+    }
+  ]
+}

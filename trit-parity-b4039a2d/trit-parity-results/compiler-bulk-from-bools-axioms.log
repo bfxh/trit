@@ -1,0 +1,16 @@
+=== ExtractBulkFromBools axioms ===
+'extract_bulk_test.TriVec.from_bools' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_test.TriVec.from_bools_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'extract_bulk_test.TriVec.from_bools_loop.body' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromBools.from_bools_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromBools.from_bools_loop_correct_aux' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromBools.from_bools_body_step_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromBools.from_bools_body_step_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromBools.from_bools_body_step_true' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromBools.boolPrefixVec_set_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromBools.boolPrefixVec_false_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkFromBools.boolPrefixWord_length' depends on axioms: [propext, Quot.sound]
+'ExtractBulkFromBools.localWords_boolPrefix_length' depends on axioms: [propext, Quot.sound]
+'ExtractBulkShared.from_elem_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractBulkShared.vec_index_mut_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

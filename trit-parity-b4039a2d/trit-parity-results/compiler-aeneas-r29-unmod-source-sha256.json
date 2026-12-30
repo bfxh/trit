@@ -1,0 +1,26 @@
+{
+  "workspace_root_cargo_toml": "[workspace]\nmembers = [\"crates/trit-core\"]\nresolver = \"2\"\n\n[workspace.package]\nversion = \"0.12.0\"\nedition = \"2024\"\nrust-version = \"1.89\"\nlicense = \"MIT OR Apache-2.0\"\nrepository = \"https://github.com/bfxh/trit\"\n",
+  "byte_identical_files_vs_delivery_trit_core": {
+    "Cargo.toml": "651c882fcd600b4471a2c08f0741d9c911731437cc217922c768ff8e67b53b46",
+    "src/algebra.rs": "6129cb3b11dd3cfc65e4ec3cc7f04320a9da7d59c885860009e574f4fd7e1dcf",
+    "src/ast.rs": "306e15bd05aaa8be3b45d930a71223fb16adcfc3f9219dcd62bc52b4b325de6e",
+    "src/bits.rs": "0d901bcaaedbbcd1283761be13296389536f1cbd9fd21e25dfc435b8791b0c8d",
+    "src/bulk.rs": "0077cda3ff5ef6089475d0c5b72bffc3aa0eb7b417df8ee45a39b73f09bb4b73",
+    "src/fingerprint.rs": "806bbc1a4108a344967423d11a28a7c2e126011215b525943e45f303186fa8fc",
+    "src/lib.rs": "1fd50c50187c824b1bb85f5d93cd31696c799ec5a3e42dfe97db5c27994f0e2f",
+    "src/limits.rs": "232cffa65d4876cecb1203ef04e76e7018168536b3d845433783abec014fb29f",
+    "src/pack.rs": "736402f9a45632a389aebf3629f68c13211a758bef23c0dc25681b1723eb64d1",
+    "src/parallel.rs": "f5d3cc23207842bcf458c6dd28989e1db415cbca7beac175ce9f55f965424adf",
+    "src/parser.rs": "27c6f751915df851dd6d3909da9162e62f89831c3e9c2596ebec5b6a364fa4e8",
+    "src/quant.rs": "f659d74bd2820ca72f7478b351b3e3fc6e6b519863899138487bd9960f340bc8",
+    "src/reexports.rs": "4dc8e30fc0b9f4db9032ea6ebd56074ea0a6d843e5561697866bbfdc2ba20264",
+    "src/topology.rs": "013fa566763de91f96c72b1be6336710ed178f7a74953d7fbda020b35c30d906",
+    "src/tristate.rs": "984e4d610089065f22d6c7cc2bc245ed6d35ed6974ac9012562107734394cfc0",
+    "src/value.rs": "a275f073b626d626f18381955a743092d1d9cd54f7bd0d699bee2879e0a19656",
+    "src/ast/tests.rs": "f27c586d63a6e09e610cf6259e78be2313dc4ac3820449fd52ba6a47bde65462",
+    "src/bits/tests.rs": "b314d83c9422ca4fafec133cdd95122f02be146e37b23f8783218957255c91e5",
+    "src/pack/pack_alloc.rs": "62711d7247c6cb78d47b01eb514b5ba437fc6f2d2817c6bdad6419b197be7933",
+    "src/pack/pack_decode.rs": "1d9060c5b0bdf342509b3d687cb50a8080b5c0dd99e49b09f95a616f3057a328",
+    "src/pack/pack_encode.rs": "c20fce7c41c71db95bcce00aacfd8eb89f871120c751ae281481780819e9f592"
+  }
+}

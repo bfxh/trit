@@ -1,0 +1,18 @@
+WS_HASH_BEFORE=a1f768d230e1eeaf30c996ec8f1ae5ed750513fd4a992de28b016edd36026faf
+CHARON_VERSION=0.1.343 (bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9)
+CHARON_TOOLCHAIN=nightly-2026-11-25
+AENEAS_VERSION=aeneas nightly-2026.12.22-6aaefc2
+JOB=andor_unmod CHARON_EXIT=0
+0aa24c1721d95b5252de8a881a75fe5cc33a7ae3c7dc832f5d1f1bde4866ceb1  /tmp/trit-parity-tools-20261222/r29-batch-llbc-andor_unmod/trit_core.llbc
+JOB=andor_unmod MODE=single AENEAS_EXIT=1
+JOB=andor_unmod MODE=splitfilter AENEAS_EXIT=1
+JOB=count_unmod CHARON_EXIT=0
+3ae509df5c43e2975b23d0c34ef69f028e518142d16e511b5e77b9b2c6c86205  /tmp/trit-parity-tools-20261222/r29-batch-llbc-count_unmod/trit_core.llbc
+JOB=count_unmod MODE=single AENEAS_EXIT=0
+JOB=count_unmod MODE=splitfilter AENEAS_EXIT=0
+JOB=lenget_unmod CHARON_EXIT=0
+c6408af8d54b92afc3c837a093cb2bdd47c33190a55603b1aa741328851326db  /tmp/trit-parity-tools-20261222/r29-batch-llbc-lenget_unmod/trit_core.llbc
+JOB=lenget_unmod MODE=single AENEAS_EXIT=0
+JOB=lenget_unmod MODE=splitfilter AENEAS_EXIT=0
+WS_HASH_AFTER=a1f768d230e1eeaf30c996ec8f1ae5ed750513fd4a992de28b016edd36026faf
+UNMODIFIED_SOURCE_WORKSPACE_VERIFIED_UNCHANGED=YES

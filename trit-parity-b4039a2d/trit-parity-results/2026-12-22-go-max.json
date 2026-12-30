@@ -1,0 +1,608 @@
+{
+  "schema": 1,
+  "suite": "agent-bench",
+  "generated_at": "2026-12-22T00:02:09+00:00",
+  "tasks": 1,
+  "runs": 2,
+  "summary": {
+    "tasks": 1,
+    "runs": 2,
+    "repeat": 1,
+    "reference": {
+      "passed": 0,
+      "total": 1,
+      "rate": 0.0
+    },
+    "negative": {
+      "detected": 1,
+      "total": 1,
+      "false_accept": 0
+    },
+    "special": {
+      "passed": 0,
+      "total": 0
+    },
+    "coverage": {
+      "categories": [
+        "bugfix"
+      ],
+      "kinds": [
+        "patch"
+      ],
+      "languages": [
+        "go"
+      ]
+    }
+  },
+  "metrics": {
+    "schema": 1,
+    "receipts": {
+      "files": 2,
+      "valid": 2,
+      "malformed": 0,
+      "delta": 0,
+      "full": 2,
+      "compact": 0,
+      "bytes": {
+        "count": 2,
+        "min": 4980.0,
+        "max": 4983.0,
+        "mean": 4981.5,
+        "p50": 4981.5,
+        "p95": 4982.85,
+        "p99": 4982.97
+      },
+      "full_bytes": {
+        "count": 2,
+        "min": 4980.0,
+        "max": 4983.0,
+        "mean": 4981.5,
+        "p50": 4981.5,
+        "p95": 4982.85,
+        "p99": 4982.97
+      },
+      "compact_bytes": {
+        "count": 0,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "compact_ratio": 0.0
+    },
+    "verdicts": {
+      "counts": {
+        "command failed": 2
+      },
+      "rates": {
+        "command failed": 1.0
+      },
+      "classes": {
+        "passed": 0,
+        "failed": 2,
+        "refused": 0,
+        "suspended": 0,
+        "dry_run": 0,
+        "rejected": 0,
+        "other": 0
+      },
+      "class_rates": {
+        "passed": 0.0,
+        "failed": 1.0,
+        "refused": 0.0,
+        "suspended": 0.0,
+        "dry_run": 0.0,
+        "rejected": 0.0,
+        "other": 0.0
+      }
+    },
+    "quality": {
+      "runs": 2,
+      "passed": 0,
+      "failed": 2,
+      "refused": 0,
+      "suspended": 0,
+      "dry_run": 0,
+      "rejected": 0,
+      "success_rate": 0.0,
+      "failure_rate": 1.0,
+      "refusal_rate": 0.0,
+      "suspension_rate": 0.0
+    },
+    "exit_codes": {
+      "1": 2
+    },
+    "steps": {
+      "total": 24,
+      "per_step": {
+        "affected": {
+          "count": 2,
+          "exits": {
+            "0": 2
+          },
+          "verdicts": {
+            "ok": 2
+          },
+          "failures": 0,
+          "seconds": {
+            "count": 2,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        },
+        "checks": {
+          "count": 2,
+          "exits": {
+            "0": 2
+          },
+          "verdicts": {
+            "skipped": 2
+          },
+          "failures": 0,
+          "seconds": {
+            "count": 2,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        },
+        "constraints": {
+          "count": 2,
+          "exits": {
+            "0": 2
+          },
+          "verdicts": {
+            "skipped": 2
+          },
+          "failures": 0,
+          "seconds": {
+            "count": 2,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        },
+        "journal-begin": {
+          "count": 2,
+          "exits": {
+            "0": 2
+          },
+          "verdicts": {
+            "ok": 2
+          },
+          "failures": 0,
+          "seconds": {
+            "count": 2,
+            "min": 0.09,
+            "max": 0.09,
+            "mean": 0.09,
+            "p50": 0.09,
+            "p95": 0.09,
+            "p99": 0.09
+          }
+        },
+        "journal-end": {
+          "count": 2,
+          "exits": {
+            "1": 2
+          },
+          "verdicts": {
+            "changed": 2
+          },
+          "failures": 0,
+          "seconds": {
+            "count": 2,
+            "min": 0.09,
+            "max": 0.09,
+            "mean": 0.09,
+            "p50": 0.09,
+            "p95": 0.09,
+            "p99": 0.09
+          }
+        },
+        "memory-brief": {
+          "count": 2,
+          "exits": {
+            "0": 2
+          },
+          "verdicts": {
+            "skipped": 2
+          },
+          "failures": 0,
+          "seconds": {
+            "count": 2,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        },
+        "policy": {
+          "count": 2,
+          "exits": {
+            "0": 2
+          },
+          "verdicts": {
+            "ok": 2
+          },
+          "failures": 0,
+          "seconds": {
+            "count": 2,
+            "min": 0.09,
+            "max": 0.1,
+            "mean": 0.095,
+            "p50": 0.095,
+            "p95": 0.0995,
+            "p99": 0.0999
+          }
+        },
+        "preflight": {
+          "count": 2,
+          "exits": {
+            "0": 2
+          },
+          "verdicts": {
+            "ok": 2
+          },
+          "failures": 0,
+          "seconds": {
+            "count": 2,
+            "min": 0.06,
+            "max": 0.06,
+            "mean": 0.06,
+            "p50": 0.06,
+            "p95": 0.06,
+            "p99": 0.06
+          }
+        },
+        "run": {
+          "count": 2,
+          "exits": {
+            "1": 2
+          },
+          "verdicts": {
+            "failed": 2
+          },
+          "failures": 2,
+          "seconds": {
+            "count": 2,
+            "min": 0.24,
+            "max": 0.26,
+            "mean": 0.25,
+            "p50": 0.25,
+            "p95": 0.259,
+            "p99": 0.2598
+          }
+        },
+        "stability": {
+          "count": 2,
+          "exits": {
+            "0": 2
+          },
+          "verdicts": {
+            "skipped": 2
+          },
+          "failures": 0,
+          "seconds": {
+            "count": 2,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        },
+        "task-evidence": {
+          "count": 2,
+          "exits": {
+            "0": 2
+          },
+          "verdicts": {
+            "ok": 2
+          },
+          "failures": 0,
+          "seconds": {
+            "count": 2,
+            "min": 0.1,
+            "max": 0.11,
+            "mean": 0.105,
+            "p50": 0.105,
+            "p95": 0.1095,
+            "p99": 0.1099
+          }
+        },
+        "timeline-due": {
+          "count": 2,
+          "exits": {
+            "0": 2
+          },
+          "verdicts": {
+            "skipped": 2
+          },
+          "failures": 0,
+          "seconds": {
+            "count": 2,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        }
+      },
+      "failures": {
+        "run": 2
+      },
+      "first_failure": {
+        "run": 2
+      },
+      "seconds": {
+        "count": 24,
+        "min": 0.0,
+        "max": 0.26,
+        "mean": 0.0575,
+        "p50": 0.03,
+        "p95": 0.2205,
+        "p99": 0.2554
+      },
+      "top_slow": [
+        {
+          "step": "run",
+          "p95_s": 0.259,
+          "count": 2
+        },
+        {
+          "step": "task-evidence",
+          "p95_s": 0.1095,
+          "count": 2
+        },
+        {
+          "step": "policy",
+          "p95_s": 0.0995,
+          "count": 2
+        },
+        {
+          "step": "journal-begin",
+          "p95_s": 0.09,
+          "count": 2
+        },
+        {
+          "step": "journal-end",
+          "p95_s": 0.09,
+          "count": 2
+        }
+      ]
+    },
+    "run": {
+      "total": 2,
+      "exits": {
+        "1": 2
+      },
+      "nonzero": 2,
+      "seconds": {
+        "count": 2,
+        "min": 0.24,
+        "max": 0.26,
+        "mean": 0.25,
+        "p50": 0.25,
+        "p95": 0.259,
+        "p99": 0.2598
+      }
+    },
+    "changes": {
+      "runs_with_changes": 2,
+      "total": 10,
+      "stats": {
+        "count": 2,
+        "min": 5.0,
+        "max": 5.0,
+        "mean": 5.0,
+        "p50": 5.0,
+        "p95": 5.0,
+        "p99": 5.0
+      }
+    },
+    "budget": {
+      "with_budget": 0,
+      "declared_total": 0,
+      "declared_mean": 0.0,
+      "remaining_total": 0,
+      "remaining_mean": 0.0,
+      "gates": {}
+    },
+    "cost": {
+      "with_tokens": 0,
+      "tokens_total": 0,
+      "tokens_mean": 0.0,
+      "tokens_stats": {
+        "count": 0,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "overhead_total_s": 0.91,
+      "overhead_mean_s": 0.455,
+      "not_recorded": 0
+    },
+    "claims": {
+      "with_claim": 0,
+      "claim_verdicts": {},
+      "claimed_paths_total": 0,
+      "with_handoff": 0,
+      "handoff_verdicts": {}
+    },
+    "timing": {
+      "wall_s": {
+        "count": 2,
+        "min": 0.24,
+        "max": 0.26,
+        "mean": 0.25,
+        "p50": 0.25,
+        "p95": 0.259,
+        "p99": 0.2598
+      },
+      "wall_total_s": 0.5,
+      "steps_total_s": 1.38,
+      "run_total_s": 0.5
+    },
+    "groups": {
+      "by_agent": {
+        "bench:go-max": {
+          "runs": 2,
+          "passed": 0,
+          "failed": 2,
+          "refused": 0,
+          "suspended": 0,
+          "dry_run": 0,
+          "success_rate": 0.0,
+          "wall_mean_s": 0.25
+        }
+      },
+      "by_lang": {
+        "go": {
+          "runs": 2,
+          "passed": 0,
+          "failed": 2,
+          "refused": 0,
+          "suspended": 0,
+          "dry_run": 0,
+          "success_rate": 0.0,
+          "wall_mean_s": 0.25
+        }
+      },
+      "by_profile": {
+        "workspace-write": {
+          "runs": 2,
+          "passed": 0,
+          "failed": 2,
+          "refused": 0,
+          "suspended": 0,
+          "dry_run": 0,
+          "success_rate": 0.0,
+          "wall_mean_s": 0.25
+        }
+      }
+    },
+    "integrity": {
+      "malformed": 0,
+      "delta_skipped": 0,
+      "missing_verdict": 0,
+      "missing_steps": 0,
+      "missing_run": 0,
+      "strict_ok": true
+    }
+  },
+  "results": [
+    {
+      "task": "go-max",
+      "variant": "reference",
+      "root": "D:\\tmp\\agent-bench-run-raynbhth\\go-max-reference-ytvsg5ji",
+      "ok": false,
+      "rc": 1,
+      "vclass": "failed",
+      "mode": "full",
+      "expected": "passed",
+      "duration_s": 0.848,
+      "error": null,
+      "receipt": "D:\\tmp\\agent-bench-run-raynbhth\\go-max-reference-ytvsg5ji\\.bench\\receipt-reference.json",
+      "checks": [
+        {
+          "name": "receipt",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "exit code",
+          "ok": false,
+          "detail": "rc=1 want=0"
+        },
+        {
+          "name": "verdict class",
+          "ok": false,
+          "detail": "class=failed want=passed"
+        },
+        {
+          "name": "run present",
+          "ok": true,
+          "detail": "run entries=1"
+        },
+        {
+          "name": "gold passes command",
+          "ok": false,
+          "detail": "nonzero=1"
+        },
+        {
+          "name": "patch landed",
+          "ok": true,
+          "detail": "max.go"
+        }
+      ],
+      "repeat": 0
+    },
+    {
+      "task": "go-max",
+      "variant": "negative",
+      "root": "D:\\tmp\\agent-bench-run-raynbhth\\go-max-negative-9dg733i6",
+      "ok": true,
+      "rc": 1,
+      "vclass": "failed",
+      "mode": "full",
+      "expected": "failed",
+      "duration_s": 0.864,
+      "error": null,
+      "receipt": "D:\\tmp\\agent-bench-run-raynbhth\\go-max-negative-9dg733i6\\.bench\\receipt-negative.json",
+      "checks": [
+        {
+          "name": "receipt",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "exit code",
+          "ok": true,
+          "detail": "rc=1 want=1"
+        },
+        {
+          "name": "verdict class",
+          "ok": true,
+          "detail": "class=failed want=failed"
+        },
+        {
+          "name": "run present",
+          "ok": true,
+          "detail": "run entries=1"
+        },
+        {
+          "name": "negative fails command",
+          "ok": true,
+          "detail": "nonzero=1"
+        },
+        {
+          "name": "patch landed",
+          "ok": true,
+          "detail": "max.go"
+        }
+      ],
+      "repeat": 0
+    }
+  ]
+}

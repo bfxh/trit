@@ -1,0 +1,11 @@
+=== ResearchVecMemoryProbe axioms ===
+'Vec.view_length' depends on axioms: [propext]
+'Vec.index_view' depends on axioms: [propext, Quot.sound]
+'Vec.writeCell_wf' depends on axioms: [propext]
+'Vec.push_within_cap' depends on axioms: [propext, Quot.sound]
+'Vec.truncate_wf' depends on axioms: [propext, Quot.sound]
+'Vec.truncate_view' depends on axioms: [propext]
+'Vec.grow_push' depends on axioms: [propext, Quot.sound]
+'Perm.exclusive_blocks_shared' does not depend on any axioms
+'Perm.shared_blocks_exclusive' depends on axioms: [propext]
+EXIT=0

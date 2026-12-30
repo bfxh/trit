@@ -1,0 +1,1578 @@
+diff --git a/crates/trit-mdd/examples/mod3_parity.rs b/crates/trit-mdd/examples/mod3_parity.rs
+new file mode 100644
+index 00000000..d926d343
+--- /dev/null
++++ b/crates/trit-mdd/examples/mod3_parity.rs
+@@ -0,0 +1,381 @@
++//! Exact MOD3 on legal trits. Run: cargo run --release -p trit-mdd --example mod3_parity
++//! Symbol labels follow TritMod3.val3, not Ternary::index. No K3 operations.
++#![forbid(unsafe_code)]
++
++use std::collections::HashMap;
++use std::hint::black_box;
++use std::time::Instant;
++use trit_core::{Ternary, TriVec};
++
++const SYMBOL: [Ternary; 3] = [Ternary::False, Ternary::True, Ternary::Unknown];
++const ODD: u64 = 0xaaaa_aaaa_aaaa_aaaa;
++
++fn residue(x: &[Ternary]) -> usize {
++    x.iter().fold(0, |s, t| {
++        (s + match t {
++            Ternary::False => 0,
++            Ternary::True => 1,
++            Ternary::Unknown => 2,
++        }) % 3
++    })
++}
++
++// Physical implementation of the single F3 probe: two binary reductions.
++fn planes(x: &TriVec) -> usize {
++    let count = |xs: &[u64]| xs.iter().map(|v| v.count_ones() as usize).sum::<usize>();
++    (count(x.ones()) % 3 + 2 * (x.unknowns().map_or(0, count) % 3)) % 3
++}
++
++// Reset the transducer per 64-bit word. Trailing zeros contribute nothing.
++fn carry_word(a: u64, b: u64) -> (u64, bool) {
++    debug_assert_eq!(a & b, 0);
++    let g = !a & (b ^ ODD);
++    let (sum, carry) = (a | g).overflowing_add(g);
++    (sum ^ ODD, carry)
++}
++
++fn packed(x: &TriVec) -> usize {
++    let b = x.unknowns();
++    let mut acc = 0usize;
++    for (j, &a) in x.ones().iter().enumerate() {
++        let (q, carry) = carry_word(a, b.map_or(0, |bs| bs[j]));
++        // q.popcount() + carry - 64  (mod 3).
++        acc += q.count_ones() as usize + usize::from(carry) + 2;
++    }
++    acc % 3
++}
++
++// The protocol sees only one answer per invocation; it cannot inspect a trit.
++// Each query is a constant XOR at most three rail bits at adjacent sites.
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++enum Hidden {
++    Start,
++    IsZero,
++    NotTwo,
++}
++
++fn protocol(n: usize, mut ask: impl FnMut(usize, Hidden) -> bool) -> usize {
++    if n == 0 {
++        return 0;
++    }
++    let mut state = Hidden::Start;
++    let mut changes = 0;
++    for i in 0..n {
++        if ask(i, state) {
++            state = Hidden::NotTwo;
++        } else {
++            changes += 1;
++            state = Hidden::IsZero;
++        }
++    }
++    (2 * (changes % 3) + usize::from(ask(n, state))) % 3
++}
++
++fn oracle(x: &TriVec, i: usize, h: Hidden) -> bool {
++    let a = |j: usize| (x.ones()[j / 64] >> (j % 64)) & 1 != 0;
++    let b = |j: usize| {
++        x.unknowns()
++            .is_some_and(|b| (b[j / 64] >> (j % 64)) & 1 != 0)
++    };
++    let t = match h {
++        Hidden::Start => false,
++        Hidden::IsZero => !(a(i - 1) ^ b(i - 1)),
++        Hidden::NotTwo => !b(i - 1),
++    };
++    t ^ (i < x.len() && a(i))
++}
++
++fn adaptive(x: &TriVec) -> usize {
++    protocol(x.len(), |i, h| oracle(x, i, h))
++}
++
++fn digits(mut word: usize, n: usize) -> Vec<Ternary> {
++    (0..n)
++        .map(|_| {
++            let x = SYMBOL[word % 3];
++            word /= 3;
++            x
++        })
++        .collect()
++}
++
++fn check(word: &[Ternary]) {
++    let x = TriVec::from_ternary(word);
++    let y = residue(word);
++    let mut probes = 0;
++    let z = protocol(word.len(), |i, h| {
++        assert_eq!(i, probes);
++        probes += 1;
++        oracle(&x, i, h)
++    });
++    assert_eq!(probes, if word.is_empty() { 0 } else { word.len() + 1 });
++    assert_eq!((z, packed(&x), planes(&x)), (y, y, y));
++}
++
++// Two independent exact optimizers. Each mask is a parity on a packed
++// dual-rail word. The constant complement only exchanges the two children.
++struct Instance {
++    colors: [u32; 3],
++    cuts: Vec<u32>,
++    separation: Vec<u64>,
++    bad: u64,
++}
++
++impl Instance {
++    fn new(n: usize) -> Self {
++        assert!((1..=3).contains(&n));
++        let mut colors = [0u32; 3];
++        let mut inputs = Vec::new();
++        for j in 0..3usize.pow(n as u32) {
++            let mut v = j;
++            let mut x = 0u32;
++            let mut s = 0;
++            for i in 0..n {
++                let d = v % 3;
++                x |= (d as u32) << (2 * i);
++                s += d;
++                v /= 3;
++            }
++            inputs.push((x, s % 3));
++            colors[s % 3] |= 1 << j;
++        }
++        let mut bad = 0;
++        for &(x, a) in &inputs {
++            for &(y, b) in &inputs {
++                if a != b {
++                    bad |= 1u64 << (x ^ y);
++                }
++            }
++        }
++        let masks = 1u32..(1 << (2 * n));
++        let cuts = masks
++            .clone()
++            .map(|m| {
++                inputs
++                    .iter()
++                    .enumerate()
++                    .fold(0, |w, (j, &(x, _))| w | (((x & m).count_ones() & 1) << j))
++            })
++            .collect();
++        let separation = masks
++            .clone()
++            .map(|m| {
++                masks
++                    .clone()
++                    .fold(0, |set, d| set | (u64::from((m & d).count_ones() & 1) << d))
++            })
++            .collect();
++        Self {
++            colors,
++            cuts,
++            separation,
++            bad,
++        }
++    }
++
++    // Maximum correct labels at fixed depth, including approximate trees.
++    fn best(&self, s: u32, d: u32, memo: &mut HashMap<(u32, u32), u32>) -> u32 {
++        let mut best = self
++            .colors
++            .iter()
++            .map(|&c| (s & c).count_ones())
++            .max()
++            .unwrap();
++        if d == 0 || best == s.count_ones() {
++            return best;
++        }
++        if let Some(&v) = memo.get(&(s, d)) {
++            return v;
++        }
++        for &q in &self.cuts {
++            let l = s & q;
++            if l == 0 || l == s {
++                continue;
++            }
++            best = best.max(self.best(l, d - 1, memo) + self.best(s ^ l, d - 1, memo));
++            if best == s.count_ones() {
++                break;
++            }
++        }
++        memo.insert((s, d), best);
++        best
++    }
++
++    // Minimum cover of all conflicting pairs, keyed by their XOR difference.
++    fn fixed(&self, s: u64, memo: &mut HashMap<u64, u32>) -> u32 {
++        if s == 0 {
++            return 0;
++        }
++        if let Some(&v) = memo.get(&s) {
++            return v;
++        }
++        let v = self
++            .separation
++            .iter()
++            .filter(|&&q| s & q != 0)
++            .map(|&q| 1 + self.fixed(s & !q, memo))
++            .min()
++            .unwrap();
++        memo.insert(s, v);
++        v
++    }
++}
++
++fn search(n: usize) -> (Vec<u32>, u32) {
++    let t = Instance::new(n);
++    let all = t.colors.iter().fold(0, |s, &c| s | c);
++    let mut memo = HashMap::new();
++    let mut hits = Vec::new();
++    for d in 0..=2 * n as u32 {
++        let h = t.best(all, d, &mut memo);
++        assert!(3 * h <= all.count_ones() + ((1 << d) - 1) * (2 << n));
++        hits.push(h);
++        if h == all.count_ones() {
++            break;
++        }
++    }
++    assert_eq!(hits.last(), Some(&all.count_ones()));
++    (hits, t.fixed(t.bad, &mut HashMap::new()))
++}
++
++fn random_word(n: usize, seed: &mut u64) -> Vec<Ternary> {
++    (0..n)
++        .map(|_| {
++            *seed ^= *seed << 13;
++            *seed ^= *seed >> 7;
++            *seed ^= *seed << 17;
++            SYMBOL[(*seed % 3) as usize]
++        })
++        .collect()
++}
++
++fn sweep() -> usize {
++    let mut cases = 0;
++    for n in 0..=11 {
++        for j in 0..3usize.pow(n as u32) {
++            check(&digits(j, n));
++            cases += 1;
++        }
++    }
++    cases
++}
++
++fn bench(n: usize) {
++    let word = random_word(n, &mut 0x59e1_349a_ee35_2601);
++    check(&word);
++    let x = TriVec::from_ternary(&word);
++    let kernels: [fn(&TriVec) -> usize; 3] = [planes, packed, adaptive];
++    let mut rounds = [[0.0; 3]; 9];
++    for (r, times) in rounds.iter_mut().enumerate() {
++        for j in 0..3 {
++            let k = (j + r) % 3;
++            let f = kernels[k];
++            let size = if k == 2 { 1 << 20 } else { 1 << 26 };
++            let reps = (size / n).max(2);
++            black_box(f(black_box(&x)));
++            let start = Instant::now();
++            for _ in 0..reps {
++                black_box(f(black_box(&x)));
++            }
++            times[k] = start.elapsed().as_secs_f64() * 1e9 / (reps * n) as f64;
++        }
++    }
++    let median = |i: usize| {
++        let mut t = rounds.map(|times| times[i]);
++        t.sort_by(f64::total_cmp);
++        t[4]
++    };
++    let (a, b, c) = (median(0), median(1), median(2));
++    println!(
++        "n={n} residue={} ns/trit planes={a:.5} packed={b:.5} adaptive={c:.5} planes/packed={:.3}",
++        residue(&word),
++        a / b
++    );
++}
++
++fn main() {
++    for n in 1..=3 {
++        let (hits, fixed) = search(n);
++        assert_eq!((hits.len() - 1, fixed as usize), (n + 1, 2 * n));
++        println!(
++            "n={n} optimal_hits_by_depth={hits:?} adaptive={} fixed={fixed}",
++            hits.len() - 1
++        );
++    }
++    println!("verified={} legal words (n=0..11)", sweep());
++    for n in [64, 4096, 65537, 1_048_576] {
++        bench(n);
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn legal_domain() {
++        assert_eq!(sweep(), 265_720);
++    }
++
++    #[test]
++    fn independently_optimal() {
++        for n in 1..=3 {
++            let (hits, fixed) = search(n);
++            assert_eq!((hits.len() - 1, fixed as usize), (n + 1, 2 * n));
++            assert_eq!(hits[0], 3u32.pow(n as u32 - 1));
++            assert!(hits.windows(2).all(|p| p[0] <= p[1]));
++        }
++    }
++
++    #[test]
++    fn invalid_extension_counterexample() {
++        // n=1, c=1. Full ANF coefficient = XOR of all truth-table values.
++        let zero = [false, true, false, false];
++        let rail = [false, true, false, true];
++        assert_eq!(&rail[..3], &zero[..3]);
++        let top = |f: [bool; 4]| f.into_iter().fold(false, |x, y| x ^ y);
++        assert!(top(zero));
++        assert!(!top(rail));
++    }
++
++    #[test]
++    fn padded_blocks_and_extremes() {
++        let mut seed = 0x74cd_ef09_31a5_9bad;
++        for n in [
++            1, 2, 31, 32, 63, 64, 65, 127, 128, 129, 1023, 1024, 1025, 65537,
++        ] {
++            for t in SYMBOL {
++                check(&vec![t; n]);
++            }
++            for j in [0, n / 2, n - 1] {
++                for t in &SYMBOL[1..] {
++                    let mut v = vec![SYMBOL[0]; n];
++                    v[j] = *t;
++                    check(&v);
++                }
++            }
++            for period in 2..=3 {
++                check(&(0..n).map(|i| SYMBOL[i % period]).collect::<Vec<_>>());
++            }
++            for _ in 0..16 {
++                check(&random_word(n, &mut seed));
++            }
++        }
++        check(&random_word(1_000_003, &mut seed));
++    }
++
++    #[test]
++    fn every_response_matches_the_full_adder() {
++        let mut seed = 0x3637_5269_cfc8_9b17;
++        for _ in 0..10_000 {
++            let x = TriVec::from_ternary(&random_word(64, &mut seed));
++            let (q, carry) = carry_word(x.ones()[0], x.unknowns().map_or(0, |b| b[0]));
++            let z = protocol(64, |i, h| {
++                let a = oracle(&x, i, h);
++                assert_eq!(a, if i == 64 { carry } else { (q >> i) & 1 == 1 });
++                a
++            });
++            assert_eq!(z, planes(&x));
++        }
++    }
++}
+diff --git a/docs/README.md b/docs/README.md
+index 7545bd76..0d86485c 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -81,6 +81,7 @@
+ | [MDD-VS-BDD.md](research/MDD-VS-BDD.md) | 三值原生 MDD vs 双轨 BDD 同函数族对撞：节点数 / 耗时读数 + 负结果 |
+ | [MDD-VS-BDD-ROUND2.md](research/MDD-VS-BDD-ROUND2.md) | 公平口径重测（完整三值函数 + 四种序 + Ł3/B3 + 等价/反例）、3^n vs 4^n 指数墙量化、radix 3/9/27 扫参 |
+ | [TRIT-MOD3-DEGREE.md](research/TRIT-MOD3-DEGREE.md) | 和 mod 3 谓词的 F₂ ANF 满次数 2n + 指数稠密 vs F₃ 二次式（Lean 定理与 n≤4 复算） |
++| [TRIT-PARITY.md](research/TRIT-PARITY.md) | 合法域模三和：线性探针 1 次、自适应 XOR 恰 n+1 次、固定 XOR 恰 2n 次、随机下界与进位实现 |
+ | [TRYTE-LUT-COMPARISON.md](research/TRYTE-LUT-COMPARISON.md) | tryte 整表/拆表的建表、查表及完整 GEMV 分测，局部性对照与 L1 未证边界 |
+ | [AFFINITY-COMPARISON.md](research/AFFINITY-COMPARISON.md) | P/E 绑核与优先级对照：16/24 线程崩盘归因（调度/抢占 × 自旋屏障） |
+ | [WSP-RESEARCH-ROADMAP.md](research/WSP-RESEARCH-ROADMAP.md) | 权重空间编程的论文地图、技术树（L0–L7）与任务清单 |
+diff --git a/docs/research/TRIT-MOD3-DEGREE.md b/docs/research/TRIT-MOD3-DEGREE.md
+index 6a07e400..69b303ab 100644
+--- a/docs/research/TRIT-MOD3-DEGREE.md
++++ b/docs/research/TRIT-MOD3-DEGREE.md
+@@ -9,8 +9,8 @@ Lean 文件：`lean/TritFormal/TritMod3.lean`（零 Mathlib，纯核心 Lean 4.3
+ 在**同样的 `2n` 个布尔输入位**（双轨 `a` 轨 `+1`、`b` 轨 `+2`，非法码 `(1,1)` 按 `0`
+ 延拓）上：
+ 
+-- 按 **F₂** 读（每个比特是 GF(2) 元素），其代数正规形（ANF）的次数、单项数都是
+-  **指数级**：`c = 1, 2` 时满单项（全部 `2n` 个变量）系数为 `1`，次数 = `2n`；
++- 按 **F₂** 读（每个比特是 GF(2) 元素），其代数正规形（ANF）的次数是**线性**的：
++  `c = 1, 2` 时满单项（全部 `2n` 个变量）系数为 `1`，次数 = `2n`；
+   `c = 1` 时非零小项数至少 `2^(n−1) − 1`。二进制基线就是同一真值表上的 F₂ ANF，
+   同输入、同位数，无字节预算差。
+ - 按 **F₃** 读（把 `aᵢ, bᵢ ∈ {0,1}` 嵌入 F₃），同一谓词是次数 ≤ 2 的多项式：
+@@ -95,8 +95,8 @@ boolean 轨，和 mod 3 的进位/回绕在 F₂ 上展开成满次数；换回
+ 
+ ## 边界
+ 
+-- 定理针对 `(1,1)` 非法码取自然零延拓的 `val3`；其他延拓未在 Lean 中证明（换延拓
+-  可能改动个别系数，未证量级结论是否不变）。
++- 满次数依赖零延拓。`n=1,c=1` 时默认谓词为 `a XOR (a AND b)`；改取 `a`
++  在三个合法码上完全相同，次数降到 1。见[合法域查询分离](TRIT-PARITY.md)。
+ - 只证代数形状（ANF 次数、非零小项数下界、F₃ 次数 ≤ 2），不建模 Rust 实现，也
+   不是运行时长/吞吐读数：F₃ 多项式运算在二进制硬件上仍要模拟，代数次数差距不直接
+   等于运行时间。任何性能比较另走 `docs/research/MDD-VS-BDD-ROUND2.md` 的同机读数口径。
+diff --git a/docs/research/TRIT-PARITY.md b/docs/research/TRIT-PARITY.md
+new file mode 100644
+index 00000000..6d39529f
+--- /dev/null
++++ b/docs/research/TRIT-PARITY.md
+@@ -0,0 +1,160 @@
++# 合法 trit 模三求和：自适应与固定线性查询的精确分离
++
++> 定位：给研究查询复杂度、三值表示和位平面实现的人。下文比较**同一个输入、同一个输出**，
++> 问题是最坏需要几次线性测量，不是一般计算机跑几秒。基线 `b4039a2d`，2026-12-18。
++
++## 结论和边界
++
++[A/D] 对任意 `n ≥ 1` 和 `x ∈ {0,1,2}ⁿ`，计算 `S = Σ xᵢ mod 3`。两方都知道 n，
++都只通过探针访问输入，选探针和处理答案不收费。精确输出是余数，不是只看一个输出轨。
++
++| 每次返回 | 允许的测量 | 最坏精确次数 |
++|---|---|---:|
++| 一个 F₃ 元素 | 任意 F₃ 线性式 | 1 |
++| 一个 bit | 根据先前答案任选各位置的布尔函数并异或 | n+1 |
++| 一个 bit | 相同权限，但全部查询预先固定，任意解码 | 2n |
++
++[A] `False, True, Unknown` 在这里是三个**代数标签** `0,1,2`，不是 K3 运算，
++也不是把 `Ternary::index` 当余数。双轨 `a=[x=1]`, `b=[x=2]`，只有 `00,10,01`。
++`dual_rail` 接上原 `TritMod3.val3`；`affine_local` 说明对三个合法点，任意局部布尔函数
++都是双轨的仿射式。所以二值方可一次查询全部 2n 根轨的任意 XOR，含常量；更宽的逐符号
++编码也给不出额外能力。**不允许**预存跨符号非线性摘要。两种探针都是全局测量，
++不是把读所有 trit 当作一次内存访问。若要求只输出 `[S=r]`，F₃ 仍一次，二值自适应
++至少 n、至多 n+1（`bit_lower` / `bit_upper`）；不把完整余数的精确等式套给判定位。
++
++[D] 非空输入时常量不可能正确；空输入零次，Rust 单独处理。无条件的常数对线性差距只属于
++这里的查询模型。普通 CPU 上两个位平面分别计数即可，无须按树执行。不推导电路规模、
++BDD 节点数、存储、普通 RAM 时间、能耗或任何全局优越性。
++
++## 先反驳两条过强推断
++
++- [A] [原 ANF 结果](TRIT-MOD3-DEGREE.md)与 [PR 1572](https://github.com/bfxh/trit/pull/1572)
++  在整个 `4ⁿ` 码空间取 `11→0`。`n=1,r=1` 的表按 `00,10,01,11` 排是 `0100`。
++  改为 `0101` 就是 `a`，合法值不变，顶项系数从 1 到 0，次数 2 变 1。
++  见 `single_rail` 和 Rust `invalid_extension_counterexample`。旧文中指数的是项数，
++  不是次数。另一条猜想“完整余数必读 2n 个二值答案”也被 `n=2` 的 3 问树否证。
++- [D] [MDD 第二轮](MDD-VS-BDD-ROUND2.md)和 [PR 1561](https://github.com/bfxh/trit/pull/1561)
++  没有得到同函数 `4ⁿ/3ⁿ` 的图规模分离。满树、归约图、管理器分配量、可达节点不是一回事。
++  `fair` 的 MDD 建图固定 Kleene，因此这里不把其他代数的行当成同任务证据。
++
++查重范围：检索克隆时的公开 issue（171 条，含评论）和 PR（1,440 条的标题、正文及状态），
++对文档、Lean、基准、测试做全目录索引和主题复核，未发现这组三个精确值。外部检索词含
++`parity decision trees MOD3`, `linear sketches`, `ternary input`, `limited adaptivity`。
++邻近题目包括 [Direct Sums for Parity Decision Trees](https://doi.org/10.4230/LIPIcs.CCC.2025.16)、
++[Parity Decision Tree Complexity is Greater Than Granularity](https://arxiv.org/abs/1810.08668)。
++外部仅据检索条目筛查，未能完整取得论文正文；没有用它们作为证明前提，也不主张首创。
++
++## 证明的关键步骤
++
++[D] [TritParity](../../lean/TritFormal/TritParity.lean) 定义 `Tree.run`、`Tree.depth` 与
++`Tree.cost`。有限决策树的每个内部节点可选一整个新掩码，叶子直接给余数。
++
++1. **构造。** 已处理前缀的和表示成 `c+t (mod 3)`，c 已知，隐藏位 t 只是上一个符号
++   的局部函数，初值都是 0。追加符号只问 `q=t XOR a`：
++
++   | 答案 | 新 c | 新 t | 依据 |
++   |---|---|---|---|
++   | 1 | c | `1-b` | `t+a=1` |
++   | 0 | `c+2` | `[x=0]` | `2a-b ≡ -(a+b)`，且 `ab=0` |
++
++   末尾再问一次隐藏位。`step`、`scan_spec`、`optimal_correct` 给出全长证明。每个实际
++   查询只碰相邻两位置；Rust `protocol` 只收答案，构造不需要显式分配指数棵子树。
++2. **任意首问都有盲区。** 每个位置有两个符号给相同局部答案，独立选择便得到一个
++   `2ⁿ` 点的合法子立方，其上首问恒定。`hist_varies` 证明每个这样的立方上，三个余数
++   的计数奇偶并非全相同（加一个坐标就是混合两种循环移位），故某个余数出现奇数次。
++   对任意带符号乘积权，若各局部权和均偶，`divisibility` 证明深度 d 的树经任意整数
++   读出后的加权和在 `d+k≤n` 时被 `2ᵏ` 整除。核心是 `split_mass`：把二倍分支和
++   写成原权与按查询翻符号权下的四项，翻符号不破坏偶性。因此剩余深度至少 n。
++   `hard_input` 用截断树把结论落实到某个**实际合法输入**，排除纯粹不可达的深路径。
++3. **固定测量。** [TritSketch](../../lean/TritFormal/TritSketch.lean) 的 `transport` 将
++   任意两个不同四码字的所有仿射响应差，同时搬到两个合法输入上。每个非零二位差都能
++   由合法点对给出，交换该对方向不改 XOR，却能让余数差非零。于是正确固定测量的仿射
++   延伸必须在 `4ⁿ` 个虚拟点上单射，虽不要求在非法点给正确输出。`fixed_lower` 用
++   `4ⁿ ≤ 2ᵏ` 收尾；`read_all_correct` 读两轨取等。总定理是 `Sketch.separation`。
++
++### 允许犯错也不能只问常数次
++
++[D] `random_bound`：输入均匀，独立随机种子均匀选非空有限树列表（允许重复），
++每棵深度 ≤ d。若成功率为 P，则
++
++```text
++3P - 1 ≤ 2 (2ᵈ - 1) (2/3)ⁿ
++P ≥ 2/3  ⇒  3ⁿ ≤ (2ᵈ - 1) 2ⁿ⁺¹
++```
++
++证明全用整数计数。命中记 2，未命中记 −1。三个平移的分数之和为零，乘任意局部 ±1
++符号后取和的绝对值至多为原最大绝对值的两倍，故叶子相关和至多 `2ⁿ⁺¹`。再用
++`split_mass` 对树归纳，均匀权时去掉常数项，得到 `(叶数−1)·2ⁿ⁺¹`。列表逐项累加。
++这给出线性下界；`random64` 在 n=64 时给出至少 37 问，不是说 37 问足够。
++若每个输入成功率都 ≥ 2/3，平均也必然满足；不涉及期望停止时间或任意非均匀输入。
++
++## 独立验证和二进制宿主读数
++
++[D] [Rust 例程](../../crates/trit-mdd/examples/mod3_parity.rs) 的最优化器不调用上述构造。
++自适应端枚举全部非零双轨掩码，以剩余输入集合和预算为状态，叶子选多数标签；固定端
++求覆盖全部异色对 XOR 差的最少掩码。两边都不预先填入最优次数。
++
++| n | 预算 d 从 0 开始的最优正确数（到首次全对） | 自适应 | 固定 |
++|---:|---|---:|---:|
++| 1 | 1, 2, 3 | 2 | 2 |
++| 2 | 3, 5, 8, 9 | 3 | 4 |
++| 3 | 9, 13, 19, 24, 27 | 4 | 6 |
++
++[B] **把问答序列变成一次整字加法。** 低位在前，`A,B` 是两个 64 位平面，
++`P=0xaaaaaaaaaaaaaaaa`。令 `G=(~A)&(B XOR P)`，带溢出地加 `(A|G)+G`。
++进位恰为隐藏位异或当前位号的奇偶，故低 64 位结果异或 P 就是 64 个 q，
++溢出位是末态 t。一个字的余数为 `(popcount(q)+t+2) mod 3`（`−64 ≡ 2`）。
++每字重启，尾部补零。`Carry.ripple`、`Carry.word64` 验算自然数等式；它们不是
++Rust 到机器码的精化证明。与直接两平面 popcount 相比，源码每字少一次计数，却多了
++逻辑操作和溢出处理；不声称汇编指令数或运行时间必减。
++
++[B] 独立标量模三基准对拍 `n=0..11` 的全部 265,720 个输入；另测跨字、全常量、
++单点、交替、百万位和 10,000 个固定种子随机字的每个响应与末位。
++`planes` 直接按 `popcount(A)+2·popcount(B)` 取模；`packed` 为进位内核，
++`adaptive` 是逐问模拟。三者读取同一个已打包的 `TriVec`，不计转换。
++
++2026-12-18，Windows 10.0.26300.10251，i7-13650HX，rustc 1.100.1，release 本机指令集。
++固定种子 `0x59e1349aee352601`，热输入；每组 9 次轮换顺序、取中位数。每次计时按
++`max(2, floor(B/n))` 次调用，前两列 B=2²⁶，逐问 B=2²⁰，均折算成 ns/trit。
++独立串行运行 5 组，表中各列分别取组中位数，最后一列括号为组间最小和最大值。
++
++| n | planes | packed | adaptive | planes/packed（越大越利于 packed） |
++|---:|---:|---:|---:|---:|
++| 64 | 0.05082 | 0.05429 | 2.00443 | 0.907 (0.671–0.946) |
++| 4096 | 0.00494 | 0.00693 | 3.90854 | 0.728 (0.683–0.748) |
++| 65537 | 0.00448 | 0.00608 | 5.62898 | 0.734 (0.658–0.875) |
++| 1048576 | 0.00456 | 0.00621 | 5.70402 | 0.743 (0.685–0.745) |
++
++**负结果 [B]**：串行的 20 个规模×组读数都不及直接两平面计数。另一次和全仓测试并发的
++试跑在 64/4096/65537/1048576 四档给出 1.324/1.260/1.995/0.780，方向不稳定；
++不据此宣称加速。未绑核，非冷缓存或外存吞吐测量，真实硬件应重新量。
++
++## 复现
++
++在仓库根目录，用与 `lean/lean-toolchain` 一致的 Lean 4.37.1、Rust、Python 和可用的
++C 编译器运行。下列为 bash；全工作区建议将 Cargo 目标目录放到有足够空间的盘。
++
++```bash
++(cd lean && lake build)
++(cd lean && printf '%s\n' 'import TritFormal' 'open TritFormal.TritParity' \
++  '#print axioms Sketch.separation' '#print axioms hard_input' '#print axioms bit_lower' \
++  '#print axioms random_bound' '#print axioms random64' '#print axioms Carry.word64' | lake env lean --stdin)
++python scripts/lean_axioms.py
++python scripts/lean_proof_triple.py
++cargo test --locked -p trit-mdd --example mod3_parity
++cargo test --locked -p trit-mdd
++for i in 1 2 3 4 5; do
++  RUSTFLAGS="-C target-cpu=native" cargo run --locked --release -p trit-mdd --example mod3_parity || exit 1
++done
++cargo test --workspace --locked --no-fail-fast
++cargo test -p trit-policy --test frontier_design
++python scripts/module_budget.py
++python scripts/sync_handoff_snapshot.py --check
++```
++
++## 未证栏
++
++- [D] 单一判定位的一般精确深度在 n 和 n+1 之间；随机界没有匹配上界；有限轮自适应折中未解。
++- [D] 两个最优计数器只跑到 n=3。一般结论依靠 Lean 的归纳与计数，不是把小样本外推。
++- [B] 还没有从 Rust 的指针、尾位不变量到 Lean 的端到端精化；还需形式化实现和编译桥。
++- [A/D] 不含非线性全局探针、原生器件速度和能耗；历史优先权需继续查阅全文并独立同行复核。
+diff --git a/lean/TritFormal.lean b/lean/TritFormal.lean
+index 663da652..f0dac745 100644
+--- a/lean/TritFormal.lean
++++ b/lean/TritFormal.lean
+@@ -184,6 +184,8 @@ import TritFormal.KeyRotation
+ import TritFormal.HybridTranscript
+ import TritFormal.TritMDD
+ import TritFormal.TritMod3
++import TritFormal.TritParity
++import TritFormal.TritSketch
+ import TritFormal.WgslWord
+ import TritFormal.WgslTiledSource
+ import TritFormal.WgslTiled
+diff --git a/lean/TritFormal/TritMod3.lean b/lean/TritFormal/TritMod3.lean
+index 9eaf5331..c61c2767 100644
+--- a/lean/TritFormal/TritMod3.lean
++++ b/lean/TritFormal/TritMod3.lean
+@@ -33,8 +33,8 @@ trit-formal / TritMod3.lean
+   （`scripts/trit_mod3_repro.py`，n ≤ 4）的数值；Lean 证明的是其中的满次数与指数下界
+   （不依赖任何数值外推）。
+ 
+-边界：不建模双轨非法码 `(1,1)` 的其它延拓（换延拓可能改变个别系数，
+-但不改变「存在满次数单项」与「指数级小项下界」的量级结论）；不建模
++边界：满次数依赖 `(1,1)` 的延拓。`n=1,c=1` 在合法码上可直接取 `a`，
++延拓为 `a` 后次数仅为 1。合法域查询下界另见 `TritParity.lean`；不建模
+ `trit-num` / `trit-ops` 的具体 Rust 实现。
+ -/
+ 
+diff --git a/lean/TritFormal/TritParity.lean b/lean/TritFormal/TritParity.lean
+new file mode 100644
+index 00000000..a1ccdb6d
+--- /dev/null
++++ b/lean/TritFormal/TritParity.lean
+@@ -0,0 +1,725 @@
++/- Exact sum over the legal alphabet. A query is XOR of any local one-bit
++   predicates, not one read of one rail. Cost = worst number of answers. -/
++import TritFormal.TritMod3
++
++namespace TritFormal.TritParity
++
++abbrev D := Fin 3
++abbrev Row (n : Nat) := Fin n → D
++abbrev Mask (n : Nat) := Fin n → D → Bool
++variable {n : Nat}
++
++def rest {α : Type} (x : Fin (n+1) → α) : Fin n → α := fun i => x i.succ
++
++def total : {m : Nat} → Row m → D
++  | 0, _ => 0
++  | _+1, x => x 0 + total (rest x)
++
++def dot : {m : Nat} → Mask m → Row m → Bool
++  | 0, _, _ => false
++  | _+1, q, x => q 0 (x 0) ^^ dot (rest q) (rest x)
++
++theorem dot_xor (p q : Mask n) (x : Row n) :
++    dot (fun i a => p i a ^^ q i a) x = (dot p x ^^ dot q x) := by
++  induction n with
++  | zero => rfl
++  | succ n ih =>
++    simp only [dot]
++    unfold rest
++    rw [ih]
++    exact (by decide : ∀ a b c d : Bool, ((a ^^ b) ^^ (c ^^ d)) = ((a ^^ c) ^^ (b ^^ d))) _ _ _ _
++
++def wire (i : Fin n) (f : D → Bool) : Mask n := fun j a => if j = i then f a else false
++
++theorem silent (x : Row n) : dot (fun _ _ => false) x = false := by
++  induction n with
++  | zero => rfl
++  | succ n ih => rw [dot, Bool.false_xor]; exact ih (rest x)
++
++theorem read_wire (i : Fin n) (f : D → Bool) (x : Row n) : dot (wire i f) x = f (x i) := by
++  induction n with
++  | zero => exact Fin.elim0 i
++  | succ n ih =>
++    refine Fin.cases ?_ (fun j => ?_) i
++    · have h : rest (wire (0 : Fin (n+1)) f) = fun _ _ => false := by
++        funext j d; simp [rest, wire, Fin.succ_ne_zero]
++      rw [dot, h, silent, Bool.xor_false]; simp [wire]
++    · have h : rest (wire j.succ f) = wire j f := by
++        funext k d; simp [rest, wire, Fin.succ_inj]
++      rw [dot, h, ih]; simp [wire, Ne.symm (Fin.succ_ne_zero j), rest]
++
++inductive Tree (m : Nat) where
++  | leaf (answer : D)
++  | ask (q : Mask m) (no yes : Tree m)
++
++def Tree.run (x : Row n) : Tree n → D
++  | .leaf a => a
++  | .ask q l r => if dot q x then r.run x else l.run x
++
++def Tree.depth : Tree n → Nat
++  | .leaf _ => 0
++  | .ask _ l r => max l.depth r.depth + 1
++
++def bit (b : Bool) : D := if b then 1 else 0
++
++private theorem tri_assoc : ∀ a b c : D, a + (b + c) = (a + b) + c := by decide
++private theorem tri_zero : ∀ a : D, a + 0 = a ∧ 0 + a = a := by decide
++
++/-- Hidden bit t is one local predicate, not an extra query. When t=a,
++    2a-b = -(a+b); here a and b cannot both be true. -/
++theorem step : ∀ (c x : D) (t : Bool),
++    (c + bit t) + x = if t ^^ (x == 1) then c + bit (x != 2)
++                       else (c + 2) + bit (x == 0) := by decide
++
++def scan : (k : Nat) → (Fin k → Fin n) → D → Mask n → Tree n
++  | 0, _, c, p => .ask p (.leaf c) (.leaf (c + 1))
++  | k+1, ix, c, p =>
++    .ask (fun i d => p i d ^^ wire (ix 0) (· == 1) i d)
++      (scan k (rest ix) (c + 2) (wire (ix 0) (· == 0)))
++      (scan k (rest ix) c (wire (ix 0) (· != 2)))
++
++theorem scan_spec (x : Row n) (k : Nat) (ix : Fin k → Fin n) (c : D) (p : Mask n) :
++    (scan k ix c p).run x = (c + bit (dot p x)) + total (fun i => x (ix i)) := by
++  induction k generalizing c p with
++  | zero =>
++    simp only [scan, Tree.run, total, (tri_zero _).1]
++    cases dot p x <;> simp [bit, (tri_zero _).1]
++  | succ k ih =>
++    simp only [scan, Tree.run, dot_xor, read_wire, total]
++    rw [tri_assoc, step]
++    split <;> rw [ih, read_wire] <;> rfl
++
++theorem scan_depth (k : Nat) (ix : Fin k → Fin n) (c : D) (p : Mask n) :
++    (scan k ix c p).depth = k + 1 := by
++  induction k generalizing c p with
++  | zero => rfl
++  | succ k ih => simp [scan, Tree.depth, ih]
++
++def optimal (m : Nat) : Tree m := scan m id 0 (fun _ _ => false)
++
++-- @proof-triple positive: optimal_correct
++theorem optimal_correct (x : Row n) : (optimal n).run x = total x := by
++  rw [optimal, scan_spec, silent]
++  exact (tri_zero _).2
++
++theorem optimal_depth (m : Nat) : (optimal m).depth = m + 1 := scan_depth ..
++
++/- Product measures over the three legal symbols. Permitting signed local
++   weights makes the family closed under a parity split. -/
++abbrev Weight (m : Nat) := Fin m → D → Int
++
++def mass : {m : Nat} → Weight m → (Row m → Int) → Int
++  | 0, _, f => f Fin.elim0
++  | _+1, w, f =>
++    w 0 0 * mass (rest w) (fun x => f (Fin.cases 0 x)) +
++    w 0 1 * mass (rest w) (fun x => f (Fin.cases 1 x)) +
++    w 0 2 * mass (rest w) (fun x => f (Fin.cases 2 x))
++
++theorem mass_add (w : Weight n) (f g : Row n → Int) :
++    mass w (fun x => f x + g x) = mass w f + mass w g := by
++  induction n with
++  | zero => rfl
++  | succ n ih => simp only [mass, ih, Int.mul_add]; omega
++
++theorem mass_scale (w : Weight n) (k : Int) (f : Row n → Int) :
++    mass w (fun x => k * f x) = k * mass w f := by
++  induction n with
++  | zero => rfl
++  | succ n ih => simp only [mass, ih, Int.mul_add, Int.mul_left_comm _ k]
++
++def sign (b : Bool) : Int := if b then -1 else 1
++def twist (w : Weight n) (q : Mask n) : Weight n := fun i a => sign (q i a) * w i a
++
++theorem mass_twist (w : Weight n) (q : Mask n) (f : Row n → Int) :
++    mass (twist w q) f = mass w (fun x => sign (dot q x) * f x) := by
++  induction n with
++  | zero => simp [mass, sign, dot]
++  | succ n ih =>
++    have h : ∀ a b : Bool, sign (a ^^ b) = sign a * sign b := by decide
++    have rr : rest (twist w q) = twist (rest w) (rest q) := rfl
++    simp only [mass, rr, ih, dot, Fin.cases_zero, h, Int.mul_assoc]
++    have e (a : D) (x : Row n) : rest (Fin.cases a x) = x := by funext i; simp [rest]
++    simp only [e, mass_scale, twist, Int.mul_assoc, Int.mul_left_comm (w _ _) (sign _)]
++
++theorem split_mass (w : Weight n) (q : Mask n) (f g : Row n → Int) :
++    2 * mass w (fun x => if dot q x then g x else f x) =
++      mass w f + mass w g + mass (twist w q) f - mass (twist w q) g := by
++  rw [mass_twist, mass_twist, Int.sub_eq_add_neg, ← Int.neg_one_mul,
++      ← mass_scale, ← mass_scale, ← mass_add, ← mass_add, ← mass_add]
++  apply congrArg (mass w)
++  funext x
++  cases dot q x <;> simp [sign] <;> omega
++
++/-- Even local weight sums persist when a query flips any subset of signs. -/
++def EvenRows (w : Weight n) := ∀ i, 2 ∣ w i 0 + w i 1 + w i 2
++
++theorem EvenRows.twisted {w : Weight n} (h : EvenRows w) (q : Mask n) :
++    EvenRows (twist w q) := by
++  intro i
++  have hi := h i
++  unfold twist
++  cases q i 0 <;> cases q i 1 <;> cases q i 2 <;> simp [sign] <;> omega
++
++theorem mass_const (w : Weight n) (h : EvenRows w) (v : Int) :
++    (2:Int)^n ∣ mass w (fun _ => v) := by
++  induction n with
++  | zero => simp
++  | succ n ih =>
++    have ht : EvenRows (rest w) := fun i => h i.succ
++    rw [mass, ← Int.add_mul, ← Int.add_mul, Int.pow_succ, Int.mul_comm _ 2]
++    exact Int.mul_dvd_mul (h 0) (ih _ ht)
++
++/-- In particular a depth < n tree has even mass on every binary subcube. -/
++theorem divisibility (t : Tree n) (g : D → Int) (w : Weight n) (hw : EvenRows w)
++    (k : Nat) (hk : t.depth + k ≤ n) : (2:Int)^k ∣ mass w (fun x => g (t.run x)) := by
++  induction t generalizing k w with
++  | leaf a =>
++    have h : k ≤ n := by simpa [Tree.depth] using hk
++    apply Int.dvd_trans _ (mass_const w hw (g a))
++    exact ⟨2^(n-k), by rw [← Int.pow_add, Nat.add_sub_of_le h]⟩
++  | ask q l r il ir =>
++    simp only [Tree.depth] at hk
++    have hl : l.depth + (k+1) ≤ n := by omega
++    have hr : r.depth + (k+1) ≤ n := by omega
++    have cut := split_mass w q (fun x => g (l.run x)) (fun x => g (r.run x))
++    have eq : (fun x => g ((Tree.ask q l r).run x)) =
++        (fun x => if dot q x then g (r.run x) else g (l.run x)) := by
++      funext x; rw [Tree.run]; split <;> rfl
++    rw [eq]
++    apply Int.dvd_of_mul_dvd_mul_left (by decide : (2:Int) ≠ 0)
++    rw [Int.mul_comm 2 ((2:Int)^k), ← Int.pow_succ, cut]
++    exact Int.dvd_sub (Int.dvd_add (Int.dvd_add (il w hw _ hl) (ir w hw _ hr))
++      (il _ (hw.twisted q) _ hl)) (ir _ (hw.twisted q) _ hr)
++
++/-- Delete one symbol per coordinate; two legal symbols remain. -/
++def pair (m : Row n) : Weight n := fun i a => if a = m i then 0 else 1
++
++theorem even_pair (m : Row n) : EvenRows (pair m) := by
++  intro i
++  unfold pair
++  exact (by decide : ∀ d : D, (2:Int) ∣ (if (0:D) = d then 0 else 1) +
++      (if (1:D) = d then 0 else 1) + (if (2:D) = d then 0 else 1)) (m i)
++
++def varies (f : D → Int) := ¬ (f 0 % 2 = f 1 % 2 ∧ f 1 % 2 = f 2 % 2)
++
++def mix (d : D) (f : D → Int) (c : D) :=
++  (if (0:D) = d then 0 else 1) * f (c+0) +
++  (if (1:D) = d then 0 else 1) * f (c+1) +
++  (if (2:D) = d then 0 else 1) * f (c+2)
++
++private theorem cases3 (d : D) : d = 0 ∨ d = 1 ∨ d = 2 := by
++  exact (by decide : ∀ a : D, a = 0 ∨ a = 1 ∨ a = 2) d
++
++theorem mix_varies (d : D) (f : D → Int) (h : varies f) : varies (mix d f) := by
++  unfold varies at *
++  rcases cases3 d with rfl | rfl | rfl <;>
++    simp [mix, show (1:D)+1 = 2 from rfl, show (2:D)+2 = 1 from rfl,
++      show (1:D)+2 = 0 from rfl, show (2:D)+1 = 0 from rfl,
++      (tri_zero _).1, (tri_zero _).2] <;> omega
++
++def hist (m : Row n) (c : D) : Int :=
++  mass (pair m) (fun x => if c + total x = 0 then 1 else 0)
++
++/-- No binary slice loses the top derivative of the *whole* residue. -/
++theorem hist_varies (m : Row n) : varies (hist m) := by
++  induction n with
++  | zero =>
++    change ¬ ((1:Int) % 2 = 0 % 2 ∧ (0:Int) % 2 = 0 % 2)
++    decide
++  | succ n ih =>
++    have h : hist m = mix (m 0) (hist (rest m)) := by
++      funext c
++      have e (a : D) (x : Row n) : rest (Fin.cases a x) = x := by funext j; simp [rest]
++      simp only [hist, mix, mass, total, Fin.cases_zero, e, tri_assoc]
++      rfl
++    rw [h]
++    exact mix_varies _ _ (ih _)
++
++def Inside (m x : Row n) := ∀ i, x i ≠ m i
++
++theorem on_pair (m : Row n) (f g : Row n → Int) (h : ∀ x, Inside m x → f x = g x) :
++    mass (pair m) f = mass (pair m) g := by
++  induction n with
++  | zero => exact h _ (fun i => Fin.elim0 i)
++  | succ n ih =>
++    have eq (a : D) : pair m 0 a * mass (rest (pair m)) (fun x => f (Fin.cases a x)) =
++        pair m 0 a * mass (rest (pair m)) (fun x => g (Fin.cases a x)) := by
++      by_cases ha : a = m 0
++      · simp [pair, ha]
++      apply congrArg (pair m 0 a * ·)
++      apply ih (rest m)
++      intro x hx
++      apply h
++      intro i
++      refine Fin.cases ?_ (fun j => ?_) i
++      · simpa using ha
++      · simpa [rest] using hx j
++    rw [mass, mass, eq, eq, eq]
++
++theorem slice_lower (t : Tree n) (m : Row n) (h : ∀ x, Inside m x → t.run x = total x) :
++    n ≤ t.depth := by
++  apply Classical.byContradiction
++  intro hn
++  have even (c : D) : 2 ∣ hist m c := by
++    let g : D → Int := fun a => if c + a = 0 then 1 else 0
++    have eq := on_pair m (fun x => g (t.run x)) (fun x => g (total x))
++      (fun x hx => congrArg g (h x hx))
++    have hd := divisibility t g _ (even_pair m) 1 (by omega)
++    rw [eq, Int.pow_one] at hd
++    exact hd
++  have hv := hist_varies m
++  unfold varies at hv
++  have h0 := even 0
++  have h1 := even 1
++  have h2 := even 2
++  omega
++
++theorem blind (q : Mask n) : ∃ (m : Row n) (b : Bool), ∀ x, Inside m x → dot q x = b := by
++  induction n with
++  | zero => exact ⟨Fin.elim0, false, fun _ _ => rfl⟩
++  | succ n ih =>
++    obtain ⟨m,b,h⟩ := ih (rest q)
++    have mono : ∀ f : D → Bool, ∃ a : D, ∃ v : Bool, ∀ d : D, d ≠ a → f d = v := by
++      intro f
++      by_cases p : f 0 = f 1
++      · refine ⟨2, f 0, fun d hd => ?_⟩
++        rcases cases3 d with rfl | rfl | rfl <;> simp_all
++      by_cases u : f 0 = f 2
++      · refine ⟨1, f 0, fun d hd => ?_⟩
++        rcases cases3 d with rfl | rfl | rfl <;> simp_all
++      refine ⟨0, f 1, fun d hd => ?_⟩
++      rcases cases3 d with rfl | rfl | rfl <;> simp_all
++      revert p u; cases f 0 <;> cases f 1 <;> cases f 2 <;> decide
++    obtain ⟨a,v,hv⟩ := mono (q 0)
++    refine ⟨Fin.cases a m, v ^^ b, fun x hx => ?_⟩
++    have hx0 : x 0 ≠ a := by simpa using hx 0
++    have hxt : Inside m (rest x) := fun j => by simpa [rest] using hx j.succ
++    rw [dot, hv _ hx0, h _ hxt]
++
++-- @proof-triple hardened: adaptive_lower
++theorem adaptive_lower (hn : 0 < n) (t : Tree n) (ok : ∀ x, t.run x = total x) :
++    n + 1 ≤ t.depth := by
++  cases t with
++  | leaf a =>
++    have h := slice_lower (.leaf a) (fun _ : Fin n => 0) (fun x _ => ok x)
++    simp [Tree.depth] at h
++    omega
++  | ask q l r =>
++    obtain ⟨m,b,hb⟩ := blind q
++    simp only [Tree.depth]
++    cases b with
++    | false =>
++      have h := slice_lower l m (fun x hx => by simpa [Tree.run, hb x hx] using ok x)
++      omega
++    | true =>
++      have h := slice_lower r m (fun x hx => by simpa [Tree.run, hb x hx] using ok x)
++      omega
++
++-- @proof-triple negative: impossible_at_n
++theorem impossible_at_n (hn : 0 < n) :
++    ¬ ∃ t : Tree n, t.depth ≤ n ∧ ∀ x, t.run x = total x := by
++  rintro ⟨t,ht,h⟩
++  have := adaptive_lower hn t h
++  omega
++
++
++/- Distributional bound: no use of a particular invalid-code extension,
++   and no linearity requirement on the decoder. Integer counts throughout. -/
++def Signed (w : Weight n) := ∀ i d, w i d = 1 ∨ w i d = -1
++
++theorem Signed.flip {w : Weight n} (h : Signed w) (q : Mask n) : Signed (twist w q) := by
++  intro i d
++  unfold twist
++  rcases h i d with a | a <;> cases q i d <;> simp [sign, a]
++
++def centered (a s : D) : Int := if s = a then 2 else -1
++
++def corr (w : Weight n) (a c : D) := mass w (fun x => centered a (c + total x))
++
++theorem corr_zero (w : Weight n) (a c : D) :
++    corr w a (c+0) + corr w a (c+1) + corr w a (c+2) = 0 := by
++  unfold corr
++  rw [← mass_add, ← mass_add]
++  have z : ∀ a c s : D, centered a (c + 0 + s) + centered a (c + 1 + s) +
++      centered a (c + 2 + s) = (0:Int) * 1 := by decide
++  simp only [z]
++  rw [mass_scale, Int.zero_mul]
++
++theorem corr_step (w : Weight (n+1)) (a c : D) :
++    corr w a c = w 0 0 * corr (rest w) a (c+0) + w 0 1 * corr (rest w) a (c+1) +
++      w 0 2 * corr (rest w) a (c+2) := by
++  have e (b : D) (x : Row n) : rest (Fin.cases b x) = x := by funext j; simp [rest]
++  simp only [corr, mass, total, Fin.cases_zero, e, tri_assoc]
++
++/-- The three shifted correlations sum to zero. Flipping local signs thus
++    costs at most a factor two, not three. -/
++theorem corr_limit (w : Weight n) (h : Signed w) (a c : D) :
++    -(2^(n+1):Int) ≤ corr w a c ∧ corr w a c ≤ (2:Int)^(n+1) := by
++  induction n generalizing c with
++  | zero => simp [corr, mass, centered]; split <;> decide
++  | succ n ih =>
++    have hs : Signed (rest w) := fun i => h i.succ
++    have h0 := ih _ hs (c+0)
++    have h1 := ih _ hs (c+1)
++    have h2 := ih _ hs (c+2)
++    have hz := corr_zero (rest w) a c
++    rw [corr_step, Int.pow_succ _ (n+1)]
++    rcases h 0 0 with a0 | a0 <;> rcases h 0 1 with a1 | a1 <;> rcases h 0 2 with a2 | a2 <;>
++      simp only [a0, a1, a2, Int.neg_mul, Int.one_mul] <;> omega
++
++def Tree.leaves : Tree n → Nat
++  | .leaf _ => 1
++  | .ask _ l r => l.leaves + r.leaves
++
++def score (t : Tree n) (w : Weight n) := mass w (fun x => centered (t.run x) (total x))
++
++theorem score_split (q : Mask n) (l r : Tree n) (w : Weight n) :
++    2 * score (.ask q l r) w = score l w + score r w +
++      score l (twist w q) - score r (twist w q) := by
++  unfold score
++  rw [← split_mass]
++  congr 2
++  funext x; rw [Tree.run]; split <;> rfl
++
++theorem leaf_bound (t : Tree n) (w : Weight n) (hw : Signed w) :
++    -(t.leaves * (2:Int)^(n+1)) ≤ score t w ∧ score t w ≤ t.leaves * (2:Int)^(n+1) := by
++  induction t generalizing w with
++  | leaf a => simpa [Tree.leaves, score, Tree.run, corr, (tri_zero _).2] using corr_limit w hw a 0
++  | ask q l r il ir =>
++    have h := score_split q l r w
++    have l1 := il w hw
++    have r1 := ir w hw
++    have l2 := il _ (hw.flip q)
++    have r2 := ir _ (hw.flip q)
++    simp only [Tree.leaves, Int.natCast_add, Int.add_mul]
++    omega
++
++def unitW (m : Nat) : Weight m := fun _ _ => 1
++
++theorem population : mass (unitW n) (fun _ => 1) = (3:Int)^n := by
++  induction n with
++  | zero => rfl
++  | succ n ih =>
++    have e : rest (unitW (n+1)) = unitW n := rfl
++    rw [mass, e, ih, Int.pow_succ]
++    simp only [unitW, Int.one_mul]; omega
++
++def hits (t : Tree n) := mass (unitW n) (fun x => if t.run x = total x then 1 else 0)
++
++theorem centered_hits (t : Tree n) : score t (unitW n) = 3 * hits t - 3^n := by
++  unfold score hits
++  rw [← population, Int.sub_eq_add_neg, ← Int.neg_one_mul, ← mass_scale, ← mass_scale, ← mass_add]
++  apply congrArg (mass _)
++  funext x; simp [centered, eq_comm]; split <;> decide
++
++/-- Uniform success count. The empty Fourier coefficient vanishes for n>0;
++    subtract one leaf. This estimate is useful even for trees with errors. -/
++theorem advantage (hn : 0 < n) (t : Tree n) :
++    3 * hits t - 3^n ≤ (↑t.leaves - 1) * (2:Int)^(n+1) := by
++  rw [← centered_hits]
++  have hs : Signed (unitW n) := fun _ _ => Or.inl rfl
++  induction t with
++  | leaf a =>
++    cases n with
++    | zero => omega
++    | succ n =>
++      have e : score (.leaf a) (unitW (n+1)) = corr (unitW (n+1)) a 0 := by
++        simp [score, Tree.run, corr, (tri_zero _).2]
++      rw [e, corr_step]
++      simpa [unitW, Tree.leaves, rest, show rest (unitW (n+1)) = unitW n from rfl] using
++        (Int.le_of_eq (corr_zero (unitW n) a 0))
++  | ask q l r il ir =>
++    have h := score_split q l r (unitW n)
++    have l2 := leaf_bound l _ (hs.flip q)
++    have r2 := leaf_bound r _ (hs.flip q)
++    simp only [Tree.leaves, Int.natCast_add, Int.sub_mul, Int.add_mul, Int.one_mul] at *
++    omega
++
++theorem depth_cap (t : Tree n) : t.leaves ≤ 2^t.depth := by
++  induction t with
++  | leaf a => exact Nat.le_refl _
++  | ask q l r il ir =>
++    have hl := Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_max_left l.depth r.depth)
++    have hr := Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_max_right l.depth r.depth)
++    rw [Tree.leaves, Tree.depth, Nat.pow_succ]; omega
++
++/-- A finite distribution, with multiplicities (uniform random seed). -/
++def successes : List (Tree n) → Int
++  | [] => 0
++  | t :: ts => hits t + successes ts
++
++theorem random_bound (hn : 0 < n) (d : Nat) (ts : List (Tree n))
++    (hd : ∀ t ∈ ts, t.depth ≤ d) :
++    3 * successes ts - ts.length * (3:Int)^n ≤
++      ts.length * (((2:Int)^d - 1) * (2:Int)^(n+1)) := by
++  induction ts with
++  | nil => simp [successes]
++  | cons t ts ih =>
++    have ihs := ih (fun u hu => hd u (by simp [hu]))
++    have cap := Nat.le_trans (depth_cap t) (Nat.pow_le_pow_right (by decide : 0 < 2)
++      (hd t (by simp)))
++    have hcap : (t.leaves:Int) ≤ (2:Int)^d := by
++      simpa using (Int.ofNat_le.mpr cap)
++    have pos : (0:Int) ≤ 2^(n+1) := Int.pow_nonneg (by decide)
++    have h := Int.le_trans (advantage hn t) (Int.mul_le_mul_of_nonneg_right
++      (Int.sub_le_sub_right hcap 1) pos)
++    simp only [successes, List.length_cons, Int.natCast_add, Int.natCast_one, Int.add_mul,
++      Int.one_mul, Int.mul_add]
++    omega
++
++
++/-- Explicit connection to the existing two-rail function on 00,10,01. -/
++def rail (d : D) (x : Row n) : TritMod3.BV n := fun i => x i == d
++
++theorem dual_rail (x : Row n) : (total x).val = TritMod3.val3 (rail 1 x) (rail 2 x) := by
++  induction n with
++  | zero => rfl
++  | succ n ih =>
++    have ha (d : D) : rail d x = TritMod3.cons (x 0 == d) (rail d (rest x)) := by
++      funext i; refine Fin.cases ?_ (fun k => ?_) i <;> simp [rail, rest, TritMod3.cons]
++    rw [total, Fin.val_add, ih, ha 1, ha 2]
++    rcases cases3 (x 0) with e | e | e <;> rw [e] <;>
++      simp [TritMod3.val3] <;> omega
++
++/-- One linear probe with coefficients in F₃. -/
++def ternary (q x : Row n) := total (fun i => q i * x i)
++
++theorem one_probe (x : Row n) : ternary (fun _ => 1) x = total x := by
++  have e : ∀ d : D, 1*d = d := by decide
++  simp [ternary, e]
++
++theorem not_constant (hn : 0 < n) (a : D) : ¬ ∀ x : Row n, total x = a := by
++  intro h
++  exact impossible_at_n hn ⟨.leaf a, Nat.zero_le _, fun x => (h x).symm⟩
++
++/-- Same output bit on both sides: [c + total = 0]. Even a classifier cannot
++    in general save more than one answer by discarding two residue labels. -/
++def testBit (c a : D) : D := if c+a = 0 then 1 else 0
++
++def Tree.relabel (f : D → D) : Tree n → Tree n
++  | .leaf a => .leaf (f a)
++  | .ask q l r => .ask q (l.relabel f) (r.relabel f)
++
++theorem bit_upper (c : D) : ∃ t : Tree n, t.depth = n+1 ∧
++    ∀ x, t.run x = testBit c (total x) := by
++  have map_ok (s : Tree n) : (s.relabel (testBit c)).depth = s.depth ∧
++      ∀ x, (s.relabel (testBit c)).run x = testBit c (s.run x) := by
++    induction s with
++    | leaf => exact ⟨rfl, fun _ => rfl⟩
++    | ask q l r il ir =>
++      constructor
++      · simp [Tree.relabel, Tree.depth, il.1, ir.1]
++      · intro x; simp only [Tree.relabel, Tree.run, il.2, ir.2]; split <;> rfl
++  obtain ⟨he,hr⟩ := map_ok (optimal n)
++  exact ⟨_, he.trans (optimal_depth n), fun x => by rw [hr, optimal_correct]⟩
++
++private theorem odd_slice (c : D) (hn : 0 < n) : ∃ m : Row n, ¬ 2 ∣ hist m c := by
++  cases n with
++  | zero => omega
++  | succ n =>
++    let m : Row n := fun _ => 0
++    have hv := hist_varies m
++    have eq (d : D) : hist (Fin.cases d m) c = mix d (hist m) c := by
++      have e (a : D) (x : Row n) : rest (Fin.cases a x) = x := by funext j; simp [rest]
++      simp only [hist, mix, mass, total, Fin.cases_zero, e, tri_assoc]
++      have er : rest (pair (Fin.cases d m)) = pair m := by funext i a; simp [rest, pair]; rfl
++      rw [er]; simp only [pair, Fin.cases_zero]; rfl
++    apply Classical.byContradiction
++    intro bad
++    have ev (d : D) : 2 ∣ mix d (hist m) c := by
++      rw [← eq]; exact Classical.byContradiction (fun h => bad ⟨_,h⟩)
++    have z := ev 0
++    have o := ev 1
++    have t := ev 2
++    unfold varies at hv
++    rcases cases3 c with rfl | rfl | rfl <;>
++      simp [mix, show (1:D)+1 = 2 from rfl, show (2:D)+2 = 1 from rfl,
++        show (1:D)+2 = 0 from rfl, show (2:D)+1 = 0 from rfl,
++        (tri_zero _).1, (tri_zero _).2] at z o t <;> omega
++
++theorem bit_lower (hn : 0 < n) (c : D) (t : Tree n)
++    (ok : ∀ x, t.run x = testBit c (total x)) : n ≤ t.depth := by
++  apply Classical.byContradiction
++  intro h
++  obtain ⟨m,hm⟩ := odd_slice c hn
++  have he := divisibility t (fun d => if d = 1 then 1 else 0) _ (even_pair m) 1 (by omega)
++  simp only [ok, testBit, Int.pow_one] at he
++  apply hm
++  simpa [hist] using he
++
++/-- A legal-domain counterexample to transferring the 2n full-cube lower
++    bound unchanged. At n=1, testing residue 1 needs only the first rail. -/
++theorem single_rail : ∃ t : Tree 1, t.depth < 2 ∧ ∀ x, t.run x = testBit 2 (total x) := by
++  refine ⟨.ask (wire 0 (· == 1)) (.leaf 0) (.leaf 1), by decide, fun x => ?_⟩
++  rw [Tree.run, read_wire, total, total]
++  rcases cases3 (x 0) with e | e | e <;> rw [e] <;> rfl
++
++/- Compiling the transcript into a carry chain. Each natural below is an
++   LSB-first binary word; the parity phase alternates starting at bit zero. -/
++namespace Carry
++
++def query (t : Bool) (x : D) := t ^^ (x == 1)
++def next (t : Bool) (x : D) := if query t x then x != 2 else x == 0
++def gen (p : Bool) (x : D) := (!(x == 1)) && ((x == 2) ^^ p)
++def lhs (p : Bool) (x : D) := (x == 1) || gen p x
++
++theorem full_adder : ∀ (p t : Bool) (x : D),
++    (lhs p x).toNat + (gen p x).toNat + (t ^^ p).toNat =
++    (query t x ^^ p).toNat + 2 * (next t x ^^ !p).toNat := by decide
++
++def transcript : {m : Nat} → Row m → Bool → TritMod3.BV m
++  | 0, _, _ => Fin.elim0
++  | _+1, x, t => Fin.cases (query t (x 0)) (transcript (rest x) (next t (x 0)))
++
++def last : {m : Nat} → Row m → Bool → Bool
++  | 0, _, t => t
++  | _+1, x, t => last (rest x) (next t (x 0))
++
++def phase : Nat → Bool → Bool
++  | 0, p => p
++  | m+1, p => phase m (!p)
++
++def encode (f : Bool → D → Bool) : {m : Nat} → Row m → Bool → Nat
++  | 0, _, _ => 0
++  | _+1, x, p => (f p (x 0)).toNat + 2 * encode f (rest x) (!p)
++
++def striped : {m : Nat} → TritMod3.BV m → Bool → Nat
++  | 0, _, _ => 0
++  | _+1, y, p => (y 0 ^^ p).toNat + 2 * striped (rest y) (!p)
++
++theorem striped_lt (y : TritMod3.BV n) (p : Bool) : striped y p < 2^n := by
++  induction n generalizing p with
++  | zero => exact Nat.zero_lt_one
++  | succ n ih =>
++    have h := ih (rest y) (!p)
++    rw [striped, Nat.pow_succ]
++    cases y 0 ^^ p <;> simp [Bool.toNat] <;> omega
++
++theorem ripple (x : Row n) (p t : Bool) :
++    encode lhs x p + encode gen x p + (t ^^ p).toNat =
++    striped (transcript x t) p + 2^n * (last x t ^^ phase n p).toNat := by
++  induction n generalizing p t with
++  | zero => simp [encode, striped, last, phase]
++  | succ n ih =>
++    have e (a : Bool) (y : TritMod3.BV n) : rest (Fin.cases a y) = y := by
++      funext i; simp [rest]
++    have lo := full_adder p t (x 0)
++    have hi := ih (rest x) (!p) (next t (x 0))
++    rw [encode, encode, transcript, striped, Fin.cases_zero, e, last, phase, Nat.pow_succ,
++      Nat.mul_right_comm (2^n) 2]
++    omega
++
++theorem recovered (x : Row n) (t : Bool) :
++    (t.toNat + (total x).val + n) % 3 =
++    (TritMod3.card (transcript x t) + (last x t).toNat) % 3 := by
++  induction n generalizing t with
++  | zero => simp [total, last, TritMod3.card]
++  | succ n ih =>
++    have lo : ∀ (b : Bool) (a : D), (b.toNat + a.val + 1) % 3 =
++        ((query b a).toNat + (next b a).toNat) % 3 := by decide
++    have hc (b : Bool) (y : TritMod3.BV n) :
++        TritMod3.card (Fin.cases b y) = b.toNat + TritMod3.card y := by
++      change TritMod3.card (TritMod3.cons b y) = _
++      cases b <;> simp [Bool.toNat, Nat.add_comm]
++    have h := lo t (x 0)
++    have hi := ih (rest x) (next t (x 0))
++    rw [total, Fin.val_add, transcript, hc, last]
++    omega
++
++/-- Rust carry_word: a single overflowing sum produces 64 striped responses
++    and the last bit. XOR off the stripes, count ones, then correct by +2. -/
++theorem word64 (x : Row 64) :
++    let q := transcript x false
++    let c := (last x false).toNat
++    encode lhs x false + encode gen x false = striped q false + 2^64 * c ∧
++    striped q false < 2^64 ∧ (TritMod3.card q + c + 2) % 3 = (total x).val := by
++  refine ⟨?_, striped_lt _ _, ?_⟩
++  · simpa only [show phase 64 false = false from rfl, Bool.xor_false,
++      show false.toNat = 0 from rfl, Nat.add_zero] using ripple x false false
++  · have h := recovered x false
++    simp only [show false.toNat = 0 from rfl, Nat.zero_add] at h
++    omega
++
++end Carry
++
++/-- Actual cost on a legal input. A tree could contain arbitrarily deep
++    unreachable subtrees, so syntactic depth alone does not settle this. -/
++def Tree.cost (x : Row n) : Tree n → Nat
++  | .leaf _ => 0
++  | .ask q l r => (if dot q x then r.cost x else l.cost x) + 1
++
++def Tree.cut : Nat → Tree n → Tree n
++  | 0, .ask _ _ _ => .leaf 0
++  | _, .leaf a => .leaf a
++  | k+1, .ask q l r => .ask q (l.cut k) (r.cut k)
++
++theorem cut_depth (t : Tree n) (k : Nat) : (t.cut k).depth ≤ k := by
++  induction t generalizing k with
++  | leaf a => cases k <;> simp [Tree.cut, Tree.depth]
++  | ask q l r il ir =>
++    cases k with
++    | zero => exact Nat.le_refl 0
++    | succ k =>
++      have hl := il k
++      have hr := ir k
++      rw [Tree.cut, Tree.depth]; omega
++
++theorem cut_correct (t : Tree n) (x : Row n) (k : Nat) (h : t.cost x ≤ k) :
++    (t.cut k).run x = t.run x := by
++  induction t generalizing k with
++  | leaf a => cases k <;> rfl
++  | ask q l r il ir =>
++    cases k with
++    | zero => simp [Tree.cost] at h
++    | succ k =>
++      cases e : dot q x <;> simp [Tree.cost, Tree.cut, Tree.run, e] at h ⊢
++      · exact il k h
++      · exact ir k h
++
++theorem hard_input (hn : 0 < n) (t : Tree n) (ok : ∀ x, t.run x = total x) :
++    ∃ x : Row n, n+1 ≤ t.cost x := by
++  apply Classical.byContradiction
++  intro h
++  apply impossible_at_n hn
++  refine ⟨t.cut n, cut_depth t n, fun x => ?_⟩
++  have hx : ¬ n+1 ≤ t.cost x := fun p => h ⟨x,p⟩
++  exact (cut_correct t x n (by omega)).trans (ok x)
++
++theorem cost_le (t : Tree n) (x : Row n) : t.cost x ≤ t.depth := by
++  induction t with
++  | leaf a => exact Nat.le_refl 0
++  | ask q l r il ir => rw [Tree.cost, Tree.depth]; split <;> omega
++
++/-- Any local Boolean preprocessing is affine on 00, 10, 01. -/
++theorem affine_local (f : D → Bool) (d : D) :
++    f d = (f 0 ^^ ((d == 1) && (f 0 ^^ f 1)) ^^ ((d == 2) && (f 0 ^^ f 2))) := by
++  rcases cases3 d with rfl | rfl | rfl <;> simp <;>
++    cases f 0 <;> cases f 1 <;> cases f 2 <;> rfl
++
++theorem two_thirds (hn : 0 < n) (d : Nat) (ts : List (Tree n)) (hne : ts ≠ [])
++    (hd : ∀ t ∈ ts, t.depth ≤ d)
++    (hs : 2 * (ts.length * (3:Int)^n) ≤ 3 * successes ts) :
++    (3:Int)^n ≤ (2^d - 1) * 2^(n+1) := by
++  have h := random_bound hn d ts hd
++  have le : (ts.length : Int) * 3^n ≤ ts.length * (((2:Int)^d - 1) * 2^(n+1)) := by omega
++  have hp : 0 < (ts.length : Int) := by
++    cases ts with
++    | nil => exact (hne rfl).elim
++    | cons => simp
++  exact Int.le_of_mul_le_mul_left le hp
++
++theorem random64 (d : Nat) (ts : List (Tree 64)) (hne : ts ≠ [])
++    (hd : ∀ t ∈ ts, t.depth ≤ d)
++    (hs : 2 * (ts.length * (3:Int)^64) ≤ 3 * successes ts) : 37 ≤ d := by
++  have h := two_thirds (by decide) d ts hne hd hs
++  by_cases h37 : 37 ≤ d
++  · exact h37
++  have hd36 : d ≤ 36 := by omega
++  have h2 : (2:Int)^d ≤ 2^36 := by
++    simpa using (Int.ofNat_le.mpr (Nat.pow_le_pow_right (by decide : 0 < 2) hd36))
++  have hh := Int.mul_le_mul_of_nonneg_right (Int.sub_le_sub_right h2 1)
++    (by decide : (0:Int) ≤ 2^(64+1))
++  have wrong := Int.le_trans h hh
++  exact (by decide : ¬ (3:Int)^64 ≤ (2^36 - 1) * 2^(64+1)) wrong |>.elim
++
++end TritFormal.TritParity
+diff --git a/lean/TritFormal/TritSketch.lean b/lean/TritFormal/TritSketch.lean
+new file mode 100644
+index 00000000..5eae1c5f
+--- /dev/null
++++ b/lean/TritFormal/TritSketch.lean
+@@ -0,0 +1,193 @@
++/- Nonadaptive XOR sketches on legal trits. Any collision on the virtual
++   four-symbol space can be transported to a separating legal pair. -/
++import TritFormal.TritParity
++
++namespace TritFormal.TritParity
++namespace Sketch
++
++variable {n k : Nat}
++abbrev Query (m k : Nat) := Fin k → Mask m
++abbrev Bits (k : Nat) := Fin k → Bool
++def answers (qs : Query n k) (x : Row n) : Bits k := fun i => dot (qs i) x
++
++def readAll (n : Nat) : Query n (n+n) := fun i =>
++  if h : i.val < n then wire ⟨i.val, h⟩ (· == 1)
++  else wire ⟨i.val - n, by omega⟩ (· == 2)
++
++def decode (z : Bits (n+n)) : D := total (m := n) (fun i =>
++  if z ⟨i.val, by omega⟩ then 1 else if z ⟨n + i.val, by omega⟩ then 2 else 0)
++
++-- @proof-triple positive: read_all_correct
++theorem read_all_correct (x : Row n) : decode (answers (readAll n) x) = total x := by
++  apply congrArg total
++  funext i
++  simp only [answers, readAll, dite_eq_left i.isLt, dite_eq_right (Nat.not_lt.mpr (Nat.le_add_right n i.val)),
++    read_wire, Nat.add_sub_cancel_left]
++  exact (by decide : ∀ a : D, (if a == 1 then 1 else if a == 2 then 2 else 0) = a) (x i)
++
++abbrev V (m : Nat) := Fin m → Fin 4
++
++/-- Extend each local table affinely. This assigns no target to illegal words. -/
++def ext (f : D → Bool) (a : Fin 4) : Bool :=
++  if a = 0 then f 0 else if a = 1 then f 1 else if a = 2 then f 2 else f 0 ^^ f 1 ^^ f 2
++
++def virtual : {m : Nat} → Mask m → V m → Bool
++  | 0, _, _ => false
++  | _+1, q, x => ext (q 0) (x 0) ^^ virtual (rest q) (rest x)
++
++private def table (x y z : Bool) (d : D) := if d = 0 then x else if d = 1 then y else z
++
++private theorem local_pair (u v : Fin 4) : ∃ a b : D, (a = b → u = v) ∧
++    ∀ f : D → Bool, (f a ^^ f b) = (ext f u ^^ ext f v) := by
++  have h : ∀ i j : Fin 4, ∃ a b : D, (a = b → i = j) ∧ ∀ x y z : Bool,
++      let f := table x y z; (f a ^^ f b) = (ext f i ^^ ext f j) := by decide
++  obtain ⟨a,b,e,hp⟩ := h u v
++  refine ⟨a,b,e,fun f => ?_⟩
++  have eq : table (f 0) (f 1) (f 2) = f := by
++    funext d
++    have hd : d = 0 ∨ d = 1 ∨ d = 2 := (by decide : ∀ i : D, i = 0 ∨ i = 1 ∨ i = 2) d
++    rcases hd with rfl | rfl | rfl <;> rfl
++  have t := hp (f 0) (f 1) (f 2)
++  dsimp only at t
++  rwa [eq] at t
++
++private theorem prepend {u v : V (n+1)} {x y : Row n} {a b : D}
++    (hh : ∀ f : D → Bool, (f a ^^ f b) = (ext f (u 0) ^^ ext f (v 0)))
++    (ht : ∀ q, (dot q x ^^ dot q y) = (virtual q (rest u) ^^ virtual q (rest v)))
++    (q : Mask (n+1)) : (dot q (Fin.cases a x) ^^ dot q (Fin.cases b y)) =
++      (virtual q u ^^ virtual q v) := by
++  have e (c : D) (z : Row n) : rest (Fin.cases c z) = z := by funext i; simp [rest]
++  have sw : ∀ A B C D : Bool, ((A ^^ B) ^^ (C ^^ D)) = ((A ^^ C) ^^ (B ^^ D)) := by decide
++  simp only [dot, virtual, Fin.cases_zero, e]
++  rw [sw, hh, ht, sw]
++
++/-- Simultaneous for *all* masks. The orientation chosen at one position
++    prevents cancellation of a nonzero change in the desired residue. -/
++theorem transport (u v : V n) : ∃ x y : Row n, (total x = total y → u = v) ∧
++    ∀ q, (dot q x ^^ dot q y) = (virtual q u ^^ virtual q v) := by
++  induction n with
++  | zero => exact ⟨Fin.elim0, Fin.elim0, fun _ => by funext i; exact Fin.elim0 i, fun _ => rfl⟩
++  | succ n ih =>
++    obtain ⟨x,y,he,ht⟩ := ih (rest u) (rest v)
++    obtain ⟨a,b,hb,hh⟩ := local_pair (u 0) (v 0)
++    have e (c : D) (z : Row n) : total (Fin.cases c z) = c + total z := by
++      have r : rest (Fin.cases c z) = z := by funext i; simp [rest]
++      rw [total, Fin.cases_zero, r]
++    by_cases h : b + total x = a + total y
++    · refine ⟨Fin.cases a x, Fin.cases b y, ?_, prepend hh ht⟩
++      intro heq
++      rw [e, e] at heq
++      have both : ∀ a b s t : D, a+s = b+t → b+s = a+t → a = b ∧ s = t := by decide
++      obtain ⟨h1,h2⟩ := both _ _ _ _ heq h
++      funext i
++      refine Fin.cases (hb h1) (fun j => ?_) i
++      exact congrFun (he h2) j
++    · refine ⟨Fin.cases b x, Fin.cases a y, ?_, prepend ?_ ht⟩
++      · intro heq; rw [e, e] at heq; exact (h heq).elim
++      · intro f; rw [Bool.xor_comm, hh]
++
++def vAnswers (qs : Query n k) (u : V n) : Bits k := fun i => virtual (qs i) u
++
++theorem forced_injection (qs : Query n k) (g : Bits k → D)
++    (ok : ∀ x, g (answers qs x) = total x) (u v : V n) (hv : vAnswers qs u = vAnswers qs v) :
++    u = v := by
++  obtain ⟨x,y,h,eq⟩ := transport u v
++  apply h
++  rw [← ok, ← ok]
++  apply congrArg g
++  funext i
++  have hi := eq (qs i)
++  have he : virtual (qs i) u = virtual (qs i) v := congrFun hv i
++  rw [he, Bool.xor_self] at hi
++  exact (by decide : ∀ a b : Bool, (a ^^ b) = false → a = b) _ _ hi
++
++private def quads : (m : Nat) → Nat → V m
++  | 0, _ => Fin.elim0
++  | m+1, z => Fin.cases ⟨z%4, by omega⟩ (quads m (z/4))
++
++private theorem quads_inj (m a b : Nat) (ha : a < 4^m) (hb : b < 4^m)
++    (eq : quads m a = quads m b) : a = b := by
++  induction m generalizing a b with
++  | zero => simp at ha hb; omega
++  | succ m ih =>
++    rw [Nat.pow_succ] at ha hb
++    have hl := congrArg Fin.val (congrFun eq 0)
++    simp only [quads, Fin.cases_zero] at hl
++    have ht : quads m (a/4) = quads m (b/4) := by
++      funext i; simpa [quads] using congrFun eq i.succ
++    have e := ih (a/4) (b/4) (by omega) (by omega) ht
++    omega
++
++private def pack : {m : Nat} → Bits m → Nat
++  | 0, _ => 0
++  | _+1, x => (if x 0 then 1 else 0) + 2 * pack (rest x)
++
++private theorem pack_lt (x : Bits k) : pack x < 2^k := by
++  induction k with
++  | zero => exact Nat.zero_lt_one
++  | succ k ih =>
++    rw [pack, Nat.pow_succ]
++    have h := ih (rest x)
++    split <;> omega
++
++private theorem pack_inj (x y : Bits k) (h : pack x = pack y) : x = y := by
++  induction k with
++  | zero => funext i; exact Fin.elim0 i
++  | succ k ih =>
++    rw [pack, pack] at h
++    have parts : x 0 = y 0 ∧ pack (rest x) = pack (rest y) := by
++      cases hx : x 0 <;> cases hy : y 0 <;> simp [hx, hy] at h ⊢ <;> omega
++    funext i
++    refine Fin.cases parts.1 (fun j => ?_) i
++    exact congrFun (ih _ _ parts.2) j
++
++private theorem count {a b : Nat} (f : Fin a → Fin b) (h : ∀ i j, f i = f j → i = j) : a ≤ b := by
++  have nodup (xs : List (Fin a)) (hx : xs.Nodup) : (xs.map f).Nodup := by
++    induction xs with
++    | nil => simp
++    | cons i xs ih =>
++      rw [List.nodup_cons] at hx
++      rw [List.map_cons, List.nodup_cons]
++      refine ⟨?_, ih hx.2⟩
++      intro hm
++      obtain ⟨j,hj,e⟩ := List.mem_map.mp hm
++      exact hx.1 (h j i e ▸ hj)
++  have sub : (List.finRange a).map f ⊆ List.finRange b := fun i _ => List.mem_finRange i
++  simpa using (nodup _ (List.nodup_finRange a)).length_le_of_subset sub
++
++-- @proof-triple hardened: fixed_lower
++theorem fixed_lower (qs : Query n k) (g : Bits k → D) (ok : ∀ x, g (answers qs x) = total x) :
++    n+n ≤ k := by
++  let code (i : Fin (4^n)) : Fin (2^k) :=
++    ⟨pack (vAnswers qs (quads n i.val)), pack_lt _⟩
++  have le : 4^n ≤ 2^k := by
++    apply count code
++    intro i j h
++    exact Fin.ext (quads_inj n _ _ i.isLt j.isLt (forced_injection qs g ok _ _
++      (pack_inj _ _ (congrArg Fin.val h))))
++  rw [show (4:Nat) = 2*2 from rfl, Nat.mul_pow, ← Nat.pow_add] at le
++  exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp le
++
++-- @proof-triple negative: fixed_fails
++theorem fixed_fails (h : k < n+n) (qs : Query n k) (g : Bits k → D) :
++    ∃ x, g (answers qs x) ≠ total x := by
++  apply Classical.byContradiction
++  intro bad
++  have ok : ∀ x, g (answers qs x) = total x := by
++    intro x; exact Classical.byContradiction (fun ne => bad ⟨x, ne⟩)
++  have := fixed_lower qs g ok
++  omega
++
++/-- The three optima use the same task. No fourth symbol is queried on real inputs. -/
++theorem separation (hn : 0 < n) :
++    (∀ x : Row n, ternary (fun _ => 1) x = total x) ∧
++    (∀ a : D, ¬ ∀ x : Row n, total x = a) ∧
++    ((optimal n).depth = n+1 ∧ ∀ x, (optimal n).run x = total x) ∧
++    (∀ t : Tree n, (∀ x, t.run x = total x) → n+1 ≤ t.depth) ∧
++    (∀ x : Row n, decode (answers (readAll n) x) = total x) ∧
++    (∀ m (q : Query n m) (g : Bits m → D), (∀ x, g (answers q x) = total x) → n+n ≤ m) := by
++  exact ⟨one_probe, not_constant hn, ⟨optimal_depth n, optimal_correct⟩, adaptive_lower hn,
++    read_all_correct, fun _ => fixed_lower⟩
++
++end Sketch
++end TritFormal.TritParity
+diff --git a/scripts/god_object_surface.json b/scripts/god_object_surface.json
+index d6ad6f4d..250b394f 100644
+--- a/scripts/god_object_surface.json
++++ b/scripts/god_object_surface.json
+@@ -1197,6 +1197,9 @@
+     "crates/trit-machines/src/vm.rs::type::Limits": 2,
+     "crates/trit-machines/src/vm.rs::type::Op": 0,
+     "crates/trit-machines/src/vm.rs::type::RunReport": 5,
++    "crates/trit-mdd/examples/mod3_parity.rs::impl::Instance": 0,
++    "crates/trit-mdd/examples/mod3_parity.rs::type::Hidden": 0,
++    "crates/trit-mdd/examples/mod3_parity.rs::type::Instance": 0,
+     "crates/trit-mdd/src/cert.rs::impl::Certificate": 1,
+     "crates/trit-mdd/src/cert.rs::impl::Verdict": 2,
+     "crates/trit-mdd/src/cert.rs::type::AssignmentWitness": 4,
+diff --git a/scripts/module_budget_baseline.json b/scripts/module_budget_baseline.json
+index e6964da0..7f9cde7e 100644
+--- a/scripts/module_budget_baseline.json
++++ b/scripts/module_budget_baseline.json
+@@ -4866,6 +4866,10 @@
+       "file": "crates/trit-mdd/benches/wall.rs",
+       "lines": 117
+     },
++    {
++      "file": "crates/trit-mdd/examples/mod3_parity.rs",
++      "lines": 381
++    },
+     {
+       "file": "crates/trit-mdd/src/cert.rs",
+       "lines": 315

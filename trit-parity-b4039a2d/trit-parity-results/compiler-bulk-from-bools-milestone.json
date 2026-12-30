@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-23",
+  "stage": "Bounded single-operation pilot: from_bools refinement against heapFromBools",
+  "scope": {
+    "operation": "TriVec::from_bools",
+    "fixture": "trit-parity-results/compiler-bulk-aeneas-probe.rs",
+    "extracted_raw_model": "trit-parity-results/compiler-bulk-aeneas-probe.lean",
+    "concrete_model": "trit-parity-results/compiler-aeneas-proof/ExtractBulkConcrete.lean",
+    "bounds": [
+      "Only from_bools; try_from_binary is covered separately and from_ternary/set/not/assign/replace_unknowns remain unmechanized.",
+      "The fixture is a simplified copy of bulk.rs functions, not a full extraction of trit-core.",
+      "The path uses concrete Aeneas std definitions (from_elem_global, Slice.iter, enumerate, Vec.index_mut, etc.); this pilot proves their concrete behavior in the from_bools setting but does not prove those Aeneas std models equivalent to the actual Rust core/alloc implementations.",
+      "from_bools is an infallible associated constructor with no &mut self receiver; it always returns ok v, so no panic branch or MutOutcome/mut* wrapper applies.",
+      "Aeneas/Charon translation soundness, Vec heap allocation/capacity/borrowing/aliasing/pointer provenance, and full rustc/LLVM/hardware compilation refinement remain unproved.",
+      "Package-dependency extraction TriVec axioms remain untouched."
+    ]
+  },
+  "proof_files": {
+    "proof": {
+      "path": "trit-parity-results/compiler-aeneas-proof/ExtractBulkFromBools.lean",
+      "sha256": "b2fad8b21920edd008eafcd3c8d630aebb9566a0581bb1cec29de868ed931e79",
+      "module": "ExtractBulkFromBools",
+      "imports": ["ExtractBulkProof"],
+      "no_sorry_or_admit": true
+    }
+  },
+  "main_theorems": {
+    "from_bools_refines": "For every Slice Bool bits, exists v : extract_bulk_test.TriVec such that extract_bulk_test.TriVec.from_bools bits = ok v and convTriVec v = heapFromBools bits.val.",
+    "from_bools_loop_correct_aux": "For every remaining length rem, index i, Usize count bound, and Vec ones whose val is boolPrefixVec bits.val i, the extracted enumerate loop returns ok r with r.val = boolPrefixVec bits.val bits.val.length.",
+    "from_bools_body_step_none": "At exhausted bits, the extracted loop body returns ControlFlow.done ones.",
+    "from_bools_body_step_false": "At a false bit, the extracted loop body continues with the same vector and advances the iterator.",
+    "from_bools_body_step_true": "At a true bit, the extracted loop body updates ones[i/64] by OR with 1 <<< (i%64), continues with the iterator advanced, and preserves ones.val = boolPrefixVec bits.val (i+1)."
+  },
+  "supporting_theorems": {
+    "setup": ["div64_eq", "mapM_with_length_CloneU64", "list_clone_CloneU64", "from_elem_ok", "vec_index_mut_eq"],
+    "word_model": [
+      "boolPrefixWord_getLsbD",
+      "bitIndex_div64",
+      "boolPrefixWord_succ_of_ne",
+      "boolPrefixWord_succ_or_bv",
+      "boolPrefixVec_ext",
+      "boolPrefixVec_false_step",
+      "boolPrefixVec_set_step",
+      "boolPrefixWord_length",
+      "boolPrefixVec_zero",
+      "localWords_boolPrefix_length",
+      "shiftedOne_eq_twoPow"
+    ],
+    "iterator": [
+      "IteratorSliceIter_next_some_bool",
+      "IteratorSliceIter_next_none_bool",
+      "enumerate_next_some_bool",
+      "enumerate_next_none_bool",
+      "enumerate_zero_bool"
+    ]
+  },
+  "verification": {
+    "typecheck_log": "trit-parity-results/compiler-bulk-from-bools-typecheck.log",
+    "typecheck_exit": 0,
+    "axioms_log": "trit-parity-results/compiler-bulk-from-bools-axioms.log",
+    "axioms_exit": 0,
+    "axioms": ["propext", "Classical.choice", "Quot.sound"]
+  },
+  "remaining_gaps": [
+    "No mechanized refinement for other TriVec operations or for the real bulk.rs crate.",
+    "No proof that the Aeneas std definitions (from_elem_global, Slice.iter, enumerate, Vec.index_mut, etc.) match the actual Rust core/alloc implementations.",
+    "No proof of Aeneas/Charon translation semantics from Rust to Lean.",
+    "No Vec heap allocation/capacity/reallocation/borrowing/aliasing/pointer provenance model.",
+    "No Rust parser/borrow checker/Stacked Borrows semantics; from_bools has no &mut self so mut* wrappers do not apply.",
+    "No fallible error/panic runtime model needed for from_bools in the extracted model; actual panic/unwind behavior of std operations is not modeled.",
+    "No full rustc/LLVM/hardware compilation-chain refinement.",
+    "Package-dependency extraction TriVec axioms remain untouched."
+  ]
+}

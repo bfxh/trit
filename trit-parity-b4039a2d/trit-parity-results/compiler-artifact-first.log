@@ -1,0 +1,17 @@
+C:/Users/lbx13/Doubao/chats/2026-12-17/new-chat-1/trit-parity-b4039a2d/trit-parity-results/CompiledCarryProof.lean:131:66: error: Tactic `decide` failed to reduce
+  @decide (decode assembly symbol = some code) ((decode assembly symbol).instDecidableEq (some code))
+to `true` or `false`.
+
+After unfolding the instances `instDecidableEqBool`, `instDecidableEqList`, `instDecidableEqNat`, `instDecidableEqString`, `instDecidableOr`, `Bool.decEq`, `isFalse`, `Nat.decEq`, `Nat.decLe`, `Nat.decLt`, `Option.instDecidableEq`, and `String.decEq`, reduction got stuck at
+  match decode assembly symbol with
+  | none =>
+    match some code with
+    | none => isTrue ⋯
+    | some val => isFalse ⋯
+  | some a =>
+    match some code with
+    | none => isFalse ⋯
+    | some b =>
+      match (fun a b => instDecidableEqList a b) a b with
+      | { decide := true, reflects_decide := h } => isTrue ⋯
+      | { decide := false, reflects_decide := n } => isFalse ⋯

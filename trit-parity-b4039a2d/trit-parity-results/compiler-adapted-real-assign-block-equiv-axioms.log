@@ -1,0 +1,4 @@
+=== AuditAssignBlockRewriteEquiv typecheck ===
+'AssignBlockRewriteEquiv.and_block_rewrite_equiv' depends on axioms: [propext, Quot.sound]
+'AssignBlockRewriteEquiv.or_block_rewrite_equiv' depends on axioms: [propext, Quot.sound]
+EXIT=0

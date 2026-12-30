@@ -1,0 +1,4 @@
+COMMAND: lake env leanchecker -v --fresh TritFormal.TritSketch
+replaying TritFormal.TritSketch with --fresh
+
+EXIT: 0

@@ -1,0 +1,560 @@
+{
+  "charon_version": "0.1.343",
+  "rust_toolchain": "nightly-2026-11-25",
+  "rustc_sysroot_used_by_charon": "/home/lbx13/.cache/charon/miri-sysroot/nightly-2026-11-25",
+  "charon_flags_summary": "charon cargo --sysroot <miri-sysroot> --ullbc --mir elaborated --no-dedup-serialized-ast --start-from (7 entry functions: alloc, dealloc, handle_alloc_error, __rdl_alloc, __rdl_dealloc, rust_oom, std::process::abort) --include (std/alloc/core layout/ptr/abort filters) -- --offline -j 2",
+  "crate_name": "r30_std_probe",
+  "llbc_raw_runtime_checks": {
+    "ub_checks": true,
+    "overflow_checks": true,
+    "contract_checks": false
+  },
+  "llbc_target_triple": "x86_64-unknown-linux-gnu",
+  "target_pointer_size": 8,
+  "is_little_endian": true,
+  "llbc_has_errors": false,
+  "llbc_deduplicated_token_count": 0,
+  "llbc_bytes": 972059,
+  "llbc_sha256": "f1ca100c56948c8e8d53a5ec1389a13d2a58e193acbb6a351ec8a0c50487fe93",
+  "llbc_fun_decls_ok_count": 81,
+  "s_prog_fnD_count": 42,
+  "s_prog_kind_counts": {
+    "kBody": 23,
+    "kExt": 8,
+    "kPure": 11
+  },
+  "kBody_fids": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    6,
+    8,
+    9,
+    12,
+    13,
+    15,
+    16,
+    17,
+    19,
+    21,
+    23,
+    24,
+    27,
+    37,
+    41,
+    42,
+    52,
+    70
+  ],
+  "kExt_fids_and_symbols": {
+    "7": {
+      "extSymbol": "__rust_no_alloc_shim_is_unstable_v2",
+      "llbc_rust_path": "alloc::alloc::__rust_no_alloc_shim_is_unstable_v2",
+      "span_file": "/rustc/library/alloc/src/alloc.rs",
+      "span_start_line": 43,
+      "argCount": 0
+    },
+    "10": {
+      "extSymbol": "__rust_alloc",
+      "llbc_rust_path": "alloc::alloc::__rust_alloc",
+      "span_file": "/rustc/library/alloc/src/alloc.rs",
+      "span_start_line": 22,
+      "argCount": 2
+    },
+    "20": {
+      "extSymbol": "__rust_dealloc",
+      "llbc_rust_path": "alloc::alloc::__rust_dealloc",
+      "span_file": "/rustc/library/alloc/src/alloc.rs",
+      "span_start_line": 26,
+      "argCount": 3
+    },
+    "22": {
+      "extSymbol": "__rust_alloc_error_handler",
+      "llbc_rust_path": "alloc::alloc::__rust_alloc_error_handler",
+      "span_file": "/rustc/library/alloc/src/alloc.rs",
+      "span_start_line": 635,
+      "argCount": 2
+    },
+    "25": {
+      "extSymbol": "malloc",
+      "llbc_rust_path": "libc::unix::malloc",
+      "span_file": "/mnt/e/tmp/trit-parity-tools-20261222/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191/src/unix/mod.rs",
+      "span_start_line": 779,
+      "argCount": 1
+    },
+    "26": {
+      "extSymbol": "free",
+      "llbc_rust_path": "libc::unix::free",
+      "span_file": "/mnt/e/tmp/trit-parity-tools-20261222/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191/src/unix/mod.rs",
+      "span_start_line": 781,
+      "argCount": 1
+    },
+    "31": {
+      "extSymbol": "abort",
+      "llbc_rust_path": "libc::unix::abort",
+      "span_file": "/mnt/e/tmp/trit-parity-tools-20261222/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191/src/unix/mod.rs",
+      "span_start_line": 782,
+      "argCount": 0
+    },
+    "44": {
+      "extSymbol": "posix_memalign",
+      "llbc_rust_path": "libc::unix::posix_memalign",
+      "span_file": "/mnt/e/tmp/trit-parity-tools-20261222/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191/src/unix/mod.rs",
+      "span_start_line": 1209,
+      "argCount": 3
+    }
+  },
+  "kPure_fids": [
+    11,
+    35,
+    38,
+    39,
+    43,
+    45,
+    46,
+    51,
+    54,
+    55,
+    104
+  ],
+  "pureLeaf_modeled_fids": [
+    11,
+    35,
+    43,
+    45,
+    46,
+    54,
+    55,
+    104
+  ],
+  "pureLeaf_unmodeled_return_none_fids": [
+    38,
+    39,
+    51
+  ],
+  "sfn_table": [
+    {
+      "fid": 0,
+      "sfn": "SFN_0",
+      "argCount": 1,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "alloc::alloc::alloc",
+      "span_file": "/rustc/library/alloc/src/alloc.rs",
+      "span_start_line": 150
+    },
+    {
+      "fid": 1,
+      "sfn": "SFN_1",
+      "argCount": 2,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "alloc::alloc::dealloc",
+      "span_file": "/rustc/library/alloc/src/alloc.rs",
+      "span_start_line": 194
+    },
+    {
+      "fid": 2,
+      "sfn": "SFN_2",
+      "argCount": 1,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "alloc::alloc::handle_alloc_error",
+      "span_file": "/rustc/library/alloc/src/alloc.rs",
+      "span_start_line": 668
+    },
+    {
+      "fid": 3,
+      "sfn": "SFN_3",
+      "argCount": 2,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "std::alloc::__default_lib_allocator::__rdl_alloc",
+      "span_file": "/rustc/library/std/src/alloc.rs",
+      "span_start_line": 474
+    },
+    {
+      "fid": 4,
+      "sfn": "SFN_4",
+      "argCount": 3,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "std::alloc::__default_lib_allocator::__rdl_dealloc",
+      "span_file": "/rustc/library/std/src/alloc.rs",
+      "span_start_line": 484
+    },
+    {
+      "fid": 6,
+      "sfn": "SFN_6",
+      "argCount": 0,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "std::process::abort",
+      "span_file": "/rustc/library/std/src/process.rs",
+      "span_start_line": 2653
+    },
+    {
+      "fid": 7,
+      "sfn": "SFN_7",
+      "argCount": 0,
+      "kind": "kExt",
+      "extSymbol": "__rust_no_alloc_shim_is_unstable_v2",
+      "llbc_rust_path": "alloc::alloc::__rust_no_alloc_shim_is_unstable_v2",
+      "span_file": "/rustc/library/alloc/src/alloc.rs",
+      "span_start_line": 43
+    },
+    {
+      "fid": 8,
+      "sfn": "SFN_8",
+      "argCount": 1,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "core::alloc::layout::<impl>::size",
+      "span_file": "/rustc/library/core/src/alloc/layout.rs",
+      "span_start_line": 175
+    },
+    {
+      "fid": 9,
+      "sfn": "SFN_9",
+      "argCount": 1,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "core::alloc::layout::<impl>::alignment",
+      "span_file": "/rustc/library/core/src/alloc/layout.rs",
+      "span_start_line": 197
+    },
+    {
+      "fid": 10,
+      "sfn": "SFN_10",
+      "argCount": 2,
+      "kind": "kExt",
+      "extSymbol": "__rust_alloc",
+      "llbc_rust_path": "alloc::alloc::__rust_alloc",
+      "span_file": "/rustc/library/alloc/src/alloc.rs",
+      "span_start_line": 22
+    },
+    {
+      "fid": 11,
+      "sfn": "SFN_11",
+      "argCount": 1,
+      "kind": "kPure",
+      "extSymbol": "",
+      "llbc_rust_path": "core::ptr::non_null::<impl>::new_unchecked",
+      "span_file": "/rustc/library/core/src/ptr/non_null.rs",
+      "span_start_line": 238
+    },
+    {
+      "fid": 12,
+      "sfn": "SFN_12",
+      "argCount": 2,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "alloc::alloc::dealloc_nonnull",
+      "span_file": "/rustc/library/alloc/src/alloc.rs",
+      "span_start_line": 202
+    },
+    {
+      "fid": 13,
+      "sfn": "SFN_13",
+      "argCount": 1,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "alloc::alloc::handle_alloc_error::rt_error",
+      "span_file": "/rustc/library/alloc/src/alloc.rs",
+      "span_start_line": 674
+    },
+    {
+      "fid": 15,
+      "sfn": "SFN_15",
+      "argCount": 2,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "core::alloc::layout::<impl>::from_size_align_unchecked",
+      "span_file": "/rustc/library/core/src/alloc/layout.rs",
+      "span_start_line": 132
+    },
+    {
+      "fid": 16,
+      "sfn": "SFN_16",
+      "argCount": 1,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "std::sys::alloc::unix::alloc",
+      "span_file": "/rustc/library/std/src/sys/alloc/unix.rs",
+      "span_start_line": 25
+    },
+    {
+      "fid": 17,
+      "sfn": "SFN_17",
+      "argCount": 2,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "std::sys::alloc::unix::dealloc",
+      "span_file": "/rustc/library/std/src/sys/alloc/unix.rs",
+      "span_start_line": 64
+    },
+    {
+      "fid": 19,
+      "sfn": "SFN_19",
+      "argCount": 0,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "std::sys::pal::unix::abort_internal",
+      "span_file": "/rustc/library/std/src/sys/pal/unix/mod.rs",
+      "span_start_line": 304
+    },
+    {
+      "fid": 20,
+      "sfn": "SFN_20",
+      "argCount": 3,
+      "kind": "kExt",
+      "extSymbol": "__rust_dealloc",
+      "llbc_rust_path": "alloc::alloc::__rust_dealloc",
+      "span_file": "/rustc/library/alloc/src/alloc.rs",
+      "span_start_line": 26
+    },
+    {
+      "fid": 21,
+      "sfn": "SFN_21",
+      "argCount": 1,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "core::alloc::layout::<impl>::align",
+      "span_file": "/rustc/library/core/src/alloc/layout.rs",
+      "span_start_line": 187
+    },
+    {
+      "fid": 22,
+      "sfn": "SFN_22",
+      "argCount": 2,
+      "kind": "kExt",
+      "extSymbol": "__rust_alloc_error_handler",
+      "llbc_rust_path": "alloc::alloc::__rust_alloc_error_handler",
+      "span_file": "/rustc/library/alloc/src/alloc.rs",
+      "span_start_line": 635
+    },
+    {
+      "fid": 23,
+      "sfn": "SFN_23",
+      "argCount": 2,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "core::alloc::layout::<impl>::from_size_align_unchecked::precondition_check",
+      "span_file": "/rustc/library/core/src/alloc/layout.rs",
+      "span_start_line": 133
+    },
+    {
+      "fid": 24,
+      "sfn": "SFN_24",
+      "argCount": 1,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "std::sys::alloc::unix::aligned_malloc",
+      "span_file": "/rustc/library/std/src/sys/alloc/unix.rs",
+      "span_start_line": 89
+    },
+    {
+      "fid": 25,
+      "sfn": "SFN_25",
+      "argCount": 1,
+      "kind": "kExt",
+      "extSymbol": "malloc",
+      "llbc_rust_path": "libc::unix::malloc",
+      "span_file": "/mnt/e/tmp/trit-parity-tools-20261222/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191/src/unix/mod.rs",
+      "span_start_line": 779
+    },
+    {
+      "fid": 26,
+      "sfn": "SFN_26",
+      "argCount": 1,
+      "kind": "kExt",
+      "extSymbol": "free",
+      "llbc_rust_path": "libc::unix::free",
+      "span_file": "/mnt/e/tmp/trit-parity-tools-20261222/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191/src/unix/mod.rs",
+      "span_start_line": 781
+    },
+    {
+      "fid": 27,
+      "sfn": "SFN_27",
+      "argCount": 2,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "std::alloc::rust_oom::<impl>::call_once",
+      "span_file": "/rustc/library/std/src/alloc.rs",
+      "span_start_line": 444
+    },
+    {
+      "fid": 31,
+      "sfn": "SFN_31",
+      "argCount": 0,
+      "kind": "kExt",
+      "extSymbol": "abort",
+      "llbc_rust_path": "libc::unix::abort",
+      "span_file": "/mnt/e/tmp/trit-parity-tools-20261222/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191/src/unix/mod.rs",
+      "span_start_line": 782
+    },
+    {
+      "fid": 35,
+      "sfn": "SFN_35",
+      "argCount": 1,
+      "kind": "kPure",
+      "extSymbol": "",
+      "llbc_rust_path": "core::mem::alignment::<impl>::as_usize",
+      "span_file": "/rustc/library/core/src/mem/alignment.rs",
+      "span_start_line": 206
+    },
+    {
+      "fid": 37,
+      "sfn": "SFN_37",
+      "argCount": 2,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "core::alloc::layout::<impl>::is_size_align_valid",
+      "span_file": "/rustc/library/core/src/alloc/layout.rs",
+      "span_start_line": 69
+    },
+    {
+      "fid": 38,
+      "sfn": "SFN_38",
+      "argCount": 1,
+      "kind": "kPure",
+      "extSymbol": "",
+      "llbc_rust_path": "core::fmt::<impl>::from_str",
+      "span_file": "/rustc/library/core/src/fmt/mod.rs",
+      "span_start_line": 882
+    },
+    {
+      "fid": 39,
+      "sfn": "SFN_39",
+      "argCount": 2,
+      "kind": "kPure",
+      "extSymbol": "",
+      "llbc_rust_path": "core::panicking::panic_nounwind_fmt",
+      "span_file": "/rustc/library/core/src/panicking.rs",
+      "span_start_line": 95
+    },
+    {
+      "fid": 41,
+      "sfn": "SFN_41",
+      "argCount": 0,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "core::ptr::null_mut",
+      "span_file": "/rustc/library/core/src/ptr/mod.rs",
+      "span_start_line": 907
+    },
+    {
+      "fid": 42,
+      "sfn": "SFN_42",
+      "argCount": 0,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "core::mem::size_of",
+      "span_file": "/rustc/library/core/src/mem/mod.rs",
+      "span_start_line": 375
+    },
+    {
+      "fid": 43,
+      "sfn": "SFN_43",
+      "argCount": 2,
+      "kind": "kPure",
+      "extSymbol": "",
+      "llbc_rust_path": "core::cmp::impls::<impl>::max",
+      "span_file": "/rustc/library/core/src/cmp.rs",
+      "span_start_line": 2389
+    },
+    {
+      "fid": 44,
+      "sfn": "SFN_44",
+      "argCount": 3,
+      "kind": "kExt",
+      "extSymbol": "posix_memalign",
+      "llbc_rust_path": "libc::unix::posix_memalign",
+      "span_file": "/mnt/e/tmp/trit-parity-tools-20261222/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191/src/unix/mod.rs",
+      "span_start_line": 1209
+    },
+    {
+      "fid": 45,
+      "sfn": "SFN_45",
+      "argCount": 2,
+      "kind": "kPure",
+      "extSymbol": "",
+      "llbc_rust_path": "core::sync::atomic::<impl>::load",
+      "span_file": "/rustc/library/core/src/sync/atomic.rs",
+      "span_start_line": 1852
+    },
+    {
+      "fid": 46,
+      "sfn": "SFN_46",
+      "argCount": 1,
+      "kind": "kPure",
+      "extSymbol": "",
+      "llbc_rust_path": "core::ptr::mut_ptr::<impl>::is_null",
+      "span_file": "/rustc/library/core/src/ptr/mut_ptr.rs",
+      "span_start_line": 22
+    },
+    {
+      "fid": 51,
+      "sfn": "SFN_51",
+      "argCount": 1,
+      "kind": "kPure",
+      "extSymbol": "",
+      "llbc_rust_path": "core::mem::alignment::<impl>::new",
+      "span_file": "/rustc/library/core/src/mem/alignment.rs",
+      "span_start_line": 169
+    },
+    {
+      "fid": 52,
+      "sfn": "SFN_52",
+      "argCount": 2,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "core::alloc::layout::<impl>::is_size_alignment_valid",
+      "span_file": "/rustc/library/core/src/alloc/layout.rs",
+      "span_start_line": 74
+    },
+    {
+      "fid": 54,
+      "sfn": "SFN_54",
+      "argCount": 1,
+      "kind": "kPure",
+      "extSymbol": "",
+      "llbc_rust_path": "core::ptr::without_provenance_mut",
+      "span_file": "/rustc/library/core/src/ptr/mod.rs",
+      "span_start_line": 969
+    },
+    {
+      "fid": 55,
+      "sfn": "SFN_55",
+      "argCount": 2,
+      "kind": "kPure",
+      "extSymbol": "",
+      "llbc_rust_path": "core::ptr::metadata::from_raw_parts_mut",
+      "span_file": "/rustc/library/core/src/ptr/metadata.rs",
+      "span_start_line": 130
+    },
+    {
+      "fid": 70,
+      "sfn": "SFN_70",
+      "argCount": 1,
+      "kind": "kBody",
+      "extSymbol": "",
+      "llbc_rust_path": "core::alloc::layout::<impl>::max_size_for_alignment",
+      "span_file": "/rustc/library/core/src/alloc/layout.rs",
+      "span_start_line": 79
+    },
+    {
+      "fid": 104,
+      "sfn": "SFN_104",
+      "argCount": 2,
+      "kind": "kPure",
+      "extSymbol": "",
+      "llbc_rust_path": "core::intrinsics::add_with_overflow",
+      "span_file": "/rustc/library/core/src/intrinsics/mod.rs",
+      "span_start_line": 2019
+    }
+  ],
+  "note": "S_PROG in MirAllocStdChain.lean lists 42 SFN_* FnD entries in exact fid order (verified set equality). 23 kBody entries are real Charon ULLBC bodies from this LLBC; 8 kExt entries are extern FFI boundary symbols dispatched to cfg.ffi in StdChain.sevalBlocks; 11 kPure slots are handled by pureLeaf, which explicitly models 8 fids (11,35,43,45,46,54,55,104) from source-level definitions and returns none for 3 formatting/panic helper fids (38,39,51). The 3 unmodeled fids are never reached on the proved chains (proved chains establish SOutcome.ok or .extDiv at target externs)."
+}

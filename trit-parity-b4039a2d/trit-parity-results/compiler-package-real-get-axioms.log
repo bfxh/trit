@@ -1,0 +1,6 @@
+=== AuditPackedRealGet typecheck ===
+'ExtractPackedRealGetProof.real_try_get_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractPackedRealGetProof.real_get_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractPackedRealGetProof.real_get_ge_panic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractPackedRealGetProof.real_get_closure_panic' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

@@ -1,0 +1,6 @@
+=== AuditAdaptedRealNot typecheck ===
+'ExtractAdaptedRealNot.not_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealNot.not_body_step_some' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealNot.not_body_step_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtractAdaptedRealNot.not_loop_correct_aux' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0

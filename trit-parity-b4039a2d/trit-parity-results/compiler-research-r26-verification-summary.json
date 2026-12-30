@@ -1,0 +1,400 @@
+{
+  "date": "2026-12-25",
+  "round": 26,
+  "stage_label": "二十五续",
+  "title": "Break Round 25 CountMir.evalBlocks scope boundaries: formal .mir parser with kernel by decide parse proofs on real rustc-inlined MIR, explicit byte-address pointer/memory model, 4-way Outcome with executable unwind/cleanup/drop semantics, unconditional %2^64 Nat popcount mod theorem, and honest UB-check/CTFE cross-checks (Miri component absent locally)",
+  "selected_boundary_paragraph": "解释器/模型范围：等价仅在本文预算化 MIR 片段解释器 CountMir.evalBlocks 语义内成立，未与官方 rustc/Miri 语义等价对拍；局部 AST 为手工对照 .mir 转录（块标签/语句数已程序核验，但无 .mir 解析器正确性证明）；外部 std 泛型按 rust-src 体建模为 AST 而非抽取的完整 std MIR；裸指针构造抽象为切片窗口；panic/UB 为终止错误码（已证路径全部 .val 不触发，无 unwinding/drop 执行语义）；usize 加法为 release 回绕语义（Nat 精确和另需 sum < 2^64 前提）。",
+  "lean_modules": [
+    "trit-parity-results/compiler-aeneas-proof/MirFullSemantics.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirTokenParser.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirAsciiParser.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirAsciiChunksU.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirAsciiChunksR.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirFullEquiv.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirFullRewriteSpec.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirFullUnmodSpec.lean",
+    "trit-parity-results/compiler-aeneas-proof/MirFullResults.lean"
+  ],
+  "typecheck_evidence": {
+    "staging_dir": "D:/tmp/trit-parity-tools-20261222/r26-delivery-build (fresh directory; all 9 modules compiled in dependency order after deleting target .olean; deliverable .lean files copied byte-identically from staging after verification)",
+    "log": "trit-parity-results/compiler-research-r26-mir-full-typecheck.log",
+    "all_9_exit0": true,
+    "warnings": 0,
+    "sorryAx_in_logs": 0,
+    "source_forbidden_tokens": {
+      "sorry": 0,
+      "admit": 0,
+      "axiom": 0,
+      "native_decide": 0,
+      "bv_decide": 0
+    }
+  },
+  "axiom_audit": {
+    "audit_file": "trit-parity-results/compiler-aeneas-proof/AuditMirFullResults.lean",
+    "log": "trit-parity-results/compiler-research-r26-mir-full-axioms.log",
+    "audited_items": 34,
+    "parsed_axiom_reports": 34,
+    "zero_axiom_items": 0,
+    "axiom_set_distribution": {
+      "Classical.choice, Quot.sound, propext": 4,
+      "Quot.sound, propext": 12,
+      "propext": 18
+    },
+    "all_within_std3": true,
+    "std3_set": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "sorryAx": 0,
+    "native_axioms": 0,
+    "note": "Both main parse theorems parse_mir_lines_u_ok / parse_mir_lines_r_ok have #print axioms closure [propext] only, which transitively covers all 28 and 14 chunk `by decide` theorems they reference (42 chunk proofs total)."
+  },
+  "theorem_line_anchors": {
+    "parsed_count_unknowns_equiv": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullResults.lean",
+      "line": 38,
+      "total_lines": 278
+    },
+    "parsed_count_unknowns_nat_exact": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullResults.lean",
+      "line": 53,
+      "total_lines": 278
+    },
+    "parsed_rewrite_nat_mod_unconditional": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullResults.lean",
+      "line": 75,
+      "total_lines": 278
+    },
+    "unmod_bb12_overflow_panics": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullResults.lean",
+      "line": 100,
+      "total_lines": 278
+    },
+    "rewrite_bb9_wrap_step": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullResults.lean",
+      "line": 144,
+      "total_lines": 278
+    },
+    "test_unwind_cross_fn_cleanup_drop_trace": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullResults.lean",
+      "line": 229,
+      "total_lines": 278
+    },
+    "test_outOfBudget_distinct_everywhere": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullResults.lean",
+      "line": 246,
+      "total_lines": 278
+    },
+    "real_FR_assume_violation_is_ub": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullResults.lean",
+      "line": 263,
+      "total_lines": 278
+    },
+    "real_FR_unallocated_read_is_ub": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullResults.lean",
+      "line": 272,
+      "total_lines": 278
+    },
+    "real_FU_unallocated_read_is_ub": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullResults.lean",
+      "line": 275,
+      "total_lines": 278
+    },
+    "parse_mir_lines_u_ok": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAsciiChunksU.lean",
+      "line": 545,
+      "total_lines": 554
+    },
+    "parse_mir_lines_r_ok": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAsciiChunksR.lean",
+      "line": 284,
+      "total_lines": 293
+    },
+    "parseMirLinesC": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAsciiParser.lean",
+      "line": 252,
+      "total_lines": 297
+    },
+    "parseLinesC_append_eq": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAsciiParser.lean",
+      "line": 291,
+      "total_lines": 297
+    },
+    "evalBlocks": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullSemantics.lean",
+      "line": 372,
+      "total_lines": 517
+    },
+    "Outcome": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullSemantics.lean",
+      "line": 113,
+      "total_lines": 517
+    },
+    "spec_fr": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullRewriteSpec.lean",
+      "line": 173,
+      "total_lines": 264
+    },
+    "spec_fu": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullUnmodSpec.lean",
+      "line": 215,
+      "total_lines": 362
+    },
+    "foldPopSum_toNat_mod": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullEquiv.lean",
+      "line": 82,
+      "total_lines": 450
+    },
+    "evalBlocks_mono": {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullEquiv.lean",
+      "line": 190,
+      "total_lines": 450
+    }
+  },
+  "parser_provenance_file": "trit-parity-results/compiler-research-r26-parser-provenance.json",
+  "parser_summary": {
+    "source": "Real TriVec::count_unknowns crate MIR emitted by cargo rustc --release --offline with rustc's own MIR inliner enabled (-Z inline-mir=yes -Z inline-mir-threshold=1000 -Z inline-mir-hint-threshold=1000), rustc 1.102.0-nightly (739adecd4 2026-11-24).",
+    "unmodified": {
+      "package": "trit-core-orig (native-diff-ws)",
+      "blocks": 14,
+      "block_labels": "bb0..bb13",
+      "non_storage_statements": 35,
+      "terminators": 14,
+      "physical_lf_lines": 329,
+      "full_mir_lines": [
+        53974,
+        54302
+      ],
+      "function_mir_sha256": "ee9f66dead755f7c9eb8ed695e959a55c6673491f3e1423bbd73aab1d1c9595d",
+      "chunk_theorems_by_decide": 28,
+      "kernel_parse_theorem": "MirFull.parse_mir_lines_u_ok : parseMirLinesC 1000 ALL_LINES_U = some FU",
+      "kernel_parse_axioms": [
+        "propext"
+      ]
+    },
+    "rewrite": {
+      "package": "trit-core (count-real-ws)",
+      "blocks": 10,
+      "block_labels": "bb0..bb9",
+      "non_storage_statements": 23,
+      "terminators": 10,
+      "physical_lf_lines": 166,
+      "full_mir_lines": [
+        53974,
+        54139
+      ],
+      "function_mir_sha256": "e76d5ee7d3b1e08a02e36a47aa2f66c8ca845122e61e7ec5476ffbc8eeaa4014",
+      "chunk_theorems_by_decide": 14,
+      "kernel_parse_theorem": "MirFull.parse_mir_lines_r_ok : parseMirLinesC 2000 ALL_LINES_R = some FR",
+      "kernel_parse_axioms": [
+        "propext"
+      ]
+    },
+    "byte_identity_verification": "Script parsed delivered MirAsciiChunksU/R.lean C_U_*/C_R_* List Nat literals and reconstructed pure-LF byte streams identical to the .mir function slices (matching SHA-256 recorded in compiler-research-r26-parser-provenance.log).",
+    "no_std_hand_models": "std Option/map_or/closure/Iter/map_fold logic is inlined into local MIR by rustc's own MIR inliner; remaining Call targets are ONLY MIR intrinsics ctpop::<u64> (both) and ptr_offset_from_unsigned::<u64> (unmodified), modeled as primitive intrinsic transitions (MIR intrinsics have no MIR body)."
+  },
+  "interpreter_and_semantics": {
+    "namespace": "MirFull",
+    "entry_functions": [
+      "MirFull.evalBlocks (in MirFullSemantics.lean)",
+      "MirFull.evalFn",
+      "MirFull.runParsed"
+    ],
+    "explicit_memory_model": "mem : List (Nat × MVal) association list mapping byte addresses (slice words at D + 8*j, TriVec struct at T) to MVal values; thin pointers MVal.ptr carry PRef (byte baseAddr + interior field/variant path); fat slice pointers MVal.fat carry data byte address and length; Offset advances by 8 bytes per u64 element; ptr_offset_from_unsigned computes (endByte - startByte)/8 with precondition end >= start else .ub; Transmute identity on pointer/fat-pointer values; PtrToPtr extracts fat data byte address; IntToInt converts u32 to u64 via toNat/ofNat. Memory is read-only in these runs (only local slots written).",
+    "four_way_outcome": {
+      "constructors": [
+        "ok v",
+        "panicked code cblocks drops",
+        "ub code",
+        "outOfBudget"
+      ],
+      "unwind_targets": [
+        "uContinue (propagate .panicked to caller)",
+        "uUnreachable (turn panic into .ub code 950000+pc)",
+        "uBlock lbl (jump to cleanup block lbl recording lbl in cblocks and keeping panic code, later exited via .resume)"
+      ],
+      "drop_model": "dropS statement sets target slot to undef and records slot in drops; dropT terminator records slot in drops and follows normal target (Drop trait glue bodies are NOT executed — only no-Drop-glue effect + trace).",
+      "assert_vs_assume": "assert false is a panic with code PC_ASSERT_BASE + blockLabel routed through its unwind target; assume false and unreachable terminator produce .ub; fuel exhaustion returns .outOfBudget (including exhaustion inside infinite cleanup loops — proved)."
+    },
+    "proven_results": {
+      "parsed_count_unknowns_equiv": "Directly on runParsed (parseMirLinesC ...) outputs: for all uo with len <= 2^60-1 and natPopOpt uo < 2^64 (and linear fuel bound), FU and FR parsed runs are equal and both equal .ok (.u (uSumW uo)).",
+      "parsed_count_unknowns_nat_exact": "Under len <= 2^60-1 and natPopOpt uo < 2^64, outToNat of both parsed runs equals some (natPopOpt uo) (exact Nat popcount sum).",
+      "parsed_rewrite_nat_mod_unconditional": "For rewrite FR parsed run, outToNat = some (natPopList xs % 2^64) WITHOUT any sum < 2^64 premise (only real MIR assume slice length bound len <= 2^60-1 and fuel bound).",
+      "overflow_difference_proved": "On real parsed FU bb12 block (AddWithOverflow + assert(!overflow)) an overflowing sum returns .panicked (PC_ASSERT_BASE + 12 = 7012) for all fuel >= 1 (unmod_bb12_overflow_panics); on real parsed FR bb9 block plain wrapping Add wraps modulo 2^64 and branches to bb1 (rewrite_bb9_wrap_step).",
+      "unwind_and_ub_theorems": "Executable by-rfl theorems prove multi-frame unwinding visits cleanup blocks in order with exact cblocks/drops traces (test_unwind_cross_fn_cleanup_drop_trace gives .panicked 7000 [10, 20] [50, 30, 31]), uContinue propagation to root, panic hitting unwind unreachable becomes .ub (957000), budget exhaustion (including in cleanup loop) returns .outOfBudget, unreachable/assume-false return .ub codes 900001/900002, ptr_offset precondition failure returns .ub 900004, real parsed FR violates assume -> .ub 900002 when len field is 2^60, and real parsed FU/FR reading unallocated slice memory (len field 5 but only 2 words in mem) return .ub 900003."
+    }
+  },
+  "important_refinement_of_round25_model": {
+    "round25_assumption": "Round 25 simplified std AST modeled `Sum` addition as plain wrapping `Add` in release and stated `usize` addition is release wrapping (Nat sum needs sum < 2^64).",
+    "real_mir_finding": "Real MIR emitted with rustc's own MIR inliner shows `<usize as Sum>::sum` fold closure inlined into FU bb12 uses `AddWithOverflow` + `assert(!(_33.1))` with `unwind continue` (overflow checks inherited via #[rustc_inherit_overflow_checks] even in release), whereas rewritten `while` FR bb9 uses plain wrapping `Add` (overflow-checks=off). Therefore on mathematical overflow the REAL implementations are NOT equivalent: unmodified panics (modeled .panicked 7012), rewrite wraps.",
+    "non_wrap_corollary": "For all physically realistic inputs (sum < 2^64) both .ok results coincide and equal exact Nat popcount sum. Note len <= 2^60-1 alone does NOT imply sum < 2^64 mathematically (64*(2^60-1) = 2^66 - 64 > 2^64), though physical RAM prevents such slices from existing."
+  },
+  "external_compiler_cross_checks": {
+    "miri_availability": {
+      "log": "compiler-research-r26-miri-availability.log",
+      "miri_installed": false,
+      "installed_components": [
+        "cargo-x86_64-unknown-linux-gnu",
+        "llvm-tools-x86_64-unknown-linux-gnu",
+        "rust-src",
+        "rust-std-x86_64-unknown-linux-gnu",
+        "rustc-x86_64-unknown-linux-gnu",
+        "rustc-dev-x86_64-unknown-linux-gnu"
+      ],
+      "note": "rustup component list --installed returned exit 0 with 6 components (no miri); toolchain bin dirs contain no miri/cargo-miri binary. No network install attempted (offline environment). Official Miri SB/TB equivalence is NOT claimed."
+    },
+    "rustc_ub_checks_yes": {
+      "flags": "RUSTFLAGS='-Z ub-checks=yes -C overflow-checks=yes' (release profile, offline)",
+      "native_harness_log": "compiler-research-r26-ubchecks-native-harness.log",
+      "native_harness_cargo_exit": 0,
+      "native_harness_run_exit": 0,
+      "native_harness_result": "HARNESS_ALL_PASS including SECTION_C_count_unknowns PASS cases=2000000 (warnings only pre-existing cfg(kani) lint warnings)",
+      "cross_crate_log": "compiler-research-r26-ubchecks-count-real-ws.log",
+      "cross_crate_cargo_exit": 0,
+      "cross_crate_run_exit": 0,
+      "cross_crate_result": "R26_UBCHECK_CROSS_CRATE_COUNT_PASS cases=2000000 unknowns_some=1781180 unknowns_none=218820 comparing trit-core-orig (native-diff-ws) vs trit-core (count-real-ws) count_unknowns vs slice popcount sum vs logical Unknown count",
+      "honest_boundary": "These are empirical compiler-instrumented executions with UB precondition checks and overflow checks enabled; they are not a formal semantic equivalence proof with rustc/Miri."
+    },
+    "ctfe": {
+      "log": "compiler-research-r26-ctfe-rustc.log",
+      "source": "compiler-research-r26-ctfe-parity.rs",
+      "rustc_exit": 0,
+      "binary_run_exit": 0,
+      "const_assertions_count": 1620,
+      "const_blocks": 540,
+      "description": "rustc built-in compile-time MIR interpreter (CTFE) evaluated 540 const blocks x 3 assertions checking checked-popcount-sum vs 2-way unrolled sum vs independent bit-by-bit count on 18 lengths x 6 patterns x 5 variants; all compiled at EXIT=0 with -C overflow-checks=yes.",
+      "honest_boundary": "CTFE is rustc's const-eval MIR interpreter with const overflow checks; it is NOT full Miri and does not prove Stacked/Tree Borrows aliasing validity."
+    }
+  },
+  "new_files_24_before_summary": [
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/AuditMirFullResults.lean",
+      "sha256": "55d3fe25ca3b462cfa9fa68a60bda92eb571b5790d0fad37c8d2477541690d4e",
+      "size_bytes": 1542
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAsciiChunksR.lean",
+      "sha256": "7e4b230e85e479b92d0cd2376625c7da6c5615e8af32a5ca3f7a8790210cd13a",
+      "size_bytes": 35556
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAsciiChunksU.lean",
+      "sha256": "20495264891460d09e01835b97981af2a35929b993c2ae2a9ce0cc63b9c26cdb",
+      "size_bytes": 94689
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirAsciiParser.lean",
+      "sha256": "d1fe5fb97d37de5aa493ddd9303dec66c361690dac6c0a669488faa16e4d6050",
+      "size_bytes": 11469
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullEquiv.lean",
+      "sha256": "6df32efcb581f0e23915fac36190f36c4fbf3a580efef4aec85a637d42fc5799",
+      "size_bytes": 23644
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullResults.lean",
+      "sha256": "abaf7da2a83fee6ec191901f1609f77c578834f938f8851b5102d9885057d553",
+      "size_bytes": 15195
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullRewriteSpec.lean",
+      "sha256": "dd8f1e0193c03d2e17bf33a52dcb138be6ddc88ecb29cc2f29288c078307ce6a",
+      "size_bytes": 23144
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullSemantics.lean",
+      "sha256": "82f78472ff79dd6ad0a6f803a3a046d9a4393dc7cb3d28d8126e905ac8298ab6",
+      "size_bytes": 21873
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirFullUnmodSpec.lean",
+      "sha256": "a5c9626a87efad38791739f47f9b07b746ed56ba3b4f9235a068a8d76989cc74",
+      "size_bytes": 43991
+    },
+    {
+      "path": "trit-parity-results/compiler-aeneas-proof/MirTokenParser.lean",
+      "sha256": "93caad4bddbd451a9f5f8fdbde3a585b11c10c6f553cfb2aba2b8e221655808a",
+      "size_bytes": 16828
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r26-ctfe-parity.rs",
+      "sha256": "edb114c9624b36d6102a99852ad59c68b8abec34ff2d6b7e7445a7682937e464",
+      "size_bytes": 1570100
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r26-ctfe-rustc.log",
+      "sha256": "0f4d257c262da9e2256a9893c9939295f26efbf2c04316653304bbeafd50b02e",
+      "size_bytes": 397
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r26-mir-export-provenance.log",
+      "sha256": "27f9ce05aa29112118531163c0fb01340bd902ea9f4fd53a2f9d258822ba00f4",
+      "size_bytes": 3276
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r26-mir-full-axioms.log",
+      "sha256": "57b7c5380a539827adc46c7384a01049d6a6e88dd3a41939e117732182dc68ae",
+      "size_bytes": 5834
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r26-mir-full-typecheck.log",
+      "sha256": "a1b82c0e8ffec42b1eca65531a2a4293fc9af259dc2c83a346e66b021b1acb9f",
+      "size_bytes": 2587
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r26-miri-availability.log",
+      "sha256": "94b7b7cb80467c3fe0dd2d17c3d00f16e07e7ad21710ab26319e0bbbbf9bcd6e",
+      "size_bytes": 4514
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r26-parser-provenance.json",
+      "sha256": "ab63a7297a86083b9ae9a1eae87204cd66be053b3463442ea88874954def244f",
+      "size_bytes": 4878
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r26-parser-provenance.log",
+      "sha256": "733e9229a17d326473e874ecb0d1ba263b9be16b813ef29693d82dee8fc60573",
+      "size_bytes": 1554
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r26-rewrite-inlined-count-unknowns.mir",
+      "sha256": "e76d5ee7d3b1e08a02e36a47aa2f66c8ca845122e61e7ec5476ffbc8eeaa4014",
+      "size_bytes": 5439
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r26-ubcheck-cargo.toml",
+      "sha256": "037591100d3aecb0de5d1fc12414ff01b504564223ce44b5b7cf7b076140697e",
+      "size_bytes": 326
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r26-ubcheck-harness.rs",
+      "sha256": "585bb0daa5b3059e76387f4a5a8027147a984e81f787a040dd9be24576d0fa73",
+      "size_bytes": 2500
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r26-ubchecks-count-real-ws.log",
+      "sha256": "dfd7271d7c6205d6ea72522cfb26cd1dea4832fec2b516003526991af3d1573d",
+      "size_bytes": 1765
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r26-ubchecks-native-harness.log",
+      "sha256": "c85d7c50f65ad462415d2a9721ca72eceb4b4531986c30ad98d8488f65fa704e",
+      "size_bytes": 4282
+    },
+    {
+      "path": "trit-parity-results/compiler-research-r26-unmod-inlined-count-unknowns.mir",
+      "sha256": "ee9f66dead755f7c9eb8ed695e959a55c6673491f3e1423bbd73aab1d1c9595d",
+      "size_bytes": 15853
+    }
+  ],
+  "explicit_remaining_boundaries": [
+    "Official Miri is NOT installed in this offline toolchain; no official Miri Stacked/Tree Borrows run or semantic-equivalence proof with rustc/Miri was performed. Cross-checks are empirical UB-check runs and CTFE plus our own Lean fragment interpreter.",
+    "Equivalence holds inside our Lean fragment interpreter MirFull.evalBlocks on ASTs proven (by kernel by decide on 42 chunks + composition lemmas) to be the parse of real .mir text lines. It does NOT prove correctness of our parser on all of Rust MIR syntax (unsupported syntax returns none), does NOT prove parser String<->List Nat bridge inside the kernel (input is List (List Nat) ASCII codes; byte identity to .mir verified by script + SHA-256), and does NOT prove soundness of Charon/Aeneas or rustc's MIR inliner.",
+    "Parser skips only scope (with brace-depth tracking), let, debug, StorageLive/StorageDead markers and braces; assert diagnostic message payload tokens inside assert(...) after the condition are skipped structurally by parenthesis balance and are not stored in AST (assert failure code is PC_ASSERT_BASE + block label). Only StorageLive/StorageDead lifetime markers are elided (no computational or Drop semantics in our fragment); every non-Storage computational statement and terminator of both real functions (35 stmts/14 terms in FU, 23 stmts/10 terms in FR) is present in AST and executed (0 folded non-Storage statements).",
+    "Memory model is read-only MVal-slot association list at byte addresses (local slots written via setLocal); no mutable memory stores, allocator, pointer provenance/tag or Stacked/Tree Borrows aliasing model. Pointer byte addresses use Nat arithmetic (no 2^64 address wrap); Offset uses fixed u64 stride 8 bytes; fat pointer layout modeled as MVal.fat dataAddr lenW. Drop modeling records drop slot tags and sets dropS slots to undef, without executing user Drop::drop trait glue bodies (count_unknowns proven runs execute no drop blocks; drop execution is demonstrated on explicit test ASTs in our trace model).",
+    "Unwinding is modeled inside MirFull.evalBlocks via uContinue/uUnreachable/uBlock and .resume returning .panicked with code and cleanup/drop traces (proved executable on cross-function test ASTs); it is a formal model of unwind control flow, not Rust panic runtime / catch_unwind / std::panicking linkage, and has no unwinding through extern C ABI boundaries.",
+    "Remaining MIR arithmetic fact: on mathematical sum overflow (>= 2^64) real unmodified Sum panics while release while-rewrite wraps, so the two programs are equivalent only under non-overflow (sum < 2^64); for rewrite alone unconditional modular Nat equality holds. Option B other parts remain open: and_assign/or_assign zip/map closure MIR equivalence and unmodified-source Charon/Aeneas extraction pushback to unmodified Lean source (previous rounds' count_unknowns refinements remain on minimally adapted copies or pure List bridge), and full Charon/Aeneas translator soundness."
+  ]
+}
