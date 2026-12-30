@@ -2706,3 +2706,90 @@ baseline wrong 与编辑后 10 seeds 平均 `Δwrong = baseline_wrong − final_
 10 seeds；未测全模型三值化、Q/K/V/O 联合编辑、attention/FFN 端到端训练、
 其他 backbone（L12/BGE）真实前向、其他预算/正则或未触碰数据集；未做多重比较
 校正。STS16/STS14/STS15 标签均已暴露，本节仅为探索性层间比较，不外推部署。
+
+## 30. 跨 backbone 真实 Transformer 前向验证（L12 / BGE 末层 query，预注册，探索性）
+
+§27–§29 表明 `all-MiniLM-L6-v2` 的单层 query 三值结构编辑在真实前向下没有
+稳定跨层/跨数据集收益，末层 layer 5 退化最一致。本节把真实前向协议扩展到
+`all-MiniLM-L12-v2` 与 `BAAI/bge-small-en-v1.5`，先检验**末层 layer 11 query**
+的编辑是否在其他 backbone 上复现，并比较 block 与 lowrank；这是成本可控的
+跨 backbone 起点，不覆盖中早层。
+
+- **模型与池化**：`sentence-transformers/all-MiniLM-L12-v2` 使用官方 mean
+  pooling；`BAAI/bge-small-en-v1.5` 使用官方 CLS pooling（first token），两者均
+  L2 normalize。权重分别读取既有 `all-MiniLM-L12-v2.safetensors` 与
+  `bge-small-en-v1.5.safetensors`（config/tokenizer 从 HF 官方 ID 加载）。
+- **层与矩阵**：对每个 backbone 的
+  `encoder.layer.11.attention.self.query.weight`（384×384）复用 §27 冻结学生
+  协议：以该层 query 真实输入隐藏态按各自池化（L12 为 token hidden mask mean，
+  BGE 为 CLS token）得到 384 维句向量并 L2 normalize，训练 block（G=4,r=8）与
+  lowrank（rank 64），10 seeds（[7,11,23,37,53,71,89,101,131,151]）、100 步、
+  lr 0.01、weight decay 1.0、学生阈值 0.5、61 点学生阈值网格；不重选超参。
+  训练集为官方 STS-B train，评估为 STS16 test、STS14 test、STS15 test。
+- **真实前向**：baseline 为该层原始 query 权重逐行 absmean 三值化，final 为该
+  seed 编辑后的三值矩阵（同 row-absmean scale），bias 与其余权重保持 f32；从
+  layer 11 query 真实输入隐藏态跑 layer 11 真实 block，按对应池化得到句向量；
+  尾段前向须与完整模型输出一致。主阈值 `T_real` 按 §27 同一规则在该 backbone
+  的 STS-B train baseline 0.50–0.95 46 点网格上最小化 train wrong 选出（平手取
+  最接近 0.80 再取低值），对该 backbone 三个评估数据集冻结共用；不在评估数据
+  集调阈。
+- **读数**：每个 backbone/数据集/方法 10 seeds 与同 backbone baseline 配对比较
+  `Δwrong = baseline_wrong − final_wrong`，沿用 95% bootstrap CI、精确符号检验与
+  w/t/l；同时报告 balanced accuracy、positive 率、固定 0.5、0.50–0.95 网格均值、
+  Pearson/Spearman 与原始 f32 query reference；Rust 学生端 fixed 0.5 wrong 仅作
+  对照。不做多重比较校正。三个数据集标签均已暴露，本节仅为探索性跨 backbone
+  方向验证，不是未触碰确认，不外推部署；不覆盖 layer 0–10 或全模型三值化。
+
+### 30.1 结果
+
+两个 backbone 的末层 layer 11 query 真实前向结果（各自冻结阈值：L12 mean
+pooling `T_real=0.87`，STS-B train baseline wrong 1000；BGE CLS pooling
+`T_real=0.91`，baseline train wrong 858；`tail_vs_full_max_abs_diff=0.0`）：
+
+| 模型 / 池化 | 数据集 | baseline wrong | block Δwrong (w/t/l, p) | lowrank Δwrong (w/t/l, p) |
+| --- | --- | ---: | --- | --- |
+| L12 / mean | STS16 | 207 | −2.2 (0/0/10, p=0.0020) | −2.8 (0/1/9, p=0.0039) |
+| L12 / mean | STS14 | 831 | −11.9 (0/0/10, p=0.0020) | −17.1 (0/0/10, p=0.0020) |
+| L12 / mean | STS15 | 432 | −12.3 (0/0/10, p=0.0020) | −7.9 (0/0/10, p=0.0020) |
+| BGE / CLS | STS16 | 170 | −5.8 (0/0/10, p=0.0020) | −4.8 (0/0/10, p=0.0020) |
+| BGE / CLS | STS14 | 719 | −6.7 (0/0/10, p=0.0020) | −2.5 (2/1/7, p=0.1797) |
+| BGE / CLS | STS15 | 355 | −8.0 (0/0/10, p=0.0020) | −7.8 (0/0/10, p=0.0020) |
+
+- **末层负效应跨 backbone 复现**：L12 六组、BGE 五组均为 10/10 退化（唯一例外
+  BGE STS14 lowrank 2/1/7、p=0.1797，但点估计仍为 −2.5，95% CI [−4.7, 0.0]）；
+  没有任何 backbone × 数据集 × 方法组合出现正向真实前向收益。退化幅度在 STS14/
+  STS15 上达 L12 block −11.9/−12.3、lowrank −17.1/−7.9，BGE block −6.7/−8.0、
+  lowrank −2.5/−7.8；与 §29 L6 末层 layer 5（STS15 block −18.8、lowrank −20.6）
+  方向一致。
+- **balanced accuracy / 相关性**：L12 STS14 block 0.6748→0.6747、lowrank
+  0.6748→0.6729；L12 STS15 block 0.7248→0.7224、lowrank 0.7248→0.7256；
+  BGE STS16 block 0.8062→0.8019、lowrank 0.8062→0.8037；BGE STS15 block
+  0.7741→0.7726、lowrank 0.7741→0.7741；STS14 balanced 在 BGE 略升（0.7202→
+  0.7221/0.7236）但 wrong 仍增加，属类先验/阈值附近翻转。真实句向量相关性也
+  小幅下降（例如 L12 STS16 baseline Pearson/Spearman 0.7884/0.7988 降到
+  0.7817/0.7927 与 0.7813/0.7922；BGE STS16 0.8279/0.8486 降到 0.8251/0.8469
+  与 0.8250/0.8468）。
+- **固定 0.5 与网格**：固定 0.5 在全部 12 组均为负（L12 block −10.1/−19.9/−49.2、
+  lowrank −7.5/−19.2/−55.3；BGE block −2.1/−8.7/−17.8、lowrank −1.5/−8.1/−15.6）；
+  0.50–0.95 网格亦无稳定优于 baseline 的工作点（详见各模型
+  `summary_real_forward.json`）。原始 f32 query reference 与三值 baseline 接近
+  （L12 STS16 210/0.7494 对 baseline 207/0.7554；STS14 839/0.6691 对 831/0.6748；
+  STS15 431/0.7199 对 432/0.7248；BGE STS16 175/0.7969 对 170/0.8062；STS14 719/
+  0.7169 对 719/0.7202；STS15 365/0.7647 对 355/0.7741）。
+- **学生端代理再次失效**：L12 学生端 fixed 0.5 wrong 由 725.0 降至 256.5（block，
+  +468.5，10/0/0，p=0.0020）与 256.2（lowrank，+468.8，10/0/0）；BGE 由 402.0
+  降至 230.1（block，+171.9，10/0/0）与 221.5（lowrank，+180.5，10/0/0）。
+  学生端在所有 backbone/方法上均大幅改善，而真实末层前向一致退化。
+- **结论**：末层 query 三值结构编辑在 L12/BGE 上同样稳定有害，与 L6 末层一致；
+  真实前向的负效应不是 L6 特例。结合 §27–§29，单层 query 结构编辑在真实
+  Transformer 前向下没有可迁移正收益；学生端句向量代理与真实前向收益方向甚至
+  相反。后续若继续，应测试中早层跨 backbone（成本更高）、全模型/联合权重三值化
+  或真实 attention/FFN 端到端训练，而不是继续扩大单层 query 末层扫描。
+
+### 30.2 边界
+
+仅测 `all-MiniLM-L12-v2`（mean pooling）与 `BAAI/bge-small-en-v1.5`（CLS
+pooling）的 layer 11 query；未测 layer 0–10、其他池化组合（例如 BGE mean pooling
+消融）、其他 backbone、全模型三值化、Q/K/V/O 联合编辑、端到端真实 attention/FFN
+反传、其他预算/正则或未触碰数据集；未做多重比较校正。STS16/STS14/STS15 标签
+均已暴露，属探索性跨 backbone 末层验证，不是未触碰确认，不外推部署。
