@@ -3,3 +3,4 @@
 ### Translation
 - Added the English mirrors for docs/FORK-FLUSH.md, docs/DEVICE-ENV-MATRIX.md, and docs/HANDOFF-YARA-EXPR.md.
 - Added the English mirrors for docs/AGENT-TASK-GATE.md and docs/COUNT-EVOLUTION.md.
+- Added the English mirror for docs/TRACE-BACKENDS.md.
