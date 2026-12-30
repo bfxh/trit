@@ -1,10 +1,8 @@
 //! CPU-side synthesis and equivalence checking for NTVM-1 straight-line code.
 //!
-//! A [`Column`] is a lane-wise ternary function over the 27 rows
-//! `(x, y, z) ∈ {N, Z, P}³` at row index `9·code(x) + 3·code(y) + code(z)`,
-//! stored as two 27-bit planes `(pos, neg)` the same way a `TritWord` stores
-//! its 81 lanes. Every lane-wise NTVM-1 instruction lifts to bit operations on
-//! two columns, so one fragment is checked against all 27 inputs at once.
+//! A [`Column`] is a lane-wise ternary function over the 27 rows at row index
+//! `9·code(x) + 3·code(y) + code(z)`, stored as two 27-bit planes like a
+//! `TritWord`'s 81 lanes; lane-wise instructions lift to bit ops on columns.
 //!
 //! The 27 unary functions on a single trit are numbered
 //! `code(f(N)) + 3·code(f(Z)) + 9·code(f(P))` in `0..=26`. [`COMPOSE`] is the
@@ -15,7 +13,9 @@ use std::collections::HashSet;
 use super::asm::Op;
 use super::word::{MEM_WORDS, REGS, Trit};
 
+pub mod bool_net;
 pub mod bound;
+pub mod quick;
 
 /// Rows in a three-input truth table: `3³`.
 pub const ROWS: usize = 27;

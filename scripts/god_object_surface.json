@@ -3951,6 +3951,13 @@
     "crates/trit-machines/src/native/synth/bound.rs::impl::Pool": 0,
     "crates/trit-machines/src/native/synth/bound.rs::type::BoundReport": 6,
     "crates/trit-machines/src/native/synth/bound.rs::type::LayerRow": 4,
-    "crates/trit-machines/src/native/synth/bound.rs::type::Pool": 0
+    "crates/trit-machines/src/native/synth/bound.rs::type::Pool": 0,
+    "crates/trit-machines/src/native/synth/bool_net.rs::impl::BoolNetReport": 2,
+    "crates/trit-machines/src/native/synth/bool_net.rs::impl::SplitMix64": 0,
+    "crates/trit-machines/src/native/synth/bool_net.rs::type::BoolNetReport": 7,
+    "crates/trit-machines/src/native/synth/bool_net.rs::type::SplitMix64": 0,
+    "crates/trit-machines/src/native/synth/quick.rs::impl::QuickTable": 4,
+    "crates/trit-machines/src/native/synth/quick.rs::type::QuickFragment": 0,
+    "crates/trit-machines/src/native/synth/quick.rs::type::QuickTable": 0
   }
 }
