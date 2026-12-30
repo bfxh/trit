@@ -200,13 +200,14 @@
     "MirCharonSimOrInitBridge11XZeroNz",
     "MirCharonSimOrHbrEmptyZeroNz",
     "MirCharonSimOrHbrZeroObsTotal",
-    "MirCharonSimAndHbrZeroObsTotal"
+    "MirCharonSimAndHbrZeroObsTotal",
+    "MirCharonSimHbrFinalAllLengths"
   ],
-  "module_count": 199,
-  "total_theorems": 348,
-  "new_theorem_declarations": 349,
-  "distinct_theorem_names": 348,
-  "audited": 348,
+  "module_count": 200,
+  "total_theorems": 350,
+  "new_theorem_declarations": 351,
+  "distinct_theorem_names": 350,
+  "audited": 350,
   "all_std3_only": true,
   "non_std3_axioms": [],
   "sorryAx_present": false,
@@ -559,7 +560,9 @@
     "MirAlloc.or_total_lp10z_all0_dzero_nz",
     "MirAlloc.or_total_lp10z_all0_zero_nz",
     "MirAlloc.or_total_lp11z_all0_dzero_nz",
-    "MirAlloc.or_total_lp11z_all0_zero_nz"
+    "MirAlloc.or_total_lp11z_all0_zero_nz",
+    "MirAlloc.or_finalAllLengthsObsEvalFn_total",
+    "MirAlloc.and_finalAllLengthsObsEvalFn_total"
   ],
-  "note": "Axiom audit via #print axioms over all distinct theorem declarations in R38 modules. Previous round: 251 declarations / 250 distinct names in 123 modules; this increment: 98 new theorem declarations in 76 nz/zero-total modules (AuditNz, covering both zero-total interfaces and all nz bridges), cumulative 349 declarations / 348 distinct theorem names; all use only STD3 (propext/Classical.choice/Quot.sound) or no axioms; no sorryAx."
+  "note": "Axiom audit via #print axioms over all distinct theorem declarations in R38 modules. Previous round: 251 declarations / 250 distinct names in 123 modules; this increment: 98 new theorem declarations in 76 nz/zero-total modules (AuditNz, covering both zero-total interfaces and all nz bridges), cumulative 349 declarations / 348 distinct theorem names; all use only STD3 (propext/Classical.choice/Quot.sound) or no axioms; no sorryAx. Increment: MirCharonSimHbrFinalAllLengths adds 2 theorem declarations (or/and finalAllLengthsObsEvalFn_total), audited via AuditFinalAll with STD3-only; cumulative updated accordingly."
 }

@@ -2,19 +2,19 @@
   "round": 38,
   "date": "2026-12-30",
   "kind": "compiler-research-r38-receipt",
-  "status": "observational state-level bridge landed for bb/p10/p01/p11 on both or_assign and and_assign; empty-length n1=0 closed for bb plus double-zero/single-zero for both bitLen % 64 = 0 and bitLen % 64 != 0 (nz modules), and assembled into dedicated zero-capacity total observational interfaces on both sides; 199 new formal Lean files staged and axiom-audited; literal hbr premise not instantiated",
+  "status": "observational state-level bridge landed for bb/p10/p01/p11 on both or_assign and and_assign; empty-length n1=0 closed for bb plus double-zero/single-zero for both bitLen % 64 = 0 and bitLen % 64 != 0 (nz modules), and assembled into dedicated zero-capacity total observational interfaces on both sides; 199 new formal Lean files staged and axiom-audited; literal hbr premise not instantiated ; added unified all-lengths final dispatch MirCharonSimHbrFinalAllLengths (or/and_finalAllLengthsObsEvalFn_total)",
   "main_loop_w_invariant_proved": true,
   "main_loop_w_invariant_scope": "cEval-side only (did12 and did13)",
   "whole_function_evalfn_bridge_proved": false,
   "hbr_premise_instantiated": false,
   "observational_bridge_state_level_proved": true,
   "empty_length_n1_zero_bridge_proved": true,
-  "new_lean_modules": 199,
-  "new_theorem_declarations": 349,
-  "distinct_theorem_names": 348,
+  "new_lean_modules": 200,
+  "new_theorem_declarations": 351,
+  "distinct_theorem_names": 350,
   "sim_axiom_audit": {
     "all_std3_only": true,
-    "audited": 348,
+    "audited": 350,
     "sorryAx_present": false,
     "non_std3_axioms": [],
     "summary_file": "trit-parity-results/compiler-research-r38-sim-axiom-audit.json"
@@ -22,7 +22,7 @@
   "clean_rebuild": {
     "ok": true,
     "clean_dir": "F:\\r38-staging-r38",
-    "module_count": 200,
+    "module_count": 201,
     "json": "trit-parity-results/compiler-research-r38-clean-rebuild.json"
   },
   "new_results_files": [
@@ -35,7 +35,7 @@
   "updated_docs": [
     "C:\\Users\\lbx13\\Doubao\\chats\\2026-12-28\\new-chat-23\\R38-hbr-observational-bridge.md"
   ],
-  "new_lean_files_manifest_entry_count": 199,
+  "new_lean_files_manifest_entry_count": 200,
   "modified_lean_files_manifest_entry_count": 1,
   "whole_function_evalfn_obs_bridge_proved": true,
   "whole_function_obs_bridge_theorems": [
@@ -103,5 +103,11 @@
     "MirCharonSimAndHbrEmptyDzeroNz.and_p11_empty_dzero_cEvalBody_outcomeLookupEq_evalFn_nz",
     "MirCharonSimAndHbrEmptyZeroNz.and_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn_nz",
     "MirCharonSimAndHbrEmptyZeroNz.and_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn_nz"
-  ]
+  ],
+  "final_interface_all_lengths_proved": true,
+  "final_interface_all_lengths_theorems": [
+    "MirCharonSimHbrFinalAllLengths.or_finalAllLengthsObsEvalFn_total",
+    "MirCharonSimHbrFinalAllLengths.and_finalAllLengthsObsEvalFn_total"
+  ],
+  "final_interface_all_lengths_scope": "if ones1.length = 0 then dedicated zero-capacity observational interface *_initShapeConclZeroObsEvalFn else promoted positive-capacity observational interface (*_initShapeConclObsEvalFn / initShapeConclObsEvalFn); total over all shapes bb/p10/p01/p11 and both bitLen%64=0 and !=0."
 }

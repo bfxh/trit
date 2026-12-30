@@ -2,7 +2,7 @@
   "round": 38,
   "date": "2026-12-30",
   "clean_dir": "F:\\r38-staging-r38",
-  "note": "123 previously clean-built R38 formal modules plus 76 new bitLen % 64 != 0 (nz) zero-capacity chain/bridge modules and zero-capacity total observation interfaces; the 76 new modules were compiled from staged copies into the same staging out directory (incremental over the R38 clean staging out); MirCharonSimAndOrAll was recompiled with 319 import lines; all 76 new modules and MirCharonSimAndOrAll rc=0/warns=0; prior R37/R35/R34..R29 formal oleans used as read-only dependencies; no dev sim_src probes imported into the formal package",
+  "note": "123 previously clean-built R38 formal modules plus 76 new bitLen % 64 != 0 (nz) zero-capacity chain/bridge modules and zero-capacity total observation interfaces; the 76 new modules were compiled from staged copies into the same staging out directory (incremental over the R38 clean staging out); MirCharonSimAndOrAll was recompiled with 319 import lines; all 76 new modules and MirCharonSimAndOrAll rc=0/warns=0; prior R37/R35/R34..R29 formal oleans used as read-only dependencies; no dev sim_src probes imported into the formal package Final all-lengths dispatch module MirCharonSimHbrFinalAllLengths was compiled rc=0/warns=0; MirCharonSimAndOrAll recompiled with 320 import lines rc=0/warns=0 (incremental over the same staged clean out).",
   "modules": [
     "MirCharonSimHbrObs",
     "MirCharonSimAndHbrValue",
@@ -203,9 +203,10 @@
     "MirCharonSimOrInitBridge11XZeroNz",
     "MirCharonSimOrHbrEmptyZeroNz",
     "MirCharonSimOrHbrZeroObsTotal",
-    "MirCharonSimAndHbrZeroObsTotal"
+    "MirCharonSimAndHbrZeroObsTotal",
+    "MirCharonSimHbrFinalAllLengths"
   ],
-  "module_count": 200,
+  "module_count": 201,
   "all_rc0": true,
   "all_warns0": true,
   "per_module_rc": {
@@ -408,7 +409,8 @@
     "MirCharonSimOrInitBridge11XZeroNz": 0,
     "MirCharonSimOrHbrEmptyZeroNz": 0,
     "MirCharonSimOrHbrZeroObsTotal": 0,
-    "MirCharonSimAndHbrZeroObsTotal": 0
+    "MirCharonSimAndHbrZeroObsTotal": 0,
+    "MirCharonSimHbrFinalAllLengths": 0
   },
   "per_module_warnings": {
     "MirCharonSimHbrObs": 0,
@@ -610,6 +612,7 @@
     "MirCharonSimOrInitBridge11XZeroNz": 0,
     "MirCharonSimOrHbrEmptyZeroNz": 0,
     "MirCharonSimOrHbrZeroObsTotal": 0,
-    "MirCharonSimAndHbrZeroObsTotal": 0
+    "MirCharonSimAndHbrZeroObsTotal": 0,
+    "MirCharonSimHbrFinalAllLengths": 0
   }
 }

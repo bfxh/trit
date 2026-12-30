@@ -2,9 +2,9 @@
   "date": "2026-12-30",
   "round": 38,
   "stage_label": "R38 observational hbr bridge: four-shape state-level OutcomeLookupEq bridges on both or_assign and and_assign sides, double-zero and single-zero (bitLen % 64 = 0) empty-length bridges, bitLen % 64 != 0 nz empty-length chains/bridges, and zero-capacity total observation interfaces for ones1.length = 0 on both sides; formalized under MirCharonSim* modules; staged compiled and axiom-audited; literal hbr remains open and is machine-refuted on bb",
-  "title": "R38: state-level observational bridge from cEvalBody to evalFn across bb/p10/p01/p11 on both or_assign (did13) and and_assign (did12), empty-length n1=0 chains for both bitLen % 64 = 0 and != 0 via double-zero/single-zero and nz modules, and dedicated zero-capacity total interface; 199 new formal Lean files, 349 theorem declarations / 348 distinct names audited STD3-only; literal hbr premise not instantiated",
+  "title": "R38: state-level observational bridge from cEvalBody to evalFn across bb/p10/p01/p11 on both or_assign (did13) and and_assign (did12), empty-length n1=0 chains for both bitLen % 64 = 0 and != 0 via double-zero/single-zero and nz modules, and dedicated zero-capacity total interface; 200 new formal Lean files, 351 theorem declarations / 350 distinct names audited STD3-only; literal hbr premise not instantiated",
   "new_lean_files": {
-    "count": 199,
+    "count": 200,
     "files": [
       "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrObs.lean",
       "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrValue.lean",
@@ -204,17 +204,18 @@
       "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge11XZeroNz.lean",
       "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrEmptyZeroNz.lean",
       "trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrZeroObsTotal.lean",
-      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrZeroObsTotal.lean"
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrZeroObsTotal.lean",
+      "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrFinalAllLengths.lean"
     ]
   },
   "modified_lean_files": [
     "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndOrAll.lean"
   ],
   "theorem_audit": {
-    "new_theorem_declarations": 349,
-    "distinct_theorem_names": 348,
-    "total_theorems": 348,
-    "audited": 348,
+    "new_theorem_declarations": 351,
+    "distinct_theorem_names": 350,
+    "total_theorems": 350,
+    "audited": 350,
     "all_std3_only": true,
     "non_std3_axioms": [],
     "sorryAx_present": false,
@@ -222,10 +223,10 @@
   },
   "clean_rebuild": {
     "clean_dir": "F:\\r38-staging-r38",
-    "module_count": 200,
+    "module_count": 201,
     "all_rc0": true,
     "all_warns0": true,
-    "note": "123 previously clean-built R38 formal modules plus 76 new bitLen % 64 != 0 (nz) zero-capacity chain/bridge modules and zero-capacity total observation interfaces; the 76 new modules were compiled from staged copies into the same staging out directory (incremental over the R38 clean staging out); MirCharonSimAndOrAll was recompiled with 319 import lines; all 76 new modules and MirCharonSimAndOrAll rc=0/warns=0; prior R37/R35/R34..R29 formal oleans used as read-only dependencies; no dev sim_src probes imported into the formal package"
+    "note": "123 previously clean-built R38 formal modules plus 76 new bitLen % 64 != 0 (nz) zero-capacity chain/bridge modules and zero-capacity total observation interfaces; the 76 new modules were compiled from staged copies into the same staging out directory (incremental over the R38 clean staging out); MirCharonSimAndOrAll was recompiled with 319 import lines; all 76 new modules and MirCharonSimAndOrAll rc=0/warns=0; prior R37/R35/R34..R29 formal oleans used as read-only dependencies; no dev sim_src probes imported into the formal package Final all-lengths dispatch module MirCharonSimHbrFinalAllLengths was compiled rc=0/warns=0; MirCharonSimAndOrAll recompiled with 320 import lines rc=0/warns=0 (incremental over the same staged clean out)."
   },
   "observational_bridge_coverage": {
     "or_assign": [
@@ -361,7 +362,13 @@
     "empty_length_n1_zero_nz_or_bridge_proved": true,
     "empty_length_n1_zero_nz_and_bridge_proved": true,
     "empty_length_n1_zero_nz_or_bridge_scope": "or_assign empty-length ones1.length=0 under bitLen % 64 != 0: p01 (dzero, ws2 arbitrary), p10/p11 (dzero ws1.length=0 or single-zero ws1.length!=0); returns exists f0 forall F>=f0 OutcomeLookupEq (cEvalBody ...) (evalFn ...).",
-    "empty_length_n1_zero_nz_and_bridge_scope": "and_assign empty-length ones1.length=0 under bitLen % 64 != 0: p01 (dzero, ws2 arbitrary), p10/p11 (dzero ws1.length=0 or single-zero ws1.length!=0); returns exists f0 forall F>=f0 OutcomeLookupEq (cEvalBody ...) (evalFn ...)."
+    "empty_length_n1_zero_nz_and_bridge_scope": "and_assign empty-length ones1.length=0 under bitLen % 64 != 0: p01 (dzero, ws2 arbitrary), p10/p11 (dzero ws1.length=0 or single-zero ws1.length!=0); returns exists f0 forall F>=f0 OutcomeLookupEq (cEvalBody ...) (evalFn ...).",
+    "final_interface_all_lengths_proved": true,
+    "final_interface_all_lengths_theorems": [
+      "MirCharonSimHbrFinalAllLengths.or_finalAllLengthsObsEvalFn_total",
+      "MirCharonSimHbrFinalAllLengths.and_finalAllLengthsObsEvalFn_total"
+    ],
+    "final_interface_all_lengths_scope": "if ones1.length = 0 then dedicated zero-capacity observational interface *_initShapeConclZeroObsEvalFn else promoted positive-capacity observational interface (*_initShapeConclObsEvalFn / initShapeConclObsEvalFn); total over all shapes bb/p10/p01/p11 and both bitLen%64=0 and !=0."
   },
   "open_items": [
     "Literal MState equality hbr (cEvalBody = evalFn) is false on bb due to nested shadowed setLocal; only the state-level observational bridge and whole-function observational bridge are available.",
@@ -398,7 +405,11 @@
     "MirCharonSimAndHbrEmptyDzeroNz.and_p01_empty_dzero_cEvalBody_outcomeLookupEq_evalFn_nz",
     "MirCharonSimAndHbrEmptyDzeroNz.and_p11_empty_dzero_cEvalBody_outcomeLookupEq_evalFn_nz",
     "MirCharonSimAndHbrEmptyZeroNz.and_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn_nz",
-    "MirCharonSimAndHbrEmptyZeroNz.and_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn_nz"
+    "MirCharonSimAndHbrEmptyZeroNz.and_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn_nz",
+    "MirCharonSimHbrFinalAllLengths.or_finalAllLengthsObsEvalFn_total",
+    "MirCharonSimHbrFinalAllLengths.and_finalAllLengthsObsEvalFn_total",
+    "MirCharonSimHbrFinalAllLengths.or_finalAllLengthsObsEvalFn",
+    "MirCharonSimHbrFinalAllLengths.and_finalAllLengthsObsEvalFn"
   ],
   "final_interface": {
     "module": "MirCharonSimHbrFinal",
@@ -406,7 +417,13 @@
       "or_final_initShapeConclObsEvalFn_total",
       "and_final_initShapeConclObsEvalFn_total"
     ],
-    "scope": "ones1.length != 0: via MirCharonSimHbrFinal or/and_final_initShapeConclObsEvalFn_total; bb empty-length: via MirCharonSimHbrObsAlign.or/and_bb_empty_initShapeConclObsEvalFn; full ones1.length=0 (all shapes, bitLen % 64 = 0 and != 0): via dedicated zero-capacity total interfaces MirCharonSimOrHbrZeroObsTotal.or_initShapeConclZeroObsEvalFn_total and MirCharonSimAndHbrZeroObsTotal.and_initShapeConclZeroObsEvalFn_total (not merged into the old positive-capacity initShapeConclObsEvalFn definition because its n1=0 branch is semantically mismatched by cModelWithCapacity_ok_zero).",
-    "note": "Old literal MirCharonSimOrEvalFnAlign/And modules are retained unchanged as historical interfaces. Dedicated zero-capacity interfaces *_initShapeConclZeroObsEvalFn close n1=0 across all shapes and both alignment cases."
+    "scope": "ones1.length != 0: via MirCharonSimHbrFinal or_final_initShapeConclObsEvalFn_total / and_final_initShapeConclObsEvalFn_total; ones1.length = 0: via MirCharonSimOrHbrZeroObsTotal.or_initShapeConclZeroObsEvalFn_total / MirCharonSimAndHbrZeroObsTotal.and_initShapeConclZeroObsEvalFn_total; all lengths unified single entry: MirCharonSimHbrFinalAllLengths.or_finalAllLengthsObsEvalFn_total / and_finalAllLengthsObsEvalFn_total dispatching on ones1.length = 0 (old positive-capacity initShapeConclObsEvalFn n1=0 branch not claimed due cModelWithCapacity_ok_zero).",
+    "note": "Old literal MirCharonSimOrEvalFnAlign/And modules are retained unchanged as historical interfaces. Dedicated zero-capacity interfaces *_initShapeConclZeroObsEvalFn close n1=0 across all shapes and both alignment cases. A new additive all-lengths dispatch layer MirCharonSimHbrFinalAllLengths now exposes one entry per side covering both zero and nonzero ones1.length without altering the old positive-capacity definition.",
+    "all_lengths_interface": "MirCharonSimHbrFinalAllLengths.or_finalAllLengthsObsEvalFn (or) / MirCharonSimHbrFinalAllLengths.and_finalAllLengthsObsEvalFn (and)",
+    "all_lengths_total_theorems": [
+      "MirCharonSimHbrFinalAllLengths.or_finalAllLengthsObsEvalFn_total",
+      "MirCharonSimHbrFinalAllLengths.and_finalAllLengthsObsEvalFn_total"
+    ],
+    "all_lengths_scope": "if ones1.length = 0 then dedicated zero-capacity observational interface *_initShapeConclZeroObsEvalFn else promoted positive-capacity observational interface (*_initShapeConclObsEvalFn / initShapeConclObsEvalFn); total over all shapes bb/p10/p01/p11 and both bitLen%64=0 and !=0."
   }
 }

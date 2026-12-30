@@ -998,6 +998,11 @@
       "sim_source": "_and_zero_obs_total.lean",
       "formal_module": "MirCharonSimAndHbrZeroObsTotal",
       "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrZeroObsTotal.lean"
+    },
+    {
+      "sim_source": "_hbr_final_all_lengths.lean",
+      "formal_module": "MirCharonSimHbrFinalAllLengths",
+      "formal_file": "trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrFinalAllLengths.lean"
     }
   ],
   "import_rewrites": {
@@ -1135,7 +1140,7 @@
     "_andtail01": "MirCharonSimAndTail01",
     "_andtailp": "MirCharonSimAndTailP"
   },
-  "unified_import": "MirCharonSimAndOrAll (123 previous R38 imports + 76 new nz/zero-total imports = 319 import lines)",
+  "unified_import": "MirCharonSimAndOrAll (123 previous + 76 nz/zero-total + 1 all-lengths final dispatch = 320 import lines)",
   "key_theorems": [
     "MirCharonSimOrHbrObs.or_bb_cEvalBody_lookupEq_evalFn",
     "MirCharonSimOrHbrObs.or_p10_cEvalBody_lookupEq_evalFn",
@@ -1178,7 +1183,11 @@
     "MirCharonSimAndHbrEmptyDzeroNz.and_p01_empty_dzero_cEvalBody_outcomeLookupEq_evalFn_nz",
     "MirCharonSimAndHbrEmptyDzeroNz.and_p11_empty_dzero_cEvalBody_outcomeLookupEq_evalFn_nz",
     "MirCharonSimAndHbrEmptyZeroNz.and_p10_empty_zero_cEvalBody_outcomeLookupEq_evalFn_nz",
-    "MirCharonSimAndHbrEmptyZeroNz.and_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn_nz"
+    "MirCharonSimAndHbrEmptyZeroNz.and_p11_empty_zero_cEvalBody_outcomeLookupEq_evalFn_nz",
+    "MirCharonSimHbrFinalAllLengths.or_finalAllLengthsObsEvalFn_total",
+    "MirCharonSimHbrFinalAllLengths.and_finalAllLengthsObsEvalFn_total",
+    "MirCharonSimHbrFinalAllLengths.or_finalAllLengthsObsEvalFn",
+    "MirCharonSimHbrFinalAllLengths.and_finalAllLengthsObsEvalFn"
   ],
   "final_interface": "MirCharonSimHbrFinal (observational EvalFnAlign interface promoted; old literal modules retained as historical interfaces); standalone double-zero and single-zero or_assign empty bridges in MirCharonSimOrHbrEmptyDzero / MirCharonSimOrHbrEmptyZero; full n1=0 interface still open"
 }
