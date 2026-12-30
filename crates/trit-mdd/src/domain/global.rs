@@ -22,7 +22,7 @@ impl Packing {
     /// 编号是**层 0 最低位**的混合基数：第 `k` 层的层内序号占
     /// `∏_{j<k} radix(j)` 位起的一段，层内再按槽位基数展开。层内序号用
     /// [`Ternary::index`]（`False = 0`、`Unknown = 1`、`True = 2`），与
-    /// [`Level::encode`] / [`Level::decode`] 同一套编码。
+    /// [`super::Level::encode`] / [`super::Level::decode`] 同一套编码。
     ///
     /// **与 [`trit_eval::assignment_index`] 是两套不同的编码**：后者是纯三进制且
     /// `Unknown = 2`。两者在 `False` / `True` 上同号，在 `Unknown` 上差一——所以
