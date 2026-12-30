@@ -556,5 +556,41 @@
     "pkg": "trit-viz",
     "target": "test:advanced_slices",
     "filter": "plot3d_orthoslices_colorbar_and_final_color_map_render"
+  },
+  {
+    "name": "viz: 斜切面三线性采样退化为最近格点",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/plane.rs",
+    "old": "fraction[axis] = coordinate - low[axis] as f64;",
+    "new": "fraction[axis] = 0.0;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_slice_plane",
+    "filter": "slice_plane_oblique_interpolates_trilinear"
+  },
+  {
+    "name": "viz: 斜切面边界裁剪失效",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/plane.rs",
+    "old": "let clipped = clip_convex(&cell, &polygon, eps);",
+    "new": "let clipped = cell.to_vec();",
+    "pkg": "trit-viz",
+    "target": "test:advanced_slice_plane",
+    "filter": "slice_plane_oblique_interpolates_trilinear"
+  },
+  {
+    "name": "viz: 斜切面显式值域被忽略",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/plane.rs",
+    "old": "let range = self.color_range.or(self.volume_options.value_range);",
+    "new": "let range = None;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_slice_plane",
+    "filter": "plot3d_with_slice_plane_renders_and_uses_color_range"
+  },
+  {
+    "name": "viz: 斜切面法向未归一化",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/plane.rs",
+    "old": "volume.validate()?;\n        let normal = unit_normal(&self.normal)?;",
+    "new": "volume.validate()?;\n        let normal = self.normal;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_slice_plane",
+    "filter": "slice_plane_validation_and_miss"
   }
 ]
