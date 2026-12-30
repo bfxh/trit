@@ -104,6 +104,10 @@
       "source_sha256": "3bd686ff29e37aa233632f5aed01f99be9c5c9cd1f708cbdd78865f9335bea76",
       "target_sha256": "1790150b9f2dc04ef9bef40ee7ca061abedd067233b93f8f5b844f779394f58d"
     },
+    "docs/engineering/AGENT-TEXT-GUARD.md": {
+      "source_sha256": "4f2772200fe62e8acbbddb141d62be4a818153e7b862a8e0766a04a6594695e7",
+      "target_sha256": "fd0c1aa6db859acb65f68b4e7acd984a3800ab87cf32713e05377d244d9228dc"
+    },
     "docs/engineering/CI-CD.md": {
       "source_sha256": "bbeb4db5928309e2c18373d58cc2fc5319f9db393da8f014a24460eefa631fe2",
       "target_sha256": "59a5969fc67832a17a488321d938e95904ca143483609aa84ce681b6b4811ddc"
@@ -151,6 +155,10 @@
     "docs/engineering/TERNARY-BIAS-AUDIT.md": {
       "source_sha256": "33ff21f2beba1778d67bbd33461db4c152c79494d8da3099be2590fd746496ac",
       "target_sha256": "4d446abc8f04a4fa47dd80114d726005ebd12120607943172f9e79dd3ad82b5e"
+    },
+    "docs/engineering/VCS-BRANCH-ISSUES.md": {
+      "source_sha256": "b98236f3173a66058d7a3b2061dea326c4340a8dd04191a9a84e080552abbcd4",
+      "target_sha256": "54e8590f785059646caef5d478e43ebfdb23ac2e29eaec0fafea6abe5caace50"
     },
     "docs/engineering/WORK-BENCH.md": {
       "source_sha256": "14b69a9656d502b1d5b5247ec10d7c1dbc4a3e2849ccb43811b74d1d3b1a1c77",
