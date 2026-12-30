@@ -1,6 +1,7 @@
 mod draw;
 
 use super::Plot1D;
+use crate::ext::advanced::Plot3D;
 use crate::ext::advanced::npy::NpyArray;
 use crate::ext::advanced::text::{TextAlign, TextStyle, draw_text};
 use crate::ext::advanced::ttf::Font;
@@ -90,26 +91,22 @@ impl Heatmap {
         }
         Self::new(width, height, shape[0], shape[1], array.data().to_vec())
     }
-
     /// 设置标题。
     pub fn with_title(mut self, title: impl Into<String>) -> Self {
         self.title = title.into();
         self
     }
-
     /// 设置横轴和纵轴标题。
     pub fn with_labels(mut self, x_label: impl Into<String>, y_label: impl Into<String>) -> Self {
         self.x_label = x_label.into();
         self.y_label = y_label.into();
         self
     }
-
     /// 设置背景色。
     pub fn with_background(mut self, background: Color) -> Self {
         self.background = background;
         self
     }
-
     /// 设置色图。
     pub fn with_color_map(mut self, color_map: impl Into<ColorMap>) -> Self {
         self.color_map = color_map.into();
@@ -210,6 +207,8 @@ pub enum PanelContent {
     Curve(Plot1D),
     /// 2D 热力图面板。
     Heatmap(Heatmap),
+    /// 3D 场景/体渲染面板。
+    Plot3D(Box<Plot3D>),
 }
 
 /// 多子图版式中的一个面板及其角标。
@@ -393,6 +392,7 @@ impl Figure {
                     cell.height = cell_height;
                     cell.render(font, style)?
                 }
+                PanelContent::Plot3D(plot) => plot.in_cell(cell_width, cell_height, font, style)?,
             };
             blit(&mut image, &rendered, x, y);
             if !panel.label.is_empty() {
