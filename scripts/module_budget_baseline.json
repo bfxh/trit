@@ -10391,6 +10391,10 @@
       "lines": 60
     },
     {
+      "file": "crates/trit-viz/examples/mesh_export.rs",
+      "lines": 22
+    },
+    {
       "file": "crates/trit-viz/examples/plot3d.rs",
       "lines": 122
     },
@@ -10457,6 +10461,10 @@
     {
       "file": "crates/trit-viz/src/ext/advanced/export.rs",
       "lines": 208
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
+      "lines": 265
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/feature_gate.rs",
@@ -10601,6 +10609,10 @@
     {
       "file": "crates/trit-viz/tests/advanced_heatmap.rs",
       "lines": 328
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_mesh_export.rs",
+      "lines": 270
     },
     {
       "file": "crates/trit-viz/tests/advanced_npy_curves.rs",
