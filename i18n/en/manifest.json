@@ -112,6 +112,14 @@
       "source_sha256": "4f2772200fe62e8acbbddb141d62be4a818153e7b862a8e0766a04a6594695e7",
       "target_sha256": "fd0c1aa6db859acb65f68b4e7acd984a3800ab87cf32713e05377d244d9228dc"
     },
+    "docs/engineering/AUTO-UPDATE.md": {
+      "source_sha256": "7f3c4f79e3cd94426afe89becb40be45f90fb43d92fe2fa13da34016bf98b615",
+      "target_sha256": "bf69d3536366a3eeef9a936bca8d08df8269c571476c01732978ed3e9967af89"
+    },
+    "docs/engineering/BUILD-PERF.md": {
+      "source_sha256": "d70c89a8cb658ad891c473153db01b1886d18a1842446e08ab286a74623a4671",
+      "target_sha256": "e2f7e79a0314bf2b938ee18783ea1aff29b2d29a2c2612f7a72ae25e0f9597c4"
+    },
     "docs/engineering/CI-CD.md": {
       "source_sha256": "bbeb4db5928309e2c18373d58cc2fc5319f9db393da8f014a24460eefa631fe2",
       "target_sha256": "59a5969fc67832a17a488321d938e95904ca143483609aa84ce681b6b4811ddc"
@@ -131,6 +139,10 @@
     "docs/engineering/ENGINE-PROOF-MATRIX.md": {
       "source_sha256": "a18a4574ffa4ad6a485d6055a5c1c39b52083fe5b3e25c4e2af4b6b4627f04af",
       "target_sha256": "ff702f48e27eb8af677bcfc6653512c328629e926fb27125cc513595353b1d1c"
+    },
+    "docs/engineering/FRONTEND-VERIFICATION.md": {
+      "source_sha256": "1b122eb0c745b0fe9d434fe175724c8690e1385bf3aa6a3ae86658e817d1ed77",
+      "target_sha256": "68394e035cacab122fb5d4d40b427ddb0001a9c427ed74e728a128277059f521"
     },
     "docs/engineering/GIT-LOW-CONFLICT.md": {
       "source_sha256": "ac4e3ddd06b09fedcf91bfe13ab724ee93493d8eb1cef8e08a54e9094a1c3914",
@@ -171,6 +183,10 @@
     "docs/engineering/VCS-BRANCH-ISSUES.md": {
       "source_sha256": "b98236f3173a66058d7a3b2061dea326c4340a8dd04191a9a84e080552abbcd4",
       "target_sha256": "54e8590f785059646caef5d478e43ebfdb23ac2e29eaec0fafea6abe5caace50"
+    },
+    "docs/engineering/VERIFICATION.md": {
+      "source_sha256": "54c39dd400aea3f711274573d501a7de7d4fac0b82506a4259f0bd66c725f204",
+      "target_sha256": "80ade51b23d5a8bccfd0f27257e5406b91d1ca07236eb4f9ebd39b86c189ad39"
     },
     "docs/engineering/WORK-BENCH.md": {
       "source_sha256": "14b69a9656d502b1d5b5247ec10d7c1dbc4a3e2849ccb43811b74d1d3b1a1c77",
