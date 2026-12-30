@@ -56,6 +56,22 @@
       "source_sha256": "f2d5ee58ba7eb3e70988bc492fbdb760414f21d72230e9deb4bff8e57a3de3d5",
       "target_sha256": "0263b53b36a0b6ae6116b9d9e70035fa992a7b92399a84677c1f94c185b71512"
     },
+    "docs/engineering/AGENT-BENCH.md": {
+      "source_sha256": "5e9d53d7ea095af5c1e0f1a486d534d75413806a920ed3c63e7b7f7283d6b5a1",
+      "target_sha256": "ecfcb6f25ca53d75a8e7e6d2e08309d60bde16193b9bf9f4e27f76d2c03998e7"
+    },
+    "docs/engineering/AGENT-COMPLETION-PROVENANCE.md": {
+      "source_sha256": "394f05ecbbf0eecd5903c47f63cac538f20289db49a2e9eb03aa518931bd9d64",
+      "target_sha256": "5b450fa27bbcfbb49acc9ef80cbbc3f17b6f80968dd6131ad12a78b2b7593084"
+    },
+    "docs/engineering/AGENT-CONTEXT-SEARCH.md": {
+      "source_sha256": "00e47b12857dd4ab390c0bb9e3250a27f11dbfcef0fd26c5c5b24d2b03cad8c9",
+      "target_sha256": "0253531d9c546bdfbb338c29b36ef50c4bcd85efb86de471e168fdaef0c579c5"
+    },
+    "docs/engineering/AGENT-DELIVERY.md": {
+      "source_sha256": "23e477abe3f12a5bc58f33491d8486ccb551029121ae5a21c9190677c09a5603",
+      "target_sha256": "9fc9e22e91b336320039716f66a76c41e1dd83064e932d39fc2abc1e0e78beb6"
+    },
     "docs/engineering/AGENT-METRICS.md": {
       "source_sha256": "0468930e536e2006c7dc004dce57761faf05d3a4d998bd6424cf49d21ac192f6",
       "target_sha256": "8c32cd3f7216f30f277bc39bf8dc24ffeee7a72fe3c5c54edc0ed88ad7059302"
@@ -87,6 +103,10 @@
     "docs/engineering/PROOF-TOUCH-GUARD.md": {
       "source_sha256": "916202b1a496a5cd450eb9ce2f52cfad8afe6993b175d525b2403310a63fddc1",
       "target_sha256": "f5de715ff41453228d3c9eda0344abc61f9c34d1d5f3fba9a513445bc0c74ea8"
+    },
+    "docs/engineering/RUST-UPDATES.md": {
+      "source_sha256": "9e4bf67c76dceb14dd557b2059c7bf87ca790e7eef6086a0c4fa70c3cb486112",
+      "target_sha256": "f7fac8ea52444fca70b82036e29a7d606fe3fc216df9616de2461e697b6f1ca9"
     },
     "docs/engineering/TERNARY-BIAS-AUDIT.md": {
       "source_sha256": "33ff21f2beba1778d67bbd33461db4c152c79494d8da3099be2590fd746496ac",
