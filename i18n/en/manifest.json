@@ -116,6 +116,10 @@
       "source_sha256": "d0215fa71194fd44cc09cc9b97bfc32377f07e5a337f16afabc9b5cb55bdf93a",
       "target_sha256": "1d3f5923dcf974d887d89b2ae03269cba8160b09784cf8c606d2d332e46f8407"
     },
+    "docs/engineering/DOCTOR-V2.md": {
+      "source_sha256": "2d414d799f5fdf86bfcd6fda4aa9f13a367223b223a7f2c36866182d1455256f",
+      "target_sha256": "d31d770a43413a8dfa8bb907726d73e2ca20a1c322139d2b5f2875ddc160a4b3"
+    },
     "docs/engineering/GPU-TEST-VECTORS.md": {
       "source_sha256": "4cfafc448379f385369e2db26fb138e29365b143aca6af91db992bcd6cc8e93b",
       "target_sha256": "de9381bbd5dd07bb328e16ee44bf496293881d5aee83052af3acea4f975a67c3"
