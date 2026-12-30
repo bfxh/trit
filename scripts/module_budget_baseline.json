@@ -10383,6 +10383,10 @@
       "lines": 128
     },
     {
+      "file": "crates/trit-viz/examples/volume.rs",
+      "lines": 79
+    },
+    {
       "file": "crates/trit-viz/src/camera.rs",
       "lines": 251
     },
@@ -10396,7 +10400,7 @@
     },
     {
       "file": "crates/trit-viz/src/ext/advanced.rs",
-      "lines": 30
+      "lines": 20
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/clip.rs",
@@ -10451,8 +10455,16 @@
       "lines": 136
     },
     {
+      "file": "crates/trit-viz/src/ext/advanced/plot3d.rs",
+      "lines": 351
+    },
+    {
       "file": "crates/trit-viz/src/ext/advanced/ply_binary.rs",
       "lines": 328
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/public_api.rs",
+      "lines": 22
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/shading.rs",
@@ -10469,6 +10481,14 @@
     {
       "file": "crates/trit-viz/src/ext/advanced/ttf.rs",
       "lines": 741
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/volume_io.rs",
+      "lines": 370
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
+      "lines": 736
     },
     {
       "file": "crates/trit-viz/src/ext/axes.rs",
@@ -10553,6 +10573,10 @@
     {
       "file": "crates/trit-viz/tests/advanced_text.rs",
       "lines": 212
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_volume_plot3d.rs",
+      "lines": 585
     },
     {
       "file": "crates/trit-viz/tests/camera.rs",
