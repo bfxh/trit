@@ -866,6 +866,7 @@ decodeBE? cs =
 | WSPAudit | 追加不变量 / 单字节篡改拒绝 / `reseal_any` / `substitution_undetected` | 审计链正结果与两条负结果 | `audit.rs` |
 | WSPSkip | `zero_layer_skip_identity` / `addSign_neg_self` / `skip_single_row_abstains` / `plain_negate_row_invariant` / `skip_negate_row_breaks` | 零层残差跳连是恒等（`y = sign(act + x)`）；2 层 1×1 最小反例：无跳连时整行取反是 gauge 的，开跳连后把输出从 `0` 变成 `-1` | `skip` 语义；Rust 锚点 `crates/trit-wspace/tests/residual_gauge.rs` |
 | WSPSkipScale | `skip_act_scale_indep` / `skipNet_forward_scale_indep` / `resid2x2_setScale_anchor` | **跳连下改 scale 不改变三值前向**（与 `NegateRow` 在跳连下**会**改变前向相对）：`skip_act_scale_indep` 是层级定义等价（`rfl`，零公理）；`skipNet_forward_scale_indep` 是网络级一般定理（任意层、任意 scale、任意输入、任意层数），公理面 `[propext]`；`resid2x2_setScale_anchor` 是 2×2 跳连网的实跑锚点 | `net.rs::set_scale` / `net/residual.rs`；Rust 锚点 `crates/trit-wspace/tests/resid_gauge.rs::set_scale_on_residual_layer_still_allowed` 与 `tests/resid_gauge_scale.rs` |
+| TritMDDPackRefines | `binary_digit_unknown` / `exists_digit_of_legal` / `legal_of_digit` / `ternary_index_inj` / `digit_injective` / `valueOf_binary_not_unknown` / `valueOf_binary_mod_radix` / `valueOf_ternary_mod_radix` / `levelRadix_all_ternary` / `levelRadix_binary_lt` / `radix_binary_ne_ternary` | **混合基数打包的二值保护**：`Unknown` 装不进二值槽位（`binary_digit_unknown` / `legal_of_digit` / `valueOf_binary_not_unknown`）；槽位编号单射（`digit_injective` / `ternary_index_inj`）；**域大小是各槽位基数之积而非 `3^n`**（`levelRadix_all_ternary` 给全三值时的 `3^n`，`levelRadix_binary_lt` 给含二值位时严格小于 `3^n`） | `crates/trit-mdd/src/domain.rs`；Rust 锚点 `crates/trit-mdd/tests/packing_domain.rs` |
 | WSPLogic | `atLeastTwoOnes_net_eq_dfa` / `atLeastTwoOnes_traces` | L-C/L-D 最小锚点（声明域 `allWords 3`，15 个串） | `cases.rs::at_least_two_ones` |
 | WSPLogic | `atLeastTwoOnes_hidden_not_injective` | 负结果：15 个串只有 8 类 hidden，L-D 是商映射 | `--trace` |
 | WSPLogicXor | `xor_net_eq_dfa` / `xor_net_eq_lang` / `xor_tailPre_eq_program` | 第二案例 2-bit parity 的 L-C/L-D，独立于 benchmark 编译网络 | `program_xor.rs` |
@@ -4556,3 +4557,56 @@ CNF 拒绝；`crates/trit-ir/src/oracle.rs` 的证书入口随之进入 `.github
 `i32` / 变量越界检查、步骤与字面量预算、哈希出现表与带队列的 `rup_conflict` 实现优化，
 也不建模 RAT 消解子句是否先去重；这些由 Rust 侧锚点与既有 `cert.rs` 测试覆盖。本文件
 证明规则语义，不声称 Rust 代码 refinement。
+
+### 6.31 混合基数打包的二值保护（`TritMDDPackSpec` / `TritMDDPackRefines`，2026-12-30）
+
+对应 `crates/trit-mdd/src/domain.rs` 的 `SlotRadix` / `Level` / `Packing`（混合进制
+打包）。这一节补的是此前完全没建模的一块：`domain.rs` 里**有二值槽位**的打包
+（二值位没有 `Unknown`），而全局赋值编号与域大小的口径当时是错的。
+
+**挖出的漏洞**：`Packing::to_index` / `Packing::from_index` 原先直接走
+`trit_eval::assignment_index` / `decode_assignment` 那套**纯三进制**编号，绕过了
+`Level::encode` / `Level::decode` 的二值保护：
+
+- `assignment_count()` 无条件返回 `3^n`，二值槽位时真实域是 `2^b · 3^(n-b)`；
+- `from_index()` 在二值位上解出 `Unknown`——那是该位**装不进去**的取值；
+  `to_index()` 同样接受 `[Unknown, False]`。
+
+最小反例（`names = ["a","b"]`、`binary = [true, false]`、`group = 1`）：
+`assignment_count()` 给 `9`（真实 `6`）；`from_index(2)` 给 `[Unknown, False]`；
+`to_index([Unknown, False])` 给 `Some(2)`（`encode` 自己会拒绝这个值）。
+
+这不是数值问题而是**证书健全性**问题：`trit-mdd/src/lib.rs` 把
+`assignment_count()` 直接写进 `TableCert.points`，二值打包下会虚高（`9` vs `6`），
+于是「已检查 `points` 个点」的证书声称覆盖了域外赋值。
+
+**修复**：全局编号改成**层 0 最低位的混合基数**，与 `Level::encode` /
+`Level::decode` 同一套编码（`Ternary::index`：`False = 0`、`Unknown = 1`、
+`True = 2`）；`assignment_count` 改成各层基数连乘。全三值时这套编号与纯三进制
+**逐位相同**（层基数都是 3），所以既有行为不变。
+
+Lean 侧（`TritMDDPackSpec` 是规格层，`TritMDDPackRefines` 是证明层）：
+
+| 定理 | 内容 |
+|---|---|
+| `binary_digit_unknown` | 二值位装不进 `Unknown`（`SlotRadix::digit` 的同款口径） |
+| `ternary_digit_unknown` | 三值位装得下 `Unknown` |
+| `exists_digit_of_legal` | 装得下的取值一定能编号 |
+| `legal_of_digit` | 编号出来的取值一定装得下 |
+| `ternary_index_inj` | `Ternary.index` 是单射（`Trit.lean` 只给了映射，单射这里补） |
+| `digit_injective` | 同号则同取值 |
+| `valueOf_binary_not_unknown` | 二值位的槽位内序号只可能是 0 / 1 ⇒ `valueOf` 不给 `Unknown` |
+| `valueOf_binary_mod_radix` / `valueOf_ternary_mod_radix` | 取模基数后的序号仍在界内 |
+| `levelRadix_all_ternary` | 全是三值位时，层基数 = `3^(槽位数)`（零公理） |
+| `levelRadix_binary_lt` | **含二值位时层基数严格小于 `3^(槽位数)`**——`assignment_count` 曾经的错 |
+| `radix_binary_ne_ternary` | `2 ≠ 3` 是「域大小不等于 `3^n`」的根 |
+
+Rust 锚点：`crates/trit-mdd/tests/packing_domain.rs` 7 条——二值域大小是 `2^b·3^(n-b)`
+而不是 `3^n`、`from_index` 在二值位永不给 `Unknown`、`to_index` 拒绝二值位上的
+`Unknown`、往返成立、枚举恰好覆盖全部合法赋值且不重复、全三值时编号与逐位编码
+一致、分组方式不改变合法域大小。
+
+边界：模型层；不建模 `Packing` 的层切分（`group`）与变量名查表，也不建模
+`trit-mdd` 的 MDD 构造 / 约简（那是 `TritMDD` / `TritMDDApply` 的范围）。
+`Ternary.index` 与 `trit_eval::assignment_index` 是**两套编码**（`Unknown = 1` vs
+`Unknown = 2`），`Packing` 内部一律用前者，不能与后者混用。

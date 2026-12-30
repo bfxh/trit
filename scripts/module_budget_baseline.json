@@ -6195,8 +6195,12 @@
       "lines": 93
     },
     {
-      "file": "crates/trit-mdd/src/domain.rs",
-      "lines": 370
+      "file": "crates/trit-mdd/src/domain/global.rs",
+      "lines": 76
+    },
+    {
+      "file": "crates/trit-mdd/src/domain/mod.rs",
+      "lines": 348
     },
     {
       "file": "crates/trit-mdd/src/expr.rs",
@@ -6265,6 +6269,10 @@
     {
       "file": "crates/trit-mdd/tests/lean_apply_anchor.rs",
       "lines": 85
+    },
+    {
+      "file": "crates/trit-mdd/tests/packing_domain.rs",
+      "lines": 132
     },
     {
       "file": "crates/trit-mdd/tests/proof.rs",
@@ -14215,6 +14223,10 @@
       "lines": 287
     },
     {
+      "file": "lean/TritFormal/Spec/TritMDDPackSpec.lean",
+      "lines": 148
+    },
+    {
       "file": "lean/TritFormal/Spec/TritSpec.lean",
       "lines": 152
     },
@@ -14433,6 +14445,10 @@
     {
       "file": "lean/TritFormal/TritMDDApply.lean",
       "lines": 205
+    },
+    {
+      "file": "lean/TritFormal/TritMDDPackRefines.lean",
+      "lines": 158
     },
     {
       "file": "lean/TritFormal/TritMod3.lean",

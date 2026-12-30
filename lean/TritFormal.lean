@@ -250,6 +250,8 @@ import TritFormal.KeyRotation
 import TritFormal.HybridTranscript
 import TritFormal.TritMDD
 import TritFormal.TritMDDApply
+import TritFormal.Spec.TritMDDPackSpec
+import TritFormal.TritMDDPackRefines
 import TritFormal.TritBDD
 import TritFormal.TritMod3Core
 import TritFormal.TritMod3
@@ -330,10 +332,8 @@ import TritFormal.UiInteraction
 二值解包、`from_bools` / `from_ternary` 打包与 `count_unknowns` 计数，以及
 `and_assign` / `or_assign` 的长度检查、良构不变式与整向量原始字级效果、`WordSlice` 的 `u64` 打包、位运算、常量、索引、强运算、蕴含/等价、popcount、`Vec<u64>` 堆布局视图、`count_unknowns` 的跨字求和（含尾字）与堆布局桥、`TailZero` 的构造与写入保持、`last_mask` / `mask_of` 的位运算模型（整字全 1、`+64` 不变、逐位保低清零）、`not` 的 `Vec<u64>` 字级掩码实现与尾部清零保持，以及 `try_set` 的纯函数写入 / 写后读 / 良构保持 / `setAt` frame / 不同索引写入的位与读出交换性 / `Packed` 视图与计数交换性 / 纯二值堆 `unknowns = none` 上不同索引写已知值的整堆结构交换 / 任意写入组合的整堆结构交换（统一 `some p` 归一分支） / 两步都写 `Unknown` 的整堆结构交换 / `trySet` 成功路径异位 frame / `trySet` 结果 iff 与本位写后读 / `trySet` 两次成功写入的读出、`Packed`、计数与整堆交换性 / `trySet` 双写 `bind` 的成功与越界 iff 及正反顺序归零 / 同字 last-write-wins 与 `ones` / `unknowns` 两平面结构覆盖、`setAt` / `trySet` 与 `toPacked` 的写入桥、写入后的 `countUnknowns` 桥、`setAt` 四类增量与 `trySet` 成功路径四类增量，两个不同索引连续写 `Unknown` 的精确 +2 / +1 / 不变增量，连续写已知值的 -2 / -1 / 不变增量，以及一已知一 `Unknown` 混合写入的 +1 / 0 / -1 增量，并覆盖 verus 未及的
 **L-数制层**（平衡三进制求值唯一性、行波加法器正确性、`encode` / `decode`
-全域往返、字符层空串/非法字符/i64 溢出）。三值表由 `GeneratedTables` 自动从 Rust 生成，
-`scripts/lean_align.py` 负责比对。
-本目录是验证锚点，不是运行时依赖：主库 `cargo build/test` 不构建它，
-验证由本目录的 `lake build` 单独驱动。
+全域往返、字符层空串/非法字符/i64 溢出）。三值表由 `GeneratedTables` 自动从 Rust 生成，`scripts/lean_align.py` 负责比对。
+本目录是验证锚点，不是运行时依赖：主库 `cargo build/test` 不构建它，验证由本目录的 `lake build` 单独驱动。
 模块图见 [`MODULES.md`](MODULES.md)（完整导入以本文件 import 列表为准）。
 `TritFormal.WSPSkip` 是残差**跳连**（`y = sign(act + x)`）的语义锚点，`WSPSkipVectors`
 是它的生成物（`lean_vectors.rs --skip`，`scripts/wsp_lean_align.py` 第四项比对）。
