@@ -64,7 +64,6 @@
     "docs/consensus-noise-audit.md",
     "docs/engineering/AUTO-UPDATE.md",
     "docs/engineering/BUILD-PERF.md",
-    "docs/engineering/ENGINE-PROOF-MATRIX.md",
     "docs/engineering/FRONTEND-VERIFICATION.md",
     "docs/engineering/VERIFICATION.md",
     "docs/noise-model-register.md",
