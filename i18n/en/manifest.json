@@ -128,6 +128,10 @@
       "source_sha256": "2d414d799f5fdf86bfcd6fda4aa9f13a367223b223a7f2c36866182d1455256f",
       "target_sha256": "d31d770a43413a8dfa8bb907726d73e2ca20a1c322139d2b5f2875ddc160a4b3"
     },
+    "docs/engineering/GIT-LOW-CONFLICT.md": {
+      "source_sha256": "ac4e3ddd06b09fedcf91bfe13ab724ee93493d8eb1cef8e08a54e9094a1c3914",
+      "target_sha256": "837ca05bd3fcdfcc8a174ab8fc33c3506159db5cfd3f46491c3d6b36b7ddb5f9"
+    },
     "docs/engineering/GPU-TEST-VECTORS.md": {
       "source_sha256": "4cfafc448379f385369e2db26fb138e29365b143aca6af91db992bcd6cc8e93b",
       "target_sha256": "de9381bbd5dd07bb328e16ee44bf496293881d5aee83052af3acea4f975a67c3"
