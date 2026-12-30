@@ -254,7 +254,7 @@ impl Volume {
         Ok(())
     }
 
-    fn validate(&self) -> Result<(), DataError> {
+    pub(crate) fn validate(&self) -> Result<(), DataError> {
         for axis in 0..3 {
             if self.dims[axis] < 2 {
                 return Err(DataError::new("volume dims must each be at least 2"));

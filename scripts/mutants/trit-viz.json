@@ -349,5 +349,77 @@
     "pkg": "trit-viz",
     "target": "test:advanced_heatmap",
     "filter": "heatmap_pixel_regression_checksum"
+  },
+  {
+    "name": "viz: 传递函数允许非严格递增控制点",
+    "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
+    "old": "if pair[0].scalar >= pair[1].scalar {",
+    "new": "if pair[0].scalar > pair[1].scalar {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_volume_plot3d",
+    "filter": "transfer_function_and_render_options_validate"
+  },
+  {
+    "name": "viz: MIP 取了最小标量",
+    "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
+    "old": "} else if normalized > max_scalar {",
+    "new": "} else if normalized < max_scalar {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_volume_plot3d",
+    "filter": "volume_dvr_renders_composite_mip_transparency_and_step_limits"
+  },
+  {
+    "name": "viz: 等值面裁剪可见性反了",
+    "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
+    "old": "if hit_visible {",
+    "new": "if !hit_visible {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_volume_plot3d",
+    "filter": "volume_dvr_isosurface_lighting_and_clip_work"
+  },
+  {
+    "name": "viz: 体渲染忽略步长不透明度校正",
+    "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
+    "old": "1.0 - (1.0 - alpha).powf(opacity_scale)",
+    "new": "alpha",
+    "pkg": "trit-viz",
+    "target": "test:advanced_volume_plot3d",
+    "filter": "volume_dvr_step_size_and_camera_clipping_are_consistent"
+  },
+  {
+    "name": "viz: 体渲染忽略相机远裁剪面",
+    "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
+    "old": "let max_t = self.projection.far() - near;",
+    "new": "let max_t = 20.0;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_volume_plot3d",
+    "filter": "volume_dvr_step_size_and_camera_clipping_are_consistent"
+  },
+  {
+    "name": "viz: NRRD 大端短整型按小端解码",
+    "file": "crates/trit-viz/src/ext/advanced/volume_io.rs",
+    "old": "if big {\n        u16::from_be_bytes(pair)\n    } else {\n        u16::from_le_bytes(pair)\n    }",
+    "new": "if big {\n        u16::from_le_bytes(pair)\n    } else {\n        u16::from_le_bytes(pair)\n    }",
+    "pkg": "trit-viz",
+    "target": "test:advanced_volume_plot3d",
+    "filter": "nrrd_raw_ascii_geometry_and_errors"
+  },
+  {
+    "name": "viz: NRRD space directions 非对角零校验取反",
+    "file": "crates/trit-viz/src/ext/advanced/volume_io.rs",
+    "old": "if row != col && value.abs() > 1e-12 {",
+    "new": "if row != col && value.abs() < 1e-12 {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_volume_plot3d",
+    "filter": "nrrd_raw_ascii_geometry_and_errors"
+  },
+  {
+    "name": "viz: Plot3D 色条分支被禁用",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d.rs",
+    "old": "if self.colorbar {",
+    "new": "if false && self.colorbar {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_volume_plot3d",
+    "filter": "axes_font_labels_and_plot3d_combine_everything"
   }
 ]

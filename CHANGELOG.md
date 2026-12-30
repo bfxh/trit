@@ -10,6 +10,7 @@
 
 - `trit-viz` 新增科学计算数据入口与 1D 曲线图：`parse_npy`/`read_npy` 零依赖读取 `.npy` 1.0/2.0/3.0（`f4/f8`、整数、`b1`，大小端与 Fortran 转 C 行主序），`CurveSeries`/`Plot1D` 支持多序列折线/散点、对称误差棒、线性/Log10 轴、自动刻度、网格、标题/轴标签与图例，并附 `curves` 示例、解析器 fuzz/回归测试与变异覆盖。
 - `trit-viz` 新增 2D 热力图与多子图：`Heatmap` 从矩阵或二维 `.npy` 渲染伪彩色场（自动/显式值域、物理 `extent`、自动刻度、七种色图、色条与 NaN/Inf 缺测）；`Figure`/`FigurePanel` 将 `Plot1D`/`Heatmap` 排成等尺寸网格并支持整图标题、间距与面板角标，附 `heatmap` 示例、像素回归与变异覆盖。
+- `trit-viz` 新增直接体渲染与高层 3D 绘图：`Volume::from_npy`/`from_npy_file`（三维 `.npy`）与 `parse_nrrd`/`read_nrrd`（NRRD raw/ascii 及常见标量类型）；`TransferFunction`、`VolumeRenderOptions`、`VolumeRenderMode`、`IsosurfaceOverlay` 与 `Volume::render_dvr` 实现光线步进、步长无关的前向不透明度合成、MIP、等值面叠加与二分细化、体梯度光照、裁剪平面和相机近远裁剪；新增高层 `Plot3D` 统一相机、坐标轴、色图/色条、图例、光照、裁剪与 TrueType 标注，`Axes3D::draw_labels` 提供真实字体 3D 标注，`Figure` 支持 3D 面板，附 `volume` 示例、测试与变异覆盖。
 
 - `trit-ui` 新增保留式 UI、确定性 Flex 布局、多进制整数与 Q16.16、输入和无障碍树。CPU 与可选 wgpu 共用显示列表，支持可逆的七字实例流，附无头示例和实例往返、像素分配、定点舍入的 Lean 证明。
 
