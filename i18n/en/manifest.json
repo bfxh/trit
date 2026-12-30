@@ -56,6 +56,30 @@
       "source_sha256": "cbb4a728bb2ee01a8ea99a5ad3b94d139d0dd8558c9650f91f46162670f8e27b",
       "target_sha256": "05b01921ee84365c3ec1420d8ffb9450afedf2a36a0b37734e9be5b8a5dc3159"
     },
+    "docs/AGENT-TASK-GATE.md": {
+      "source_sha256": "7d72e34e35031d200e147a91006c4459044bf20d82069d85e84d7b9662677707",
+      "target_sha256": "14e88c811f12119938daa8d13d85bfaa64afce7a6523aff07f9e595dd4da9763"
+    },
+    "docs/COUNT-EVOLUTION.md": {
+      "source_sha256": "debb7916e9b31472e1b8ed3029e600637ad6fed209ab67289ce830dc6bfad5d5",
+      "target_sha256": "21ab737b49d1bb201029b3a5d7644a1356d4f917c3c7d7538ad1e61031dde3a2"
+    },
+    "docs/DEVICE-ENV-MATRIX.md": {
+      "source_sha256": "e3d0d63ed9769442daa9751664d6a0481e12415c740d249fe46ff4d9b495e96e",
+      "target_sha256": "f6cfb874b206ff4959f9946fae5f48bedae18611b7fe4e1bcc2617cdc2de6eff"
+    },
+    "docs/FORK-FLUSH.md": {
+      "source_sha256": "6908a6298ec07c049e886befbfc12a7f2045c18517a52bc38ab21e3f7c7e056e",
+      "target_sha256": "a73adf937c9ae10f42b2cdbefb56c30efa9e2422a9cd332709b937da13d1cdde"
+    },
+    "docs/HANDOFF-YARA-EXPR.md": {
+      "source_sha256": "6770cbab66840ea87118ed8c278b33f9643b22fd68c2071639ad3c0e77764270",
+      "target_sha256": "21a929d1eaad7d3fc9356cd4eadbf0ac95057114fe7f607e45b69c87d01d70fa"
+    },
+    "docs/TRACE-BACKENDS.md": {
+      "source_sha256": "78c44c2926785f533004d3799cf8c230f6508a72f60fa6d66f306b59d7942d98",
+      "target_sha256": "6390f8169ba4bedfb373b9b370777f572714f86793f15cb26bba567955226451"
+    },
     "docs/YARA-EXPR/00-RULES.md": {
       "source_sha256": "f97bcada04a2608bbbd686399e52b723ff914bf7341ec4e115288bd214c7815c",
       "target_sha256": "8ea6f62be382470f8bc364362bf9c77d6739d8b275d13f02e621ab9ac32b77b3"
@@ -295,6 +319,42 @@
     "docs/results/WSP3-RESULTS.md": {
       "source_sha256": "5d8572d03f88337bf8ed942f848bfb69c7324b146b9802c43bb0fd90c0f95a7d",
       "target_sha256": "415f9b26fcf48553e2a88447be8aa820aa5289b4bf4da2950453d56f7427c03d"
+    },
+    "docs/security/GUARD.md": {
+      "source_sha256": "745d277df8c7a48d7bc0ac6c0d860e70242f70e532716129a7cf79478e78dd38",
+      "target_sha256": "a36fc4e5a337bb605ea290fa2d8791c5cb13f38a6b8609fbe5a11bad96d60578"
+    },
+    "docs/security/HAZARD-POLICY.md": {
+      "source_sha256": "d03cd362f48b915bf25e9ce471edc5c1cfa874920f007e6e441fba3a34893caa",
+      "target_sha256": "580ba97c40c236079049cb00d694a9bd7da01feb72ab221bca58735645f31669"
+    },
+    "docs/security/SECURITY-SCAN.md": {
+      "source_sha256": "ef71617b0a293822f454b9af514afb5e09475fe839cab7f0a0f3a7dfae0eb97a",
+      "target_sha256": "6f0025936e8f627fdb1dbfccbc1d8ea9509a4b42c60d2a2cbcfa4e90b22c4033"
+    },
+    "docs/security/SYNC-OPS.md": {
+      "source_sha256": "ee39ea7c526801ae164f449a64a223162d03a517441b26e8e2c30ac6b4dc98b6",
+      "target_sha256": "2fb46e5b94ed6cdbb9359133d5236861492f53565d74dba55cc8dbeb52cb9feb"
+    },
+    "docs/security/WSP-REDTEAM-MODEL.md": {
+      "source_sha256": "fb7770e4389c78ad198840b6216e21f146cac46e09fa21b3335fa7d300702155",
+      "target_sha256": "a3a82ab808d12bb3e02e10ebf8b5d69a9b8decf13282e6380e967632c1fed0f8"
+    },
+    "docs/security/WSP-REDTEAM-PROBE.md": {
+      "source_sha256": "002071fceb62292dd4a05a94b62586c2e5d066f665a5d811bab787c64e71342c",
+      "target_sha256": "de2a6d3677a3aceae21aeea5a0d48bffe2dea16f4ca509d4930c234e0e8797df"
+    },
+    "docs/security/WSP-SEC-LOOP.md": {
+      "source_sha256": "89f5ebd46fca576ea89e41c775b715f753920e0cd28ebcde160947250eaea95e",
+      "target_sha256": "2fac44b090c1f33f9740fe75ea5b776a72403cd82e900b1655e4a9a06e58b903"
+    },
+    "docs/security/WSP-SHIELD.md": {
+      "source_sha256": "10d4829b0c1f60d6cbea8a8f1d29f47a544fc6eba8931c07239fb8384f21ef7b",
+      "target_sha256": "cf161c96b6b11476116ac5e7c12a54293d2f152d6aa130877dde704bf0cb9f86"
+    },
+    "docs/security/WSP-SPAM-QAT.md": {
+      "source_sha256": "307e379709cbf52ead2f458ee735394bb42b889984d1225a65d731608b1c8193",
+      "target_sha256": "7936cda4187b549111cab55dbdbf20353b26965e782d2c43e95d542d985282f6"
     },
     "docs/specs/DOC-INDEX.md": {
       "source_sha256": "c509316d2ec0fb0289162a63a01bed22960af555eca529cb964370c1d52d7ea4",
