@@ -4,3 +4,4 @@ scripts/sync_handoff_snapshot\.py  脱敏器的自测夹具：输入必须是未
 crates/trit-wspace/src/cli/safe_path/inner\.rs  路径穿越夹具：`x` 是占位用户名
 i18n/en/docs/reference/DATASETS\.md  翻译镜像必须逐字保留源文档的数据盘路径 token（docs_translation_gate 行内 token 对齐要求）
 i18n/en/docs/security/GUARD\.md  翻译镜像必须逐字保留源文档的数据盘路径 token（docs_translation_gate 行内 token 对齐要求）
+i18n/en/benchmarks/gpulib-vulkan-compare/README\.md  翻译镜像必须逐字保留源文档的数据盘路径 token（docs_translation_gate 行内 token 对齐要求）

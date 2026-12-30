@@ -1,0 +1,2 @@
+### Translation
+- Added English mirrors for 20 small docs: docs/research (WSP-PRIMING, WSP-WRITE-LOCK, TRIT-LINEAR, WSP-TIES, WSP-E2E-REAL-ACT, WSP-CERTIFY, GGUF-TRIT, WSP-ALIGNED, CRAM-3D-DRIFT), crates/trit-gpu/RTX-4060TI, testdata/work-bench, interop/lean/openai_math, scripts/perf, docs/AGENT-TASKS/S-YARA-FULL, benchmarks/cuda-oxide-compare, cognition, benchmarks/gpulib-vulkan-compare, interop/lean, interop, crates/trit-evidence.
