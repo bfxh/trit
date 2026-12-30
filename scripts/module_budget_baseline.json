@@ -10383,6 +10383,10 @@
       "lines": 128
     },
     {
+      "file": "crates/trit-viz/examples/slices.rs",
+      "lines": 59
+    },
+    {
       "file": "crates/trit-viz/examples/surface3d.rs",
       "lines": 43
     },
@@ -10460,11 +10464,15 @@
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/plot3d.rs",
-      "lines": 351
+      "lines": 342
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
       "lines": 370
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
+      "lines": 189
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/ply_binary.rs",
@@ -10577,6 +10585,10 @@
     {
       "file": "crates/trit-viz/tests/advanced_regression.rs",
       "lines": 116
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_slices.rs",
+      "lines": 255
     },
     {
       "file": "crates/trit-viz/tests/advanced_surface3d.rs",

@@ -34,12 +34,13 @@ cargo run -p trit-viz --example curves -- curves.png curves-log.png
 cargo run -p trit-viz --example heatmap -- heatmap.png figure.png
 cargo run -p trit-viz --example volume -- volume.png
 cargo run -p trit-viz --example surface3d -- surface3d.png
+cargo run -p trit-viz --example slices -- slices.png
 cargo run -p trit-viz --example bench_viz
 cargo test -p trit-viz
 cargo clippy -p trit-viz --all-targets -- -D warnings
 ```
 
-`headless3d` 绘制三维散点、手工坐标轴和参数曲面；`plot3d` 演示坐标轴网格、标量色图、色条、图例与 2×2 超采样抗锯齿。两个示例不传输出路径时只打印尺寸、像素校验和与图元计数；传入 PPM 路径时要求文件尚不存在。`publication` 渲染带真实字体标注、法线与光照、plasma 色图、色条和图例的 640×480 曲面并输出 PNG/BMP；`font_sheet` 输出包含拉丁、重音、希腊字母、CJK、换行和对齐的字体样张；`curves` 演示 `Plot1D` 的多序列折线、散点误差棒、图例和对数轴并输出 PNG；`heatmap` 演示 `Heatmap` 热力图、色条与 `Figure` 多子图排版并输出 PNG；`volume` 演示 `Plot3D` 直接体渲染、等值面叠加、体梯度光照、色条、图例与真实字体三维坐标轴并输出 PNG；`surface3d` 演示 `Surface3D` 规则网格曲面、自动坐标轴、光照、色条与图例并输出 PNG；`bench_viz` 输出大网格、2× 超采样和 128³ 等值面的构建与渲染耗时。
+`headless3d` 绘制三维散点、手工坐标轴和参数曲面；`plot3d` 演示坐标轴网格、标量色图、色条、图例与 2×2 超采样抗锯齿。两个示例不传输出路径时只打印尺寸、像素校验和与图元计数；传入 PPM 路径时要求文件尚不存在。`publication` 渲染带真实字体标注、法线与光照、plasma 色图、色条和图例的 640×480 曲面并输出 PNG/BMP；`font_sheet` 输出包含拉丁、重音、希腊字母、CJK、换行和对齐的字体样张；`curves` 演示 `Plot1D` 的多序列折线、散点误差棒、图例和对数轴并输出 PNG；`heatmap` 演示 `Heatmap` 热力图、色条与 `Figure` 多子图排版并输出 PNG；`volume` 演示 `Plot3D` 直接体渲染、等值面叠加、体梯度光照、色条、图例与真实字体三维坐标轴并输出 PNG；`surface3d` 演示 `Surface3D` 规则网格曲面、自动坐标轴、光照、色条与图例并输出 PNG；`slices` 演示体数据正交三切片、自动坐标轴、光照、色条与图例并输出 PNG；`bench_viz` 输出大网格、2× 超采样和 128³ 等值面的构建与渲染耗时。
 
 ## 坐标与相机
 
@@ -95,7 +96,7 @@ let image = options.render(&scene)?;
 
 `Volume` 保存规则网格标量场（`dims`、`values`、`origin`、`spacing`）：
 
-- `slice(axis, index, &map)` 提取垂直 X/Y/Z 轴的切片三角网格，顶点颜色由标量值经色图映射。
+- `slice(axis, index, &map)` 提取垂直 X/Y/Z 轴的切片三角网格，顶点颜色由标量值经色图映射；`slice_at(axis, position, &map)` 在世界坐标处提取切片并沿法向轴线性插值，`slice_at_range` 可显式指定值域，`world_bounds` 返回世界坐标包围盒。
 - `isosurface(level, &map)` 用 marching tetrahedra 提取等值面；每个立方体拆成 6 个四面体，避免 Marching Cubes 的歧义面，并按网格边去重顶点。
 
 网格文件接口支持文本格式：
@@ -117,6 +118,7 @@ let image = options.render(&scene)?;
 - **2D 热力图与子图**：`Heatmap` 从矩阵或二维 `.npy` 渲染伪彩色热力图，支持自动/显式值域、矩阵索引或物理 `extent` 坐标、自动刻度、七种色图、右侧色条、标题/轴标签与 NaN/Inf 缺测背景；`Figure` / `FigurePanel` 把 `Plot1D` 与 `Heatmap` 排成等尺寸多子图网格，支持整图标题、间距与 `(a)`/`(b)` 角标。
 - **3D 曲面与数据系列**：`Surface3D` 由 `x`/`y` 坐标向量和行主序高度矩阵构造规则网格曲面，坐标映射为世界 X/Z、高度映射为世界 Y；`from_fn` 按矩形区域采样闭包生成网格，`from_npy` 读取二维 `.npy` 高度矩阵；`with_color_map`/`with_range` 控制高度着色，`bounds` 返回世界包围盒，`mesh` 生成朝上的色图三角网格。`Plot3D::with_surface` 加入曲面并同步色图/色条值域，`with_points` 与 `with_curve` 添加三维散点和折线，`with_auto_axes` 按几何与体数据并集包围盒生成带 5% 边距的 `Axes3D`。
 - **直接体渲染与高层 3D 绘图**：`Volume::from_npy` / `from_npy_file` 读取三维 `.npy`，`parse_nrrd` / `read_nrrd` 读取三维 NRRD（`raw`/`ascii`、`uchar/int8/ushort/short/uint/int/float/double`、大小端、`origin`、`spacings` 与轴对齐 `space directions`）；`TransferFunction` / `TransferPoint` 定义分段线性颜色与不透明度，`VolumeRenderOptions` 组合 `VolumeRenderMode::Composite`（前向不透明度积分，按步长归一化保持透明积分稳定）或 `MaxIntensity`（MIP）、值域、步长、`Lighting` 体梯度光照、`IsosurfaceOverlay` 等值面叠加（12 次二分细化）与 `ClipPlane`，由 `Volume::render_dvr` 光线步进渲染并遵守相机近远裁剪面；`Plot3D` 把相机、`Axes3D`、体渲染、色图/色条、图例、光照、裁剪与 TrueType 排版合为一个入口，`Axes3D::draw_labels` 提供真实字体三维刻度/轴标题标注，`Figure` / `FigurePanel::plot3d` 支持 3D 面板。
+- **体数据切片与正交三切片**：`Volume::world_bounds` 返回世界坐标包围盒，`Volume::slice_at` / `slice_at_range` 在任意世界坐标提取轴向切片（采样点间线性插值，可显式值域）；`VolumeSlice` 描述切片轴与世界位置并提供 `mesh` 生成切片网格，`Plot3D::with_slice` / `with_orthoslices` 按调用时的色图与值域把切片网格加入场景并自动开启色条，`with_volume_rendering(false)` 使用 `VolumeRenderMode::Disabled` 关闭体渲染、仅显示切片而保留体数据用于自动坐标轴。
 
 ## 与 2D HUD 合成
 
@@ -124,4 +126,4 @@ let image = options.render(&scene)?;
 
 ## 边界
 
-当前版本仍只实现 CPU 参考路径：没有纹理、阴影和原生 GPU 后端；可选 wgpu 3D 管线留待有原生 GPU 后端的场景，并且需要按真实 GPU 结果单独验证。TrueType 支持 `glyf` 轮廓的简单/复合字形，不支持 CFF/OTTO/TTC、彩色字体或位图字体；光照是 Lambert 漫反射加环境光，没有 PBR 材质或半球光。旧接口的 3×5 ASCII 文字层仍保留，新排版 API 使用真实字体位图；透明合成仍采用逐片元列表，适合正确性参考和小规模科学图，不是高性能透明引擎；等值面使用 marching tetrahedra 而非经典 Marching Cubes 查表；PLY 支持 ASCII 与小端二进制顶点色，OBJ 不导入材质和纹理。网格使用逐三角形 CPU 循环，定位是正确性参考和小规模科学图，不是高性能引擎；`.npy` 仅支持数值标量类型（不含复数、字符串、结构化/对象 dtype 或压缩 `.npz`）；1D 曲线图为静态 CPU 图，误差棒只支持对称误差，不含交互缩放或平移；2D 热力图为静态 CPU 图，非有限值作为缺测显示为背景，不参与自动值域计算；`Figure` 会把面板重新排版到等尺寸网格单元，不支持不等宽/跨行列子图。NRRD 仅支持三维标量、`raw`/`ascii` 编码与轴对齐 `space directions`，不支持 `gzip`/分块、四维或非对齐方向；直接体渲染是单线程 CPU 光线步进参考实现，适合中小体数据与科学制图，不是实时体渲染引擎；`Axes3D::overlay` 的旧 3×5 ASCII 标注仍保留，`Plot3D` 与 `Axes3D::draw_labels` 使用 TrueType 字体；`Surface3D` 仅支持规则张量网格（坐标严格递增），不处理非结构三角网或自适应细分，`Plot3D::with_auto_axes` 只按当前几何/体数据并集包围盒加统一边距。
+当前版本仍只实现 CPU 参考路径：没有纹理、阴影和原生 GPU 后端；可选 wgpu 3D 管线留待有原生 GPU 后端的场景，并且需要按真实 GPU 结果单独验证。TrueType 支持 `glyf` 轮廓的简单/复合字形，不支持 CFF/OTTO/TTC、彩色字体或位图字体；光照是 Lambert 漫反射加环境光，没有 PBR 材质或半球光。旧接口的 3×5 ASCII 文字层仍保留，新排版 API 使用真实字体位图；透明合成仍采用逐片元列表，适合正确性参考和小规模科学图，不是高性能透明引擎；等值面使用 marching tetrahedra 而非经典 Marching Cubes 查表；PLY 支持 ASCII 与小端二进制顶点色，OBJ 不导入材质和纹理。网格使用逐三角形 CPU 循环，定位是正确性参考和小规模科学图，不是高性能引擎；`.npy` 仅支持数值标量类型（不含复数、字符串、结构化/对象 dtype 或压缩 `.npz`）；1D 曲线图为静态 CPU 图，误差棒只支持对称误差，不含交互缩放或平移；2D 热力图为静态 CPU 图，非有限值作为缺测显示为背景，不参与自动值域计算；`Figure` 会把面板重新排版到等尺寸网格单元，不支持不等宽/跨行列子图。NRRD 仅支持三维标量、`raw`/`ascii` 编码与轴对齐 `space directions`，不支持 `gzip`/分块、四维或非对齐方向；直接体渲染是单线程 CPU 光线步进参考实现，适合中小体数据与科学制图，不是实时体渲染引擎；`Axes3D::overlay` 的旧 3×5 ASCII 标注仍保留，`Plot3D` 与 `Axes3D::draw_labels` 使用 TrueType 字体；`Surface3D` 仅支持规则张量网格（坐标严格递增），不处理非结构三角网或自适应细分，`Plot3D::with_auto_axes` 只按当前几何/体数据并集包围盒加统一边距；体数据切片仅支持轴对齐平面（不支持任意斜平面），位置超出体数据范围会报错。

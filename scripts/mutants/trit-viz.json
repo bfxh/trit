@@ -502,5 +502,59 @@
     "pkg": "trit-viz",
     "target": "test:advanced_surface3d",
     "filter": "plot3d_points_curves_and_auto_axes_validate_inputs"
+  },
+  {
+    "name": "viz: 切片轴向插值丢弃中间值",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
+    "old": "let value = a + (b - a) * fraction;",
+    "new": "let value = a + (b - a) * 0.0;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_slices",
+    "filter": "slice_at_matches_grid_slice_and_interpolates"
+  },
+  {
+    "name": "viz: 切片轴映射错位",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
+    "old": "0 => (1, 2),",
+    "new": "0 => (1, 1),",
+    "pkg": "trit-viz",
+    "target": "test:advanced_slices",
+    "filter": "slice_at_matches_grid_slice_and_interpolates"
+  },
+  {
+    "name": "viz: 切片包围盒间距按点数算",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
+    "old": "max[axis] += self.spacing[axis] * (self.dims[axis] - 1) as f64;",
+    "new": "max[axis] += self.spacing[axis] * self.dims[axis] as f64;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_slices",
+    "filter": "volume_world_bounds_and_slice_validation"
+  },
+  {
+    "name": "viz: 切片越界检查放过外点",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
+    "old": "if self.position < min[self.axis] || self.position > max[self.axis] {\n            return Err(DataError::new(\n                \"slice position is outside the volume extent\",\n            ));\n        }\n        let (low, high)",
+    "new": "if self.position < min[self.axis] || self.position > max[self.axis] + 1.0 {\n            return Err(DataError::new(\n                \"slice position is outside the volume extent\",\n            ));\n        }\n        let (low, high)",
+    "pkg": "trit-viz",
+    "target": "test:advanced_slices",
+    "filter": "volume_world_bounds_and_slice_validation"
+  },
+  {
+    "name": "viz: 关闭体渲染开关失效",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
+    "old": "self.volume_options.mode = VolumeRenderMode::Disabled;",
+    "new": "self.volume_options.mode = VolumeRenderMode::Composite;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_slices",
+    "filter": "plot3d_volume_rendering_toggle_and_slice_render"
+  },
+  {
+    "name": "viz: 切片显式值域被忽略",
+    "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
+    "old": "let range = self.color_range.or(self.volume_options.value_range);",
+    "new": "let range = None;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_slices",
+    "filter": "plot3d_orthoslices_colorbar_and_final_color_map_render"
   }
 ]
