@@ -6195,6 +6195,10 @@
       "lines": 44
     },
     {
+      "file": "crates/trit-machines/tests/native_synth_safety.rs",
+      "lines": 138
+    },
+    {
       "file": "crates/trit-machines/tests/ticks.rs",
       "lines": 27
     },

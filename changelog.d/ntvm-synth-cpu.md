@@ -7,3 +7,4 @@
 - `trit-machines native synth [--bound]` 输出 JSON；`SUM3` 观察者等价判据（逐行差为常数）与 27 对 729 组合的枚举一致（81 对通过：27 相同 + 54 常差）。
 - `native::synth::bool_net::verify_bool_network()` 用 32+32+17 分块的 81 lane 三值字重放 9 节点三输入布尔网络（`0xE0/0x80/0xF8/0xE0/0xE0/0xF8/0xCA/0xC0/0xFC`）：27 组合法局部输入、1024 组随机向量、2187 组逐位置入向量共 3211 组，四输出与原 24 轮链全部一致。
 - `native::synth::quick::QuickTable` 严格快速片段表：仅对 `k3_chain(24)` 的 PC 3 起 96 条纯运算替换为 8 条等价运算，仍按 96 步记账并保留原 `.tvm` 与 PC 回退语义；覆盖燃料 0/98/99/100/101 与 27 输入的等价性。`native synth` JSON 增加 `bool_network` 与 `quick_fragment`。
+- 安全约束：`trit-machines` 继续 `#![forbid(unsafe_code)]`；`QuickTable`/`BoolNetReport`/`Machine` 编译期断言 `Send + Sync`，新增 `tests/native_synth_safety.rs` 以 8 线程共享同一张快表并发运行独立 `Machine`、并覆盖越界寄存器/内存/跳转、空程序与 `usize::MAX` 片段范围等失败闭合路径。
