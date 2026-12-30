@@ -15,7 +15,7 @@ mod text;
 mod ttf;
 pub use clip::{ClipPlane, clip_scene};
 pub use csv::{parse_csv_matrix, read_csv_matrix};
-pub use curves::{AxisScale, CurveSeries, Plot1D};
+pub use curves::*;
 pub use export::{encode_bmp, encode_png, write_bmp, write_png};
 pub use feature_gate::FeatureGate;
 pub use fields::{ContourSegment, contour_line_batch, contour_segments, quiver, streamlines};
