@@ -6195,10 +6195,6 @@
       "lines": 93
     },
     {
-      "file": "crates/trit-mdd/src/domain.rs",
-      "lines": 370
-    },
-    {
       "file": "crates/trit-mdd/src/domain/global.rs",
       "lines": 76
     },
