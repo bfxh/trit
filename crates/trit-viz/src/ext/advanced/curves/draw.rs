@@ -155,7 +155,7 @@ fn axis_ticks(scale: AxisScale, min: f64, max: f64, target: usize) -> Vec<f64> {
     linear_ticks(min, max, target)
 }
 
-fn linear_ticks(min: f64, max: f64, target: usize) -> Vec<f64> {
+pub(super) fn linear_ticks(min: f64, max: f64, target: usize) -> Vec<f64> {
     let span = max - min;
     if !span.is_finite() || span <= 0.0 {
         return vec![min];
@@ -244,7 +244,7 @@ fn log_ticks(min: f64, max: f64, target: usize) -> Vec<f64> {
     }
 }
 
-fn format_axis_value(value: f64) -> String {
+pub(super) fn format_axis_value(value: f64) -> String {
     if value == 0.0 {
         return "0".to_owned();
     }
@@ -277,7 +277,7 @@ fn trim_decimal(text: &str) -> String {
     text
 }
 
-fn is_light(color: Color) -> bool {
+pub(super) fn is_light(color: Color) -> bool {
     u32::from(color[0]) + u32::from(color[1]) + u32::from(color[2]) > 384
 }
 
