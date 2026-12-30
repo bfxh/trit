@@ -4,6 +4,10 @@
   "name": "English",
   "forbid_han": true,
   "translations": {
+    ".github/PULL_REQUEST_TEMPLATE.md": {
+      "source_sha256": "02dc76b186ecf6b4879c5e69c1b88d9ad6b7f7de106933b775dfca691288edcc",
+      "target_sha256": "a21ec9bc6f22692fb7617534242d83dc2868afb7a86c5ffdc5fdfbc98a7f8c07"
+    },
     "CONTRIBUTING.md": {
       "source_sha256": "302eff11c550324afaa43d37ddba4563ff1a59a682c56e60fd190c303e89d13d",
       "target_sha256": "befda2f8f43fcce8737b63de165645367387950308157c0451ce27794069b263"
@@ -11,6 +15,22 @@
     "GOVERNANCE.md": {
       "source_sha256": "5a837ab3e8485f8fb78662fc3542a6aa66a4386234f46e0c5a446fd72446b4b8",
       "target_sha256": "14b37b7de6c2fc946ce4c9de7fe77901b03a8be96bc2269db4428f3caf893a3e"
+    },
+    "benchmarks/cram-drift-2d/README.md": {
+      "source_sha256": "85de0fa49102a803b787ccdf20c78bfb2c222bc851b31ae5515e5a2cd5b115aa",
+      "target_sha256": "dfae8f2e28d2de461527a05bc5d33c5e4d7d4acd75e888e3a3fbc3aeb8ba6ca4"
+    },
+    "containers/device-env/README.md": {
+      "source_sha256": "8d2bb6eae6c1bef385029bcebceb42ef1129041c44a59828ea9ffc12cedd1ba6",
+      "target_sha256": "d865da6f5476b5c15f2bfe8df972aa9116cf2b493a92ecc8d463557f771d5c73"
+    },
+    "crates/sansheng/README.md": {
+      "source_sha256": "c0b248fcb3ea00c79fc8e9bea6cb9dc04f6dacf7e5b8933ada2ad61d2e231dc2",
+      "target_sha256": "8f54d5d7b676b0bb6aee1782842cd5768761c0cc616160a467ddf071671c6a0c"
+    },
+    "crates/trit-gamescan/README.md": {
+      "source_sha256": "31bfa49709dbd308e7b9f89780cc497e32fe0b79c5d9709c38875d8e345aad52",
+      "target_sha256": "885b9383303a616e61538dd7d2ee0ff018edb1e72ab1e8bd03e26af7212ee971"
     },
     "crates/trit-immune/docs/ADV-BRIDGE.md": {
       "source_sha256": "3a340b6f9a05337511292fca981f583cb9f67e4e91d5e48db4e2e9df6615da60",
@@ -43,6 +63,18 @@
     "crates/trit-jepa/README.md": {
       "source_sha256": "71e36cbcbf6e665130d99c34f4840fc120ebafaf9b978f1bdd8772545fc2555b",
       "target_sha256": "8856dbbaaa470739e30027be76ea5e4f178c345860999ac0f6ffd1d0a3cbea31"
+    },
+    "crates/trit-parts/models/README.md": {
+      "source_sha256": "621ea26d6780e673f6a2203947babf6d37e40474381266c9e5afd59c8c72d0d7",
+      "target_sha256": "b170a24ad80a9fa67bfb1deccdf4b04acb46493fd02d29514a21c877d906b383"
+    },
+    "crates/trit-procscan/README.md": {
+      "source_sha256": "2722713ecafea9dd46adaa9a48a82a6cc20f230f22076eef1b41fdd96fb66693",
+      "target_sha256": "8ff481cc65b0d6fb6e94edc98418f48d9ab61eb8e075e04fd83048a051578ea4"
+    },
+    "crates/trit-splat/assets/icc/README.md": {
+      "source_sha256": "7da016eed035a747c4bdb4eb377f670b0043d20748362f296ba96ad86dab2cc5",
+      "target_sha256": "75435974dfe3bf3891eb2c53b6dbadc4b25aa449f9999335e4292c0e50a357ed"
     },
     "crates/trit-symbolic/README.md": {
       "source_sha256": "d0db201dc187bd1cdf69fa33a190936bb67d43cb279ef1fbd3d5abfcd6ee31ba",
@@ -276,6 +308,14 @@
       "source_sha256": "2a633cb8283c54ab679ee7a38be440bc59438a51001c276d0e8a6dc68c8ef197",
       "target_sha256": "ea2568e8b675163bafeb86e1c79eb64c74a2f5c855a454c8eac1338293aab639"
     },
+    "docs/research/WSP-FFN.md": {
+      "source_sha256": "c2cf2eb67cd84dc87044ada031e8d127ce66e98c8baece0af17671473801ae2e",
+      "target_sha256": "c09d5b34103136c17f1ac09140e307200df38397bbfde328143fab9670af9f89"
+    },
+    "docs/research/WSP-TILE-EDIT.md": {
+      "source_sha256": "6f709f36cbe15cd498759c3bfcdfcf17bbab2fa6bcdd14fe5c42f7444fd97c95",
+      "target_sha256": "05ce67ebad182617e55c78c3648adcc8bb41094d1caf8b9a5e757f8ed056bd5d"
+    },
     "docs/results/DEPTH-RESULTS.md": {
       "source_sha256": "9b835cda1cc6541637f76fe5e5bc9f05d31b4ea2f31c98d783a232c7038a8516",
       "target_sha256": "3a12a1f54e0add7309fa225edaad0b62ea6e56553b7531354f2e119749fb75cd"
@@ -395,6 +435,46 @@
     "docs/specs/TRIVEC-REFINEMENT.md": {
       "source_sha256": "0c7facdfde7c6f927ab773f5d708b682935453dcca4cfb6857d54f46eb6d80fb",
       "target_sha256": "7b37f86476d81f91907628e565f4acd9783d40ebc7eb51c1076c87325054958e"
+    },
+    "docs/tech-stack-policy.md": {
+      "source_sha256": "60f1e29cf3e7465fb65c6457443ab482afb72f456d57e03ea71a8bfafca55e37",
+      "target_sha256": "1230d219a97fb500b768cf00499a1b6b8637ac0aa4ad65e17b86ad3dd6e95266"
+    },
+    "interop/runner/README.md": {
+      "source_sha256": "4b5818ab3104d7cbc2095e6cdf14c1748983296309172de2b00dc43c99659479",
+      "target_sha256": "2ec2fade7e12d8a3ea140a3713a7d1529f2741bfc318ad71800d1aa8263db7df"
+    },
+    "other-languages/CONTRACT.md": {
+      "source_sha256": "b96d453c02b251178baee729f1a86bb2de3440bffcc0a10bb335d74887b6da42",
+      "target_sha256": "18a04f1ca3f701a1a19752abff2e781f601c2b886c6580c8980104a8a5f01a7d"
+    },
+    "other-languages/asm-arm64/README.md": {
+      "source_sha256": "7a7e817efa1f14c76961cd91267a5e0a3b006ba9c05d323a86710f9fb1c5fcc7",
+      "target_sha256": "77f11232df1104bce6bfc8d2ed0e578b0bf8680cc5d8fc8e4006241b24479244"
+    },
+    "other-languages/c/README.md": {
+      "source_sha256": "ee0befdb4c64e109753982785b70d254e6d322d14180d1002f139e9f58f0253e",
+      "target_sha256": "7b862c556707f73c79c2c014f36b7bb29f7849e30f1ca516d8e8b6cbef0c4171"
+    },
+    "other-languages/go/README.md": {
+      "source_sha256": "407e723758cf16b8efee55de4655e06582dfeff6bc2a3c872ba4f0f1475e5603",
+      "target_sha256": "d96d90e4ab3d925f6070c7faabdf3959ef05977ba09bb53e9dfe40edd0f881ea"
+    },
+    "scripts/ledger-snapshot/CLAIMS.md": {
+      "source_sha256": "baeaae5122f06990ff96949613e8bba9007e0bead93159d37939b939be498932",
+      "target_sha256": "0c7baed59bf9088b91e00f5dcac3403518c28d1126b8a72a156a0df397a0cf56"
+    },
+    "testdata/agent-bench/README.md": {
+      "source_sha256": "7384b9dc7c254aba4b6a4f37ed85914c12a9062d2c6e79fdce058b49ea2e8479",
+      "target_sha256": "7384b9dc7c254aba4b6a4f37ed85914c12a9062d2c6e79fdce058b49ea2e8479"
+    },
+    "tools/tech-stack-mcp/README.md": {
+      "source_sha256": "111e70c4224a248fa686d12b63cda69e0662fbee44d5282e647a7c8a34571024",
+      "target_sha256": "356b51089d541f18660ebb32397117d594ea89caada100b19042abfb577ee202"
+    },
+    "tools/thread-sweep.md": {
+      "source_sha256": "7bf95c4a0e09922c56dc3272f1e55b2aa5530deb1d4756c8e59fdf9f2cad2aba",
+      "target_sha256": "7a09b28a7918b1bc9f5b16bbe3d31c5cfa0dd78a25cb5edf928eb41de95a6b39"
     }
   }
 }
