@@ -10375,6 +10375,10 @@
       "lines": 117
     },
     {
+      "file": "crates/trit-viz/examples/chart.rs",
+      "lines": 105
+    },
+    {
       "file": "crates/trit-viz/examples/curves.rs",
       "lines": 78
     },
@@ -10445,6 +10449,18 @@
     {
       "file": "crates/trit-viz/src/ext/advanced/curves.rs",
       "lines": 365
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
+      "lines": 542
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/primitives.rs",
+      "lines": 312
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/render.rs",
+      "lines": 745
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/curves/draw.rs",
@@ -10593,6 +10609,10 @@
     {
       "file": "crates/trit-viz/src/scene.rs",
       "lines": 246
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_chart.rs",
+      "lines": 347
     },
     {
       "file": "crates/trit-viz/tests/advanced_data.rs",
