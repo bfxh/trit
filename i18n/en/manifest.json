@@ -20,6 +20,10 @@
       "source_sha256": "85de0fa49102a803b787ccdf20c78bfb2c222bc851b31ae5515e5a2cd5b115aa",
       "target_sha256": "dfae8f2e28d2de461527a05bc5d33c5e4d7d4acd75e888e3a3fbc3aeb8ba6ca4"
     },
+    "benchmarks/radix-tune/README.md": {
+      "source_sha256": "460462ae6fe3a647d944a1144dfe0de972cba05b17f90d5020f097fdb912fcda",
+      "target_sha256": "b5deaf5461a532b83774dbcf570915691b2a4662a6c404c1ee07930d043405ec"
+    },
     "containers/device-env/README.md": {
       "source_sha256": "8d2bb6eae6c1bef385029bcebceb42ef1129041c44a59828ea9ffc12cedd1ba6",
       "target_sha256": "d865da6f5476b5c15f2bfe8df972aa9116cf2b493a92ecc8d463557f771d5c73"
@@ -27,6 +31,14 @@
     "crates/sansheng/README.md": {
       "source_sha256": "c0b248fcb3ea00c79fc8e9bea6cb9dc04f6dacf7e5b8933ada2ad61d2e231dc2",
       "target_sha256": "8f54d5d7b676b0bb6aee1782842cd5768761c0cc616160a467ddf071671c6a0c"
+    },
+    "crates/trit-doctor/README.md": {
+      "source_sha256": "e330a0bf804c24793e2b779e26542da927d0b6779266d19121bcc7d6aae92e14",
+      "target_sha256": "501252303d7649b10534226c00f8152f612948a8b297459f25e4c969e43a5eeb"
+    },
+    "crates/trit-float/README.md": {
+      "source_sha256": "934e922a416818e493f4cdd8ccc162609381fe892462fda8c61e8fe85272e9cf",
+      "target_sha256": "04f67f259e3bd53042eb97f3dd278cd551ab0aa2ea506e25813ea1255316a225"
     },
     "crates/trit-gamescan/README.md": {
       "source_sha256": "31bfa49709dbd308e7b9f89780cc497e32fe0b79c5d9709c38875d8e345aad52",
@@ -64,6 +76,18 @@
       "source_sha256": "71e36cbcbf6e665130d99c34f4840fc120ebafaf9b978f1bdd8772545fc2555b",
       "target_sha256": "8856dbbaaa470739e30027be76ea5e4f178c345860999ac0f6ffd1d0a3cbea31"
     },
+    "crates/trit-learn/README.md": {
+      "source_sha256": "38e4c55fbe71ed6a9e9a640e64ed04c965b6fd423e4ea165f79249178b2f645f",
+      "target_sha256": "a53124acda972306a0f313cc477331872f83ca51687b1529a9dce4bf5638d958"
+    },
+    "crates/trit-lsp/README.md": {
+      "source_sha256": "0355343df4f2eefba55a9f09b1b9acb3bbdbd21013d45b8d2e7357c01294d131",
+      "target_sha256": "255f187bcbbc2ed046faeb206a946c971b07c04c2238224636a0c99933443ff1"
+    },
+    "crates/trit-overtone/README.md": {
+      "source_sha256": "c5dc81ecca7cd024a2596f898a7870c57a141f9ef373c57c1a687ab6bd6c06e2",
+      "target_sha256": "472f9273be484309561877daf42db1019253be237867ca2ae98c291996490b4d"
+    },
     "crates/trit-parts/models/README.md": {
       "source_sha256": "621ea26d6780e673f6a2203947babf6d37e40474381266c9e5afd59c8c72d0d7",
       "target_sha256": "b170a24ad80a9fa67bfb1deccdf4b04acb46493fd02d29514a21c877d906b383"
@@ -80,9 +104,17 @@
       "source_sha256": "d0db201dc187bd1cdf69fa33a190936bb67d43cb279ef1fbd3d5abfcd6ee31ba",
       "target_sha256": "906fe0430e9b687b7dccab4347380d7e8defe76bb69281d02a0a4f856f93e368"
     },
+    "crates/trit-tensor/README.md": {
+      "source_sha256": "d57d2641dadf02c58d9c7fb3daf8c437f4e6193ef18ec856d71731210b4d937c",
+      "target_sha256": "a968521f42e70608ad2bf009ec868469df31d32e9c12aee5f740d12afa57eb9b"
+    },
     "crates/trit-ui/README.md": {
       "source_sha256": "3b9f9c6e21966f84c7b1761ad05ac178745cdf3d6d76efc8e01728fa68326c62",
       "target_sha256": "16141e576992d911d9ce0f0dc6e063e0dd5d650780fe5922fd40330f2e9e9bd9"
+    },
+    "crates/trit-unsafe/README.md": {
+      "source_sha256": "38536c83ac0a7c7dfc7ebd409c269c194323ca30d7fcd167a61d3afee9c335eb",
+      "target_sha256": "7c3b55d71f349d8af47020e751ebbbddee350434867a15f75303979a23582910"
     },
     "crates/trit-viz/README.md": {
       "source_sha256": "75c4b68afe917affc238e94c1036724c589554b632346f80a1f6ac797e528fe6",
@@ -308,9 +340,57 @@
       "source_sha256": "2a633cb8283c54ab679ee7a38be440bc59438a51001c276d0e8a6dc68c8ef197",
       "target_sha256": "ea2568e8b675163bafeb86e1c79eb64c74a2f5c855a454c8eac1338293aab639"
     },
+    "docs/research/GAME-SCAN.md": {
+      "source_sha256": "3c57de33d69ca2e0830ac634987b513986f94662228a3c77393f7fcf486acf69",
+      "target_sha256": "2666860e606a2e097319ddec4ca777fcfe7127af0c9f23897b20739c42695cd0"
+    },
+    "docs/research/WSP-ADV-TRAIN.md": {
+      "source_sha256": "8880435755db3a14a56e20105776c7091a4465531044aefdd214d334cff1fc18",
+      "target_sha256": "9b19b3231aeecfa74794762918058afe9da99c85ab3d4d9b7d90b4cc4b19dd75"
+    },
+    "docs/research/WSP-BLOCK-INDEX.md": {
+      "source_sha256": "0fd0ff3c711a8d18196cae733fa5228a07b4d56c47eddc2cf684b67b9d23ee6c",
+      "target_sha256": "66a9d7661170cbf653fb86c5bc208f4ce55cc9c592002d159e3617d159c916cb"
+    },
+    "docs/research/WSP-BOUND.md": {
+      "source_sha256": "582de95687f43bc0c739548558deb71b1b268623b22a301474fa0d48f626dc68",
+      "target_sha256": "61337d8b94f2d30ec0164434bbc3e42d5f0b35e354360a6d5df969dc4722cc20"
+    },
+    "docs/research/WSP-DGA-QAT.md": {
+      "source_sha256": "14eddaa5c4b57622a324204f677cb3fa98c31b79d9211565903d4c953832b8a7",
+      "target_sha256": "35113decfe6148b377e143012ec8693bb1ed851e0c348aac030a0aa17a300e6f"
+    },
+    "docs/research/WSP-EDITSET.md": {
+      "source_sha256": "ad1cd5d0cd1c99af15c84b9692138a60154a28fb408ea8e32b696d1f1af3b60d",
+      "target_sha256": "1831bf27420bea8c1f13bafd842dd067618e0de534c5252a03957bc35bfdb9df"
+    },
+    "docs/research/WSP-EVOLUTION.md": {
+      "source_sha256": "c575fb0add3b0993c86548879cca62f594467ab8fe5b42c262983b2207bd189a",
+      "target_sha256": "792d57c55fbe2069bc869d67381ad118e03d96a00b1cb73ad65d783d287f8992"
+    },
     "docs/research/WSP-FFN.md": {
       "source_sha256": "c2cf2eb67cd84dc87044ada031e8d127ce66e98c8baece0af17671473801ae2e",
       "target_sha256": "c09d5b34103136c17f1ac09140e307200df38397bbfde328143fab9670af9f89"
+    },
+    "docs/research/WSP-GPU-SCALE.md": {
+      "source_sha256": "a01d7a697ba4e8c6e6849c41e221006d03018a9b4cc0e0e5e6bab0afba36dc88",
+      "target_sha256": "9df07e415796b64fcff1abf653e0914cc87bb9fe898bfff892e01d60e77525ab"
+    },
+    "docs/research/WSP-GRADIENT-PROPOSER.md": {
+      "source_sha256": "0212b062aded8ee815e3b4ca3e54d2129c096e56f3aa4a6a1ee3a51a81524007",
+      "target_sha256": "753ba18c69fc7e34b79de84e9b3108a088a4933ef5b3eb49ed82c4a6a78fe893"
+    },
+    "docs/research/WSP-LEARNED-PROPOSER.md": {
+      "source_sha256": "899adefdb6eb67cad17cb9d7fa533718c0de1f351b724e659a0e6327c605bb68",
+      "target_sha256": "7d6ccb173f3b74fb627ed3522b14f0cb747ae47ab4e75c1625d45334314222a1"
+    },
+    "docs/research/WSP-LIMITS.md": {
+      "source_sha256": "4141950957154b2395e93cecde5745548a2aa6891319f8ec0e8e3d549a31ccf1",
+      "target_sha256": "d9f7e529d2cce890ebf29510619865c9d5076b192f6c97a71a5e031dbfe36fd9"
+    },
+    "docs/research/WSP-MODEL-PACK.md": {
+      "source_sha256": "6df71c7be679763a68b4e67a89827920159ee8d73f47b7222679efd4814e8a9f",
+      "target_sha256": "039ef9599c81ccb78f4055a830c1f5ba95db32949d8a5dc8cdb87a9a30d1a59e"
     },
     "docs/research/WSP-TILE-EDIT.md": {
       "source_sha256": "6f709f36cbe15cd498759c3bfcdfcf17bbab2fa6bcdd14fe5c42f7444fd97c95",
