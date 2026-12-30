@@ -16195,6 +16195,10 @@
       "lines": 450
     },
     {
+      "file": "scripts/sts_real_pairclass_zeroshot.py",
+      "lines": 405
+    },
+    {
       "file": "scripts/sts_real_transformer.py",
       "lines": 687
     },
