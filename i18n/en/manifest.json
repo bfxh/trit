@@ -20,9 +20,21 @@
       "source_sha256": "85de0fa49102a803b787ccdf20c78bfb2c222bc851b31ae5515e5a2cd5b115aa",
       "target_sha256": "dfae8f2e28d2de461527a05bc5d33c5e4d7d4acd75e888e3a3fbc3aeb8ba6ca4"
     },
+    "benchmarks/cuda-oxide-compare/README.md": {
+      "source_sha256": "71d8725a95ac951ed07629010ffbe01011621bf1b580c258b95e9cb8e187239b",
+      "target_sha256": "82660f253eec9e652f7d1ec8d92dd92a3e3d1215b9ddff951449470acb7ee544"
+    },
+    "benchmarks/gpulib-vulkan-compare/README.md": {
+      "source_sha256": "067d82561225b6d5bf49f42d60780aad64e486795054151985a711c48feb7cba",
+      "target_sha256": "d3a66572896e0aaf4f2ac6bb3331842470dc216a43325ebe781df35deb1ba6d8"
+    },
     "benchmarks/radix-tune/README.md": {
       "source_sha256": "460462ae6fe3a647d944a1144dfe0de972cba05b17f90d5020f097fdb912fcda",
       "target_sha256": "b5deaf5461a532b83774dbcf570915691b2a4662a6c404c1ee07930d043405ec"
+    },
+    "cognition/README.md": {
+      "source_sha256": "47203cf40207c3c790403c2e746739821d1fd876829e4beefdd1fd29c8b0abae",
+      "target_sha256": "b286bc1dbfba8f3d2ff7f257aae260d3c900962cbdecfc223946cfa2fc81682d"
     },
     "containers/device-env/README.md": {
       "source_sha256": "8d2bb6eae6c1bef385029bcebceb42ef1129041c44a59828ea9ffc12cedd1ba6",
@@ -36,6 +48,10 @@
       "source_sha256": "e330a0bf804c24793e2b779e26542da927d0b6779266d19121bcc7d6aae92e14",
       "target_sha256": "501252303d7649b10534226c00f8152f612948a8b297459f25e4c969e43a5eeb"
     },
+    "crates/trit-evidence/README.md": {
+      "source_sha256": "0faaa83e519c21bf199bd70ac8edcbc8e3ce08559968bf8ce7069f56ad5588d2",
+      "target_sha256": "1bc3dc5fa0fe494f32777b0c56ee6cdf4c236be0a531fd460bb545f6694ae53d"
+    },
     "crates/trit-float/README.md": {
       "source_sha256": "934e922a416818e493f4cdd8ccc162609381fe892462fda8c61e8fe85272e9cf",
       "target_sha256": "04f67f259e3bd53042eb97f3dd278cd551ab0aa2ea506e25813ea1255316a225"
@@ -43,6 +59,10 @@
     "crates/trit-gamescan/README.md": {
       "source_sha256": "31bfa49709dbd308e7b9f89780cc497e32fe0b79c5d9709c38875d8e345aad52",
       "target_sha256": "885b9383303a616e61538dd7d2ee0ff018edb1e72ab1e8bd03e26af7212ee971"
+    },
+    "crates/trit-gpu/RTX-4060TI.md": {
+      "source_sha256": "b88eb73f946211bb974576399672646da1111951f6165d68397da5c94f54bdcb",
+      "target_sha256": "b2d902593dd94ef543539076537fe809ba5f1894aa48b72bd9b79dd430ba6727"
     },
     "crates/trit-immune/docs/ADV-BRIDGE.md": {
       "source_sha256": "3a340b6f9a05337511292fca981f583cb9f67e4e91d5e48db4e2e9df6615da60",
@@ -123,6 +143,10 @@
     "docs/AGENT-TASK-GATE.md": {
       "source_sha256": "7d72e34e35031d200e147a91006c4459044bf20d82069d85e84d7b9662677707",
       "target_sha256": "14e88c811f12119938daa8d13d85bfaa64afce7a6523aff07f9e595dd4da9763"
+    },
+    "docs/AGENT-TASKS/S-YARA-FULL.md": {
+      "source_sha256": "fc8512dd1b834cbfb85ad53b5b54965f2932604c79d68a20230953f29199a6c4",
+      "target_sha256": "63522fb188d8ad6782b58bfbdb8748285d0e6e321ea53a386e97495d22af3fe3"
     },
     "docs/COUNT-EVOLUTION.md": {
       "source_sha256": "debb7916e9b31472e1b8ed3029e600637ad6fed209ab67289ce830dc6bfad5d5",
@@ -340,13 +364,29 @@
       "source_sha256": "2a633cb8283c54ab679ee7a38be440bc59438a51001c276d0e8a6dc68c8ef197",
       "target_sha256": "ea2568e8b675163bafeb86e1c79eb64c74a2f5c855a454c8eac1338293aab639"
     },
+    "docs/research/CRAM-3D-DRIFT.md": {
+      "source_sha256": "32052c823096e914c11b6d062f61feff67222e754358d07f0d738ce4a8599a3f",
+      "target_sha256": "c5b4f91af9e3acdcf0f83225b9efb1bf9a8dbcdf4906907ba0e10d28b300e409"
+    },
     "docs/research/GAME-SCAN.md": {
       "source_sha256": "3c57de33d69ca2e0830ac634987b513986f94662228a3c77393f7fcf486acf69",
       "target_sha256": "2666860e606a2e097319ddec4ca777fcfe7127af0c9f23897b20739c42695cd0"
     },
+    "docs/research/GGUF-TRIT.md": {
+      "source_sha256": "7f24445efd7d2e050f61c2609d834e96c93564fb3afb6f53964de07ffa311f79",
+      "target_sha256": "7e8894a2dc8d6f98de224ceca6d2d1502f9c6654c8465b945c77f5109550883b"
+    },
+    "docs/research/TRIT-LINEAR.md": {
+      "source_sha256": "65140e58776f6272c3de8827b2fc3c8ff14f173dc10fc4034297ba7c2fcf7093",
+      "target_sha256": "62b3428eeae4636a20a5709537165f2bc92a813140ea08e01be1e7b710243c2a"
+    },
     "docs/research/WSP-ADV-TRAIN.md": {
       "source_sha256": "8880435755db3a14a56e20105776c7091a4465531044aefdd214d334cff1fc18",
       "target_sha256": "9b19b3231aeecfa74794762918058afe9da99c85ab3d4d9b7d90b4cc4b19dd75"
+    },
+    "docs/research/WSP-ALIGNED.md": {
+      "source_sha256": "05a518d67c58d4684baeec531cdb21b4bd5404e9495c60f8913e512c9b25c15b",
+      "target_sha256": "9609c5b305ba9116a4f58f2f97b422de1b3aa09e514e251336ab289757e9f5a7"
     },
     "docs/research/WSP-BLOCK-INDEX.md": {
       "source_sha256": "0fd0ff3c711a8d18196cae733fa5228a07b4d56c47eddc2cf684b67b9d23ee6c",
@@ -356,9 +396,17 @@
       "source_sha256": "582de95687f43bc0c739548558deb71b1b268623b22a301474fa0d48f626dc68",
       "target_sha256": "61337d8b94f2d30ec0164434bbc3e42d5f0b35e354360a6d5df969dc4722cc20"
     },
+    "docs/research/WSP-CERTIFY.md": {
+      "source_sha256": "724718f2f5c9fb6665a69774c44f029022abc8d4735feb74cd64d090d3657c78",
+      "target_sha256": "fffae9b04b40f844c089e8dcb06bf590dd64549141f279759ccc592b0f443f9d"
+    },
     "docs/research/WSP-DGA-QAT.md": {
       "source_sha256": "14eddaa5c4b57622a324204f677cb3fa98c31b79d9211565903d4c953832b8a7",
       "target_sha256": "35113decfe6148b377e143012ec8693bb1ed851e0c348aac030a0aa17a300e6f"
+    },
+    "docs/research/WSP-E2E-REAL-ACT.md": {
+      "source_sha256": "3b6956646b93239bea0ff2f267113c419fe3c424dcd7dfdf5046ff9ca560c699",
+      "target_sha256": "3979e6a34d80d5b34541c69e4a3d58562b34302e910f08d91b6889c42279fe75"
     },
     "docs/research/WSP-EDITSET.md": {
       "source_sha256": "ad1cd5d0cd1c99af15c84b9692138a60154a28fb408ea8e32b696d1f1af3b60d",
@@ -392,9 +440,21 @@
       "source_sha256": "6df71c7be679763a68b4e67a89827920159ee8d73f47b7222679efd4814e8a9f",
       "target_sha256": "039ef9599c81ccb78f4055a830c1f5ba95db32949d8a5dc8cdb87a9a30d1a59e"
     },
+    "docs/research/WSP-PRIMING.md": {
+      "source_sha256": "6722944f01ea9d447767ade68f260bfe60acce3bcb0c2fed26511873398d9f99",
+      "target_sha256": "9071de943042950c5f4b11d9e0a0b2137504dadea6f4e3b3d20a1d9067fb242c"
+    },
+    "docs/research/WSP-TIES.md": {
+      "source_sha256": "5683d0a543119576c14d671abf8861e6e4a86e024ede05f3ff04f2cb881db312",
+      "target_sha256": "0c7678002f7ee89728d244de5dfc35ff4877d7824707b49cbc76b35b2b9b6f7c"
+    },
     "docs/research/WSP-TILE-EDIT.md": {
       "source_sha256": "6f709f36cbe15cd498759c3bfcdfcf17bbab2fa6bcdd14fe5c42f7444fd97c95",
       "target_sha256": "05ce67ebad182617e55c78c3648adcc8bb41094d1caf8b9a5e757f8ed056bd5d"
+    },
+    "docs/research/WSP-WRITE-LOCK.md": {
+      "source_sha256": "95530775ff33f6a951016902925bc2cc739f1715db8e2c339f691a818d8d2b24",
+      "target_sha256": "6f122540933fd47ba4006ceed54ec3b55d94844310b1c2b413e1d1b78eaa8cb4"
     },
     "docs/results/DEPTH-RESULTS.md": {
       "source_sha256": "9b835cda1cc6541637f76fe5e5bc9f05d31b4ea2f31c98d783a232c7038a8516",
@@ -520,6 +580,18 @@
       "source_sha256": "60f1e29cf3e7465fb65c6457443ab482afb72f456d57e03ea71a8bfafca55e37",
       "target_sha256": "1230d219a97fb500b768cf00499a1b6b8637ac0aa4ad65e17b86ad3dd6e95266"
     },
+    "interop/README.md": {
+      "source_sha256": "85daf167aa5727570b3e85edf81340c7cb4b27172769a1dfc540f11d7ac09522",
+      "target_sha256": "eae39c66b74e27b8b479c2847181054106605ac2ae618f682d2791d4ebda2594"
+    },
+    "interop/lean/README.md": {
+      "source_sha256": "861197876f39272834aba9fd93e40b29939a67b1476539835f8d3f1c1c337411",
+      "target_sha256": "3f3f74f4ce5711b5bd35a8c33fdb0b7e6480be4287cdd4b03a106860ffb54019"
+    },
+    "interop/lean/openai_math/README.md": {
+      "source_sha256": "b29f56bf20b955859b99564991aec6c4cdec7d1787b97a6a8f68380fb98c207d",
+      "target_sha256": "1169714df43fb962b9c709784e97e5d150e4b9944c4fd9eb50ae71c7f1867bc0"
+    },
     "interop/runner/README.md": {
       "source_sha256": "4b5818ab3104d7cbc2095e6cdf14c1748983296309172de2b00dc43c99659479",
       "target_sha256": "2ec2fade7e12d8a3ea140a3713a7d1529f2741bfc318ad71800d1aa8263db7df"
@@ -544,9 +616,17 @@
       "source_sha256": "baeaae5122f06990ff96949613e8bba9007e0bead93159d37939b939be498932",
       "target_sha256": "0c7baed59bf9088b91e00f5dcac3403518c28d1126b8a72a156a0df397a0cf56"
     },
+    "scripts/perf/README.md": {
+      "source_sha256": "1b9dabc35f21312905c81c7043512d3cc5dd9ec25bd1d62bfe8b58ab0f9fa482",
+      "target_sha256": "86409299f3c0f8bbc70cc65357fbaf8c6b7f48c04b1e89c3aaef80b40c52255f"
+    },
     "testdata/agent-bench/README.md": {
       "source_sha256": "7384b9dc7c254aba4b6a4f37ed85914c12a9062d2c6e79fdce058b49ea2e8479",
       "target_sha256": "7384b9dc7c254aba4b6a4f37ed85914c12a9062d2c6e79fdce058b49ea2e8479"
+    },
+    "testdata/work-bench/README.md": {
+      "source_sha256": "14c036b17a999a9b3a61e86ae2142ca5c88a9bdf6e90bbc5af00330855345c49",
+      "target_sha256": "19dfbfc4ec7c3d536983e934f953acb5f39148ed30e42db4f37dacf4dd01a2b6"
     },
     "tools/tech-stack-mcp/README.md": {
       "source_sha256": "111e70c4224a248fa686d12b63cda69e0662fbee44d5282e647a7c8a34571024",
