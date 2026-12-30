@@ -241,5 +241,59 @@
     "pkg": "trit-viz",
     "target": "test:advanced_text",
     "filter": "truetype_font_parses_ascii_greek_accents_and_advances"
+  },
+  {
+    "name": "viz: NPY 大端字节序读成小端",
+    "file": "crates/trit-viz/src/ext/advanced/npy.rs",
+    "old": "'>' => Endian::Big,",
+    "new": "'>' => Endian::Little,",
+    "pkg": "trit-viz",
+    "target": "test:advanced_npy_curves",
+    "filter": "parses_big_endian_and_scalar_and_empty_shapes"
+  },
+  {
+    "name": "viz: NPY 截断载荷不报错",
+    "file": "crates/trit-viz/src/ext/advanced/npy.rs",
+    "old": "if payload.len() != expected {",
+    "new": "if payload.len() > expected {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_npy_curves",
+    "filter": "read_npy_reports_io_and_parse_errors"
+  },
+  {
+    "name": "viz: NPY Fortran 转置丢失步长",
+    "file": "crates/trit-viz/src/ext/advanced/npy.rs",
+    "old": "f_index += coordinate * strides[axis];",
+    "new": "f_index += coordinate;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_npy_curves",
+    "filter": "parses_fortran_order_into_c_order"
+  },
+  {
+    "name": "viz: 曲线空系列校验漏掉",
+    "file": "crates/trit-viz/src/ext/advanced/curves.rs",
+    "old": "if x.len() != y.len() || x.is_empty() {",
+    "new": "if x.len() != y.len() {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_npy_curves",
+    "filter": "curve_constructors_validate_inputs"
+  },
+  {
+    "name": "viz: 曲线自动范围 padding 翻倍",
+    "file": "crates/trit-viz/src/ext/advanced/curves.rs",
+    "old": "let pad = (high - low) * 0.05;",
+    "new": "let pad = (high - low) * 0.10;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_npy_curves",
+    "filter": "handles_log_scale_gaps_and_fixed_checksum"
+  },
+  {
+    "name": "viz: 曲线 y 轴映射方向反了",
+    "file": "crates/trit-viz/src/ext/advanced/curves/draw.rs",
+    "old": "Some(f64::from(self.bottom) - u * f64::from(self.bottom - self.top))",
+    "new": "Some(f64::from(self.bottom) + u * f64::from(self.bottom - self.top))",
+    "pkg": "trit-viz",
+    "target": "test:advanced_npy_curves",
+    "filter": "handles_log_scale_gaps_and_fixed_checksum"
   }
 ]

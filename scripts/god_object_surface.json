@@ -3877,6 +3877,20 @@
     "crates/trit-viz/src/ext/advanced/ttf.rs::type::Point": 0,
     "crates/trit-viz/src/ext/advanced/ttf.rs::type::Segment4": 0,
     "crates/trit-viz/tests/advanced_fuzz.rs::impl::Rng": 0,
-    "crates/trit-viz/tests/advanced_fuzz.rs::type::Rng": 0
+    "crates/trit-viz/tests/advanced_fuzz.rs::type::Rng": 0,
+    "crates/trit-viz/src/ext/advanced/curves.rs::impl::AxisScale": 0,
+    "crates/trit-viz/src/ext/advanced/curves.rs::impl::CurveSeries": 8,
+    "crates/trit-viz/src/ext/advanced/curves.rs::impl::Plot1D": 11,
+    "crates/trit-viz/src/ext/advanced/curves.rs::type::AxisScale": 0,
+    "crates/trit-viz/src/ext/advanced/curves.rs::type::CurveSeries": 10,
+    "crates/trit-viz/src/ext/advanced/curves.rs::type::Plot1D": 12,
+    "crates/trit-viz/src/ext/advanced/curves/draw.rs::impl::ClipRect": 0,
+    "crates/trit-viz/src/ext/advanced/curves/draw.rs::impl::Layout": 0,
+    "crates/trit-viz/src/ext/advanced/curves/draw.rs::type::ClipRect": 0,
+    "crates/trit-viz/src/ext/advanced/curves/draw.rs::type::Layout": 0,
+    "crates/trit-viz/src/ext/advanced/npy.rs::impl::NpyArray": 7,
+    "crates/trit-viz/src/ext/advanced/npy.rs::type::Dtype": 0,
+    "crates/trit-viz/src/ext/advanced/npy.rs::type::Endian": 0,
+    "crates/trit-viz/src/ext/advanced/npy.rs::type::NpyArray": 0
   }
 }
