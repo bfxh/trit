@@ -6195,6 +6195,10 @@
       "lines": 93
     },
     {
+      "file": "crates/trit-mdd/src/domain.rs",
+      "lines": 370
+    },
+    {
       "file": "crates/trit-mdd/src/domain/global.rs",
       "lines": 76
     },
@@ -10395,6 +10399,10 @@
       "lines": 128
     },
     {
+      "file": "crates/trit-viz/examples/slice_plane.rs",
+      "lines": 60
+    },
+    {
       "file": "crates/trit-viz/examples/slices.rs",
       "lines": 59
     },
@@ -10476,7 +10484,11 @@
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/plot3d.rs",
-      "lines": 342
+      "lines": 341
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/plot3d/plane.rs",
+      "lines": 468
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
@@ -10597,6 +10609,10 @@
     {
       "file": "crates/trit-viz/tests/advanced_regression.rs",
       "lines": 116
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_slice_plane.rs",
+      "lines": 248
     },
     {
       "file": "crates/trit-viz/tests/advanced_slices.rs",

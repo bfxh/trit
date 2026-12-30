@@ -3929,6 +3929,10 @@
     "crates/trit-viz/src/ext/advanced/plot3d/slices.rs::impl::Plot3D": 4,
     "crates/trit-viz/src/ext/advanced/plot3d/slices.rs::impl::Volume": 3,
     "crates/trit-viz/src/ext/advanced/plot3d/slices.rs::impl::VolumeSlice": 2,
-    "crates/trit-viz/src/ext/advanced/plot3d/slices.rs::type::VolumeSlice": 2
+    "crates/trit-viz/src/ext/advanced/plot3d/slices.rs::type::VolumeSlice": 2,
+    "crates/trit-viz/src/ext/advanced/plot3d/plane.rs::impl::Plot3D": 1,
+    "crates/trit-viz/src/ext/advanced/plot3d/plane.rs::impl::SlicePlane": 2,
+    "crates/trit-viz/src/ext/advanced/plot3d/plane.rs::impl::Volume": 2,
+    "crates/trit-viz/src/ext/advanced/plot3d/plane.rs::type::SlicePlane": 2
   }
 }
