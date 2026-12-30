@@ -14248,7 +14248,7 @@
     },
     {
       "file": "lean/TritFormal/Spec/TritMDDPackSpec.lean",
-      "lines": 148
+      "lines": 149
     },
     {
       "file": "lean/TritFormal/Spec/TritSpec.lean",
@@ -14472,7 +14472,7 @@
     },
     {
       "file": "lean/TritFormal/TritMDDPackRefines.lean",
-      "lines": 158
+      "lines": 159
     },
     {
       "file": "lean/TritFormal/TritMod3.lean",

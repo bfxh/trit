@@ -1,7 +1,8 @@
 /-
 trit-formal / Spec/TritMDDPackSpec.lean
 
-**规格隔离层**：`crates/trit-mdd/src/domain.rs` 的混合基数打包契约。
+**规格隔离层**：`crates/trit-mdd/src/domain/mod.rs` 与 `domain/global.rs` 的
+混合基数打包契约。
 
 模型口径：
 - `SlotRadix`：槽位基数（二值位 / 三值位），与 Rust `domain.rs` 的

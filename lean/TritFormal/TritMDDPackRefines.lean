@@ -2,7 +2,8 @@
 trit-formal / TritMDDPackRefines.lean
 
 **混合基数打包的端到端 refinement 定理链**（对应
-`crates/trit-mdd/src/domain.rs` 的 `SlotRadix` / `Level` / `Packing`）。
+`crates/trit-mdd/src/domain/mod.rs` 的 `SlotRadix` / `Level` 与
+`domain/global.rs` 的全局编号）。
 
 ```
 SlotRadix（槽位基数）
