@@ -340,7 +340,7 @@ def _summarize(args: argparse.Namespace) -> None:
             diff = var_wrong.astype(np.float32) - base_wrong.astype(np.float32)
             ds_out["vs_f32"][variant] = {
                 "delta_wrong": int(var_wrong.sum()) - int(base_wrong.sum()),
-                "delta_wrong_ci95": _bootstrap_ci(diff),
+                "delta_wrong_ci95": [x * len(labels) for x in _bootstrap_ci(diff)],
                 "mcnemar_b_f32_right_variant_wrong": b,
                 "mcnemar_c_f32_wrong_variant_right": c,
                 "mcnemar_p": _exact_mcnemar_p(b, c),
