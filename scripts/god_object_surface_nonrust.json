@@ -1204,6 +1204,7 @@
     "scripts/sts_pairwise_audit.py::module::public": 9,
     "scripts/sts_pooling_ablation.py::module::public": 6,
     "scripts/sts_prior_robust.py::module::public": 8,
+    "scripts/sts_real_cross_backbone.py::module::public": 2,
     "scripts/sts_real_external.py::module::public": 2,
     "scripts/sts_real_layers.py::module::public": 2,
     "scripts/sts_real_transformer.py::module::public": 2,
