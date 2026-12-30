@@ -2793,3 +2793,81 @@ pooling）的 layer 11 query；未测 layer 0–10、其他池化组合（例如
 消融）、其他 backbone、全模型三值化、Q/K/V/O 联合编辑、端到端真实 attention/FFN
 反传、其他预算/正则或未触碰数据集；未做多重比较校正。STS16/STS14/STS15 标签
 均已暴露，属探索性跨 backbone 末层验证，不是未触碰确认，不外推部署。
+
+## 31. 真实 attention 内 Q/K/V/O 联合三值结构编辑（L6 layer 3，预注册，探索性）
+
+§27–§30 只编辑单层 query，且真实前向下没有稳定正收益。本节把结构编辑扩展到
+`all-MiniLM-L6-v2` layer 3 的真实 self-attention 内四个 384×384 矩阵：
+`query`、`key`、`value` 与 `output.dense`（下称 Q/K/V/O），检验**联合三值编辑**
+能否在真实 layers 3..5 前向上超过 Q/K/V/O 联合三值化 baseline。
+
+- **基线与矩阵**：四个矩阵各自按行 absmean 三值化（`trit * row_scale`），所有
+  bias 与其余权重保持 f32。baseline 是 Q/K/V/O 四个矩阵的联合三值矩阵，不是
+  单 query baseline；`real_reference` 仍为四矩阵原始 f32。
+- **训练协议（新联合协议，非 §27 冻结单 query 学生协议）**：从官方 STS-B train
+  提取 layer 3 query 输入 token 隐藏态（10,566 个唯一句子、5,749 对），训练时
+  只跑真实 layer 3 block 并以 mask mean pooling 得到句向量（L2 normalize）；
+  评估仍跑真实 layers 3..5。每个矩阵在 baseline trits 上叠加连续松弛
+  `ΔW=UV^T`（trit 单位）：block 为 G=4、r=8 的仅对角块参数化，lowrank 为
+  rank 64；U~N(0,0.05²)、V~N(0,0.5²)。按 pair margin logistic loss（阈值 0.5、
+  margin buffer 0.05、loss scale 20、positive weight 1.0）用 AdamW 训练 100 步，
+  每步 128 对 minibatch，lr 0.01、weight decay 1.0。训练结束后对每矩阵执行与
+  §23/§27 相同的 row-absmean 重新三值化并写回。
+- **真实前向与阈值**：把 layer 3 的 Q/K/V/O 权重替换为最终三值矩阵乘各自 row
+  scale（bias 与其余权重 f32），从缓存 layer 3 输入 token 状态跑真实 layers
+  3..5 + mean pooling + L2 normalize。主阈值按 Q/K/V/O 联合三值化 baseline 在
+  STS-B train 的 0.50–0.95 46 点网格上最小化 train wrong 选出（平手取最接近
+  0.80 再取低值），得 `T_real=0.89`（baseline train wrong 1039），三个评估数据集
+  共用冻结；不在评估集调阈。
+- **读数与 seeds**：10 seeds（[7,11,23,37,53,71,89,101,131,151]）与 Q/K/V/O
+  baseline 配对比较 `Δwrong = baseline_wrong − final_wrong`，报告 95% bootstrap
+  CI、精确符号检验与 w/t/l，同时记录 balanced accuracy、positive 率、fixed 0.5、
+  0.50–0.95 网格、Pearson/Spearman、各矩阵 changed trits。STS16/STS14/STS15
+  标签均已暴露；本节为探索性联合 QKVO 方向测试，不是未触碰确认。
+
+### 31.1 结果
+
+Q/K/V/O 联合三值编辑在三个数据集、两种方法上均为 **0/0/10 退化**：
+
+| 数据集 | baseline wrong / balanced | block Δwrong (w/t/l, p) | lowrank Δwrong (w/t/l, p) |
+| --- | ---: | --- | --- |
+| STS16 | 212 / 0.7496 | −31.3 (0/0/10, p=0.0020)，CI [−33.6, −29.0] | −45.6 (0/0/10, p=0.0020)，CI [−48.4, −42.9] |
+| STS14 | 884 / 0.6464 | −53.4 (0/0/10, p=0.0020)，CI [−57.9, −48.6] | −74.5 (0/0/10, p=0.0020)，CI [−80.3, −68.4] |
+| STS15 | 424 / 0.7229 | −58.4 (0/0/10, p=0.0020)，CI [−62.5, −54.3] | −77.8 (0/0/10, p=0.0020)，CI [−81.4, −74.5] |
+
+- **balanced 与正例率**：balanced accuracy 在三数据集全线下降：STS16
+  0.7496→0.6991（block）/0.6743（lowrank），STS14 0.6464→0.6031/0.5860，STS15
+  0.7229→0.6640/0.6453。predicted positive 率同步下降（STS16 0.2108→0.1618/
+  0.1354；STS14 0.1515→0.0978/0.0768；STS15 0.1297→0.0895/0.0774），说明退化
+  不是单纯类先验漂移，而是正类召回被明显削弱。
+- **fixed 0.5 与网格**：fixed 0.5 在三个数据集上数值上均「改善」（wrong
+  STS16 483→464.1/445.5，STS14 1797→1745.8/1694.4，STS15 1264→1171.1/1125.8，
+  block/lowrank），但 baseline 与 final 在 0.5 下都远差于冻结 `T_real=0.89`，
+  且 final 的 balanced accuracy 仍低于 baseline；这是工作点向低 positive 率
+  偏移，不是结构编辑收益。0.50–0.95 网格上没有稳定优于 baseline 的工作点。
+- **相关性**：STS16 最终句向量 Pearson/Spearman 略高于 baseline
+  （0.7809/0.7931→block 0.7872/0.7955、lowrank 0.7846/0.7916），但 wrong 仍
+  显著增加；STS14 与 STS15 相关性小幅下降（STS14 0.8086/0.7513→0.7953/0.7493、
+  0.7902/0.7445；STS15 0.8437/0.8526→0.8419/0.8480、0.8388/0.8437）。相关
+  排序与阈值判别不一致。
+- **改动量**：block 平均改动 38,714.5 个 trit（q 14,684.3 / k 12,233.2 /
+  v 6,438.3 / o 5,358.7，约占四矩阵 589,824 trits 的 6.56%）；lowrank 平均
+  88,288.4（q 66,039.5 / k 11,537.7 / v 5,743.6 / o 4,967.6，约 14.97%）。训练
+  loss 均值 block 6.43→2.01、lowrank 5.71→1.05，局部 layer 3 block 目标下降
+  并未转化为真实 layers 3..5 的判别收益。
+- **f32 reference 与 baseline**：在共同冻结 `T_real=0.89` 下，Q/K/V/O 联合三值
+  baseline 的 wrong 低于原始 f32 reference（STS16 212 vs 244、STS14 884 vs 898、
+  STS15 424 vs 445）；因此本节负结果不是「三值化本身必然差」，而是**在四矩阵
+  联合三值 baseline 之上继续训练 block/lowrank 改动**全部有害。
+- **结论**：把真实 attention 内 Q/K/V/O 联合三值化后，在真实 blocks 上训练的
+  结构编辑没有出现可迁移收益，反而在 6/6 组上稳定显著退化（全部 0/10 seed 改
+  善）。结合 §27–§30，单层 query 以及单层 Q/K/V/O 联合结构编辑在真实前向下都
+  未得到正收益；学生端/局部 block 目标的改善（loss 大幅下降）不能代理真实前向。
+
+### 31.2 边界
+
+仅测 `all-MiniLM-L6-v2` 的 layer 3 Q/K/V/O 四矩阵联合编辑；训练使用自建
+layer 3 block 局部目标、128 对 minibatch 与 100 步，不等同于 §27 冻结单
+query 学生协议，也未做端到端全层反传或多层联合；未测 layer 0/1/2/4/5、
+L12/BGE 的 QKVO、全模型三值化、FFN/其他矩阵、其他预算或正则、未触碰数据集
+与多重比较校正。STS16/STS14/STS15 标签均已暴露，属探索性负结果，不外推部署。
