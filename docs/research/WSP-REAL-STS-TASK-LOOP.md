@@ -3216,3 +3216,49 @@ STS-B train 选值（f32 0.87 / attn 0.89 / ffn 0.90 / all 0.93），不重选�
 的零样本全模型组态从未在这三集上跑过；bootstrap 为按 pair 重采样（20,000 次），
 未做多重比较校正；STS22 新闻长文按 `max_length=128` 截断；BIOSSES 仅 5 个
 positive，只作描述性读数；无法审计预训练语料是否见过这些文本；不外推部署。
+
+## 35. 真正未触碰的 MTEB Pair Classification 三集上的全模型三值化零样本口径（L6，预注册，探索性）
+
+§32.1 的全模型三值化零样本代价只在 STS 分数回归任务上测过（§34 扩到 §33 的
+STS17/STS22/BIOSSES，仍是有序分数 + 阈值口径，wrong 受工作点主导）。本节把同一
+零样本口径（同一 §32.1 四组态冻结模型与冻结阈值）搬到三个项目此前未用过的
+MTEB Pair Classification 二分类数据集上，用阈值无关的排序指标（AP / ROC-AUC）
+检验 §32.1「`all` 相对 f32 存在一致排序损失」是否跨任务族复现。协议在运行任何
+评估推理前写入。
+
+- **冻结模型**：§32.1 的四组态 row-absmean 全模型三值化（36 个 encoder Linear；
+  f32 / attn / ffn / all），阈值冻结为 §32.1 的 STS-B train 选值（f32 0.87 /
+  attn 0.89 / ffn 0.90 / all 0.93），只用于描述性 accuracy / F1，不重选阈值。
+- **数据集**（仓库 `*.py/*.md/*.json` 检索无引用，项目从未使用）：
+  - 主集 `tse2015`：`mteb/twittersemeval2015-pairclassification` 的 `test.json.gz`
+    （SemEval-2015 Task 1 推文释义对），16,777 对、positive 3,790（22.6%）、
+    唯一句 17,600；
+  - 重复集 `urlcorpus`：`mteb/twitterurlcorpus-pairclassification` 的
+    `test.json.gz`（推文 URL 关联释义对），51,534 对、positive 12,988（25.2%）、
+    唯一句 45,371；
+  - 探索集 `sprint`：`mteb/sprintduplicatequestions-pairclassification` 的
+    `test.json.gz`（论坛重复问题对，positive 仅 1,000/101,000=1.0%，高度不平衡，
+    只作描述性读数），唯一句 8,931。
+  原始文件由 `huggingface_hub.hf_hub_download` 取回并缓存到
+  `exp_real_pairclass_zeroshot/raw/`；按字符串去重句子（首次出现顺序编号）、
+  一对一句对 `{a, b, label}`。导出后核对 pairs / positive / uniq 与协议一致，
+  不一致则中止。
+- **前向**：全 6 层真实前向、`max_length=128`；按句长排序、batch 128 内动态
+  padding（只提速，不改变逐句结果）；mask mean pooling + L2 normalize；句对余弦。
+- **指标**：平均精度 AP（按分数降序的 rank 版：`AP = (1/P) Σ_{k: y_k=1} P@k`）
+  与 ROC-AUC（均阈值无关）；另报冻结阈值下的 accuracy / F1 与 0.50–0.95 网格的
+  oracle best accuracy / F1（只做事后描述，不重选阈值）。
+- **主终点（确认性）**：`tse2015` 上 `ΔAP = AP(f32) − AP(all)`；报告 20,000 次
+  pair 的 Poisson(1) 权重重采样（weighted bootstrap，seed 1912）95% CI。
+- **次要终点**：`tse2015` 的 attn / ffn 对 f32 的 ΔAP（20,000 次 CI）；`urlcorpus`
+  与 `sprint` 的 all / attn / ffn 对 f32 的 ΔAP（2,000 次 CI）；三数据集的
+  ROC-AUC 差（f32 − variant，点估计）与冻结阈值 accuracy / F1。
+- **预注册成功判据（描述性）**：主终点 `ΔAP > 0` 且 95% bootstrap CI 下界 > 0，
+  视为 §32.1「`all` 相对 f32 退化」的排序损失在真正未触碰的二分类数据集上复现；
+  否则记主终点未达。所有方向完整报告，不事后换主终点。
+- **复算命令**：`python3 scripts/sts_real_pairclass_zeroshot.py export`、
+  `evaluate`、`summarize`。
+- **边界预告**：三数据集都是推文/论坛短文本的释义/重复判定二分类，与 STS 分数
+  回归任务族不同；SprintDuplicateQuestions 仅 1% positive，AP 对头部排序敏感、
+  bootstrap CI 宽；只测 `all-MiniLM-L6-v2` 的 §32.1 四组态（不重训、不换
+  backbone、不重选阈值）；无法审计预训练语料是否见过这些文本；不外推部署。

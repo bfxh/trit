@@ -1209,6 +1209,7 @@
     "scripts/sts_real_fullmodel_e2e.py::module::public": 2,
     "scripts/sts_real_joint_qkvo.py::module::public": 2,
     "scripts/sts_real_layers.py::module::public": 2,
+    "scripts/sts_real_pairclass_zeroshot.py::module::public": 2,
     "scripts/sts_real_transformer.py::module::public": 2,
     "scripts/sts_real_untouched_calib.py::module::public": 2,
     "scripts/sts_real_untouched_zeroshot.py::module::public": 2,
