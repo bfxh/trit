@@ -56,6 +56,10 @@
       "source_sha256": "c9dff7672d47acdf81f3fdd4c00209b3cc9787549e3eaf8318e7037f5f6b0fb1",
       "target_sha256": "4d371f3ff1f35c8321bdac2274e0a8db4f346a19bc95131a348fab9b75750441"
     },
+    "docs/engineering/AGENT-ALIGNMENT.md": {
+      "source_sha256": "f3c33a71ec2d8bc69e6cbc2eb2199270b5556761d343d48f2cb8c5922571c9e9",
+      "target_sha256": "411c42d97d776324a19eb05f4da7c5efd3a0459e79b7f03b2bc724866bfb6916"
+    },
     "docs/engineering/AGENT-BENCH.md": {
       "source_sha256": "5e9d53d7ea095af5c1e0f1a486d534d75413806a920ed3c63e7b7f7283d6b5a1",
       "target_sha256": "ecfcb6f25ca53d75a8e7e6d2e08309d60bde16193b9bf9f4e27f76d2c03998e7"
