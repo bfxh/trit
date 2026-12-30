@@ -88,6 +88,22 @@
       "source_sha256": "2996190db125afb0252a302f047ea9ac082c935b2ab2fa7a987172154c93d2bc",
       "target_sha256": "0942f9ce5e85dd08577eadbd8171af78fe04c977d5bf11430b809ac61de84531"
     },
+    "docs/engineering/AGENT-MODELS.md": {
+      "source_sha256": "2a45c0e6d267e7175d2a7d92aab51a98e3524347b552499c9b5d9e0393db5e27",
+      "target_sha256": "e9fff54fa65e7405edf18d0462ffcf14becaa885e384f252124ff943b24a29e4"
+    },
+    "docs/engineering/AGENT-REDTEAM.md": {
+      "source_sha256": "0a8e3f33543bd2df2f9e41a964f35f5bdf9bcb2d3729b71f6c3bef9cffa63069",
+      "target_sha256": "cc4ad1ce626428a63489c5e68879789a21497f3d0fae9d75710234695f32af98"
+    },
+    "docs/engineering/AGENT-SANDBOX.md": {
+      "source_sha256": "c9a2f2d79a6a6b01a2597b0abb2233896905b53f09a2b9a6ebbc908343dd56c1",
+      "target_sha256": "c6339b9d95b5e784a89c79f6a4187d5ac6c1ea79bfe6f62c329de977e922e16a"
+    },
+    "docs/engineering/AGENT-STABILITY.md": {
+      "source_sha256": "3bd686ff29e37aa233632f5aed01f99be9c5c9cd1f708cbdd78865f9335bea76",
+      "target_sha256": "1790150b9f2dc04ef9bef40ee7ca061abedd067233b93f8f5b844f779394f58d"
+    },
     "docs/engineering/CMD-DRIVER.md": {
       "source_sha256": "3f1b980b6303d56afa0db157f702c0662fb13b4214ef98ea448989f6a1536852",
       "target_sha256": "b6bd3e5ded70804e92e89d3b324c1411384ab9784d391a0ca1c9c9b17c24f23a"
