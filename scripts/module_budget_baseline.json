@@ -6103,6 +6103,18 @@
       "lines": 228
     },
     {
+      "file": "crates/trit-machines/src/native/synth.rs",
+      "lines": 781
+    },
+    {
+      "file": "crates/trit-machines/src/native/synth/bound.rs",
+      "lines": 236
+    },
+    {
+      "file": "crates/trit-machines/src/native/synth/tests.rs",
+      "lines": 279
+    },
+    {
       "file": "crates/trit-machines/src/native/tests.rs",
       "lines": 328
     },
@@ -6120,7 +6132,11 @@
     },
     {
       "file": "crates/trit-machines/src/native_cli.rs",
-      "lines": 179
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-machines/src/native_cli/commands.rs",
+      "lines": 269
     },
     {
       "file": "crates/trit-machines/src/snn.rs",
@@ -6157,6 +6173,10 @@
     {
       "file": "crates/trit-machines/tests/native_cli.rs",
       "lines": 93
+    },
+    {
+      "file": "crates/trit-machines/tests/native_synth_cli.rs",
+      "lines": 44
     },
     {
       "file": "crates/trit-machines/tests/ticks.rs",
