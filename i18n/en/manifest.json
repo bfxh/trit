@@ -132,6 +132,10 @@
       "source_sha256": "2d414d799f5fdf86bfcd6fda4aa9f13a367223b223a7f2c36866182d1455256f",
       "target_sha256": "d31d770a43413a8dfa8bb907726d73e2ca20a1c322139d2b5f2875ddc160a4b3"
     },
+    "docs/engineering/ENGINE-PROOF-MATRIX.md": {
+      "source_sha256": "a18a4574ffa4ad6a485d6055a5c1c39b52083fe5b3e25c4e2af4b6b4627f04af",
+      "target_sha256": "ff702f48e27eb8af677bcfc6653512c328629e926fb27125cc513595353b1d1c"
+    },
     "docs/engineering/GIT-LOW-CONFLICT.md": {
       "source_sha256": "ac4e3ddd06b09fedcf91bfe13ab724ee93493d8eb1cef8e08a54e9094a1c3914",
       "target_sha256": "837ca05bd3fcdfcc8a174ab8fc33c3506159db5cfd3f46491c3d6b36b7ddb5f9"
