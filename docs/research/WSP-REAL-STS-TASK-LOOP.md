@@ -2617,3 +2617,718 @@ mean pooling + L2 normalize、冻结 `T_real=0.89`、每方法 10 seeds；未重
 编辑、其他阈值/预算或 STS12/STS13 真实前向回测，也未做多重比较校正。STS14/
 STS15 标签此前在学生协议中已暴露，本节与 STS16 一样属于已暴露数据集上的探索性
 复验，不是未触碰确认，不外推部署。
+
+## 29. 真实 Transformer 前向的其他层扫描（预注册，探索性）
+
+§27/§28 只测了 `all-MiniLM-L6-v2` layer 3 query，且真实前向的 lowrank 小幅
+收益在 STS14/STS15 未复现。本节把同一真实前向协议扩展到 **layer 0、1、5**，
+与已有 layer 3 组成 layer 0/1/3/5 扫描，检验是否存在更稳的编辑层，以及不同层
+的结构迁移性是否不同。
+
+- **层与矩阵**：对 `all-MiniLM-L6-v2` 的 `encoder.layer.k.attention.self.query.weight`
+  （k ∈ {0,1,5}）分别复用 §27 冻结学生协议：以该层 query 真实输入 token 隐藏态
+  （attention mask mean pooling + L2 normalize）训练 block（G=4,r=8）与 lowrank
+  （rank 64），10 seeds（[7,11,23,37,53,71,89,101,131,151]）、100 步、lr 0.01、
+  weight decay 1.0、学生阈值 0.5、61 点学生阈值网格；不重选超参。每层训练数据为
+  官方 STS-B train 在该层的输入句向量，评估用 STS16 test 与 STS14/STS15 test。
+- **真实前向**：baseline 为该层原始 query 权重逐行 absmean 三值化，final 为该
+  seed 编辑后的三值矩阵（同层 row-absmean scale），bias 与其余全部权重保持 f32；
+  从该层 query 真实输入 token 隐藏态跑真实 layer k..5，尾段前向须与完整模型在
+  未损坏路径上一致。主阈值 `T_real,k` 按 §27 同一规则在该层 STS-B train baseline
+  的 0.50–0.95 46 点网格上最小化 train wrong 选出（平手取最接近 0.80 再取低值），
+  对 STS16/STS14/STS15 冻结共用；不在评估数据集调阈。
+- **读数**：数据集分开报告；STS16 为主，STS14/STS15 为跨数据集外部复验。每层
+  每数据集每方法 10 seeds 与同层 baseline 配对比较 `Δwrong = baseline_wrong −
+  final_wrong`，沿用 95% bootstrap CI、精确符号检验与 w/t/l；同时报告 balanced
+  accuracy、positive 率、固定 0.5、0.50–0.95 网格均值、Pearson/Spearman 与原始
+  f32 query reference；sts16 另报告 Rust 学生端 fixed 0.5 wrong。不做多重比较
+  校正。STS16/STS14/STS15 标签均已暴露，本节仅为探索性层间比较，不是未触碰确认，
+  不外推部署。
+
+### 29.1 结果
+
+真实前向三数据集结果（每层各自冻结 `T_real,k`：layer 0=0.88、1=0.86、5=0.87；
+与既有 layer 3=0.89 并列；每层 `tail_vs_full_max_abs_diff=0.0`）。下表为各层
+baseline wrong 与编辑后 10 seeds 平均 `Δwrong = baseline_wrong − final_wrong`
+（w/t/l 为改善/持平/退化 seed 数；STS16/STS14/STS15 主阈值）：
+
+| 数据集 | layer | baseline wrong | block Δwrong (w/t/l) | lowrank Δwrong (w/t/l) |
+| --- | ---: | ---: | --- | --- |
+| STS16 | 0 | 228 | −4.6 (0/0/10) | 0.0 (2/4/4) |
+| STS16 | 1 | 213 | −1.5 (0/0/10) | −0.8 (3/1/6) |
+| STS16 | 3 | 237 | −2.0 (1/0/9) | +2.9 (8/1/1) |
+| STS16 | 5 | 218 | −3.0 (0/0/10) | −4.4 (0/0/10) |
+| STS14 | 0 | 894 | +0.3 (4/2/4) | −1.4 (3/0/7) |
+| STS14 | 1 | 858 | −5.1 (0/0/10) | −7.3 (0/0/10) |
+| STS14 | 3 | 896 | −9.1 (0/0/10) | +1.1 (5/0/5) |
+| STS14 | 5 | 877 | −1.0 (5/0/5) | −7.2 (1/0/9) |
+| STS15 | 0 | 434 | +2.9 (9/0/1) | −2.3 (1/0/9) |
+| STS15 | 1 | 408 | −1.0 (3/2/5) | −5.7 (1/0/9) |
+| STS15 | 3 | 442 | +1.3 (8/1/1) | −0.1 (4/1/5) |
+| STS15 | 5 | 417 | −18.8 (0/0/10) | −20.6 (0/0/10) |
+
+- **没有稳定正向的层/方法**：24 个 layer × method × dataset 组合中，多数为负或
+  近零；仅 layer 0 block 在 STS15 +2.9（95% CI [+1.6,+4.0]，p=0.0215，9/0/1）
+  与 layer 3 block 在 STS15 +1.3（p=0.0391）、layer 3 lowrank 在 STS16 +2.9
+  （p=0.0391）为正，但同一层/方法在其他数据集均不能复现（如 layer 3 lowrank
+  STS14 +1.1 不显著、STS15 −0.1；layer 3 block STS14 −9.1、STS16 −2.0）。
+  layer 1 与 layer 5 在所有数据集/方法上无显著正向（layer 5 全部 0/0/10 或
+  5/0/5 负向，STS15 block −18.8、lowrank −20.6）。
+- **STS16 主结果**：layer 0/1/5 的 block 均 10/10 退化（−4.6/−1.5/−3.0），
+  lowrank 为 0.0/−0.8/−4.4；只有既有 layer 3 lowrank 在 STS16 为正，但 §28/本节
+  外部集未复现。balanced accuracy 与 Δwrong 同向：例如 layer 5 STS16 block
+  0.7451→0.7404、lowrank 0.7451→0.7395；layer 1 STS14 block 0.6743→0.6747
+  几乎不变但 wrong 退化（少数配对在阈值附近翻转）。
+- **固定 0.5 与网格**：真实模型上固定 0.5 几乎在所有层/方法/数据集上退化
+  （layer 5 STS14 block −23.3、lowrank −26.5；layer 1 lowrank STS15 −11.9；
+  仅 layer 0 block STS16 fixed 0.5 +1.5 与 STS14 +4.1 为正），说明该工作点的
+  失配跨层存在。0.50–0.95 网格上亦未见稳定优于 baseline 的工作点（详见各层
+  `summary_real_forward_layer{k}.json`）。原始 f32 query reference 与三值 baseline
+  接近（例如 STS16 layer 0 reference wrong 235 / balanced 0.7193 对 baseline
+  228 / 0.7285；layer 1 214 / 0.7553 对 213 / 0.7594；layer 5 219 / 0.7438 对
+  218 / 0.7451）。
+- **学生端代理再次失效**：Rust 学生端 fixed 0.5 wrong 在每个新层都大幅改善
+  （layer 0 block +151.4、lowrank +179.3；layer 1 +188.1/+239.4；layer 5
+  +169.6/+211.5；均 10/0/0，p=0.002），但同层真实 Transformer 前向没有相应
+  收益甚至退化。学生端输入（该层 query 输入隐藏态 mean-pooled 句向量）上的
+  编辑收益不能作为真实 attention/FFN 前向收益的代理，层间也不存在可迁移性。
+- **结论**：在 `all-MiniLM-L6-v2` 上，layer 0/1/3/5 的真实前向扫描未发现稳定
+  可迁移的 query 三值结构编辑层；layer 5 的退化最一致，layer 0 接近中性但
+  方向随数据集翻转，layer 3 仅在 STS16 lowrank 出现单点正效应且 §28 已否定
+  其跨数据集复现。真实前向下继续沿单层 query 结构编辑扩展的性价比低，后续若
+  继续应转向全模型/联合权重三值化、真实 attention/FFN 端到端反传或跨 backbone
+  真实前向验证。
+
+### 29.2 边界
+
+仍为 `all-MiniLM-L6-v2`、单层 query 编辑、其余权重与 bias 保持 f32、真实尾段
+前向 layer k..5、mean pooling + L2 normalize、每层各自 train baseline 选阈值、
+10 seeds；未测全模型三值化、Q/K/V/O 联合编辑、attention/FFN 端到端训练、
+其他 backbone（L12/BGE）真实前向、其他预算/正则或未触碰数据集；未做多重比较
+校正。STS16/STS14/STS15 标签均已暴露，本节仅为探索性层间比较，不外推部署。
+
+## 30. 跨 backbone 真实 Transformer 前向验证（L12 / BGE 末层 query，预注册，探索性）
+
+§27–§29 表明 `all-MiniLM-L6-v2` 的单层 query 三值结构编辑在真实前向下没有
+稳定跨层/跨数据集收益，末层 layer 5 退化最一致。本节把真实前向协议扩展到
+`all-MiniLM-L12-v2` 与 `BAAI/bge-small-en-v1.5`，先检验**末层 layer 11 query**
+的编辑是否在其他 backbone 上复现，并比较 block 与 lowrank；这是成本可控的
+跨 backbone 起点，不覆盖中早层。
+
+- **模型与池化**：`sentence-transformers/all-MiniLM-L12-v2` 使用官方 mean
+  pooling；`BAAI/bge-small-en-v1.5` 使用官方 CLS pooling（first token），两者均
+  L2 normalize。权重分别读取既有 `all-MiniLM-L12-v2.safetensors` 与
+  `bge-small-en-v1.5.safetensors`（config/tokenizer 从 HF 官方 ID 加载）。
+- **层与矩阵**：对每个 backbone 的
+  `encoder.layer.11.attention.self.query.weight`（384×384）复用 §27 冻结学生
+  协议：以该层 query 真实输入隐藏态按各自池化（L12 为 token hidden mask mean，
+  BGE 为 CLS token）得到 384 维句向量并 L2 normalize，训练 block（G=4,r=8）与
+  lowrank（rank 64），10 seeds（[7,11,23,37,53,71,89,101,131,151]）、100 步、
+  lr 0.01、weight decay 1.0、学生阈值 0.5、61 点学生阈值网格；不重选超参。
+  训练集为官方 STS-B train，评估为 STS16 test、STS14 test、STS15 test。
+- **真实前向**：baseline 为该层原始 query 权重逐行 absmean 三值化，final 为该
+  seed 编辑后的三值矩阵（同 row-absmean scale），bias 与其余权重保持 f32；从
+  layer 11 query 真实输入隐藏态跑 layer 11 真实 block，按对应池化得到句向量；
+  尾段前向须与完整模型输出一致。主阈值 `T_real` 按 §27 同一规则在该 backbone
+  的 STS-B train baseline 0.50–0.95 46 点网格上最小化 train wrong 选出（平手取
+  最接近 0.80 再取低值），对该 backbone 三个评估数据集冻结共用；不在评估数据
+  集调阈。
+- **读数**：每个 backbone/数据集/方法 10 seeds 与同 backbone baseline 配对比较
+  `Δwrong = baseline_wrong − final_wrong`，沿用 95% bootstrap CI、精确符号检验与
+  w/t/l；同时报告 balanced accuracy、positive 率、固定 0.5、0.50–0.95 网格均值、
+  Pearson/Spearman 与原始 f32 query reference；Rust 学生端 fixed 0.5 wrong 仅作
+  对照。不做多重比较校正。三个数据集标签均已暴露，本节仅为探索性跨 backbone
+  方向验证，不是未触碰确认，不外推部署；不覆盖 layer 0–10 或全模型三值化。
+
+### 30.1 结果
+
+两个 backbone 的末层 layer 11 query 真实前向结果（各自冻结阈值：L12 mean
+pooling `T_real=0.87`，STS-B train baseline wrong 1000；BGE CLS pooling
+`T_real=0.91`，baseline train wrong 858；`tail_vs_full_max_abs_diff=0.0`）：
+
+| 模型 / 池化 | 数据集 | baseline wrong | block Δwrong (w/t/l, p) | lowrank Δwrong (w/t/l, p) |
+| --- | --- | ---: | --- | --- |
+| L12 / mean | STS16 | 207 | −2.2 (0/0/10, p=0.0020) | −2.8 (0/1/9, p=0.0039) |
+| L12 / mean | STS14 | 831 | −11.9 (0/0/10, p=0.0020) | −17.1 (0/0/10, p=0.0020) |
+| L12 / mean | STS15 | 432 | −12.3 (0/0/10, p=0.0020) | −7.9 (0/0/10, p=0.0020) |
+| BGE / CLS | STS16 | 170 | −5.8 (0/0/10, p=0.0020) | −4.8 (0/0/10, p=0.0020) |
+| BGE / CLS | STS14 | 719 | −6.7 (0/0/10, p=0.0020) | −2.5 (2/1/7, p=0.1797) |
+| BGE / CLS | STS15 | 355 | −8.0 (0/0/10, p=0.0020) | −7.8 (0/0/10, p=0.0020) |
+
+- **末层负效应跨 backbone 复现**：L12 六组、BGE 五组均为 10/10 退化（唯一例外
+  BGE STS14 lowrank 2/1/7、p=0.1797，但点估计仍为 −2.5，95% CI [−4.7, 0.0]）；
+  没有任何 backbone × 数据集 × 方法组合出现正向真实前向收益。退化幅度在 STS14/
+  STS15 上达 L12 block −11.9/−12.3、lowrank −17.1/−7.9，BGE block −6.7/−8.0、
+  lowrank −2.5/−7.8；与 §29 L6 末层 layer 5（STS15 block −18.8、lowrank −20.6）
+  方向一致。
+- **balanced accuracy / 相关性**：L12 STS14 block 0.6748→0.6747、lowrank
+  0.6748→0.6729；L12 STS15 block 0.7248→0.7224、lowrank 0.7248→0.7256；
+  BGE STS16 block 0.8062→0.8019、lowrank 0.8062→0.8037；BGE STS15 block
+  0.7741→0.7726、lowrank 0.7741→0.7741；STS14 balanced 在 BGE 略升（0.7202→
+  0.7221/0.7236）但 wrong 仍增加，属类先验/阈值附近翻转。真实句向量相关性也
+  小幅下降（例如 L12 STS16 baseline Pearson/Spearman 0.7884/0.7988 降到
+  0.7817/0.7927 与 0.7813/0.7922；BGE STS16 0.8279/0.8486 降到 0.8251/0.8469
+  与 0.8250/0.8468）。
+- **固定 0.5 与网格**：固定 0.5 在全部 12 组均为负（L12 block −10.1/−19.9/−49.2、
+  lowrank −7.5/−19.2/−55.3；BGE block −2.1/−8.7/−17.8、lowrank −1.5/−8.1/−15.6）；
+  0.50–0.95 网格亦无稳定优于 baseline 的工作点（详见各模型
+  `summary_real_forward.json`）。原始 f32 query reference 与三值 baseline 接近
+  （L12 STS16 210/0.7494 对 baseline 207/0.7554；STS14 839/0.6691 对 831/0.6748；
+  STS15 431/0.7199 对 432/0.7248；BGE STS16 175/0.7969 对 170/0.8062；STS14 719/
+  0.7169 对 719/0.7202；STS15 365/0.7647 对 355/0.7741）。
+- **学生端代理再次失效**：L12 学生端 fixed 0.5 wrong 由 725.0 降至 256.5（block，
+  +468.5，10/0/0，p=0.0020）与 256.2（lowrank，+468.8，10/0/0）；BGE 由 402.0
+  降至 230.1（block，+171.9，10/0/0）与 221.5（lowrank，+180.5，10/0/0）。
+  学生端在所有 backbone/方法上均大幅改善，而真实末层前向一致退化。
+- **结论**：末层 query 三值结构编辑在 L12/BGE 上同样稳定有害，与 L6 末层一致；
+  真实前向的负效应不是 L6 特例。结合 §27–§29，单层 query 结构编辑在真实
+  Transformer 前向下没有可迁移正收益；学生端句向量代理与真实前向收益方向甚至
+  相反。后续若继续，应测试中早层跨 backbone（成本更高）、全模型/联合权重三值化
+  或真实 attention/FFN 端到端训练，而不是继续扩大单层 query 末层扫描。
+
+### 30.2 边界
+
+仅测 `all-MiniLM-L12-v2`（mean pooling）与 `BAAI/bge-small-en-v1.5`（CLS
+pooling）的 layer 11 query；未测 layer 0–10、其他池化组合（例如 BGE mean pooling
+消融）、其他 backbone、全模型三值化、Q/K/V/O 联合编辑、端到端真实 attention/FFN
+反传、其他预算/正则或未触碰数据集；未做多重比较校正。STS16/STS14/STS15 标签
+均已暴露，属探索性跨 backbone 末层验证，不是未触碰确认，不外推部署。
+
+## 31. 真实 attention 内 Q/K/V/O 联合三值结构编辑（L6 layer 3，预注册，探索性）
+
+§27–§30 只编辑单层 query，且真实前向下没有稳定正收益。本节把结构编辑扩展到
+`all-MiniLM-L6-v2` layer 3 的真实 self-attention 内四个 384×384 矩阵：
+`query`、`key`、`value` 与 `output.dense`（下称 Q/K/V/O），检验**联合三值编辑**
+能否在真实 layers 3..5 前向上超过 Q/K/V/O 联合三值化 baseline。
+
+- **基线与矩阵**：四个矩阵各自按行 absmean 三值化（`trit * row_scale`），所有
+  bias 与其余权重保持 f32。baseline 是 Q/K/V/O 四个矩阵的联合三值矩阵，不是
+  单 query baseline；`real_reference` 仍为四矩阵原始 f32。
+- **训练协议（新联合协议，非 §27 冻结单 query 学生协议）**：从官方 STS-B train
+  提取 layer 3 query 输入 token 隐藏态（10,566 个唯一句子、5,749 对），训练时
+  只跑真实 layer 3 block 并以 mask mean pooling 得到句向量（L2 normalize）；
+  评估仍跑真实 layers 3..5。每个矩阵在 baseline trits 上叠加连续松弛
+  `ΔW=UV^T`（trit 单位）：block 为 G=4、r=8 的仅对角块参数化，lowrank 为
+  rank 64；U~N(0,0.05²)、V~N(0,0.5²)。按 pair margin logistic loss（阈值 0.5、
+  margin buffer 0.05、loss scale 20、positive weight 1.0）用 AdamW 训练 100 步，
+  每步 128 对 minibatch，lr 0.01、weight decay 1.0。训练结束后对每矩阵执行与
+  §23/§27 相同的 row-absmean 重新三值化并写回。
+- **真实前向与阈值**：把 layer 3 的 Q/K/V/O 权重替换为最终三值矩阵乘各自 row
+  scale（bias 与其余权重 f32），从缓存 layer 3 输入 token 状态跑真实 layers
+  3..5 + mean pooling + L2 normalize。主阈值按 Q/K/V/O 联合三值化 baseline 在
+  STS-B train 的 0.50–0.95 46 点网格上最小化 train wrong 选出（平手取最接近
+  0.80 再取低值），得 `T_real=0.89`（baseline train wrong 1039），三个评估数据集
+  共用冻结；不在评估集调阈。
+- **读数与 seeds**：10 seeds（[7,11,23,37,53,71,89,101,131,151]）与 Q/K/V/O
+  baseline 配对比较 `Δwrong = baseline_wrong − final_wrong`，报告 95% bootstrap
+  CI、精确符号检验与 w/t/l，同时记录 balanced accuracy、positive 率、fixed 0.5、
+  0.50–0.95 网格、Pearson/Spearman、各矩阵 changed trits。STS16/STS14/STS15
+  标签均已暴露；本节为探索性联合 QKVO 方向测试，不是未触碰确认。
+
+### 31.1 结果
+
+Q/K/V/O 联合三值编辑在三个数据集、两种方法上均为 **0/0/10 退化**：
+
+| 数据集 | baseline wrong / balanced | block Δwrong (w/t/l, p) | lowrank Δwrong (w/t/l, p) |
+| --- | ---: | --- | --- |
+| STS16 | 212 / 0.7496 | −31.3 (0/0/10, p=0.0020)，CI [−33.6, −29.0] | −45.6 (0/0/10, p=0.0020)，CI [−48.4, −42.9] |
+| STS14 | 884 / 0.6464 | −53.4 (0/0/10, p=0.0020)，CI [−57.9, −48.6] | −74.5 (0/0/10, p=0.0020)，CI [−80.3, −68.4] |
+| STS15 | 424 / 0.7229 | −58.4 (0/0/10, p=0.0020)，CI [−62.5, −54.3] | −77.8 (0/0/10, p=0.0020)，CI [−81.4, −74.5] |
+
+- **balanced 与正例率**：balanced accuracy 在三数据集全线下降：STS16
+  0.7496→0.6991（block）/0.6743（lowrank），STS14 0.6464→0.6031/0.5860，STS15
+  0.7229→0.6640/0.6453。predicted positive 率同步下降（STS16 0.2108→0.1618/
+  0.1354；STS14 0.1515→0.0978/0.0768；STS15 0.1297→0.0895/0.0774），说明退化
+  不是单纯类先验漂移，而是正类召回被明显削弱。
+- **fixed 0.5 与网格**：fixed 0.5 在三个数据集上数值上均「改善」（wrong
+  STS16 483→464.1/445.5，STS14 1797→1745.8/1694.4，STS15 1264→1171.1/1125.8，
+  block/lowrank），但 baseline 与 final 在 0.5 下都远差于冻结 `T_real=0.89`，
+  且 final 的 balanced accuracy 仍低于 baseline；这是工作点向低 positive 率
+  偏移，不是结构编辑收益。0.50–0.95 网格上没有稳定优于 baseline 的工作点。
+- **相关性**：STS16 最终句向量 Pearson/Spearman 略高于 baseline
+  （0.7809/0.7931→block 0.7872/0.7955、lowrank 0.7846/0.7916），但 wrong 仍
+  显著增加；STS14 与 STS15 相关性小幅下降（STS14 0.8086/0.7513→0.7953/0.7493、
+  0.7902/0.7445；STS15 0.8437/0.8526→0.8419/0.8480、0.8388/0.8437）。相关
+  排序与阈值判别不一致。
+- **改动量**：block 平均改动 38,714.5 个 trit（q 14,684.3 / k 12,233.2 /
+  v 6,438.3 / o 5,358.7，约占四矩阵 589,824 trits 的 6.56%）；lowrank 平均
+  88,288.4（q 66,039.5 / k 11,537.7 / v 5,743.6 / o 4,967.6，约 14.97%）。训练
+  loss 均值 block 6.43→2.01、lowrank 5.71→1.05，局部 layer 3 block 目标下降
+  并未转化为真实 layers 3..5 的判别收益。
+- **f32 reference 与 baseline**：在共同冻结 `T_real=0.89` 下，Q/K/V/O 联合三值
+  baseline 的 wrong 低于原始 f32 reference（STS16 212 vs 244、STS14 884 vs 898、
+  STS15 424 vs 445）；因此本节负结果不是「三值化本身必然差」，而是**在四矩阵
+  联合三值 baseline 之上继续训练 block/lowrank 改动**全部有害。
+- **结论**：把真实 attention 内 Q/K/V/O 联合三值化后，在真实 blocks 上训练的
+  结构编辑没有出现可迁移收益，反而在 6/6 组上稳定显著退化（全部 0/10 seed 改
+  善）。结合 §27–§30，单层 query 以及单层 Q/K/V/O 联合结构编辑在真实前向下都
+  未得到正收益；学生端/局部 block 目标的改善（loss 大幅下降）不能代理真实前向。
+
+### 31.2 边界
+
+仅测 `all-MiniLM-L6-v2` 的 layer 3 Q/K/V/O 四矩阵联合编辑；训练使用自建
+layer 3 block 局部目标、128 对 minibatch 与 100 步，不等同于 §27 冻结单
+query 学生协议，也未做端到端全层反传或多层联合；未测 layer 0/1/2/4/5、
+L12/BGE 的 QKVO、全模型三值化、FFN/其他矩阵、其他预算或正则、未触碰数据集
+与多重比较校正。STS16/STS14/STS15 标签均已暴露，属探索性负结果，不外推部署。
+
+## 32. 全模型三值化基线与真实端到端反传目标（L6，探索性）
+
+§27–§31 显示单层 query 与单层 Q/K/V/O 联合结构编辑在真实前向下都没有
+稳定正收益，但 §31 的训练目标仍是 layer 3 block 局部输出，而非最终句向量。
+本节分两部分：(a) 测**全模型三值化**的零样本代价；(b) 把 §31 的 layer 3
+Q/K/V/O 结构编辑训练目标换成**真实 layers 3..5 端到端最终句向量反传**，
+检验改变目标函数能否带来可迁移收益。本节为探索性分析，STS16/STS14/STS15
+标签均已暴露。
+
+### 32.1 全模型三值化零样本评估
+
+- **协议**：把 `all-MiniLM-L6-v2` 6 层 encoder 的全部 36 个 `Linear` 权重
+  （每层 attention Q/K/V/O 4 个 + FFN `intermediate.dense` / `output.dense`
+  2 个）按行 absmean 三值化，bias、LayerNorm、embeddings 与 pooler 保持 f32。
+  比较四种权重组态：`f32`（原始参考）、`attn`（仅 24 个 attention 矩阵三值
+  化）、`ffn`（仅 12 个 FFN 矩阵三值化）、`all`（全部 36 个矩阵三值化）。
+  每个组态各自在 STS-B train 0.50–0.95 46 点网格上按最小 train wrong 选阈
+  值（平手取最接近 0.80 再取低值），再在 STS16/STS14/STS15 上评估。
+- **结果**：
+
+| 组态 | 阈值 | STS16 wrong / balanced | STS14 wrong / balanced | STS15 wrong / balanced |
+| --- | ---: | ---: | ---: | ---: |
+| f32 | 0.87 | 219 / 0.7438 | 875 / 0.6565 | 411 / 0.7304 |
+| attn | 0.89 | 209 / 0.7619 | 862 / 0.6595 | 419 / 0.7396 |
+| ffn | 0.90 | 214 / 0.7518 | 881 / 0.6486 | 411 / 0.7356 |
+| all | 0.93 | 247 / 0.7070 | 920 / 0.6198 | 453 / 0.6985 |
+
+- 全部 36 个线性矩阵三值化（`all`）相对 f32 reference 在三数据集均退化：
+  wrong +28/+45/+42，balanced −0.0368/−0.0367/−0.0319，Pearson 从
+  0.7794/0.8080/0.8474 降到 0.6925/0.6213/0.7548。三值化并未导致句向量
+  完全失效，但全模型 all 组态存在一致的精度与排序损失；`attn`/`ffn` 单独
+  三值化在 train 阈值下 wrong 接近甚至略好于 f32，但 Pearson 在 STS14/15
+  也低于 f32，说明其中部分「wrong 改善」仍混有工作点效应。
+
+### 32.2 真实端到端反传目标（§31 baseline 上的机制检验）
+
+- **协议**：沿用 §31 的 layer 3 Q/K/V/O 联合三值 baseline、连续松弛
+  `ΔW=UV^T`（block G=4/r=8，lowrank r=64）、初始化、AdamW 100 步、
+  batch 128 对、lr 0.01、wd 1.0、pair margin logistic（阈值 0.5、buffer
+  0.05、scale 20）与最终 row-absmean 重新三值化；唯一变化是训练前向从缓存
+  layer 3 输入隐藏态跑真实 **layers 3..5 + mask mean pooling + L2 normalize**，
+  以最终句向量余弦的 pair margin loss 反传。评估仍从同一缓存跑真实
+  layers 3..5；初始主协议冻结 §31 的 QKVO baseline 训练阈值 `T_real=0.89`，
+  评估 STS16/STS14/STS15，10 seeds。
+- **冻结阈值 `T=0.89` 结果**：
+
+| 数据集 | QKVO baseline wrong / balanced | block Δwrong (w/t/l, p) | lowrank Δwrong (w/t/l, p) |
+| --- | ---: | --- | --- |
+| STS16 | 212 / 0.7496 | −50.1 (0/0/10, p=0.0020)，CI [−52.4, −47.6] | −37.1 (0/0/10, p=0.0020)，CI [−39.8, −34.4] |
+| STS14 | 884 / 0.6464 | −69.8 (0/0/10, p=0.0020)，CI [−76.4, −63.3] | −37.7 (0/0/10, p=0.0020)，CI [−45.4, −30.4] |
+| STS15 | 424 / 0.7229 | −76.8 (0/0/10, p=0.0020)，CI [−80.3, −73.3] | −42.1 (0/0/10, p=0.0020)，CI [−47.9, −36.3] |
+
+  在冻结 baseline 阈值下 6/6 组仍为 0/0/10 退化，balanced 降至
+  STS16 0.6664/0.6866、STS14 0.5833/0.6015、STS15 0.6369/0.6655，
+  predicted positive 率也大幅下降（STS16 0.2108→0.1267/0.1451；STS14
+  0.1515→0.0681/0.0843；STS15 0.1297→0.0660/0.0816）。固定 0.5 下
+  wrong 数值改善（STS16 +88.0/+58.8，STS14 +447.2/+242.8，STS15
+  +412.0/+282.2），但仍是在更差工作点上的偏移。
+- **post-hoc train 阈值校准**：观察到冻结阈值退化后，额外对每个最终 seed
+  用完全相同的 STS-B train 0.50–0.95 最小 wrong 规则重新选阈值（未使用
+  评估集标签；属事后补充分析，不计入初始主协议）。最终模型选出的阈值集中
+  在 block 0.79–0.84（均值 0.821）、lowrank 0.82–0.85（均值 0.835），
+  明显低于 baseline 的 0.89。校准后：
+
+| 数据集 | baseline T=0.89 wrong / balanced | block 校准 wrong / balanced (w/t/l, p) | lowrank 校准 wrong / balanced (w/t/l, p) |
+| --- | ---: | --- | --- |
+| STS16 | 212 / 0.7496 | 206.3 / 0.7578 (7/0/3, p=0.3438) | 201.2 / 0.7669 (10/0/0, p=0.0020) |
+| STS14 | 884 / 0.6464 | 845.6 / 0.6567 (10/0/0, p=0.0020) | 817.6 / 0.6740 (10/0/0, p=0.0020) |
+| STS15 | 424 / 0.7229 | 413.5 / 0.7258 (7/0/3, p=0.3438) | 379.4 / 0.7525 (10/0/0, p=0.0020) |
+
+  lowrank 校准后平均 Δwrong 为 +10.8/+66.4/+44.6（CI [9.1,12.6]/
+  [58.1,73.8]/[39.5,50.3]），三数据集均 10/10 改善，balanced +0.0173/
+  +0.0276/+0.0296；block 校准后 STS14 10/10，STS16/STS15 为 7/0/3 且
+  平均 Δwrong +5.7/+10.5。训练集本身 lowrank 最终 wrong 均值 974.9
+  （baseline 1039），block 1037.3。
+- **改动量与相关性**：block 平均改动 13,213.2 个 trit（约 2.24%；q
+  3,490.0 / k 2,430.9 / v 3,297.4 / o 3,994.9），lowrank 18,781.2
+  （约 3.18%；q 6,079.2 / k 6,342.5 / v 3,106.8 / o 3,252.7）；训练
+  loss 均值 block 3.20→1.46、lowrank 2.58→1.03。lowrank 的 Pearson 从
+  STS16 0.7809→0.8031、STS14 0.8086→0.8079、STS15 0.8437→0.8549，
+  Spearman 0.7931/0.7513/0.8526→0.8085/0.7708/0.8576；block 相关性
+  STS16 改善、STS14 下降、STS15 大致持平。
+- **解释**：真实端到端反传目标本身没有在冻结阈值下翻盘，但 train 校准
+  显示其低秩编辑是把分数分布系统性地向左移动（阈值约降低 0.055），在各自
+  train 阈值下低秩三数据集 10/10 改善且 balanced 同步提升；因此 §31 的
+  冻结阈值负结果至少部分来自工作点/校准漂移，而不是结构编辑全无判别收益。
+  block 的改善弱且不稳，低秩是当前唯一跨三数据集 10/10 的方向。
+
+### 32.3 边界
+
+全模型三值化仅测零样本 row-absmean（未训练 row scale / 全模型反传微调），
+且 STS16/STS14/STS15 均已暴露；端到端反传只编辑 layer 3 Q/K/V/O 四矩阵
+并反传真实 layers 3..5，不等同于全 6 层或 FFN/全模型端到端训练；train 阈值
+校准是看到冻结阈值结果后追加的事后分析，未做多重比较校正，也未在未触碰
+数据集上确认；不外推部署。
+
+## 33. 未触碰 STS17/STS22 上的每模型 train 阈值校准预注册复验（L6，预注册，探索性）
+
+§32 的 post-hoc 分析显示：在 STS-B train 上为每个最终 seed 模型各自按
+「0.50–0.95 步长 0.01 网格最小 train wrong，平手取最接近 0.80 再取低」重选
+阈值后，layer 3 Q/K/V/O 端到端 lowrank 编辑在已暴露的 STS16/STS14/STS15 上
+10/10 改善（block 仅 STS14 10/10）。该规则是在看到冻结阈值 T=0.89 的负结果后
+追加的，从未在未触碰数据集上验证。本节在**运行任何新数据集推理之前**先写入
+并冻结协议，在项目从未使用过的三个数据集上做外部复验。
+
+- **未触碰数据集**（仓库 `*.py/*.md/*.json` 检索无引用，本项目均未下载过）：
+  - 主集 `sts17`：`mteb/sts17-crosslingual-sts` 的 `en-en` 配置 `test` split，
+    250 对（positive = `score >= 4.0` 共 41 对，16.4%）；
+  - 重复集 `sts22`：`mteb/sts22-crosslingual-sts` 的 `en` 配置 `test` split，
+    197 对（positive 73 对，37.1%；score 上限 4.0），新闻长文按既有
+    `max_length=128` 截断；
+  - 探索集 `biosses`：`mteb/biosses-sts` 的 `test` split，100 对（positive 仅
+    5 对，5.0%），样本量过小只作描述性读数，不进入结论。
+- **输入导出**：复用 §27 `sts_real_transformer._collect_split` 同一管线（原 f32
+  模型、`max_length=128`、`batch=64`、按句去重、`score>=4.0` 为 positive），
+  抓取 layer 3 `attention.self.query` 输入的真实 token 隐藏态（layer 2 输出），
+  存 `exp_real_untouched_calib/layer3_tokens_{dataset}.pt`。
+- **冻结模型**：直接读取 §32 的 20 个三值矩阵
+  `exp_real_fullmodel_e2e/e2e_qkvo_{method}_s{seed}.trits`（block/lowrank ×
+  10 seeds，各含 layer 3 的 Q/K/V/O 四矩阵）与 §32 的冻结校准阈值
+  `e2e_train_calib_{method}_s{seed}.json`（block 0.79–0.84 均值 0.821；
+  lowrank 0.82–0.85 均值 0.835）。**不重训、不重选超参、不重选 seed、不重选
+  阈值**。baseline 仍是 layer 3 Q/K/V/O 各自 row-absmean 三值化（其余权重
+  f32），reference 为原始 f32，主阈值 `T_base = 0.89`（§27/§32 在 STS-B train
+  上为 baseline 选出的冻结值）。
+- **被预注册的规则（每模型 train 阈值校准）**：对每个已训练好的模型实例 M
+  （method × seed 的最终权重），T(M) = 在官方 STS-B train（5,749 对）上使
+  wrong 最小的 0.50–0.95 46 点网格阈值，平手取最接近 0.80、再取较低者；阈值
+  只读 STS-B train 标签。评估时把 M 放在自己的 T(M) 上、baseline 放在 T_base
+  上比较。
+- **主终点（确认性）**：`sts17` 上 lowrank 的 10-seed 平均
+  `Δwrong = wrong(baseline@T_base) − wrong(final@T(M))`，报告 95% bootstrap
+  CI（沿用 §12 固定种子）、双侧精确符号检验 p、w/t/l。
+- **次要终点**：主集 block 同口径；重复集 `sts22` 的 lowrank 与 block；三数据集
+  的 balanced accuracy 与 positive rate（各自配对差的均值）。
+- **机制对照（预先声明，不作确认性主终点）**：
+  1. `same_threshold`：把 baseline 也放在同一 T(M) 上，
+     `wrong(baseline@T(M)) − wrong(final@T(M))`，区分权重编辑改变排序 vs 只是
+     把工作点左移；
+  2. `frozen_threshold`：`baseline@0.89 − final@0.89`（§32 原主协议口径）；
+  3. `fixed_0.5`：固定 0.5 口径；
+  4. 相关性：最终句向量与人工分的 Pearson/Spearman（final 均值 vs baseline）。
+- **预注册成功判据（描述性）**：主终点平均 Δwrong > 0 且其 95% bootstrap CI
+  下界 > 0，且双侧符号检验 p < 0.05。次要终点与重复集同口径展示，不做多重
+  比较校正宣称确认性；一切方向（含负结果）完整报告，不事后换主终点。
+- **复算命令**：
+  `python3 scripts/sts_real_untouched_calib.py export`、
+  `python3 scripts/sts_real_untouched_calib.py evaluate`、
+  `python3 scripts/sts_real_untouched_calib.py summarize`。
+- **边界预告**：STS17 `en-en` 250 对 / STS22 `en` 197 对 / BIOSSES 100 对，
+  样本量远小于 STS14/STS15，bootstrap CI 会明显更宽；只测 L6 layer 3
+  Q/K/V/O 的 §32 冻结三值矩阵与阈值，不重训、不换层、不换 backbone；无法审计
+  预训练语料是否见过这些文本；不外推部署。
+
+### 33.1 结果（L6，10 seeds）
+
+- **导出与基线读数**：三数据集均按 §27 管线由原 f32 模型导出（STS17 500 句 /
+  250 对，STS22 392 句 / 197 对，BIOSSES 182 句 / 100 对）。`T_base=0.89` 下
+  baseline（layer 3 Q/K/V/O 各自 row-absmean 三值化、其余 f32）的
+  wrong / balanced accuracy 为 STS17 18 / 0.8099（positive 率 0.116）、
+  STS22 63 / 0.5769（0.0812）、BIOSSES 5 / 0.6895（0.04）；原始 f32 reference
+  同阈值 wrong 为 22 / 67 / 4。新数据集上基线略优于 f32（STS17 18 vs 22、
+  STS22 63 vs 67），BIOSSES 上差 1 对。baseline 自己在 0.50–0.95 网格上的
+  oracle 最优为 STS17 13@0.83、STS22 41@0.65、BIOSSES 3@0.91（只作事后参考）。
+- **主终点（预注册，STS17 lowrank）**：10-seed 平均
+  `Δwrong = wrong(baseline@0.89) − wrong(final@T(M))` = **−0.7**
+  （18.0→18.7；95% CI [−1.7, 0.2]；双侧符号检验 p=0.7266；w/t/l=3/2/5）。
+  CI 下界 < 0，未达预注册成功判据：**§32 的 post-hoc 每模型 train 阈值校准
+  收益在未触碰主集上不复现**（逐 seed final wrong 17–22，baseline 恒为 18）。
+- **主集其他读数**：block 校准后 Δwrong −2.3（18.0→20.3，CI [−3.7, −0.9]，
+  2/1/7，p=0.1797）；lowrank 校准后 balanced accuracy 0.8099→0.8170、
+  positive 率 0.116→0.126（block 0.8099→0.8044、0.116→0.125）。final 相关性
+  低于 baseline / f32：lowrank Pearson 0.8575、Spearman 0.8497（baseline
+  0.8745 / 0.8749，f32 0.8802 / 0.8759）；block 0.8475 / 0.8369。
+- **重复集（STS22，预注册次要）**：lowrank 校准后 Δwrong **+0.7**
+  （63.0→62.3，CI [−0.2, 1.7]，5/2/3，p=0.7266）不显著；block −3.8
+  （63.0→66.8，CI [−4.4, −3.2]，0/0/10，p=0.0020）。lowrank balanced
+  0.5769→0.5857、positive 率 0.0812→0.0990；block balanced 0.5769→0.5518、
+  0.0812→0.0650。final Pearson 0.6508（lowrank）/ 0.6325（block）、
+  Spearman 0.6373 / 0.6243（baseline 0.6622 / 0.6499，f32 0.6721 / 0.6558）。
+- **机制对照 `same_threshold`（预注册）**：把 baseline 也放到同一 T(M) 上，
+  两个未触碰数据集上 final 全部显著更差——STS17 lowrank Δwrong −5.6
+  （13.1→18.7，0/0/10，p=0.0020）、block −6.2（14.1→20.3，1/0/9，p=0.0215）；
+  STS22 lowrank −9.8（52.5→62.3，0/0/10，p=0.0020）、block −17.5
+  （49.3→66.8，0/0/10，p=0.0020）。对未触碰数据集，把同一阈值也交给 baseline
+  后 baseline 反而更好：§32 观察到的「校准后改善」主要是工作点/阈值移动，
+  不是编辑在未触碰数据上改变了排序。
+- **`frozen_threshold` 与 `fixed_0.5`**：冻结 0.89 下两个数据集 6/6 组退化
+  （STS17 block −6.6、lowrank −8.0；STS22 block −10.0、lowrank −7.6，全部
+  0/0/10，p=0.0020），与 §32 冻结阈值负结果同向。fixed 0.5 下 wrong 数值下降
+  （STS17 117→64.6 block / 77.3 lowrank；STS22 58→52.6 / 55.8），但 0.5 的
+  工作点远离 0.89，balanced 也低于 0.89 读数，属工作点左移。
+- **探索集 BIOSSES（仅描述）**：100 对仅 5 个 positive，baseline@0.89 wrong 5
+  （balanced 0.6895）。校准后 lowrank Δwrong −0.1（5.0→5.1，1/7/2，p=1.0）、
+  block +0.3（5.0→4.7，6/2/2，p=0.2891），噪声主导，不构成证据。该集
+  `same_threshold` 为正（lowrank +2.4、block +4.0）只因 baseline 在 T≈0.82
+  时 wrong 升到 7.5–8.7，而 baseline@0.89 本身只有 5。
+- **事后 oracle 参考（读测试标签挑阈值，非协议终点）**：即便在测试集网格上
+  给 final 选最优阈值，final 也不优于 baseline 的 oracle 最优：STS17 14.4
+  （block）/ 15.1（lowrank）vs 13；STS22 47.2 / 44.4 vs 41；BIOSSES 3.7 / 3.7
+  vs 3（阈值见 `summary_untouched_calib.json`）。
+- **对已暴露三数据集的同阈值补充对照（事后诊断）**：用 §32 的 `grid_means`
+  把 baseline 也放到校准阈值均值上：STS16 lowrank baseline@0.835=197 vs
+  final 200.4、block 204 vs 204.2；STS14 lowrank 831 vs 815.5、block 842 vs
+  843.1；STS15 lowrank 406 vs 377、block 412 vs 415.9。即 §32 的 post-hoc
+  「校准后 10/10」在加入同阈值 baseline 对照后只剩 STS14/STS15 lowrank 尚有
+  余量，且该余量同样没有在未触碰 STS17/STS22 上复现。
+- **结论**：预注册主终点失败、重复集同向不显著、`same_threshold` 对照 4/4 组
+  0/0/10 退化；§32 的 post-hoc train 阈值校准收益不能外推到未触碰数据集，
+  更像是已暴露数据集上的阈值/工作点效应。未触碰数据上的新证据是**负结果**：
+  §32 冻结的 layer 3 Q/K/V/O 端到端编辑矩阵在 STS17/STS22 上没有可迁移判别
+  收益；不外推部署。
+
+### 33.2 边界
+
+仅测 `all-MiniLM-L6-v2` layer 3 Q/K/V/O 的 §32 冻结 20 个三值矩阵与其 20 个
+train 校准阈值，不重训、不换层、不换 backbone。STS17 `en-en`（250 对）、
+STS22 `en`（197 对）与 BIOSSES（100 对）样本量小、CI 宽（主终点 CI
+[−1.7, 0.2]），只能排除较大正向收益，不能排除极小正向收益；STS22 `en` 为
+新闻长文按 `max_length=128` 截断；BIOSSES 仅 5 个 positive 只作描述性读数；
+未做多重比较校正；无法审计预训练语料是否见过这些文本。「未触碰」仅指本项目
+历史未使用过、且协议写入前未跑过任何模型推理。所有结论局限在预注册口径，
+不外推。
+
+## 34. 未触碰 STS17/STS22/BIOSSES 上的全模型三值化零样本口径复验（L6，预注册，探索性）
+
+§32.1 的零样本全模型三值化（36 个 encoder Linear 行 absmean 三值化，f32 / attn /
+ffn / all 四组态，阈值由 STS-B train 0.50–0.95 网格最小 wrong 选出）只在已暴露的
+STS16/STS14/STS15 上测过。§33 引入了三个项目此前未用的数据集，但只测了 §32 冻结
+的 layer 3 Q/K/V/O 编辑矩阵；§32.1 的零样本组态从未在这三集上跑过。本节在运行
+任何新推理之前先写入并冻结协议，把 §32.1 的零样本口径原样搬到这三个数据集，
+**阈值冻结为 §32.1 的 train 选值**，不重选阈值、不重训、不换组态。
+
+- **冻结组态与阈值**（`exp_real_fullmodel_e2e/full_summary.json`）：`f32` 0.87
+  （STS-B train wrong 1031）、`attn` 0.89（1127）、`ffn` 0.90（1064）、`all` 0.93
+  （1159）。三值化规则与 §32.1 完全相同：每个 encoder `Linear` 按行 absmean
+  三值化（`w / row_absmean` 四舍五入取 −1/0/+1 再乘回 row absmean）；bias、
+  LayerNorm、embeddings、pooler 保持 f32；`attn` 只动 24 个 attention 矩阵，
+  `ffn` 只动 12 个 FFN 矩阵，`all` 动全部 36 个。
+- **数据集**（同 §33）：主集 `sts17`（`mteb/sts17-crosslingual-sts` `en-en` test，
+  250 对，41 正）、重复集 `sts22`（`mteb/sts22-crosslingual-sts` `en` test，197 对，
+  73 正）、探索集 `biosses`（`mteb/biosses-sts` test，100 对，5 正，仅描述）。
+  句对复用 §33 缓存的 `exp_real_untouched_calib/layer3_tokens_{dataset}.pt` 的
+  sentences / pairs（与 §33 同一批唯一句），先核对 pairs / positive 与 §33 一致。
+- **前向**：全 6 层真实前向（不是 §33 的 layer 3 缓存尾段），`max_length=128`、
+  batch 128、mask mean pooling、L2 normalize，句对余弦按 `score >= 4.0` 判正。
+- **主终点（确认性）**：`sts17` 上 `all` 相对 `f32` 的
+  `Δwrong = wrong(all@0.93) − wrong(f32@0.87)`；报告 20,000 次按 pair 重采样的
+  bootstrap 95% CI（seed 1902）与 discordant 对上的 exact McNemar p。
+- **次要终点**：`sts17` 的 `attn` / `ffn` 对 `f32`；`sts22` 的 `all` / `attn` /
+  `ffn` 对 `f32`；三数据集的 balanced accuracy、positive rate 与 Pearson /
+  Spearman，以及 `r(f32) − r(variant)` 的配对 bootstrap 95% CI（seed 1903）。
+- **预注册成功判据（描述性）**：主终点 `Δwrong > 0` 且 95% bootstrap CI 下界 > 0
+  且 exact McNemar p < 0.05，则视为 §32.1「`all` 相对 f32 退化」方向在未触碰主集
+  复现；否则记主终点未达。所有方向（含负结果）完整报告，不事后换主终点。
+- **一致性检查与事后诊断**：`f32` 在 0.89 下的 wrong 应与 §33 `calib_reference_*`
+  的 22 / 67 / 4 逐数据集一致（同一 f32 权重、同一句集的两种前向实现）；各变体在
+  0.50–0.95 网格上的 oracle 最优与 `fixed_0.5` 读数只作事后描述，不用于重选阈值。
+- **复算命令**：`python3 scripts/sts_real_untouched_zeroshot.py evaluate`、
+  `python3 scripts/sts_real_untouched_zeroshot.py summarize`。
+- **边界预告**：STS17 250 对 / STS22 197 对 / BIOSSES 100 对，样本量远小于
+  STS16/14/15，CI 会明显更宽；这三个数据集经 §33 已在本项目露过面（§33 测的是
+  另一组模型），但 §32.1 零样本全模型组态此前未在此三集上测过，且本节不含任何在
+  评估集上的训练或阈值选择；只测 `all-MiniLM-L6-v2`、row-absmean 零样本三值化、
+  不训练 row scale 或做全模型反传微调；无法审计预训练语料是否见过这些文本；
+  不外推部署。
+
+### 34.1 结果（L6，零样本冻结阈值）
+
+- **一致性检查**：`f32` 在 0.89 下的 wrong 为 STS17 22、STS22 67、BIOSSES 4，
+  与 §33 `calib_reference_*` 完全一致——同一 f32 权重、同一句集的两种前向实现
+  （全 6 层 vs layer 3 缓存尾段）对齐。
+- **主终点（预注册，STS17 all vs f32）**：
+  `Δwrong = wrong(all@0.93) − wrong(f32@0.87)` = **+7**（18→25，95% CI
+  [−3.0, 17.0]，discordant 17/10，exact McNemar p=0.2478）。方向与 §32.1 一致
+  （`all` 更差）但 CI 含 0、p≥0.05：**未达预注册成功判据**（250 对样本下不显著）。
+- **主集三组态（STS17，250 对 41 正）**：
+
+| 组态 | 阈值 | wrong | balanced | positive rate | Pearson | Spearman |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| f32 | 0.87 | 18 | 0.8099 | 0.116 | 0.8802 | 0.8759 |
+| attn | 0.89 | 24 | 0.8446 | 0.180 | 0.8358 | 0.8556 |
+| ffn | 0.90 | 17 | 0.8613 | 0.152 | 0.8482 | 0.8514 |
+| all | 0.93 | 25 | 0.7931 | 0.144 | 0.7795 | 0.8182 |
+
+  对 f32 的配对差：attn Δwrong +6（CI [−4, 16]，McNemar p=0.3269）、ffn −1
+  （[−9, 7]，p=1.0）、all +7（[−3, 17]，p=0.2478）；balanced 差 attn +0.0347、
+  ffn +0.0514、all −0.0167。相关性则一致更低：Pearson 差（f32−variant）attn
+  +0.0445（CI [0.0199, 0.0696]）、ffn +0.0320（[0.0072, 0.0580]）、all +0.1007
+  （[0.0644, 0.1355]）；Spearman 差 all +0.0577（[0.0224, 0.0956]）显著，attn
+  +0.0203（[−0.0068, 0.0489]）、ffn +0.0245（[−0.0032, 0.0537]）CI 含 0。
+- **重复集（STS22，197 对 73 正）**：
+
+| 组态 | 阈值 | wrong | balanced | positive rate | Pearson | Spearman |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| f32 | 0.87 | 65 | 0.5689 | 0.091 | 0.6721 | 0.6558 |
+| attn | 0.89 | 54 | 0.6442 | 0.147 | 0.5649 | 0.6016 |
+| ffn | 0.90 | 61 | 0.5935 | 0.102 | 0.5565 | 0.6116 |
+| all | 0.93 | 51 | 0.6958 | 0.274 | 0.3975 | 0.5671 |
+
+  冻结阈值下三值化组态 wrong 反而显著更低：attn −11（CI [−19, −4]，
+  p=0.0074）、ffn −4（[−12, 4]，p=0.4545）、all −14（[−26, −2]，p=0.0288）；
+  balanced attn +0.0753、ffn +0.0246、all +0.1269；positive rate attn +0.0558、
+  ffn +0.0102、all +0.1827。但相关性仍一致更低：Pearson 差 attn +0.1072
+  （[0.0672, 0.1483]）、ffn +0.1156（[0.0642, 0.1687]）、all +0.2746
+  （[0.1946, 0.3483]）；Spearman 差 attn +0.0542（[0.0200, 0.0853]）、ffn
+  +0.0442（[0.0115, 0.0744]）、all +0.0887（[0.0451, 0.1280]）。
+- **工作点诊断（事后）**：STS22 真实正类率 37.1%，f32 在冻结 0.87 下 positive
+  rate 仅 0.091；三值化把余弦整体推高（cos 均值 f32 0.474 → attn 0.645 /
+  ffn 0.711 / all 0.857），all@0.93 的 positive rate 0.274 更接近真实基率，
+  wrong / balanced 因此更好——不是排序更好。证据：(a) 把各变体放到自身 oracle
+  阈值，f32 在三集全部仍最优（STS17 f32 12@0.81 vs attn 21@0.90 / ffn 17@0.90 /
+  all 25@0.93；STS22 f32 39@0.69 vs 46@0.80 / 46@0.85 / 50@0.91；BIOSSES f32
+  3@0.91 vs 4@0.88 / 4@0.90 / 5@0.92）；(b) f32 在 STS22 的冻结阈值本身就远离
+  其 oracle（65@0.87 vs 39@0.69）；(c) fixed 0.5 下三值化组态全面崩掉（STS17
+  wrong f32 92 / attn 181 / ffn 196 / all 208，balanced 0.7799 / 0.5670 /
+  0.5311 / 0.5024；STS22 58 / 88 / 108 / 123；BIOSSES 62 / 76 / 94 / 95）。
+- **探索集 BIOSSES（100 对 5 正，仅描述）**：wrong f32 4、attn 4、ffn 4、all 5
+  （all Δwrong +1，CI [−2, 5]，p=1.0）；balanced f32 0.6947、attn 0.6000、
+  ffn 0.6000、all 0.5000；Pearson f32 0.8442、attn 0.7632、ffn 0.7637、
+  all 0.6227。仅 5 个 positive，噪声主导。
+- **相关性总览**：`all` 在三个数据集 Pearson/Spearman 全部显著下降（差值 CI
+  全 > 0）：Pearson 0.8802→0.7795、0.6721→0.3975、0.8442→0.6227；Spearman
+  0.8759→0.8182、0.6558→0.5671、0.8164→0.5872。`attn` / `ffn` 的 Pearson 在
+  三数据集也一致降低（差 0.032–0.116，CI 下界全部 > 0；Spearman 的 STS17
+  attn/ffn CI 含 0，其余 > 0）。
+- **结论**：预注册主终点（STS17 `all` vs `f32` Δwrong）未达显著，但方向与
+  §32.1 一致；零样本口径下 §32.1「全模型 `all` 三值化存在一致排序损失」在
+  §33 的三个数据集上以相关性差的形式复现（三集 Pearson/Spearman 全部显著下降），
+  `attn` / `ffn` 的 wrong 与 f32 无显著差（STS22 冻结阈值下反而更低）但相关性同样
+  显著更低；阈值下的 wrong 对比被工作点主导，oracle 阈值下 f32 在三集全部仍最优。
+  零样本口径没有给出「三值化无损」的正面证据，与 §33 的教训一致：判断三值化
+  收益/损失必须同时看相关性与工作点。
+
+### 34.2 边界
+
+仅测 `all-MiniLM-L6-v2` 的 row-absmean 零样本全模型三值化，阈值冻结为 §32.1 的
+STS-B train 选值（f32 0.87 / attn 0.89 / ffn 0.90 / all 0.93），不重选阈值、不
+重训 row scale、不做全模型端到端微调；STS17 250 对、STS22 197 对、BIOSSES 100 对
+样本量小，CI 宽（主终点 [−3, 17]），只能排除较大效应，不能排除小效应；三数据集
+已在 §33 露过面（当时测的是另一组模型），「未触碰」只表示 §34 协议写入前 §32.1
+的零样本全模型组态从未在这三集上跑过；bootstrap 为按 pair 重采样（20,000 次），
+未做多重比较校正；STS22 新闻长文按 `max_length=128` 截断；BIOSSES 仅 5 个
+positive，只作描述性读数；无法审计预训练语料是否见过这些文本；不外推部署。
+
+## 35. 真正未触碰的 MTEB Pair Classification 三集上的全模型三值化零样本口径（L6，预注册，探索性）
+
+§32.1 的全模型三值化零样本代价只在 STS 分数回归任务上测过（§34 扩到 §33 的
+STS17/STS22/BIOSSES，仍是有序分数 + 阈值口径，wrong 受工作点主导）。本节把同一
+零样本口径（同一 §32.1 四组态冻结模型与冻结阈值）搬到三个项目此前未用过的
+MTEB Pair Classification 二分类数据集上，用阈值无关的排序指标（AP / ROC-AUC）
+检验 §32.1「`all` 相对 f32 存在一致排序损失」是否跨任务族复现。协议在运行任何
+评估推理前写入。
+
+- **冻结模型**：§32.1 的四组态 row-absmean 全模型三值化（36 个 encoder Linear；
+  f32 / attn / ffn / all），阈值冻结为 §32.1 的 STS-B train 选值（f32 0.87 /
+  attn 0.89 / ffn 0.90 / all 0.93），只用于描述性 accuracy / F1，不重选阈值。
+- **数据集**（仓库 `*.py/*.md/*.json` 检索无引用，项目从未使用）：
+  - 主集 `tse2015`：`mteb/twittersemeval2015-pairclassification` 的 `test.json.gz`
+    （SemEval-2015 Task 1 推文释义对），16,777 对、positive 3,790（22.6%）、
+    唯一句 17,600；
+  - 重复集 `urlcorpus`：`mteb/twitterurlcorpus-pairclassification` 的
+    `test.json.gz`（推文 URL 关联释义对），51,534 对、positive 12,988（25.2%）、
+    唯一句 45,371；
+  - 探索集 `sprint`：`mteb/sprintduplicatequestions-pairclassification` 的
+    `test.json.gz`（论坛重复问题对，positive 仅 1,000/101,000=1.0%，高度不平衡，
+    只作描述性读数），唯一句 8,931。
+  原始文件由 `huggingface_hub.hf_hub_download` 取回并缓存到
+  `exp_real_pairclass_zeroshot/raw/`；按字符串去重句子（首次出现顺序编号）、
+  一对一句对 `{a, b, label}`。导出后核对 pairs / positive / uniq 与协议一致，
+  不一致则中止。
+- **前向**：全 6 层真实前向、`max_length=128`；按句长排序、batch 128 内动态
+  padding（只提速，不改变逐句结果）；mask mean pooling + L2 normalize；句对余弦。
+- **指标**：平均精度 AP（按分数降序的 rank 版：`AP = (1/P) Σ_{k: y_k=1} P@k`）
+  与 ROC-AUC（均阈值无关）；另报冻结阈值下的 accuracy / F1 与 0.50–0.95 网格的
+  oracle best accuracy / F1（只做事后描述，不重选阈值）。
+- **主终点（确认性）**：`tse2015` 上 `ΔAP = AP(f32) − AP(all)`；报告 20,000 次
+  pair 的 Poisson(1) 权重重采样（weighted bootstrap，seed 1912）95% CI。
+- **次要终点**：`tse2015` 的 attn / ffn 对 f32 的 ΔAP（20,000 次 CI）；`urlcorpus`
+  与 `sprint` 的 all / attn / ffn 对 f32 的 ΔAP（2,000 次 CI）；三数据集的
+  ROC-AUC 差（f32 − variant，点估计）与冻结阈值 accuracy / F1。
+- **预注册成功判据（描述性）**：主终点 `ΔAP > 0` 且 95% bootstrap CI 下界 > 0，
+  视为 §32.1「`all` 相对 f32 退化」的排序损失在真正未触碰的二分类数据集上复现；
+  否则记主终点未达。所有方向完整报告，不事后换主终点。
+- **复算命令**：`python3 scripts/sts_real_pairclass_zeroshot.py export`、
+  `evaluate`、`summarize`。
+- **边界预告**：三数据集都是推文/论坛短文本的释义/重复判定二分类，与 STS 分数
+  回归任务族不同；SprintDuplicateQuestions 仅 1% positive，AP 对头部排序敏感、
+  bootstrap CI 宽；只测 `all-MiniLM-L6-v2` 的 §32.1 四组态（不重训、不换
+  backbone、不重选阈值）；无法审计预训练语料是否见过这些文本；不外推部署。
+
+### 35.1 结果（L6，零样本冻结阈值）
+
+- **主终点（预注册，tse2015 all vs f32）**：`ΔAP = AP(f32) − AP(all)` = **+0.0567**
+  （0.6786→0.6218，95% CI [0.0445, 0.0689]，20,000 次 Poisson(1) pair bootstrap）。
+  CI 下界 > 0：**达到预注册成功判据**——§32.1「`all` 相对 f32 的排序损失」在真正
+  未触碰的 MTEB Pair Classification 主集上复现。
+- **主集 `tse2015`（16,777 对，3,790 正，22.6%）**：
+
+| 组态 | 阈值 | AP | ROC-AUC | acc | F1 | positive rate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| f32 | 0.87 | 0.6786 | 0.8653 | 0.8001 | 0.2276 | 0.0328 |
+| attn | 0.89 | 0.6549 | 0.8457 | 0.7879 | 0.1262 | 0.0169 |
+| ffn | 0.90 | 0.6405 | 0.8338 | 0.7918 | 0.1597 | 0.0219 |
+| all | 0.93 | 0.6218 | 0.8185 | 0.7807 | 0.0612 | 0.0077 |
+
+  对 f32 的差：attn ΔAP +0.0237（CI [0.0146, 0.0329]）、ffn +0.0380（[0.0289,
+  0.0473]）、all +0.0567（[0.0445, 0.0689]）；ΔROC-AUC +0.0196 / +0.0315 /
+  +0.0469；冻结阈值下 Δacc +0.0123 / +0.0083 / +0.0195、ΔF1 +0.1014 / +0.0679 /
+  +0.1664（三值化组态 F1 均低于 f32）。
+- **重复集 `urlcorpus`（51,534 对，12,988 正，25.2%）**：
+
+| 组态 | 阈值 | AP | ROC-AUC | acc | F1 | positive rate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| f32 | 0.87 | 0.8470 | 0.9381 | 0.8094 | 0.4023 | 0.0668 |
+| attn | 0.89 | 0.8322 | 0.9289 | 0.8003 | 0.3515 | 0.0560 |
+| ffn | 0.90 | 0.8370 | 0.9307 | 0.8010 | 0.3550 | 0.0566 |
+| all | 0.93 | 0.8029 | 0.9090 | 0.7856 | 0.2651 | 0.0397 |
+
+  对 f32 的差：attn ΔAP +0.0148（CI [0.0117, 0.0177]，2,000 次）、ffn +0.0100
+  （[0.0073, 0.0125]）、all +0.0441（[0.0400, 0.0482]）；ΔROC-AUC +0.0092 /
+  +0.0074 / +0.0291；Δacc +0.0092 / +0.0085 / +0.0238、ΔF1 +0.0508 / +0.0473 /
+  +0.1372。
+- **探索集 `sprint`（101,000 对，1,000 正，1.0%，仅描述）**：
+
+| 组态 | 阈值 | AP | ROC-AUC | acc | F1 | positive rate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| f32 | 0.87 | 0.9455 | 0.9977 | 0.9950 | 0.6667 | 0.0051 |
+| attn | 0.89 | 0.9014 | 0.9958 | 0.9935 | 0.5129 | 0.0035 |
+| ffn | 0.90 | 0.9220 | 0.9960 | 0.9937 | 0.5396 | 0.0037 |
+| all | 0.93 | 0.8079 | 0.9875 | 0.9916 | 0.2619 | 0.0015 |
+
+  对 f32 的差：attn ΔAP +0.0442（CI [0.0335, 0.0552]）、ffn +0.0235（[0.0158,
+  0.0311]）、all +0.1376（[0.1193, 0.1553]）；ΔROC-AUC +0.0019 / +0.0016 /
+  +0.0102；Δacc +0.0015 / +0.0013 / +0.0034、ΔF1 +0.1538 / +0.1270 / +0.4047。
+  f32 cos 均值 positive 0.844 vs negative 0.171，数据集对句向量很易分。
+- **工作点与 oracle 网格（事后描述）**：冻结的 STS-B 阈值在这些二分类集上
+  positive rate 远低于真实基率（tse2015 0.0328 vs 0.226；urlcorpus 0.0668 vs
+  0.252；sprint 0.0051 vs 0.0099），阈值下单精度高、召回低；0.50–0.95 网格上
+  oracle best accuracy 仍是 f32 三集最高（tse2015 0.8411@0.76 vs attn 0.8358@0.77 /
+  ffn 0.8317@0.81 / all 0.8263@0.82；urlcorpus 0.8824@0.66 vs 0.8744@0.72 /
+  0.8769@0.74 / 0.8638@0.78；sprint 0.9978@0.72 vs 0.9969@0.77 / 0.9971@0.77 /
+  0.9954@0.82），oracle best F1 同样 f32 最高（0.6401 / 0.7653 / 0.8881 vs
+  attn 0.6153 / 0.7481 / 0.8350、ffn 0.5995 / 0.7532 / 0.8566、all 0.5855 /
+  0.7207 / 0.7516）。
+- **结论**：预注册主终点达到判据。阈值无关的 AP / ROC-AUC 上，`all` 的排序退化
+  在三个真正未触碰的二分类数据集全部显著复现（ΔAP +0.0567 / +0.0441 / +0.1376），
+  `attn` / `ffn` 也一致显著退化（§34 在 STS 上只有相关性显著、wrong 不显著；AP
+  更敏感）；oracle 网格下 f32 在三集全部仍最优，说明退化不是工作点问题。§32.1
+  「全模型三值化有损」的结论跨任务族（分数回归→二分类）与跨数据集稳定成立。
+
+### 35.2 边界
+
+只测 `all-MiniLM-L6-v2` 的 §32.1 四组态 row-absmean 零样本全模型三值化（阈值冻结
+为 §32.1 的 STS-B train 选值，不重选阈值、不重训），在三个 MTEB Pair
+Classification 英文短文本二分类测试集上；AP 为按分数降序的 rank 版，与
+`average_precision_score` 在并列分数上略有差异；bootstrap 用 Poisson(1) 加权
+（weighted bootstrap，seed 1912；tse2015 20,000 次、其余 2,000 次），未做多重
+比较校正；冻结阈值只作描述性 accuracy / F1；SprintDuplicateQuestions 仅 1%
+positive，AP 对头部排序敏感；无法审计预训练语料是否见过这些文本；不外推部署。

@@ -9,12 +9,12 @@
 //! - a three-way `BR3` branch on a scalar flag trit;
 //! - canonical 5-trit tryte encoding (`1.6 bits/trit`), 9 registers, 243 words
 //!   of memory, and programs of at most 243 instructions.
-//!   See `docs/research/TRIT-NATIVE-MACHINE.md` for the Lean model, the
-//!   binary baseline, and the measured boundary: this is an ISA/execution-model
-//!   prototype running on a binary host, not a claim about ternary silicon.
+//!   See `docs/research/TRIT-NATIVE-MACHINE.md` for the Lean model, the binary
+//!   baseline, and the measured boundary: a binary-host prototype, not silicon.
 
 pub mod asm;
 pub mod machine;
+pub mod synth;
 pub mod text;
 pub mod word;
 

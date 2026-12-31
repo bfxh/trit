@@ -36,9 +36,9 @@ fn direct_attn_forward(
     @builtin(local_invocation_index) lid: u32,
     @builtin(workgroup_id) wid: vec3<u32>,
 ) {
-    let bh = wid.y;
+    let bh = wid.x;
     let nblocks = (dp.seq + BR - 1u) / BR;
-    let row0 = (nblocks - 1u - wid.x) * BR;
+    let row0 = (nblocks - 1u - wid.y) * BR;
     let seq = dp.seq;
     let r = lid / 32u; let lane = lid % 32u;
     let ra = r; let rb = r + 8u;

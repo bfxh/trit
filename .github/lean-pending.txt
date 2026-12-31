@@ -7,3 +7,18 @@
 # trit-ops 的 ecc_packed / gf3 / golay / golay_syn 已纳入 lean-scope.txt 并由
 # BlockCodesRefines 覆盖。
 #
+
+# trit-mdd：以下模块尚无 Lean 模型，改动只跑向量对齐，不跑证明。
+# 它们的数学内容（多项式 / 有理函数 / 证书 / 真值表）尚未形式化。
+crates/trit-mdd/src/cert.rs
+crates/trit-mdd/src/expr.rs
+crates/trit-mdd/src/expr2.rs
+crates/trit-mdd/src/gf2.rs
+crates/trit-mdd/src/intexpr.rs
+crates/trit-mdd/src/modpoly.rs
+crates/trit-mdd/src/multipoly.rs
+crates/trit-mdd/src/ratfunc.rs
+crates/trit-mdd/src/residue.rs
+crates/trit-mdd/src/table.rs
+crates/trit-mdd/src/term.rs
+crates/trit-mdd/src/witness.rs

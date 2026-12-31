@@ -166,5 +166,21 @@
    "new": "            Ternary::Unknown => TERM_FALSE,",
    "pkg": "trit-mdd",
    "filter": "mdd_agrees_with_exhaustive_truth_tables"
+ },
+ {
+  "name": "mdd: assignment_count 又变回 3^n（二值槽位算成 3）",
+  "file": "crates/trit-mdd/src/domain/global.rs",
+  "old": "            count = count.checked_mul(u64::from(level.radix()))?;",
+  "new": "            count = count.checked_mul(3)?;",
+  "pkg": "trit-mdd",
+  "filter": "assignment_count_is_product_of_slot_rabases"
+ },
+ {
+  "name": "mdd: Level::encode 放行二值位上的 Unknown",
+  "file": "crates/trit-mdd/src/domain/mod.rs",
+  "old": "            let d = slot.digit(*value).ok_or(DomainError::UnknownInBinary)?;",
+  "new": "            let d = slot.digit(*value).unwrap_or(0);",
+  "pkg": "trit-mdd",
+  "filter": "to_index_rejects_unknown_in_binary_slot"
  }
 ]

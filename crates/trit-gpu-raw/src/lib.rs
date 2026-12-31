@@ -1,4 +1,4 @@
-//! 原生 Vulkan 快路径：常驻前向、设备身份与多值内核。
+//! 原生 Vulkan 常驻命令缓冲快路径（双槽轮换提交）：前向、设备身份与多值内核。
 mod cfg; #[rustfmt::skip] mod attn_src;
 mod identity;
 mod mv;

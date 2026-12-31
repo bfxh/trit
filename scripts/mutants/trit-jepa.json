@@ -1,0 +1,26 @@
+[
+  {
+    "name": "trit-jepa: 三值线性层前向内积放大一倍",
+    "file": "crates/trit-jepa/src/model/nn.rs",
+    "old": "                .map(|(&q, &v)| f32::from(q) * v)",
+    "new": "                .map(|(&q, &v)| f32::from(q) * 2.0 * v)",
+    "pkg": "trit-jepa",
+    "filter": "ternary_linear_matches_manual_quantized_forward"
+  },
+  {
+    "name": "trit-jepa: rollout 训练窗口目标错位一步",
+    "file": "crates/trit-jepa/src/train_rollout/steps.rs",
+    "old": "                .map(|h| to_f32(&train[idxs[start + h]].y_norm))",
+    "new": "                .map(|h| to_f32(&train[idxs[start + h + 1]].y_norm))",
+    "pkg": "trit-jepa",
+    "filter": "windows_align_with_rollout_targets"
+  },
+  {
+    "name": "trit-jepa: r2_multi 用绝对误差冒充平方误差",
+    "file": "crates/trit-jepa/src/eval.rs",
+    "old": "            sse += (row[d] - p[d]).powi(2);",
+    "new": "            sse += (row[d] - p[d]).abs();",
+    "pkg": "trit-jepa",
+    "filter": "r2_multi_perfect_is_one_and_constant_is_zero"
+  }
+]

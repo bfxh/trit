@@ -65,9 +65,11 @@ impl Drop for OutEvs {
 }
 
 impl RawInfer {
-    /// 逐块等待 marker 与 event，确认该块已落 host 映射后立即拷贝进目标缓冲。
+    /// 逐块等待 marker 与 event，确认该块已落 host 映射后立即拷贝进目标缓冲；
+    /// 自旋超时只阻塞等待本轮槽位对应的 `fence`。
     pub(super) fn drain_out(
         &self,
+        fence: vk::Fence,
         into: Option<&mut Vec<f32>>,
         mut fresh: Option<Vec<f32>>,
     ) -> Option<Vec<Vec<f32>>> {
@@ -82,17 +84,13 @@ impl RawInfer {
             let mut spins = 0u32;
             while unsafe { std::ptr::read_volatile(mbase.add(c)) } != 1 {
                 if spins >= 2_000_000 {
-                    unsafe {
-                        self.dev
-                            .wait_for_fences(&[self.fence], true, u64::MAX)
-                            .ok()?
-                    };
+                    unsafe { self.dev.wait_for_fences(&[fence], true, u64::MAX).ok()? };
                     break;
                 }
                 spins += 1;
                 std::hint::spin_loop();
             }
-            self.events.wait(c, self.fence)?;
+            self.events.wait(c, fence)?;
             let n = if c == 3 { self.out_len - 3 * ch } else { ch };
             // SAFETY: 块 marker 与 event 均已确认，该块在 host 映射中完整落盘。
             let src = unsafe { std::slice::from_raw_parts(obase.add(c * ch), n) };

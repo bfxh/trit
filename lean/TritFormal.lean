@@ -175,6 +175,7 @@ import TritFormal.WSPRepairCore
 import TritFormal.WSPAudit
 import TritFormal.WSPAuditVectors
 import TritFormal.WSPSkip
+import TritFormal.WSPSkipScale
 import TritFormal.WSPSkipVectors
 import TritFormal.WSPNegateBias
 import TritFormal.WSPDiffExact
@@ -249,6 +250,10 @@ import TritFormal.KeyRotation
 import TritFormal.HybridTranscript
 import TritFormal.TritMDD
 import TritFormal.TritMDDApply
+import TritFormal.Spec.TritMDDPackSpec
+import TritFormal.TritMDDPackRefines
+import TritFormal.Spec.MvChainSpec
+import TritFormal.MvChainRefines
 import TritFormal.TritBDD
 import TritFormal.TritMod3Core
 import TritFormal.TritMod3
@@ -329,10 +334,8 @@ import TritFormal.UiInteraction
 二值解包、`from_bools` / `from_ternary` 打包与 `count_unknowns` 计数，以及
 `and_assign` / `or_assign` 的长度检查、良构不变式与整向量原始字级效果、`WordSlice` 的 `u64` 打包、位运算、常量、索引、强运算、蕴含/等价、popcount、`Vec<u64>` 堆布局视图、`count_unknowns` 的跨字求和（含尾字）与堆布局桥、`TailZero` 的构造与写入保持、`last_mask` / `mask_of` 的位运算模型（整字全 1、`+64` 不变、逐位保低清零）、`not` 的 `Vec<u64>` 字级掩码实现与尾部清零保持，以及 `try_set` 的纯函数写入 / 写后读 / 良构保持 / `setAt` frame / 不同索引写入的位与读出交换性 / `Packed` 视图与计数交换性 / 纯二值堆 `unknowns = none` 上不同索引写已知值的整堆结构交换 / 任意写入组合的整堆结构交换（统一 `some p` 归一分支） / 两步都写 `Unknown` 的整堆结构交换 / `trySet` 成功路径异位 frame / `trySet` 结果 iff 与本位写后读 / `trySet` 两次成功写入的读出、`Packed`、计数与整堆交换性 / `trySet` 双写 `bind` 的成功与越界 iff 及正反顺序归零 / 同字 last-write-wins 与 `ones` / `unknowns` 两平面结构覆盖、`setAt` / `trySet` 与 `toPacked` 的写入桥、写入后的 `countUnknowns` 桥、`setAt` 四类增量与 `trySet` 成功路径四类增量，两个不同索引连续写 `Unknown` 的精确 +2 / +1 / 不变增量，连续写已知值的 -2 / -1 / 不变增量，以及一已知一 `Unknown` 混合写入的 +1 / 0 / -1 增量，并覆盖 verus 未及的
 **L-数制层**（平衡三进制求值唯一性、行波加法器正确性、`encode` / `decode`
-全域往返、字符层空串/非法字符/i64 溢出）。三值表由 `GeneratedTables` 自动从 Rust 生成，
-`scripts/lean_align.py` 负责比对。
-本目录是验证锚点，不是运行时依赖：主库 `cargo build/test` 不构建它，
-验证由本目录的 `lake build` 单独驱动。
+全域往返、字符层空串/非法字符/i64 溢出）。三值表由 `GeneratedTables` 自动从 Rust 生成，`scripts/lean_align.py` 负责比对。
+本目录是验证锚点，不是运行时依赖：主库 `cargo build/test` 不构建它，验证由本目录的 `lake build` 单独驱动。
 模块图见 [`MODULES.md`](MODULES.md)（完整导入以本文件 import 列表为准）。
 `TritFormal.WSPSkip` 是残差**跳连**（`y = sign(act + x)`）的语义锚点，`WSPSkipVectors`
 是它的生成物（`lean_vectors.rs --skip`，`scripts/wsp_lean_align.py` 第四项比对）。
@@ -395,9 +398,7 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `candidate_layer_gather_matches_production_transform` 与 `signed_candidate_zero_is_the_identity_transform`：前者用 `perm` / `signs` 独立按
 “输出第 `r` 行取源第 `perm[r]` 行”物化，和生产 `signed_permutation_layer` 的
 逐步 swap + negate 逐位对拍；后者核对编号 0 的恒等变换。
-`TritFormal.WSPGaugePrefilter` 把 `choices_at_min_layer_key` 的两段过滤抬成集合
-语义：`FullKeyMin l i` 表示候选 `i` 的整条层键不被任何候选严格击败，
-`FirstRowMin l i` 表示其带符号首行键不被任何候选严格击败；
+`TritFormal.WSPGaugePrefilter` 把 `choices_at_min_layer_key` 的两段过滤抬成集合语义：`FullKeyMin l i` 表示候选 `i` 的整条层键不被任何候选严格击败，`FirstRowMin l i` 表示其带符号首行键不被任何候选严格击败；
 `fullKeyMin_implies_firstRowMin` 用 `candidate_first_row_filter` 证明首行预筛不会
 丢掉全键最小元，`keptByLayerFilter_iff_fullKeyMin` 把“首行预筛通过 ∧ 整键最小”
 精确化成 `FullKeyMin`。`candidateKeys` / `candidateKeys_equal_length` 把候选键表
@@ -460,9 +461,7 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 前缀相等且尾部更小；`fullLayerKey_eq_iff` 给出相等分解。也就是说，f32 尾部只在
 前缀完全相等的平局里参与；实际 `f32::to_bits`、`bias_f32` 与 `resid` 的取值仍由
 Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
-`TritFormal.WSPGaugeFullKeyScan` 把完整键接回 `choicesAtMinLayerKey`：若同层
-全部候选共享同一个 f32 尾部（`normalize` 之后的普通网），
-`FullKeyMinWithTail` 与三值前缀的 `FullKeyMin` 等价，
+`TritFormal.WSPGaugeFullKeyScan` 把完整键接回 `choicesAtMinLayerKey`：若同层全部候选共享同一个 f32 尾部（`normalize` 之后的普通网），`FullKeyMinWithTail` 与三值前缀的 `FullKeyMin` 等价，
 `choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` 证 `kept` 在完整键语义下仍精确；
 存在版不需要预先给出 `best`。非归一化网的尾部随行置换变化，必须用
 `WSPGaugeFullKey.fullLayerKey_lt_iff` 的完整分解，不在这个模块的覆盖范围内。
@@ -727,8 +726,7 @@ cell ↔ 展开式 `compile` 的固定桥从 3 步推到 4 步；`runCellVals_eq
 状态可干预——重置为任意 `q` 的 one-hot 后，前缀不变、后缀 = 从 `q` 出发的 DFA 状态
 序列。轨迹长度与编码也钉住：`runCellTrace_length` = `maxLen`，
 `runCellSymbols_length` / `stepVals_length` / `runCellVals_length` = 符号数，
-`stateBits_inj` 证界内不同状态的 one-hot 不同。仍是 `compileCell` 模型层，不是 Rust refinement。仍不是无条件 L-C，也不是
-Rust refinement。
+`stateBits_inj` 证界内不同状态的 one-hot 不同。仍是 `compileCell` 模型层，不是无条件 L-C，也不是 Rust refinement。
 0 步已单独补桥：`runCellAccept_zero` 读 `stateBits d.accept.length 0`；
 `Dfa.WF` + `d.start = 0` 时 `runCellAccept_zero_eq_run` 给出
 `runCellAccept d w 0 = d.run (w.take 0)`，`acceptingStartDfa_zero` 是具体实例；

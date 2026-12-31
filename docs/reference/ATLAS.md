@@ -1,5 +1,7 @@
 # 组件地图：前端 / 后端 / 语义层 / 横切工具
 
+> 需要按 Python 生态能力反查工具链、成熟度与缺口时，先看 [GPU-MODEL-TOOLCHAIN-MAP.md](GPU-MODEL-TOOLCHAIN-MAP.md)。
+
 > 扫描体系怎么用这张图：
 > - **产物面**（`trit-redteam binary`）：`side` 字段判定产物归属——
 >   `.wasm` / HTML = **前端产物**，PE / ELF = **后端（原生）产物**；

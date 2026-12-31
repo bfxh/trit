@@ -141,6 +141,14 @@
     "trit-gpu": {
       "domain": "logic",
       "basis": "GPU 多值逻辑内核：B4 双轨位切片、Belnap/Kleene/Classical 模式与有限 MV 链，四值/三值/二值共用同一套内核"
+    },
+    "trit-jepa": {
+      "domain": "weights",
+      "basis": "三值权重 JEPA 潜空间预测实验：TernaryLinear 权重量化与 STE、EMA 目标编码器、物理轨迹审计"
+    },
+    "trit-symbolic": {
+      "domain": "balanced",
+      "basis": "平衡三进制与四进制精确符号核：TritInt/QuatInt、Rat/Poly 与有理数求解；四进制用于独立进制交叉审核"
     }
   },
   "collapse_mutants": [
@@ -559,6 +567,138 @@
       "file": "crates/trit-gpu/tests/multivalue_fused.rs",
       "symbol": "fused_b4_matches_reference_and_sequential_ops",
       "note": "CPU reference_fused 与逐运算 reference_b4 在三种模式下逐项对拍"
+    },
+    "crates/trit-symbolic/src/exact.rs::fn:binomial": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/exact.rs",
+      "symbol": "factorial_and_binomial_match_known_values",
+      "note": "阶乘与组合数对已知精确值逐项校验，覆盖三进制/四进制"
+    },
+    "crates/trit-symbolic/src/exact.rs::fn:factorial": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/exact.rs",
+      "symbol": "factorial_and_binomial_match_known_values",
+      "note": "阶乘对已知精确值逐项校验，覆盖三进制/四进制"
+    },
+    "crates/trit-symbolic/src/exact.rs::fn:fibonacci": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/exact.rs",
+      "symbol": "fibonacci_and_sum_are_exact",
+      "note": "斐波那契数列对已知精确值校验，覆盖三进制/四进制"
+    },
+    "crates/trit-symbolic/src/exact.rs::fn:fibonacci_sum": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/exact.rs",
+      "symbol": "fibonacci_and_sum_are_exact",
+      "note": "斐波那契前 n 项和对已知精确值校验，并回归 Z-Hive 错题"
+    },
+    "crates/trit-symbolic/src/lib.rs::fn:solve_quadratic": {
+      "kind": "oracle",
+      "file": "crates/trit-symbolic/src/lib.rs",
+      "symbol": "quaternary_solver_matches_ternary_on_random_quadratics",
+      "note": "随机二次方程上三进制与四进制求解器相互对拍，精确有理根一致"
+    },
+    "crates/trit-symbolic/src/lib.rs::use:f41f3efd": {
+      "kind": "oracle",
+      "file": "crates/trit-symbolic/src/lib.rs",
+      "symbol": "quaternary_solver_matches_ternary_on_samples",
+      "note": "公开重导出由三/四进制求解器对拍用例覆盖，根集合一致"
+    },
+    "crates/trit-symbolic/src/poly.rs::struct:Poly": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/poly.rs",
+      "symbol": "evaluates_and_factors_x_cubed_minus_one",
+      "note": "多项式求值、展开、求导积分与因式分解对拍，并覆盖四进制镜像"
+    },
+    "crates/trit-symbolic/src/rational.rs::struct:Rat": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/rational.rs",
+      "symbol": "fractions_reduce_and_compute",
+      "note": "有理数约分与四则运算对精确值校验，四进制与三进制一致"
+    },
+    "crates/trit-symbolic/src/trit_int.rs::enum:TritIntError": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/trit_int.rs",
+      "symbol": "small_values_match_trit_codec",
+      "note": "合法三进制字符串往返与小整数编码对拍，错误分支由解析校验覆盖"
+    },
+    "crates/trit-symbolic/src/trit_int.rs::fn:from_ternary_str": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/trit_int.rs",
+      "symbol": "arithmetic_is_exact_in_balanced_ternary",
+      "note": "平衡三进制字符串解析、往返与精确算术对拍，覆盖负数与边界"
+    },
+    "crates/trit-symbolic/src/trit_int.rs::struct:TritInt": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/trit_int.rs",
+      "symbol": "arithmetic_is_exact_in_balanced_ternary",
+      "note": "平衡三进制整数加减乘、排序与编码对拍，含内联/堆边界"
+    },
+    "crates/trit-jepa/src/model/nn.rs::struct:TernaryLinear": {
+      "kind": "witness",
+      "file": "crates/trit-jepa/src/model/tests.rs",
+      "symbol": "ternary_linear_matches_manual_quantized_forward",
+      "note": "三值权重量化前向与手工逐项计算对拍，并验证 STE 反传形状"
+    },
+    "crates/trit-jepa/src/model.rs::use:35ef8c05": {
+      "kind": "witness",
+      "file": "crates/trit-jepa/src/model/tests.rs",
+      "symbol": "ternary_linear_matches_manual_quantized_forward",
+      "note": "model 根模块重导出三值线性层，证据指向同一量化前向对拍测试"
+    },
+    "crates/trit-machines/src/native/synth.rs::fn:from_rows": {
+      "kind": "truth_table",
+      "file": "crates/trit-machines/tests/native_synth.rs",
+      "symbol": "column_from_rows_from_fn_rows_and_get_agree_on_the_27_rows",
+      "note": "27 行行序 9·code(x)+3·code(y)+code(z) 下 from_rows 与 rows 往返逐行一致"
+    },
+    "crates/trit-machines/src/native/synth.rs::fn:from_fn": {
+      "kind": "truth_table",
+      "file": "crates/trit-machines/tests/native_synth.rs",
+      "symbol": "column_from_rows_from_fn_rows_and_get_agree_on_the_27_rows",
+      "note": "from_fn 按 x 最慢 z 最快枚举 27 行，与三个输入列逐位一致"
+    },
+    "crates/trit-machines/src/native/synth.rs::fn:rows": {
+      "kind": "truth_table",
+      "file": "crates/trit-machines/tests/native_synth.rs",
+      "symbol": "column_from_rows_from_fn_rows_and_get_agree_on_the_27_rows",
+      "note": "rows 展开 27 行与 get 逐行读回一致"
+    },
+    "crates/trit-machines/src/native/synth.rs::fn:get": {
+      "kind": "truth_table",
+      "file": "crates/trit-machines/tests/native_synth.rs",
+      "symbol": "column_from_rows_from_fn_rows_and_get_agree_on_the_27_rows",
+      "note": "27 行逐格 get 对照 Trit::ALL 的行序"
+    },
+    "crates/trit-machines/src/native/synth.rs::const:UNARY_IDENTITY": {
+      "kind": "truth_table",
+      "file": "crates/trit-machines/tests/native_synth.rs",
+      "symbol": "unary_apply_unary_code_and_identity_cover_all_27_functions",
+      "note": "恒等函数编号对各输入保持不变，3 个输入逐项核对"
+    },
+    "crates/trit-machines/src/native/synth.rs::fn:unary_apply": {
+      "kind": "truth_table",
+      "file": "crates/trit-machines/tests/native_synth.rs",
+      "symbol": "unary_apply_unary_code_and_identity_cover_all_27_functions",
+      "note": "27 个一元函数的 3 个输出逐项解码"
+    },
+    "crates/trit-machines/src/native/synth.rs::fn:unary_code": {
+      "kind": "truth_table",
+      "file": "crates/trit-machines/tests/native_synth.rs",
+      "symbol": "unary_apply_unary_code_and_identity_cover_all_27_functions",
+      "note": "outputs 编码与 unary_apply 解码互为逆"
+    },
+    "crates/trit-machines/src/native/synth.rs::fn:get#2": {
+      "kind": "truth_table",
+      "file": "crates/trit-machines/tests/native_synth.rs",
+      "symbol": "summary_get_and_column_roundtrip_one_round",
+      "note": "九个 (y,z) 格的一元函数编号与标量 k3_round 逐格复核"
+    },
+    "crates/trit-machines/src/native/synth.rs::fn:k3_round": {
+      "kind": "oracle",
+      "file": "crates/trit-machines/tests/native_synth.rs",
+      "symbol": "scalar_k3_round_matches_every_column_of_the_first_round",
+      "note": "标量首轮四寄存器与位平面列 27 行逐一对照"
     }
   },
   "leak_allowlist": {
@@ -638,22 +778,6 @@
       "category": "optional",
       "reason": "Option 表示没有未决层，None 是流程结束不是 False"
     },
-    "crates/trit-mdd/src/domain.rs::fn:digit": {
-      "category": "optional",
-      "reason": "Option 表示二值槽位不接受 Unknown，明确返回 None"
-    },
-    "crates/trit-mdd/src/domain.rs::fn:encode": {
-      "category": "fallible",
-      "reason": "Result 报告二值域拒绝 Unknown 等错误，不静默吞掉"
-    },
-    "crates/trit-mdd/src/domain.rs::fn:digit_at": {
-      "category": "fallible",
-      "reason": "Result 报告层号/取值不在域内，不把 Unknown 压成数值"
-    },
-    "crates/trit-mdd/src/domain.rs::fn:to_index": {
-      "category": "optional",
-      "reason": "Option 表示二值打包域不接受 Unknown，不静默压值"
-    },
     "crates/trit-mdd/src/mdd.rs::fn:witness_to": {
       "category": "optional",
       "reason": "Option 表示目标终端不存在路径，非布尔判定"
@@ -721,6 +845,22 @@
     "crates/trit-gpu/src/multivalue/fused.rs::fn:reference_fused": {
       "category": "fallible",
       "reason": "Result 只报告 a/b 长度不一致，参考输出仍为 B4 向量，不把第三态折叠成布尔"
+    },
+    "crates/trit-mdd/src/domain/mod.rs::fn:digit": {
+      "category": "optional",
+      "reason": "Option 表示二值槽位不接受 Unknown，明确返回 None"
+    },
+    "crates/trit-mdd/src/domain/mod.rs::fn:encode": {
+      "category": "fallible",
+      "reason": "Result 报告二值域拒绝 Unknown 等错误，不静默吞掉"
+    },
+    "crates/trit-mdd/src/domain/mod.rs::fn:digit_at": {
+      "category": "fallible",
+      "reason": "Result 报告层号/取值不在域内，不把 Unknown 压成数值"
+    },
+    "crates/trit-mdd/src/domain/global.rs::fn:to_index": {
+      "category": "optional",
+      "reason": "Option 表示二值打包域不接受 Unknown，不静默压值"
     }
   }
 }
