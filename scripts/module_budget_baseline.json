@@ -6199,6 +6199,14 @@
       "lines": 370
     },
     {
+      "file": "crates/trit-mdd/src/domain/global.rs",
+      "lines": 76
+    },
+    {
+      "file": "crates/trit-mdd/src/domain/mod.rs",
+      "lines": 348
+    },
+    {
       "file": "crates/trit-mdd/src/expr.rs",
       "lines": 131
     },
@@ -6267,6 +6275,10 @@
       "lines": 85
     },
     {
+      "file": "crates/trit-mdd/tests/packing_domain.rs",
+      "lines": 132
+    },
+    {
       "file": "crates/trit-mdd/tests/proof.rs",
       "lines": 306
     },
@@ -6301,6 +6313,10 @@
     {
       "file": "crates/trit-mv/tests/kleene_parity.rs",
       "lines": 53
+    },
+    {
+      "file": "crates/trit-mv/tests/mv_chain_anchor.rs",
+      "lines": 179
     },
     {
       "file": "crates/trit-net/benches/net.rs",
@@ -10359,6 +10375,10 @@
       "lines": 117
     },
     {
+      "file": "crates/trit-viz/examples/chart.rs",
+      "lines": 105
+    },
+    {
       "file": "crates/trit-viz/examples/curves.rs",
       "lines": 78
     },
@@ -10375,12 +10395,24 @@
       "lines": 60
     },
     {
+      "file": "crates/trit-viz/examples/mesh_export.rs",
+      "lines": 22
+    },
+    {
       "file": "crates/trit-viz/examples/plot3d.rs",
       "lines": 122
     },
     {
       "file": "crates/trit-viz/examples/publication.rs",
       "lines": 128
+    },
+    {
+      "file": "crates/trit-viz/examples/slice_plane.rs",
+      "lines": 60
+    },
+    {
+      "file": "crates/trit-viz/examples/slices.rs",
+      "lines": 59
     },
     {
       "file": "crates/trit-viz/examples/surface3d.rs",
@@ -10419,6 +10451,18 @@
       "lines": 365
     },
     {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
+      "lines": 542
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/primitives.rs",
+      "lines": 312
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/render.rs",
+      "lines": 745
+    },
+    {
       "file": "crates/trit-viz/src/ext/advanced/curves/draw.rs",
       "lines": 735
     },
@@ -10433,6 +10477,10 @@
     {
       "file": "crates/trit-viz/src/ext/advanced/export.rs",
       "lines": 208
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
+      "lines": 265
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/feature_gate.rs",
@@ -10460,11 +10508,19 @@
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/plot3d.rs",
-      "lines": 351
+      "lines": 341
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/plot3d/plane.rs",
+      "lines": 468
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
       "lines": 370
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
+      "lines": 189
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/ply_binary.rs",
@@ -10555,6 +10611,10 @@
       "lines": 246
     },
     {
+      "file": "crates/trit-viz/tests/advanced_chart.rs",
+      "lines": 347
+    },
+    {
       "file": "crates/trit-viz/tests/advanced_data.rs",
       "lines": 385
     },
@@ -10571,12 +10631,24 @@
       "lines": 328
     },
     {
+      "file": "crates/trit-viz/tests/advanced_mesh_export.rs",
+      "lines": 270
+    },
+    {
       "file": "crates/trit-viz/tests/advanced_npy_curves.rs",
       "lines": 456
     },
     {
       "file": "crates/trit-viz/tests/advanced_regression.rs",
       "lines": 116
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_slice_plane.rs",
+      "lines": 248
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_slices.rs",
+      "lines": 255
     },
     {
       "file": "crates/trit-viz/tests/advanced_surface3d.rs",
@@ -13040,7 +13112,7 @@
     },
     {
       "file": "crates/trit-wspace/tests/groups/wspace_diff.rs",
-      "lines": 26
+      "lines": 24
     },
     {
       "file": "crates/trit-wspace/tests/groups/wspace_format.rs",
@@ -13049,6 +13121,10 @@
     {
       "file": "crates/trit-wspace/tests/groups/wspace_plan.rs",
       "lines": 24
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_resid.rs",
+      "lines": 6
     },
     {
       "file": "crates/trit-wspace/tests/groups/wspace_weights.rs",
@@ -13431,6 +13507,10 @@
       "lines": 87
     },
     {
+      "file": "crates/trit-wspace/tests/resid_gauge_scale.rs",
+      "lines": 114
+    },
+    {
       "file": "crates/trit-wspace/tests/residual.rs",
       "lines": 182
     },
@@ -13784,7 +13864,7 @@
     },
     {
       "file": "lean/TritFormal.lean",
-      "lines": 764
+      "lines": 762
     },
     {
       "file": "lean/TritFormal/AssignmentMetaRefines.lean",
@@ -13963,6 +14043,10 @@
       "lines": 548
     },
     {
+      "file": "lean/TritFormal/MvChainRefines.lean",
+      "lines": 261
+    },
+    {
       "file": "lean/TritFormal/NativeCodec.lean",
       "lines": 436
     },
@@ -14139,6 +14223,10 @@
       "lines": 37
     },
     {
+      "file": "lean/TritFormal/Spec/MvChainSpec.lean",
+      "lines": 63
+    },
+    {
       "file": "lean/TritFormal/Spec/PackRowSpec.lean",
       "lines": 68
     },
@@ -14205,6 +14293,10 @@
     {
       "file": "lean/TritFormal/Spec/TriStateSpec.lean",
       "lines": 287
+    },
+    {
+      "file": "lean/TritFormal/Spec/TritMDDPackSpec.lean",
+      "lines": 149
     },
     {
       "file": "lean/TritFormal/Spec/TritSpec.lean",
@@ -14425,6 +14517,10 @@
     {
       "file": "lean/TritFormal/TritMDDApply.lean",
       "lines": 205
+    },
+    {
+      "file": "lean/TritFormal/TritMDDPackRefines.lean",
+      "lines": 173
     },
     {
       "file": "lean/TritFormal/TritMod3.lean",
@@ -15001,6 +15097,10 @@
     {
       "file": "lean/TritFormal/WSPSkip.lean",
       "lines": 272
+    },
+    {
+      "file": "lean/TritFormal/WSPSkipScale.lean",
+      "lines": 90
     },
     {
       "file": "lean/TritFormal/WSPSkipVectors.lean",
@@ -16137,6 +16237,10 @@
     {
       "file": "scripts/sts_real_layers.py",
       "lines": 450
+    },
+    {
+      "file": "scripts/sts_real_pairclass_zeroshot.py",
+      "lines": 405
     },
     {
       "file": "scripts/sts_real_transformer.py",
