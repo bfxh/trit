@@ -698,19 +698,19 @@
       "category": "optional",
       "reason": "Option 表示没有未决层，None 是流程结束不是 False"
     },
-    "crates/trit-mdd/src/domain.rs::fn:digit": {
+    "crates/trit-mdd/src/domain/mod.rs::fn:digit": {
       "category": "optional",
       "reason": "Option 表示二值槽位不接受 Unknown，明确返回 None"
     },
-    "crates/trit-mdd/src/domain.rs::fn:encode": {
+    "crates/trit-mdd/src/domain/mod.rs::fn:encode": {
       "category": "fallible",
       "reason": "Result 报告二值域拒绝 Unknown 等错误，不静默吞掉"
     },
-    "crates/trit-mdd/src/domain.rs::fn:digit_at": {
+    "crates/trit-mdd/src/domain/mod.rs::fn:digit_at": {
       "category": "fallible",
       "reason": "Result 报告层号/取值不在域内，不把 Unknown 压成数值"
     },
-    "crates/trit-mdd/src/domain.rs::fn:to_index": {
+    "crates/trit-mdd/src/domain/global.rs::fn:to_index": {
       "category": "optional",
       "reason": "Option 表示二值打包域不接受 Unknown，不静默压值"
     },

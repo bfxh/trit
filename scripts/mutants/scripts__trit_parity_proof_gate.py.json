@@ -1,0 +1,56 @@
+[
+  {
+    "name": "trit-parity-proof-gate: 文件哈希漂移不判红",
+    "file": "scripts/trit_parity_proof_gate.py",
+    "old": "        if sha256_bytes(data) != entry.get(\"sha256\"):",
+    "new": "        if False:",
+    "pkg": "scripts/trit_parity_proof_gate.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "trit-parity-proof-gate: 聚合哈希漂移不判红",
+    "file": "scripts/trit_parity_proof_gate.py",
+    "old": "    if _aggregate_hash(entries) != manifest.get(\"aggregate_sha256\"):",
+    "new": "    if False:",
+    "pkg": "scripts/trit_parity_proof_gate.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "trit-parity-proof-gate: forbidden 令牌不判红",
+    "file": "scripts/trit_parity_proof_gate.py",
+    "old": "        hit = _find_forbidden(code)\n        if hit:",
+    "new": "        hit = None\n        if hit:",
+    "pkg": "scripts/trit_parity_proof_gate.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "trit-parity-proof-gate: 未知 import 不判红",
+    "file": "scripts/trit_parity_proof_gate.py",
+    "old": "            if imp not in by_module and imp not in allowed_ext:",
+    "new": "            if False:",
+    "pkg": "scripts/trit_parity_proof_gate.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "trit-parity-proof-gate: 缺失最终接口声明不判红",
+    "file": "scripts/trit_parity_proof_gate.py",
+    "old": "        if not decl.search(code):",
+    "new": "        if False:",
+    "pkg": "scripts/trit_parity_proof_gate.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "trit-parity-proof-gate: import 环不判红",
+    "file": "scripts/trit_parity_proof_gate.py",
+    "old": "    if len(order) != len(graph):",
+    "new": "    if False:",
+    "pkg": "scripts/trit_parity_proof_gate.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

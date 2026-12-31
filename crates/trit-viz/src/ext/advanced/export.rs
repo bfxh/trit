@@ -4,6 +4,9 @@ use trit_fsguard::save;
 use crate::Image;
 use crate::ext::DataError;
 
+mod mesh_export;
+pub use mesh_export::*;
+
 /// 把预乘 RGBA8 图像编码为不压缩（stored deflate）的 PNG 文件。
 ///
 /// PNG 内部使用直通 alpha；零依赖实现只做无损存储，适合科学图导出而非追求最小体积。
@@ -70,14 +73,12 @@ pub fn encode_png(image: &Image) -> Result<Vec<u8>, DataError> {
     write_chunk(&mut out, b"IEND", &[]);
     Ok(out)
 }
-
 /// 把图像写成 PNG 文件。
 pub fn write_png(path: impl AsRef<Path>, image: &Image) -> Result<(), DataError> {
     let path = path.as_ref();
     let bytes = encode_png(image)?;
     save::write(path, bytes, "输出文件").map_err(DataError::new)
 }
-
 /// 把预乘 RGBA8 图像编码为 24 位 BMP（按白色背景展平 alpha）。
 pub fn encode_bmp(image: &Image) -> Result<Vec<u8>, DataError> {
     let width = usize::from(image.width);
@@ -168,7 +169,6 @@ fn write_chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
     crc.update(data);
     out.extend_from_slice(&crc.finish().to_be_bytes());
 }
-
 struct Crc32 {
     value: u32,
 }

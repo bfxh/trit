@@ -148,7 +148,7 @@ pub(super) fn render_plot(
     Ok(image)
 }
 
-fn axis_ticks(scale: AxisScale, min: f64, max: f64, target: usize) -> Vec<f64> {
+pub(super) fn axis_ticks(scale: AxisScale, min: f64, max: f64, target: usize) -> Vec<f64> {
     if scale == AxisScale::Log10 {
         return log_ticks(min, max, target);
     }

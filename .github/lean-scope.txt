@@ -256,3 +256,18 @@ crates/trit-ui/src/style.rs
 crates/trit-ui/src/ui.rs
 crates/trit-ui/src/ui/input.rs
 crates/trit-ui/src/ui/paint.rs
+
+# trit-mdd 混合基数打包：二值槽位保护与域大小（SlotRadix / Level / Packing 的
+# 槽位基数、层内序号、全局赋值编号与赋值个数）。Lean 侧 TritMDDPackSpec /
+# TritMDDPackRefines；Rust 锚点 crates/trit-mdd/tests/packing_domain.rs。
+crates/trit-mdd/src/domain/mod.rs
+crates/trit-mdd/src/domain/**
+crates/trit-mdd/tests/packing_domain.rs
+# trit-mdd 决策图构造与运算：规范形唯一性 / 约简规则 / apply 语义
+# （TritMDD / TritMDDApply）。
+crates/trit-mdd/src/mdd.rs
+
+# trit-mv 有限 Łukasiewicz 链：t-norm 的结合律与 residuum 伴随律
+# （MvChainSpec / MvChainRefines）。Rust 锚点 crates/trit-mv/tests/mv_chain_anchor.rs。
+crates/trit-mv/src/lib.rs
+crates/trit-mv/tests/mv_chain_anchor.rs

@@ -592,5 +592,122 @@
     "pkg": "trit-viz",
     "target": "test:advanced_slice_plane",
     "filter": "slice_plane_validation_and_miss"
+  },
+  {
+    "name": "viz: STL 文件三角形计数改大端",
+    "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
+    "old": "out.extend_from_slice(&count.to_le_bytes());",
+    "new": "out.extend_from_slice(&count.to_be_bytes());",
+    "pkg": "trit-viz",
+    "target": "test:advanced_mesh_export",
+    "filter": "stl_binary_round_trip_and_normals"
+  },
+  {
+    "name": "viz: STL 法线 z 分量符号写反",
+    "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
+    "old": "u[0] * v[1] - u[1] * v[0],",
+    "new": "u[0] * v[1] + u[1] * v[0],",
+    "pkg": "trit-viz",
+    "target": "test:advanced_mesh_export",
+    "filter": "stl_binary_round_trip_and_normals"
+  },
+  {
+    "name": "viz: OBJ 面索引忘记从 1 开始",
+    "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
+    "old": "triangle[0] as usize + 1,",
+    "new": "triangle[0] as usize,",
+    "pkg": "trit-viz",
+    "target": "test:advanced_mesh_export",
+    "filter": "obj_round_trip_preserves_colors_and_precision"
+  },
+  {
+    "name": "viz: PLY 顶点颜色写入错位",
+    "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
+    "old": "out.extend_from_slice(&vertex.color[..3]);",
+    "new": "out.extend_from_slice(&vertex.color[1..4]);",
+    "pkg": "trit-viz",
+    "target": "test:advanced_mesh_export",
+    "filter": "ply_binary_round_trip_preserves_colors"
+  },
+  {
+    "name": "viz: PLY 三角形点数写错",
+    "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
+    "old": "out.push(3);",
+    "new": "out.push(4);",
+    "pkg": "trit-viz",
+    "target": "test:advanced_mesh_export",
+    "filter": "ply_binary_round_trip_preserves_colors"
+  },
+  {
+    "name": "viz: 直方图频数计数减半",
+    "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
+    "old": "counts[slot.min(bins - 1)] += 1.0;",
+    "new": "counts[slot.min(bins - 1)] += 0.5;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_chart",
+    "filter": "histogram_bins_are_even_and_counted"
+  },
+  {
+    "name": "viz: 阴影带上下界校验失效",
+    "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
+    "old": "if lower[index].is_finite() && upper[index].is_finite() && lower[index] > upper[index] {",
+    "new": "if false {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_chart",
+    "filter": "chart_constructors_validate_inputs"
+  },
+  {
+    "name": "viz: 次轴对数范围校验失效",
+    "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
+    "old": "if self.scale == AxisScale::Log10 && min <= 0.0 {",
+    "new": "if false {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_chart",
+    "filter": "chart_constructors_validate_inputs"
+  },
+  {
+    "name": "viz: 对数纵轴允许柱状图",
+    "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
+    "old": "if self.base.y_scale == AxisScale::Log10 && !self.bars.is_empty() {",
+    "new": "if false {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_chart",
+    "filter": "chart_render_errors_are_explicit"
+  },
+  {
+    "name": "viz: 注释箭头丢失",
+    "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
+    "old": "self.arrow = Some((target_x, target_y));",
+    "new": "self.arrow = None;",
+    "pkg": "trit-viz",
+    "target": "test:advanced_chart",
+    "filter": "annotations_draw_text_and_arrow"
+  },
+  {
+    "name": "viz: 柱状图基线被忽略",
+    "file": "crates/trit-viz/src/ext/advanced/curves/chart/render.rs",
+    "old": "let Some(baseline) = window.y(layout, bars.baseline) else {",
+    "new": "let Some(baseline) = window.y(layout, 0.0) else {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_chart",
+    "filter": "renders_bars_bands_and_baselines"
+  },
+  {
+    "name": "viz: 阴影带填充缺失",
+    "file": "crates/trit-viz/src/ext/advanced/curves/chart/render.rs",
+    "old": "fill_polygon(image, clip, &polygon, color);",
+    "new": "let _ = (image, clip, &polygon, color);",
+    "pkg": "trit-viz",
+    "target": "test:advanced_chart",
+    "filter": "renders_bars_bands_and_baselines"
+  },
+  {
+    "name": "viz: 次刻度不绘制",
+    "file": "crates/trit-viz/src/ext/advanced/curves/chart/render.rs",
+    "old": "if chart.minor_ticks {",
+    "new": "if false {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_chart",
+    "filter": "minor_ticks_change_axes_for_linear_and_log_scales"
   }
 ]

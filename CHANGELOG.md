@@ -15,6 +15,8 @@
 - `trit-viz` 新增 3D 曲面与数据系列：`Surface3D` 支持显式坐标/高度矩阵、闭包采样和二维 `.npy` 读取，生成朝上的高度着色三角网格并返回世界包围盒；`Plot3D::with_surface`/`with_points`/`with_curve` 添加三维曲面、散点和折线，`with_auto_axes` 按几何与体数据并集包围盒自动生成带边距的三维坐标轴，附 `surface3d` 示例与测试。
 - `trit-viz` 新增体数据切片与正交三切片：`Volume::world_bounds` 返回世界坐标包围盒，`Volume::slice_at`/`slice_at_range` 在任意世界坐标提取轴向切片并在采样点间线性插值；`VolumeSlice` 描述切片轴与世界位置，`Plot3D::with_slice`/`with_orthoslices` 按当前色图与值域生成切片网格并开启色条，`with_volume_rendering(false)` 可关闭体渲染、仅显示切片，附 `slices` 示例与测试。
 - `trit-viz` 新增任意斜切面：`SlicePlane` 以世界原点与法向定义平面，`SlicePlane::mesh` 将平面裁剪到体数据包围盒并对相交区域做三线性采样着色，`Volume::slice_plane`/`slice_plane_range` 与 `Plot3D::with_slice_plane` 提供高层入口，附 `slice_plane` 示例与测试。
+- `trit-viz` 新增网格导出：`encode_obj`/`write_obj` 写出带归一化顶点色的 Wavefront OBJ，`encode_ply_binary`/`write_ply_binary` 写出带顶点色的小端二进制 PLY，`encode_stl_binary`/`write_stl` 与 `encode_stl_ascii`/`write_stl_ascii` 写出 ASCII/二进制 STL（自动计算面法线）；导出前校验拓扑、索引与非有限坐标，附 `mesh_export` 示例、往返测试与变异覆盖。
+- `trit-viz` 新增出版级 1D/2D 图表：`Chart` 在 `Plot1D` 之上支持 `BarSeries` 柱状图与等宽频数直方图、`BandSeries` 折线阴影带、`SecondaryAxis` 右侧双纵轴、次刻度以及 `ChartAnnotation` 文本/箭头注释；自动图例覆盖全部带标签图层并统一校验非有限值、对数轴与范围约束，附 `chart` 示例、渲染/校验测试与变异覆盖。
 
 - `trit-ui` 新增保留式 UI、确定性 Flex 布局、多进制整数与 Q16.16、输入和无障碍树。CPU 与可选 wgpu 共用显示列表，支持可逆的七字实例流，附无头示例和实例往返、像素分配、定点舍入的 Lean 证明。
 
