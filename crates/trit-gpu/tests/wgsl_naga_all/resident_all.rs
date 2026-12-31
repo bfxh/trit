@@ -13,11 +13,10 @@ macro_rules! case {
     };
 }
 
+#[rustfmt::skip]
 pub(super) const D: &[ShaderCase] = &[
-    case!(
-        "resident_attn.wgsl",
-        &[("direct_attn_forward", [256, 1, 1])]
-    ),
+    case!("resident_attn.wgsl", &[("direct_attn_forward", [256, 1, 1])]),
+    case!("resident_attn64.wgsl", &[("direct_attn_forward", [256, 1, 1])]),
     case!("resident_ln2_tok.wgsl", &[("ln2_tok", [64, 1, 1])]),
     case!("resident_ln2.wgsl", &[("ln2_fused", [64, 1, 1])]),
     case!("matmul_wf32_tiled64x32.wgsl", &[("main", [256, 1, 1])]),

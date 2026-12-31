@@ -42,6 +42,7 @@
 | 文档 | 一句话 |
 |---|---|
 | [ATLAS.md](reference/ATLAS.md) | 组件地图：前端 / 后端 / 语义层 / 横切工具 |
+| [GPU-DEVICE-ID-MULTIVALUE.md](reference/GPU-DEVICE-ID-MULTIVALUE.md) | GPU 设备识别（跨后端去重 / 稳定指纹 / JSON）与多值内核（Belnap FOUR / K3 / 二值 / MV 链） |
 | [GPU-MODEL-TOOLCHAIN-MAP.md](reference/GPU-MODEL-TOOLCHAIN-MAP.md) | GPU / 模型工程工具链对照图：Python 生态 → 本仓权威产物、成熟度、缺口与突破想法 |
 | [TERNARY-TOOLCHAIN.md](reference/TERNARY-TOOLCHAIN.md) | 三进制构建工具链（TTIR → TRB2）的定位、论文依据与边界 |
 | [TTX.md](reference/TTX.md) | TTX 三进制资产容器格式的竞争力定位与规范 |

@@ -42,7 +42,7 @@
 |---|---|---|
 | `trit-ops` | Raw pointers + AVX kernels (hazard gate allowlist) | CPU streaming kernels: mask/lookup, 15.8× f32 |
 | `trit-dot` | POPCNT bit-parallel (hazard gate allowlist) | XNOR+POPC dot products and block sparsity |
-| `trit-gpu` | WGSL kernels (`--features gpu`) | GPU ternary matrix multiplication |
+| `trit-gpu` | WGSL kernels (`--features gpu`) | GPU ternary matrix multiplication; new device identity and multivalue kernels see [GPU-DEVICE-ID-MULTIVALUE.md](GPU-DEVICE-ID-MULTIVALUE.md) |
 | `trit-codec` / `trit-texture` / `trit-float` | Pure libraries | Encoding / asset container (GF(3) CRC) / ternary floats |
 
 ### Semantic layer (truth semantics shared by frontend and backend)

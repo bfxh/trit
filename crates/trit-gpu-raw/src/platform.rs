@@ -8,7 +8,7 @@ mod infer;
 mod stub;
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "android"))]
 #[path = "vk.rs"]
-mod vk;
+pub(crate) mod vk;
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "android"))]
 pub use infer::RawInfer;
 #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "android")))]

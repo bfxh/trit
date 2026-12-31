@@ -413,8 +413,8 @@
       "target_sha256": "9b9982cecc3f2e80cfd32e38428e763f1c7b5302ef47b1ff539a561acfb89a2f"
     },
     "docs/reference/ATLAS.md": {
-      "source_sha256": "45271a816091bdccac944612b62df35e58d8d76124eaf288a9c5bf30eb79dfa9",
-      "target_sha256": "b6f567fff497cee68e68689a6ee7c0010c479f2a264862dfb47c8d7ea524f5b1"
+      "source_sha256": "aa0a7917c4e6681ca0c682d04d2c5b976183ac801b048f9efdeb910bdaa130d6",
+      "target_sha256": "91f0b81dfde8e79f2d437593bc853321256a6d7b31b6340101cc68e9f1ff4973"
     },
     "docs/reference/CODEBASE-DATA.md": {
       "source_sha256": "a19a2d324287bed0537b49c2848f70c5217ca41b9112ede3185d25c08c52eb9c",
@@ -423,6 +423,10 @@
     "docs/reference/DATASETS.md": {
       "source_sha256": "fb779257ae9ca8c3fb2ee865641070fb924c48ac740a0dd5a2820465d3786c75",
       "target_sha256": "d181a654ec22dc348b425c20808586a32e78c8ee87304f68cd17879c9226e65c"
+    },
+    "docs/reference/GPU-DEVICE-ID-MULTIVALUE.md": {
+      "source_sha256": "6c9c5680371a40889f6aa727fa6edf7aac1c7f8421aba7c2a18f7ea7dc9a9711",
+      "target_sha256": "4da4c1ee869eb6a87dbc1a12f9db84adc9067304785132398fa76cfdc8c6e720"
     },
     "docs/reference/GPU-MODEL-TOOLCHAIN-MAP.md": {
       "source_sha256": "8fe1fbb35bea482a67789d425523cae566a498c62d87817c4af27ebfaf30813d",

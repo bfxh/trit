@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 use crate::matmul_wf32::WORKGROUP;
 use crate::matmul_wf32_plan::Wf32Kernel;
-
+pub mod multivalue_tune;
 /// 缓存行版本；格式变化时旧行直接忽略。
 pub const TUNE_CACHE_VERSION: u32 = 1;
 

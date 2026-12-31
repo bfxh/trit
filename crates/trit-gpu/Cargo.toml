@@ -10,7 +10,7 @@ publish = false
 
 [features]
 default = []
-gpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:half", "dep:serde_json", "dep:trit-gpu-raw"]
+gpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:half", "dep:serde_json", "dep:trit-gpu-raw", "dep:trit-belnap", "dep:trit-mv"]
 
 [dependencies]
 trit-log.workspace = true
@@ -21,6 +21,13 @@ pollster = { version = "0.4", optional = true }
 bytemuck = { version = "1", features = ["derive"], optional = true }
 half = { version = "2", optional = true }
 trit-gpu-raw = { path = "../trit-gpu-raw", optional = true }
+trit-belnap = { workspace = true, optional = true }
+trit-mv = { path = "../trit-mv", optional = true }
+
+[[bin]]
+name = "trit-gpu-id"
+path = "src/bin/trit_gpu_id.rs"
+required-features = ["gpu"]
 
 [[example]]
 name = "ttx_render_gpu"
@@ -70,4 +77,12 @@ ash = "0.38"
 
 [[example]]
 name = "mask2_lab"
+required-features = ["gpu"]
+
+[[example]]
+name = "multivalue_fused_ab"
+required-features = ["gpu"]
+
+[[example]]
+name = "multivalue_bench"
 required-features = ["gpu"]

@@ -1,4 +1,4 @@
-"""depth_sweep 的机器级 GPU 租约：多进程按卡串行、心跳续租、崩溃后过期抢占。"""
+"""depth_sweep 的机器级 GPU 租约：按稳定指纹串行、心跳续租、崩溃后过期抢占。"""
 
 from __future__ import annotations
 
@@ -8,19 +8,18 @@ import pathlib
 import tempfile
 import threading
 import time
-
-
-# ---------------------------------------------------------------- 机器级 GPU 租约
-#
-# 多个扫描器进程共用同一台机器时，按「一台卡一份租约」串行化：拿不到就排队等，
-# 租约带 `expires`（心跳续租），进程崩了最多 `ttl` 秒后别人可抢占。
+from urllib.parse import quote
 
 LEASE_DIR = pathlib.Path(tempfile.gettempdir()) / "trit-gpu-leases"
 
+def _lease_id(gpu):
+    return getattr(gpu, "lease_id", None)
 
 def lease_path(gpu):
-    return LEASE_DIR / f"gpu{gpu}.json"
-
+    key = _lease_id(gpu)
+    if key is None:
+        return LEASE_DIR / f"gpu{gpu}.json"
+    return LEASE_DIR / f"gpu_{quote(str(key), safe='')}.json"
 
 def lease_read(gpu):
     try:
@@ -28,13 +27,11 @@ def lease_read(gpu):
     except Exception:
         return None
 
-
 def lease_held(gpu, now=None):
     """该卡当前是否被**未过期**的租约占着。"""
     now = time.time() if now is None else now
     d = lease_read(gpu)
     return bool(d) and float(d.get("expires", 0)) > now
-
 
 def lease_write(gpu, data):
     LEASE_DIR.mkdir(parents=True, exist_ok=True)
@@ -48,7 +45,11 @@ def lease_try(gpu, owner, ttl=120.0):
     """尝试拿租约：不存在就原子创建；已过期就抢占（写临时再 replace，回读确认）。"""
     LEASE_DIR.mkdir(parents=True, exist_ok=True)
     now = time.time()
-    data = {"gpu": gpu, "owner": owner, "pid": os.getpid(), "expires": now + ttl}
+    data = {"gpu": int(gpu) if isinstance(gpu, int) else gpu,
+            "owner": owner, "pid": os.getpid(), "expires": now + ttl}
+    key = _lease_id(gpu)
+    if key is not None:
+        data["gpu_id"] = str(key)
     try:
         fd = os.open(lease_path(gpu), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:
@@ -98,8 +99,7 @@ def lease_heartbeat(gpu, owner, ttl, stop):
 
 def lease_start(gpu, owner, ttl):
     stop = threading.Event()
-    t = threading.Thread(target=lease_heartbeat, args=(gpu, owner, ttl, stop), daemon=True)
-    t.start()
+    threading.Thread(target=lease_heartbeat, args=(gpu, owner, ttl, stop), daemon=True).start()
     return stop
 
 

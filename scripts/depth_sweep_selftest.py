@@ -28,8 +28,6 @@ def run_selftest(api):
     spec_sha = api.spec_sha
     stale_pids = api.stale_pids
 
-    import tempfile
-
     good = {"status": "verified", "metrics": {"rel_pct": 7.3, "base_pct": 7.91}}
     over = {"status": "verified", "metrics": {"rel_pct": 8.5, "base_pct": 7.91}}
     weak = {"status": "verified", "metrics": {"rel_pct": 7.8, "base_pct": 7.91}}
@@ -69,8 +67,7 @@ def run_selftest(api):
             assert not lease_release(1, "a"), "release 只对 owner 生效"
             assert lease_release(1, "b")
             assert not lease_held(1)
-            assert lease_release(0, "a"), "先释放第一张卡再重拿"
-            assert lease_try(0, "a")
+            assert lease_release(0, "a") and lease_try(0, "a")
             got = {}
 
             def waiter():
@@ -84,10 +81,19 @@ def run_selftest(api):
             th.join(timeout=5)
             assert got.get("g") == 0, "释放后排队者应拿到"
             lease_release(0, "b")
+            slot = api._GPU_ID.GpuSlot(0, "pci:0000:81:00.0")
+            assert lease_try(slot, "a") and api.lease_path(slot).name == "gpu_pci%3A0000%3A81%3A00.0.json"
+            assert (lease_read(slot) or {}).get("gpu_id") == "pci:0000:81:00.0"
+            assert lease_release(slot, "a")
         finally:
             api.LEASE_DIR = old_dir
             api._LEASE.LEASE_DIR = old_dir
 
+    gid = api._GPU_ID
+    rows = gid.parse_list_gpus("0: NVIDIA GeForce RTX 4060 Ti (DiscreteGpu)\n1: Intel(R) Graphics (IntegratedGpu)\n")
+    assert gid.target_indices(rows) == [0]
+    phys = [{"name": "NVIDIA GeForce RTX 4060 Ti", "device_type": "discrete", "id": "pci:0000:81:00.0"}, {"name": "Intel(R) Graphics", "device_type": "integrated", "id": "pci:0000:00:02.0"}]
+    assert gid.map_ids(rows, phys) == {0: "pci:0000:81:00.0", 1: "pci:0000:00:02.0"}
     cases = [
         ("达标", evaluate_promotion(good, rule), (True, "达标")),
         ("超上限", evaluate_promotion(over, rule)[0], False),
@@ -202,15 +208,9 @@ def run_selftest(api):
         {"status": "verify-failed", "config": {"steps": 5000, "seed": 7}, "metrics": {"iou_mean": 0.99}},
     ]
     agg = aggregate(agg_rows, "seed", "iou_mean")
-    cases += [
-        ("聚合组数", len(agg), 2),
-        ("聚合 n=3", agg[0]["n"], 3),
-        ("聚合均值", round(agg[0]["mean"], 4), 0.65),
-        ("聚合极差", round(agg[0]["range"], 4), 0.10),
-        ("聚合种子排序", agg[0]["seeds"], [2, 3, 5]),
-        ("聚合按均值降序", round(agg[1]["mean"], 4), 0.5),
-        ("聚合排除未复核", all(a["n"] <= 3 for a in agg), True),
-    ]
+    cases += [("聚合组数", len(agg), 2), ("聚合 n=3", agg[0]["n"], 3), ("聚合均值", round(agg[0]["mean"], 4), 0.65),
+        ("聚合极差", round(agg[0]["range"], 4), 0.10), ("聚合种子排序", agg[0]["seeds"], [2, 3, 5]),
+        ("聚合按均值降序", round(agg[1]["mean"], 4), 0.5), ("聚合排除未复核", all(a["n"] <= 3 for a in agg), True)]
 
     bad = [n for n, got, want in cases if got != want]
     for n, got, want in cases:

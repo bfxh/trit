@@ -6,7 +6,6 @@
   `unsafe impl Send/Sync` 的池指针）——登记在 ALLOW 表里，每条带设计理由；
 - **有条件**：允许使用，但必须伴随成文不变量（`# Safety` / SAFETY 注释）；
 - **禁止**：不带来上限收益的高危（`static mut`、`transmute`）——零放行条目。
-
 比 rustc / clippy 狠在哪：rustc 保证内存安全的地板，本门把**仓库的设计决策**
 钉成清单——清单外的每个高危匹配都是红，清单内每条都要有「为什么值得」。
 
@@ -33,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # 放行清单：文件 → 设计理由。新增高危用法必须在这里登记理由，否则红。
 # ---------------------------------------------------------------------------
 ALLOW_RAW_MEMORY: dict[str, str] = {
+    "crates/trit-gpu-raw/src/mv_raw.rs": "常驻多值 readback：read_words 调用前已完成提交并看到 marker/fence，Buf.mapped 是 host-visible coherent 映射，len 是同缓冲容量内的 u32 字数；现场带 SAFETY 注释",
     "crates/trit-ops/src/gemv.rs": (
         "SIMD GEMV 内核（15.8× f32 的上限来源）：from_raw_parts 的长度不变量"
         "由分配处的 padded 布局保证，指针以行为单位推进，SAFETY 注释在每个"
@@ -54,7 +54,7 @@ ALLOW_RAW_MEMORY: dict[str, str] = {
         "长度与映射一致；结构体 Drop 恰好释放一次；映射建立后文件被外部改写属未定义行为"
         "（crate 文档写死这一安全边界）"
     ),
-    "crates/trit-gpu-raw/src/infer.rs": "原生 Vulkan 零拷贝回读：staging_out 是 host-visible coherent 映射，长度 out_len 与缓冲大小绑定不变；GPU 完成标记经 Acquire fence 确认可见后才读取并允许下一轮覆写 staging_in；双槽命令缓冲各持 fence，复用某槽前须确认其上一轮（两步前的提交）已信号，同槽命令缓冲无并发使用，staging_out 在下一轮提交前已读完",
+    "crates/trit-gpu-raw/src/infer.rs": "原生 Vulkan 零拷贝回读：staging_out 是 host-visible coherent 映射，长度 out_len 与缓冲大小绑定不变；GPU 完成标记经 Acquire fence 确认可见后才读取并允许下一轮覆写 staging_in；双槽命令缓冲各持 fence，复用某槽前须确认其上一轮（两步前的提交）已信号，同槽命令缓冲无并发使用，staging_out 在下一轮提交前已读完", "crates/trit-gpu-raw/src/out.rs": "原生 Vulkan 分块回读：staging_out 为 host-visible coherent 映射，单块长度由 out_len/4 与最后块余量固定且不越界；每块先等 GPU marker 与 event 确认落盘，再按 Acquire 规则拷贝，块间不重叠，入口 fence 保证下一轮提交前不覆写",
     "crates/trit-orch/src/shadow/store.rs": (
         "影子索引：锚点更新失败时把已追加的行截断回 previous_len 并 sync_all，"
         "属文件回滚不变量（不涉内存映射），下一次写会重读尾部长度"

@@ -238,24 +238,13 @@ use training::{TRAINING as TR, collect_wgsl};
 use {extra::EXTRA as EX, resident::D as DI, tiled::TILED as TL};
 #[test]
 fn every_wgsl_file_is_validated_or_a_known_fragment() {
+    #[rustfmt::skip]
     let validated: std::collections::BTreeSet<&str> = [
-        "dp4a.wgsl",
-        "float.wgsl",
-        "matmul.wgsl",
-        "matmul_f16.wgsl",
-        "matmul_f32.wgsl",
-        "matmul_wf32.wgsl",
-        "matmul_wf32_transpose.wgsl",
-        "matmul_wf32_tiled.wgsl",
-        "matmul_wf32_reg4.wgsl",
-        "matmul/mask2.wgsl",
-        "matmul/mask2_k16.wgsl",
-        "ternary.wgsl",
-        "texture.wgsl",
-        "sampler_common.wgsl",
-        "sampler_entry.wgsl",
-        "raster_entry.wgsl",
-        "resident_qkv.wgsl",
+        "dp4a.wgsl", "b4.wgsl", "mv_chain.wgsl", "b4_fused.wgsl", "float.wgsl",
+        "matmul.wgsl", "matmul_f16.wgsl", "matmul_f32.wgsl", "matmul_wf32.wgsl",
+        "matmul_wf32_transpose.wgsl", "matmul_wf32_tiled.wgsl", "matmul_wf32_reg4.wgsl",
+        "matmul/mask2.wgsl", "matmul/mask2_k16.wgsl", "ternary.wgsl", "texture.wgsl",
+        "sampler_common.wgsl", "sampler_entry.wgsl", "raster_entry.wgsl", "resident_qkv.wgsl",
     ]
     .into_iter()
     .chain(TR.iter().chain(EX).chain(TL).chain(DI).map(|case| case.0))

@@ -74,7 +74,6 @@ _TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "to
 if _TOOLS not in sys.path:
     sys.path.append(os.path.abspath(_TOOLS))
 import proc_tree  # noqa: E402
-
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -87,6 +86,7 @@ def _load_sibling(name: str, filename: str):
 
 
 _LEASE = _load_sibling("trit_depth_sweep_lease", "depth_sweep_lease.py")
+_GPU_ID = _load_sibling("trit_gpu_id_pool", "gpu_id_pool.py")
 for _name in (
     "LEASE_DIR",
     "lease_path",
@@ -184,7 +184,7 @@ def parse_gpu_pool(text):
 
 
 def detect_gpu_pool(bin_path):
-    """探测卡池；失败按 `[0]`。"""
+    """探测卡池并挂稳定设备指纹；失败按 `[0]`。"""
     try:
         p = subprocess.run(
             [str(bin_path), "--list-gpus"], capture_output=True, text=True,
@@ -192,7 +192,7 @@ def detect_gpu_pool(bin_path):
         )
         if p.returncode != 0:
             return [0]
-        return parse_gpu_pool(p.stdout)
+        return _GPU_ID.detect_gpu_pool(bin_path, p.stdout)
     except Exception:
         return [0]
 

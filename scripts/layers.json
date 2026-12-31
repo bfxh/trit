@@ -29,7 +29,7 @@
     "trit-bdd": "algo",
     "trit-mdd": "algo",
     "trit-count": "algo",
-    "trit-mv": "algo",
+    "trit-mv": "base",
     "trit-num": "ops",
     "trit-export": "ops",
     "trit-ir": "algo",
