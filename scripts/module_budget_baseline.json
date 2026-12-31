@@ -6195,10 +6195,6 @@
       "lines": 93
     },
     {
-      "file": "crates/trit-mdd/src/domain.rs",
-      "lines": 370
-    },
-    {
       "file": "crates/trit-mdd/src/domain/global.rs",
       "lines": 76
     },
@@ -16325,6 +16321,10 @@
     {
       "file": "scripts/trit_mod3_repro.py",
       "lines": 61
+    },
+    {
+      "file": "scripts/trit_parity_proof_gate.py",
+      "lines": 535
     },
     {
       "file": "scripts/trit_train_tasks_smoke.py",

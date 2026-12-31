@@ -526,6 +526,10 @@ jobs:
         run: python3 scripts/module_budget.py --self-test
       - name: Every file within budget (default ratchet, whole repo)
         run: python3 scripts/module_budget.py
+      - name: Trit-parity proof snapshot gate self-test
+        run: python3 scripts/trit_parity_proof_gate.py --self-test
+      - name: Trit-parity proof snapshot + final interface gate (859 Lean units)
+        run: python3 scripts/trit_parity_proof_gate.py
       - name: Non-Rust surface gate self-test (positive + counterexamples)
         run: python3 scripts/god_object_surface_nonrust.py --self-test
       - name: Non-Rust module/type surface ratchet (whole repo)
