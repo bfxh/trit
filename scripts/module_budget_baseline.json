@@ -10435,6 +10435,10 @@
       "lines": 70
     },
     {
+      "file": "crates/trit-viz/examples/gif_animation.rs",
+      "lines": 47
+    },
+    {
       "file": "crates/trit-viz/examples/headless3d.rs",
       "lines": 175
     },
@@ -10529,6 +10533,10 @@
     {
       "file": "crates/trit-viz/src/ext/advanced/export.rs",
       "lines": 208
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/export/gif.rs",
+      "lines": 375
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
@@ -10661,6 +10669,10 @@
     {
       "file": "crates/trit-viz/src/scene.rs",
       "lines": 246
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_animation.rs",
+      "lines": 322
     },
     {
       "file": "crates/trit-viz/tests/advanced_chart.rs",
