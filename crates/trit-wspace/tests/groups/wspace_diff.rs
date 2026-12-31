@@ -16,8 +16,6 @@ mod gradient;
 mod invariants;
 #[path = "../lean_coverage.rs"]
 mod lean_coverage;
-#[path = "../resid_gauge.rs"]
-mod resid_gauge;
 #[path = "../ties.rs"]
 mod ties;
 #[path = "../transplant.rs"]

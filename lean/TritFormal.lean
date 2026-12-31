@@ -34,9 +34,7 @@ import TritFormal.TriPlaneHeapAssignK
 import TritFormal.TriPlaneHeapAssignKBridge
 import TritFormal.TriPlaneHeapAssignB
 import TritFormal.TriPlaneHeapAssignDispatch
-import TritFormal.Spec.BulkSpec
 import TritFormal.BulkRefines
-import TritFormal.Spec.BulkOrSpec
 import TritFormal.BulkOrRefines
 import TritFormal.Spec.BulkNotSpec
 import TritFormal.BulkNotRefines
@@ -177,6 +175,7 @@ import TritFormal.WSPRepairCore
 import TritFormal.WSPAudit
 import TritFormal.WSPAuditVectors
 import TritFormal.WSPSkip
+import TritFormal.WSPSkipScale
 import TritFormal.WSPSkipVectors
 import TritFormal.WSPNegateBias
 import TritFormal.WSPDiffExact
@@ -251,6 +250,10 @@ import TritFormal.KeyRotation
 import TritFormal.HybridTranscript
 import TritFormal.TritMDD
 import TritFormal.TritMDDApply
+import TritFormal.Spec.TritMDDPackSpec
+import TritFormal.TritMDDPackRefines
+import TritFormal.Spec.MvChainSpec
+import TritFormal.MvChainRefines
 import TritFormal.TritBDD
 import TritFormal.TritMod3Core
 import TritFormal.TritMod3
@@ -294,16 +297,33 @@ import TritFormal.Spec.CheckerAnchorSpec
 import TritFormal.CheckerAnchorRefines
 import TritFormal.Spec.EmitSpec
 import TritFormal.EmitRefines
-import TritFormal.Spec.SpecCheckerSpec
 import TritFormal.SpecCheckerRefines
-import TritFormal.Spec.CorePackSpec
 import TritFormal.CorePackRefines
-import TritFormal.Spec.F3Mod3Spec
 import TritFormal.F3Mod3Refines
-import TritFormal.Spec.LimitsSpec
 import TritFormal.LimitsRefines
-import TritFormal.Spec.TriStateSpec
 import TritFormal.TriStateRefines
+import TritFormal.SkeletonRefines
+import TritFormal.ShapeRefines
+import TritFormal.QuantRefines
+import TritFormal.PoolRefines
+import TritFormal.PoolInternalsRefines
+import TritFormal.TritRefines
+import TritFormal.QuantScaleRefines
+import TritFormal.SimdScalarRefines
+import TritFormal.BenchRefines
+import TritFormal.IntervalRefines
+import TritFormal.GemvRefines
+import TritFormal.EncoderRefines
+import TritFormal.SymbolicRefines
+import TritFormal.FrameRefines
+import TritFormal.BlockCodesRefines
+import TritFormal.UiStream
+import TritFormal.UiFlex
+import TritFormal.UiFixed
+import TritFormal.UiFont
+import TritFormal.UiRaster
+import TritFormal.UiStyle
+import TritFormal.UiInteraction
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
 与 `verus/`（trit-verified）同位：用 Lean 4 这套**独立证明系统**交叉核对
@@ -314,10 +334,8 @@ import TritFormal.TriStateRefines
 二值解包、`from_bools` / `from_ternary` 打包与 `count_unknowns` 计数，以及
 `and_assign` / `or_assign` 的长度检查、良构不变式与整向量原始字级效果、`WordSlice` 的 `u64` 打包、位运算、常量、索引、强运算、蕴含/等价、popcount、`Vec<u64>` 堆布局视图、`count_unknowns` 的跨字求和（含尾字）与堆布局桥、`TailZero` 的构造与写入保持、`last_mask` / `mask_of` 的位运算模型（整字全 1、`+64` 不变、逐位保低清零）、`not` 的 `Vec<u64>` 字级掩码实现与尾部清零保持，以及 `try_set` 的纯函数写入 / 写后读 / 良构保持 / `setAt` frame / 不同索引写入的位与读出交换性 / `Packed` 视图与计数交换性 / 纯二值堆 `unknowns = none` 上不同索引写已知值的整堆结构交换 / 任意写入组合的整堆结构交换（统一 `some p` 归一分支） / 两步都写 `Unknown` 的整堆结构交换 / `trySet` 成功路径异位 frame / `trySet` 结果 iff 与本位写后读 / `trySet` 两次成功写入的读出、`Packed`、计数与整堆交换性 / `trySet` 双写 `bind` 的成功与越界 iff 及正反顺序归零 / 同字 last-write-wins 与 `ones` / `unknowns` 两平面结构覆盖、`setAt` / `trySet` 与 `toPacked` 的写入桥、写入后的 `countUnknowns` 桥、`setAt` 四类增量与 `trySet` 成功路径四类增量，两个不同索引连续写 `Unknown` 的精确 +2 / +1 / 不变增量，连续写已知值的 -2 / -1 / 不变增量，以及一已知一 `Unknown` 混合写入的 +1 / 0 / -1 增量，并覆盖 verus 未及的
 **L-数制层**（平衡三进制求值唯一性、行波加法器正确性、`encode` / `decode`
-全域往返、字符层空串/非法字符/i64 溢出）。三值表由 `GeneratedTables` 自动从 Rust 生成，
-`scripts/lean_align.py` 负责比对。
-本目录是验证锚点，不是运行时依赖：主库 `cargo build/test` 不构建它，
-验证由本目录的 `lake build` 单独驱动。
+全域往返、字符层空串/非法字符/i64 溢出）。三值表由 `GeneratedTables` 自动从 Rust 生成，`scripts/lean_align.py` 负责比对。
+本目录是验证锚点，不是运行时依赖：主库 `cargo build/test` 不构建它，验证由本目录的 `lake build` 单独驱动。
 模块图见 [`MODULES.md`](MODULES.md)（完整导入以本文件 import 列表为准）。
 `TritFormal.WSPSkip` 是残差**跳连**（`y = sign(act + x)`）的语义锚点，`WSPSkipVectors`
 是它的生成物（`lean_vectors.rs --skip`，`scripts/wsp_lean_align.py` 第四项比对）。
@@ -380,17 +398,13 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `candidate_layer_gather_matches_production_transform` 与 `signed_candidate_zero_is_the_identity_transform`：前者用 `perm` / `signs` 独立按
 “输出第 `r` 行取源第 `perm[r]` 行”物化，和生产 `signed_permutation_layer` 的
 逐步 swap + negate 逐位对拍；后者核对编号 0 的恒等变换。
-
-`TritFormal.WSPGaugePrefilter` 把 `choices_at_min_layer_key` 的两段过滤抬成集合
-语义：`FullKeyMin l i` 表示候选 `i` 的整条层键不被任何候选严格击败，
-`FirstRowMin l i` 表示其带符号首行键不被任何候选严格击败；
+`TritFormal.WSPGaugePrefilter` 把 `choices_at_min_layer_key` 的两段过滤抬成集合语义：`FullKeyMin l i` 表示候选 `i` 的整条层键不被任何候选严格击败，`FirstRowMin l i` 表示其带符号首行键不被任何候选严格击败；
 `fullKeyMin_implies_firstRowMin` 用 `candidate_first_row_filter` 证明首行预筛不会
 丢掉全键最小元，`keptByLayerFilter_iff_fullKeyMin` 把“首行预筛通过 ∧ 整键最小”
 精确化成 `FullKeyMin`。`candidateKeys` / `candidateKeys_equal_length` 把候选键表
 接到 `exists_argmin`，`exists_fullKeyMin` / `exists_firstRowMin` 证过滤不会剪空。
 这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`；首行预筛的谓词
 语义已建模，但把预筛分支接进同一遍扫描仍未建模。
-
 `TritFormal.WSPGaugeChoice` 把**计算出的最小值**接到同一套候选编号上：
 `KeyLt_iff_lt` 证自定义 `KeyLt` 与 `List Int` 自带字典序一致，`keyLtBool` 用
 `decide` 给出可执行比较；`keyMin?` / `candidateMinKey` 是不带 `Classical.choice`
@@ -401,7 +415,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 证收集结果恰是 `FullKeyMin` 集合，`keptByMinKey_subset_firstRowMin` 进一步说明
 这些候选全部通过首行预筛。这些定理仍只有 `[propext, Quot.sound]`；`keptByMinKey`
 建模的是集合结果，其一遍扫描实现由 `WSPGaugeScan` 覆盖。
-
 `TritFormal.WSPGaugeScan` 把 `choices_at_min_layer_key` 的 **best/kept 循环**抬成
 从左到右的扫描：`scanChoices` 维护当前最小键 `best` 和达到它的编号表 `kept`，
 `ScanInv` / `scanChoices_inv` 是循环不变量，`scanChoices_kept_iff_key` 证扫描
@@ -410,7 +423,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `kept` 恰是 `FullKeyMin` 集合。`range_nodup_choiceFree` 避开库中
 `List.nodup_range` 的 `Classical.choice`；主定理仍只有 `[propext, Quot.sound]`。
 边界是扫描本身不含首行预筛分支；预筛的集合语义仍由 `WSPGaugePrefilter` 覆盖。
-
 `TritFormal.WSPGaugeFilterScan` 把首行预筛接进扫描：`firstRowKey` / `firstRowKeys` /
 `firstRowMinKey` / `firstRowAllowed` 给出候选首行键表、表上最小值与 allowed 表；
 `firstRowMin_strict_of_not` 证“`i` 首行最小、`j` 不是”时 `i` 的首行键严格更小，
@@ -422,7 +434,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `exists_scanChoices_with_firstRowPrefilter_best_and_kept_fullKeyMin` 给出最终结果。
 边界是 allowed 的最小值按候选首行键表枚举，行键表压缩由
 `WSPGaugeRowTable` 接上；主定理仍只有 `[propext, Quot.sound]`。
-
 `TritFormal.WSPGaugeRowTable` 证明 Rust 的 `rows × 2` 行键表压缩与候选首行键表
 等价：`rowKey` / `rowKeys` 是单行带符号键与全部行/符号键；`rowIndex` 给出首行
 恰为给定 `r` / `s` 的显式候选编号（`r * (rows-1)! * 2^rows + mask`），
@@ -432,7 +443,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `firstRowMinKey_eq_rowMinKey` 证两张表的最小值相同；`rowAllowed` 用行表最小值
 定义 allowed 表，`rowAllowed_iff_firstRowMin` 把它接到 `FirstRowMin`。主定理仍
 只有 `[propext, Quot.sound]`，无 `Classical.choice`。
-
 `TritFormal.WSPGaugeInlineScan` 补上 Rust 字面的一遍循环：`scanChoicesAllowed`
 先查 `allowed`，false 直接跳过，true 再走 `best` / `kept` 分支；
 `scanChoicesAllowed_eq_filter` 证它与对 `List.filter allowed xs` 调 `scanChoices`
@@ -443,7 +453,6 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 边界是 `search` 的累计扫描预算、节点预算尚未与这里的扫描接到同一个状态机；剪枝
 骨架见 `WSPCanonicalSearch`；主定理为
 `[propext, Quot.sound]`，无 `Classical.choice`。
-
 `TritFormal.WSPGaugeFullKey` 把 Rust `layer_key` 的 f32 尾部显式抽出来：
 `LayerKeyTail` 依次带 `scales` 位模式、`bias_f32` 位模式与 `resid`，
 `fullLayerKey l t = layerKey l ++ t.toKey`。`fullLayerKey_prefix` 证前
@@ -452,14 +461,10 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 前缀相等且尾部更小；`fullLayerKey_eq_iff` 给出相等分解。也就是说，f32 尾部只在
 前缀完全相等的平局里参与；实际 `f32::to_bits`、`bias_f32` 与 `resid` 的取值仍由
 Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
-
-`TritFormal.WSPGaugeFullKeyScan` 把完整键接回 `choicesAtMinLayerKey`：若同层
-全部候选共享同一个 f32 尾部（`normalize` 之后的普通网），
-`FullKeyMinWithTail` 与三值前缀的 `FullKeyMin` 等价，
+`TritFormal.WSPGaugeFullKeyScan` 把完整键接回 `choicesAtMinLayerKey`：若同层全部候选共享同一个 f32 尾部（`normalize` 之后的普通网），`FullKeyMinWithTail` 与三值前缀的 `FullKeyMin` 等价，
 `choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` 证 `kept` 在完整键语义下仍精确；
 存在版不需要预先给出 `best`。非归一化网的尾部随行置换变化，必须用
 `WSPGaugeFullKey.fullLayerKey_lt_iff` 的完整分解，不在这个模块的覆盖范围内。
-
 `TritFormal.WSPCanonicalSearch` 抽出 `search` 的控制骨架：`SearchTree` 的叶子带键，
 内部节点带子树全部叶子的下界 `lower`；`visit` 先看 incumbent 是否严格小于
 `lower`，是就剪掉整棵子树，否则先左后右访问，叶子处用 `keyLtBool` 更新 `best`。
@@ -480,7 +485,6 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 建模；累计扫描预算仍由 `WSPBudget` / `WSPBudgetPair` 单独建模，尚未与节点预算合成
 同一个状态机。本模块尚未把 `visit` 与真实 `Net`、`layer_choices` 状态逐步对应。
 主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
-
 `TritFormal.WSPCanonicalPrefix` 补 `search` 的两条早退：`PrefixOf` 与
 `KeyLt.append_right` 固定“前缀更小则拼任意后缀仍更小”；`Subtree` 把一个搜索
 节点下的全部叶子连同完成前缀 `pre`、本层候选表 `level`、保留分支候选
@@ -490,7 +494,6 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 严格小于本层下界时子树没有更优叶子；`PruneAt` 把两条早退写成证书，
 `PruneAt.all_above` 证任一证书都精确。主定理为 `[propext, Quot.sound]`，无
 `Classical.choice`。
-
 `TritFormal.WSPCanonicalLayerSearch` 把 `search` 的逐层状态转移变成一个可执行
 枚举：`keysAtMin` 先用 `keyMin?` 算最小值，再保留全部并列最小候选；
 `allPaths` 是每层任取一个候选的全部完整路径，`layerPaths` 是每层只从
@@ -500,7 +503,6 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 中任何完整路径严格击败；`exists_layerPaths` 与
 `exists_layerPaths_global_min` 证各层非空时路径表非空，并存在一条逐层 argmin 且
 全局最小的路径。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
-
 `TritFormal.WSPCanonicalStateSearch` 把“下一层候选依赖上一层选择”显式参数化：
 `pathsFrom step finish n s` 从状态 `s` 出发按 `step` 任选分支走 `n` 步，
 `minBranches step s` 只保留本步最小层键的分支，`layerPathsFrom` 是每步只走
@@ -707,7 +709,6 @@ cell ↔ 展开式 `compile` 的固定桥从 3 步推到 4 步；`runCellVals_eq
 一般 DFA，`Unknown` 仍不等价（负结果 `nonSelfFalseDfa_unknown_ne` 给单步反例，
 `nonSelfFalseDfa_unknown_run_ne` 给任意 `n > 0` 个 `Unknown` 的整串族）。
 仍只覆盖两个 DFA。
-
 `TritFormal.WSPLogicCellAny` 把 `compile_cell` 的单步正确性从 parity/mod3 推广到**任意 DFA**：
 `cell_step_any` 对任意 d、`q < accept.length`、`a < 3` 证
 `Net.forward (compileCell d) (cellInput ...) = stateBits ... (d.step3 q a)`。证明链
@@ -725,8 +726,7 @@ cell ↔ 展开式 `compile` 的固定桥从 3 步推到 4 步；`runCellVals_eq
 状态可干预——重置为任意 `q` 的 one-hot 后，前缀不变、后缀 = 从 `q` 出发的 DFA 状态
 序列。轨迹长度与编码也钉住：`runCellTrace_length` = `maxLen`，
 `runCellSymbols_length` / `stepVals_length` / `runCellVals_length` = 符号数，
-`stateBits_inj` 证界内不同状态的 one-hot 不同。仍是 `compileCell` 模型层，不是 Rust refinement。仍不是无条件 L-C，也不是
-Rust refinement。
+`stateBits_inj` 证界内不同状态的 one-hot 不同。仍是 `compileCell` 模型层，不是无条件 L-C，也不是 Rust refinement。
 0 步已单独补桥：`runCellAccept_zero` 读 `stateBits d.accept.length 0`；
 `Dfa.WF` + `d.start = 0` 时 `runCellAccept_zero_eq_run` 给出
 `runCellAccept d w 0 = d.run (w.take 0)`，`acceptingStartDfa_zero` 是具体实例；
@@ -735,7 +735,6 @@ Rust refinement。
 `d.start`，与 Rust 忽略 `Dfa.start` 一致。
 这条对齐 Rust `initial_state(k)` 固定状态 0。`runCellTrace` 已固定从状态 0 初始化，与 Rust `initial_state(k)` 一致；
 `n+1` 接受桥仍带 `d.start = 0`，因为显式 `Dfa.run` 从 `d.start` 起步。
-
 状态闭合已从假设抬成 `Dfa.WF`（`start` 界内 + 每个状态两个 `delta` 目标界内），
 `Dfa.step3_lt_of_wf` 直接把任意三符号的 `step3` 拉回界内，`parityDfa_wf` /
 `mod3Dfa_wf` 证明两个既有夹具确实良构。良构版接受桥
@@ -751,7 +750,6 @@ Rust refinement。
 三值一般 DFA 的 `False` 非自环情形有单步负结果
 `nonSelfFalseDfa_unknown_ne` 与任意 `n > 0` 的整串族
 `nonSelfFalseDfa_unknown_run_ne`（`nonSelfFalseDfa_unknown_run3_ne` 是 `n = 3` 特例）。
-
 `TritFormal.WSPLogicCellRefine` 新加一条**固定夹具的权重逐位锚点**：
 `genericDfa` 是 4 状态、每目标 2 源的手写 DFA，`cellWeights` 按
 `rows, cols, 行主序权重, 偏置` 平铺 `compileCell` 的两层；`genericCellWeights` 用
@@ -759,7 +757,6 @@ Rust refinement。
 Rust 端 `wsp_weights.rs` 断言同一串。它把「模型同构造」升级成「固定夹具逐位相等」，
 但仍不是任意 DFA/任意 `max_len` 的 refinement 定理；`Layer.s` 不入锚点，因为它
 不参与三值行为（`Layer.act_scale_indep`）。
-
 `TritFormal.WSPAuditVectors` 是生成物（`lean_vectors.rs --audit`，由 `scripts/wsp_lean_align.py` 比对）：主库审计日志的 `canonical(entry,false)` 字节
 与链值，逐字节钉住 `audit.rs::chain_of`。
 -/

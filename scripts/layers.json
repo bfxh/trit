@@ -40,6 +40,8 @@
     "trit-graph": "algo",
     "trit-capacity": "algo",
     "trit-splat": "algo",
+    "trit-ui": "algo",
+    "trit-viz": "algo",
     "trit-tensor": "algo",
     "trit-gemm": "algo",
     "trit-learn": "learn",
@@ -65,7 +67,9 @@
     "sansheng": "prod",
     "trit-bench": "base",
     "trit-fuzz": "base",
-    "trit-data": "learn"
+    "trit-data": "learn",
+    "trit-symbolic": "algo",
+    "trit-jepa": "learn"
   },
   "allows": [
     {

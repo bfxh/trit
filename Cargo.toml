@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 # cargo-fuzz 需要 nightly 与独立 target，不并入 workspace。
-exclude = ["fuzz", "t3", "benchmarks/dot_variants", "vendor", "third_party"]
+exclude = ["fuzz", "t3", "benchmarks/dot_variants", "vendor", "third_party", "crates/trit-overtone"]
 members = [
     "crates/trit-log",
     "crates/trit-fsguard",
@@ -42,6 +42,8 @@ members = [
     "crates/trit-data",
     "crates/trit-machines",
     "crates/trit-codec",
+    "crates/trit-symbolic",
+    "crates/trit-jepa",
     "crates/trit-attn",
     "crates/trit-float",
     "crates/trit-dot",
@@ -49,6 +51,8 @@ members = [
     "crates/trit-gpu",
     "crates/trit-gpu-raw",
     "crates/trit-texture",
+    "crates/trit-ui",
+    "crates/trit-viz",
     "crates/trit-unsafe",
     "crates/trit-procscan",
     "crates/trit-ops",

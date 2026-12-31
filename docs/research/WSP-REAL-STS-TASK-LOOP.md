@@ -730,7 +730,8 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
 
 ## 11. 未证栏
 
-- 只测了 `all-MiniLM-L6-v2` 的 384 维 `query` 单层；未测完整 6 层学生、未测
+- 只测了 `all-MiniLM-L6-v2`、第 16 节 `all-MiniLM-L12-v2` 与第 17 节
+  `BAAI/bge-small-en-v1.5` 的 384 维 `query` 单层；未测完整 6/12 层学生、未测
   BitNet b1.58 或更大模型，也未做层 0 输入导出（`export_bert6.py` 路线未用）。
 - 已做全候选/策略预筛束搜索与多步对照（第 5 节），并补仅偏置、top-32 双坐标联合与
   query 层非三值线性微调基线（第 10 节）；但仍未做完整 6 层 MiniLM backbone 全量
@@ -780,6 +781,59 @@ held-out 泛化提升；±1~3 对属于噪声级波动。真正确定的代码�
   Holm 校正下 10 seed 无任何阈值显著；嵌套 CV 使 final vs baseline OOF 优势从
   +128.3/+180.0 收窄到 +28.0/+48.7，并显示 train 选阈值约 0.56–0.58 受 24.5%
   positive 先验主导，无法解决外部标签先验漂移（仍见第 14 节与第 14.4 节边界）。
+  第 15 节补了未触碰 STS14/STS15（3,750/3,000 对）的探索性预注册评估：固定 0.5
+  仍 10/10 seed 正向（block +118.1/+33.9，lowrank +340.4/+106.6）；balanced
+  阈值提高 balanced accuracy 但常牺牲原始 wrong；Platt 改善 Brier 而 ECE 混合；
+  朴素 Saerens EM 先验校正因分数分布偏移严重低估目标 positive 率（估计 0.075–0.225
+  vs 真实 0.227–0.296），反而恶化 baseline，不能当作阈值校准已解决（§15.3）。
+  第 16 节补了第二 backbone `all-MiniLM-L12-v2` 的跨模型复验：STS14/STS15
+  fixed 0.5 四组仍 10/10 seed 正向（block +148.8/+46.9，lowrank
+  +350.4/+131.5），但 STS14/STS15 标签已在第 15 节暴露，不是新的未触碰确认，
+  且仍限 layer 0 单层 `query`、mean pooling 与同一 MiniLM 家族，不能外推为
+  多层/完整 backbone 或其他模型家族泛化已解决（§16.3）。
+  第 17 节补了跨模型家族 `BAAI/bge-small-en-v1.5`（CLS pooling）复验：
+  STS14/STS15 fixed 0.5 四组仍 10/10 seed 正向（block +117.2/+109.7，lowrank
+  +291.8/+166.4），但 BGE 上 fixed 0.5 的 balanced accuracy 并非普遍改善，
+  且 STS14/STS15 标签已暴露，不是新的未触碰确认；仍限 layer 0 单层 `query`、
+  同评测集与未做逐对显著性闭环，不能外推为通用模型泛化已解决（§17.3）。
+  第 18 节补了未触碰 STS16（1,186 对，positive 32.0%）的三模型评估：fixed 0.5
+  raw wrong 六组均正向（L6 +5.5/+18.2、L12 +10.2/+23.4、BGE +25.1/+25.2），
+  但幅度远小于 STS14/STS15，L6 block 仅 8/10 seed（p=0.1094）；balanced
+  accuracy 五降一微升，新增 `platt_quantile` 与 `bootstrap_balanced` 均未同时
+  改善 raw wrong 与 balanced accuracy，先验漂移仍是缺口（§18.3）。
+  第 19 节补了 STS14/STS15 的逐对显著性闭环：fixed 0.5 12 组 pair-level 置换
+  经 Holm 全部显著（Holm p≤0.00385），5 规则×12 组次家族 Holm 57/60、BH
+  58/60 显著；跨模型配对只在部分数据集/方法上显著且排序随数据集和方法翻转，
+  仍不能做整体模型排序（§19.3）。第 20 节补了同模型 BGE mean vs CLS
+  pooling 消融：mean 的 fixed 0.5 raw wrong 改善四组均大于 CLS（+182.0/+365.1/
+  +154.5/+207.1 vs +117.2/+291.8/+109.7/+166.4），但主要来自更差 baseline，
+  final wrong 三组仍高于 CLS；两种 pooling 的 balanced accuracy 都三降一微升，
+  未解决 raw wrong 与 balanced accuracy 的工作点冲突（§20.3）。
+  第 21 节补了类别均衡正配对加权（`--positive-weight`，w≈3.0889）的 60 个 STS16
+  探索性 run：lowrank 三模型 fixed 0.5 final wrong 再降 +3.3/+4.3/+8.0，
+  balanced accuracy +0.0057/+0.0048/+0.0085（L6/BGE 符号 9/10，p=0.0215），
+  但 block 基本无效（+2.5/+0.5/−0.6 与 +0.0031/+0.0002/+0.0016），BGE
+  lowrank 的 balanced accuracy 仍低于 baseline（0.8157 vs 0.8242），类别加权
+  只能缓解、不能普遍解决工作点冲突（§21.2）。
+  第 22 节补了 L6 block 的层源扫描（layer 0/1/3/5 各 10 seeds，STS16）：
+  layer 1/3/5 raw wrong 改善均正向（+3.7/+12.1/+4.2），layer 3 最大且 10/10
+  （p=0.00195，final balanced 0.7948 高于自身 baseline 0.7915），但 final
+  wrong 202.9 仍略高于 layer 0 的 201.5；layer 5 final wrong 194.8 最低但
+  baseline 也最低；层源未形成支配性最优，只说明 layer 0 不是唯一正向层，且
+  仍限单层替换（§22.2）。
+  第 23 节补了多层 query 坐标下降编辑（`--query` 逗号分隔多层，L6 layer 0→3、
+  block、STS16、10 seeds）：多层 run 相对自身基线 10/10 改善（fixed 0.5
+  +17.8，balanced 0.6026→0.6210），但顺序堆叠 query 已把 baseline wrong 拉到
+  311.0（单层 layer 0 为 207.0），final 293.2 比单层 201.5 差 91.7 个且 balanced
+  低 0.1740；该实现是负结果，不能替代真实 Transformer 多层语义（§23.2）。
+  第 24 节补了 STS14/STS15 跨 backbone 探索性回测（L6/L12/BGE、各 10 seeds）：
+  layer 3 block 的 raw wrong 改善在 6/6 模型×数据集格子均 10/10 复现（L6
+  +110.4/+47.9、L12 +92.5/+40.7、BGE +139.4/+141.0），但相对 layer 0 的绝对
+  final 优势只在 L6 明显（−23.3/−3.0），L12/BGE 为混合或更差（BGE STS15
+  +19.7 个 wrong、0/10 更好），balanced 四组下降；类别加权 lowrank 相对未
+  加权在 6/6 格子 final wrong 少 23.9–49.7（5 格 10/10、L12 STS15 9/10）、
+  balanced +0.0196–0.0268（6/6 格 10/10），且六组 final balanced 均高于自身
+  baseline；仍限单层、已暴露标签与探索性证据（§24.5）。
 - 已把真实 `judge`/fallback `label_of` 与 fast 路径统一为精确平方阈值，SICK-R 三 seed
   `baseline_guard_regressions` 均为 0 且 combo+tz 可正常开走；但 SICK-R 自身切分仍以
   train 改善为主、test 混合（硬 margin +3/+5/+8、combo +4/-1/+1），外部审计仍带
@@ -1136,4 +1190,2145 @@ sign-flip maxT 下仍显著（但 Holm 不显著），高阈值反转也稳健�
 CV 显示阈值校准对 baseline 与 final 都影响很大，使 final 优势从 +128.3/+180.0
 收窄到 +28.0/+48.7，且无法解决外部标签先验漂移。** 因此“阈值校准已解决”仍
 不成立，外部效度仍限于固定 0.5 的预注册确认，不能外推到多层 backbone、其他
-模型或其他数据集。
+模型或其他数据集。第 15 节在另外两套未触碰 STS14/STS15 上补了阈值规则对照
+（仍为探索性，见 §15.3）。
+
+## 15. 先验稳健阈值校准：未触碰 STS14/STS15 评估（探索性）
+
+第 14 节显示，仅最小化 train wrong 的阈值选择受 train positive 先验（24.5%）
+主导，会把工作点推到 0.56–0.58，无法处理外部标签先验漂移。本节直接检验更
+先验稳健的阈值规则能否在未触碰外部数据集上成立。以下协议在运行任何
+STS14/STS15 推理与查看其标签统计之前冻结；结果追加在 §15.2，不能反过来修改
+协议。
+
+### 15.1 预注册协议（先冻结）
+
+- **未触碰数据集**：主集 `mteb/sts14-sts` 的 `test` split（3,750 对），重复集
+  `mteb/sts15-sts` 的 `test` split（3,000 对）。两者此前未参与本项目的训练、
+  切分、模型选择或阈值探索。沿用 `export_sts_embeddings.py` 与
+  `sentence-transformers/all-MiniLM-L6-v2` 的 mean pooling + L2 normalize 导出；
+  `score >= 4.0` 为 positive。诚实边界同 §12：基础编码模型预训练语料是否接触过
+  这些文本未审计，不能外推为完全未见文本。
+- **冻结编辑与训练设置**：与第 12/14 节完全一致，不重调超参——单层
+  `encoder.layer.0.attention.self.query.weight`；`block`（4 blocks, rank 8,
+  100 steps, lr 0.01, weight decay 1.0）与 `lowrank`（rank 64, 100 steps,
+  lr 0.01, weight decay 1.0）；seeds `7,11,23,37,53,71,89,101,131,151`；
+  官方 STS-B train（5,749 对）作为 `--extra-train-pairs`；外部数据集全部作为
+  test（`--all-test`）；`--guard-keep off`；`--eval-thresholds` 固定
+  0.20–0.80 步长 0.01 共 61 点。共 2 datasets × 2 methods × 10 seeds = 40 个新 run。
+- **逐对记录**：每个 run 的 `threshold_sweep.pair_scores` 记录 baseline 与
+  final 对全部 train/test 对的精确 int 分数 `(dot, na2, nb2)`（字符串
+  `"dot,na2,nb2"`）及标签；网格判定使用与 Rust 相同的精确平方阈值
+  `dot > 0 && dot^2 >= t^2 * na2 * nb2`，余弦分数使用
+  `dot / sqrt(na2 * nb2)`。
+- **五条预注册阈值规则**（baseline 与 final 分别独立应用）：
+  1. `fixed_0.5`：固定阈值 0.50；
+  2. `train_wrong`：在 61 点网格上最小化官方 STS-B train wrong，平手取离 0.5
+     最近者，再取较小阈值（与 §13/§14 相同）；
+  3. `train_balanced`：在 61 点网格上最小化官方 train 的 balanced error
+     `0.5 * (FP/neg + FN/pos)`（等价于最小化 `FP*pos + FN*neg`），平手规则同上；
+  4. `platt_train`：在官方 train 余弦分数上拟合无正则一维 Platt logistic
+     `p(s)=sigmoid(a*s+b)`（Newton MLE，最多 100 步，`|da|+|db|<1e-10` 停止），
+     测试判定 `p(s) >= 0.5`，报告阈值 `-b/a`；
+  5. `platt_em_prior`：使用与 `platt_train` 相同的 train Platt 概率 `p0(s)`，
+     只用目标域未标注 test 余弦分数做 Saerens–Latinne–Decaestecker EM 先验
+     估计：`r_i ∝ (π/π0) p0(s_i) / [(π/π0)p0(s_i)+(1-π)/(1-π0)(1-p0(s_i))]`，
+     `π <- mean(r_i)`，`|Δπ|<1e-10` 或 1000 步停止；判定 `r_i >= 0.5`，报告
+     对应阈值（`a != 0` 时）`(log((1-π)π0/(π(1-π0))) - b)/a`。该规则不读取
+     目标标签。
+- **评估指标**：test wrong、accuracy、balanced accuracy、predicted positive
+  rate、所选阈值；`platt_train` 与 `platt_em_prior` 另报告 test Brier 与
+  10 等宽 bin ECE；`platt_em_prior` 另记录估计先验 `π`（仅审计，不反馈到规则）。
+  final 相对 baseline 的 improvement 报告 10-seed 均值、bootstrap 95% CI
+  （沿用 `sts_external_prereg.py` 固定种子）、双侧精确符号检验 p、改善/持平/
+  退化 seed 数；规则间比较均为预注册探索性对照，不做多重比较确认性声称。
+- **实现与原始产物**：`scripts/sts_prior_robust.py`；嵌入位于
+  `~/trit-data/miniLM-sts/prior_robust/`，40 个 run 与 `summary.json` 位于
+  `~/trit-data/miniLM-sts/exp_prior_robust/`（均不入仓）。
+
+### 15.2 结果
+
+数据规模与正例率（协议冻结后导出）：STS14 test 3,750 对，positive 1,110
+（29.6%）；STS15 test 3,000 对，positive 681（22.7%）；官方 STS-B train
+positive 1,406/5,749（24.5%）。与 §14 的 STS12（48.2%）和 STS13（21.7%）
+相比，两套新集与 train 先验更接近（但仍相差 +5.1pp 与 -1.8pp）。40 个新 run
+全部完成，参考的 61 点网格与 `threshold_sweep.pair_scores` 逐对分数均齐全。
+
+**表 15.1** 各规则下 baseline / final 的 test wrong（均值）、final−baseline 配对
+改善（10 seed 均值、bootstrap 95% CI）、10 seed 胜负，以及规则所选阈值均值与
+balanced accuracy（baseline→final）。所有 seed 的符号检验除特别标注外均为
+p=0.00195（10/10 改善）。
+
+| 数据集/方法 | 规则 | base wrong | final wrong | Δ [95% CI] | 胜/平/负 | 阈值 base→final | bal acc base→final |
+|---|---|---:|---:|---|---:|---|---|
+| STS14 block | fixed_0.5 | 913.0 | 794.9 | +118.1 [110.4,126.1] | 10/0/0 | 0.500→0.500 | 0.7214→0.7232 |
+| STS14 block | train_wrong | 910.0 | 814.8 | +95.2 [86.0,104.1] | 10/0/0 | 0.580→0.531 | 0.6433→0.6910 |
+| STS14 block | train_balanced | 1006.0 | 899.1 | +106.9 [80.6,131.3] | 10/0/0 | 0.460→0.424 | 0.7306→0.7642 |
+| STS14 block | platt_train | 921.0 | 821.1 | +99.9 [94.4,105.6] | 10/0/0 | 0.593→0.541 | 0.6306→0.6807 |
+| STS14 block | platt_em_prior | 948.0 | 831.9 | +116.1 [109.7,122.4] | 10/0/0 | 0.627→0.550 | 0.5986→0.6703 |
+| STS14 lowrank | fixed_0.5 | 913.0 | 572.6 | +340.4 [332.5,347.8] | 10/0/0 | 0.500→0.500 | 0.7214→0.7674 |
+| STS14 lowrank | train_wrong | 910.0 | 515.1 | +394.9 [387.1,402.9] | 10/0/0 | 0.580→0.454 | 0.6433→0.8180 |
+| STS14 lowrank | train_balanced | 1006.0 | 528.6 | +477.4 [470.5,484.4] | 10/0/0 | 0.460→0.425 | 0.7306→0.8350 |
+| STS14 lowrank | platt_train | 921.0 | 515.8 | +405.2 [397.5,413.3] | 10/0/0 | 0.593→0.455 | 0.6306→0.8173 |
+| STS14 lowrank | platt_em_prior | 948.0 | 516.2 | +431.8 [425.4,438.6] | 10/0/0 | 0.627→0.452 | 0.5986→0.8191 |
+| STS15 block | fixed_0.5 | 427.0 | 393.1 | +33.9 [28.8,38.6] | 10/0/0 | 0.500→0.500 | 0.8094→0.7917 |
+| STS15 block | train_wrong | 432.0 | 407.7 | +24.3 [18.7,29.6] | 10/0/0 | 0.580→0.531 | 0.7207→0.7539 |
+| STS15 block | train_balanced | 486.0 | 465.9 | +20.1 [5.9,33.5] | 7/0/3 | 0.460→0.424 | 0.8283→0.8423 |
+| STS15 block | platt_train | 456.0 | 414.3 | +41.7 [34.9,48.5] | 10/0/0 | 0.593→0.541 | 0.7005→0.7409 |
+| STS15 block | platt_em_prior | 643.0 | 499.7 | +143.3 [136.8,149.6] | 10/0/0 | 0.733→0.609 | 0.5326→0.6474 |
+| STS15 lowrank | fixed_0.5 | 427.0 | 320.4 | +106.6 [101.5,111.9] | 10/0/0 | 0.500→0.500 | 0.8094→0.8086 |
+| STS15 lowrank | train_wrong | 432.0 | 309.9 | +122.1 [117.6,127.1] | 10/0/0 | 0.580→0.454 | 0.7207→0.8571 |
+| STS15 lowrank | train_balanced | 486.0 | 336.6 | +149.4 [141.1,157.0] | 10/0/0 | 0.460→0.425 | 0.8283→0.8709 |
+| STS15 lowrank | platt_train | 456.0 | 309.4 | +146.6 [143.3,150.0] | 10/0/0 | 0.593→0.455 | 0.7005→0.8568 |
+| STS15 lowrank | platt_em_prior | 643.0 | 307.9 | +335.1 [331.4,338.8] | 10/0/0 | 0.733→0.457 | 0.5326→0.8556 |
+
+**表 15.2** Platt 概率校准与 EM 先验估计（baseline→final 均值）；真实 test
+positive 率 STS14=0.296、STS15=0.227，train=0.245。
+
+| 数据集/方法 | 规则 | Brier base→final | ECE base→final | 估计先验 π base→final |
+|---|---|---|---:|---|
+| STS14 block | platt_train | 0.1631→0.1496 | 0.0706→0.0643 | — |
+| STS14 block | platt_em_prior | 0.1722→0.1519 | 0.1098→0.0752 | 0.188→0.225 |
+| STS14 lowrank | platt_train | 0.1631→0.1123 | 0.0706→0.0859 | — |
+| STS14 lowrank | platt_em_prior | 0.1722→0.1122 | 0.1098→0.0849 | 0.188→0.267 |
+| STS15 block | platt_train | 0.1056→0.0955 | 0.0493→0.0371 | — |
+| STS15 block | platt_em_prior | 0.1524→0.1151 | 0.1526→0.1003 | 0.075→0.127 |
+| STS15 lowrank | platt_train | 0.1056→0.0823 | 0.0493→0.0611 | — |
+| STS15 lowrank | platt_em_prior | 0.1524→0.0820 | 0.1526→0.0607 | 0.075→0.230 |
+
+- **未触碰 STS14/STS15 上 fixed 0.5 仍为正向**：block 在 STS14/STS15 分别
+  `+118.1/+33.9`，lowrank 分别 `+340.4/+106.6`，四种组合均 10/10 seed 改善
+  （符号检验 p=0.00195）。这把 §12 的外部方向从 STS12/STS13 扩到另外两套英文
+  STS，但仍只限单层 `query`、MiniLM 与固定 0.5。
+- **换阈值规则会显著改变绝对读数，但 final 相对 baseline 的配对方向大多保持**：
+  20 个 dataset×method×rule 组合中 19 个为 10/10 seed 改善，唯一例外是
+  STS15 block 的 `train_balanced`（7/10 胜、p=0.3438，Δ=+20.1）。不过
+  `train_wrong` 的收益并不总高于 fixed 0.5（STS14 block `+95.2` vs `+118.1`，
+  STS15 block `+24.3` vs `+33.9`，但两套 lowrank 上更高），其 baseline 阈值
+  仍集中在 0.58、final 阈值在 0.531（block）/0.454（lowrank），延续 §14 的
+  先验驱动偏移。
+- **`train_balanced` 用原始 wrong 换 balanced accuracy**：四组的 balanced
+  accuracy 相对 fixed 0.5 都提高（STS14 block `0.7642` vs `0.7232`、lowrank
+  `0.8350` vs `0.7674`；STS15 block `0.8423` vs `0.7917`、lowrank `0.8709`
+  vs `0.8086`），但原始 test wrong 在三个组合高于 fixed 0.5（STS14 block
+  `899.1` vs `794.9`、STS15 block `465.9` vs `393.1`、STS15 lowrank
+  `336.6` vs `320.4`），只在 STS14 lowrank 更低（`528.6` vs `572.6`）。这符合
+  balanced error 的定义，不能把它当作“wrong 更优”的校准。
+- **Platt logistic 的 Brier 改善较一致，ECE 混合**：`platt_train` 的 test
+  Brier 在四组 final 都低于 baseline（0.1631→0.1496 / 0.1631→0.1123 /
+  0.1056→0.0955 / 0.1056→0.0823），ECE 只在 STS14 block 与 STS15 block
+  改善，在两套 lowrank 上变差（0.0706→0.0859、0.0493→0.0611）。
+- **朴素 EM 先验校正失败**：`platt_em_prior` 估计的目标 positive 率与真实值
+  相差很大（STS14 估计 0.188/0.225，真实 0.296；STS15 估计 0.075/0.127，
+  真实 0.227），阈值被推到 0.627–0.733，baseline wrong 大幅恶化（STS14
+  948.0，STS15 643.0），Brier/ECE 也劣于 `platt_train` 的 baseline。其在
+  STS15 lowrank 上 final 307.9 略低于 fixed 0.5 的 320.4，但极大改善幅度来自
+  EM 把 baseline 从 427.0 压到 643.0，而不是 final 本身变强；因此不能把
+  `+335.1` 解读为先验校正带来的真实收益。EM 假设给定类别的分数条件分布在
+  目标域保持不变；这里编辑后的分数分布与 train 分布并不只差一个先验，该假设
+  不成立。
+
+### 15.3 边界
+
+本节是未触碰 STS14/STS15 上的探索性预注册评估，不是新的确认性协议：40 个新
+run 沿用与 §12/§14 相同的单层 `query`、MiniLM、结构编辑超参与 10 seed，只增加
+了 5 条阈值规则；没有做其他 backbone/多层、没有新数据集之外的额外确认集，也
+没有对 5 条规则做多重比较 FWER 校正（规则间比较只作探索性对照）。STS14/STS15
+虽然模型和项目流程此前未见过标签，但基础 MiniLM 预训练语料可能接触过其文本。
+EM 结果只说明在本次目标域与模型配置下，朴素 Saerens 先验校正不可靠；不能据此
+否定所有 prior-shift 方法，也没有声称“阈值校准已解决”。可支持的结论是：
+**固定 0.5 在未触碰 STS14/STS15 上仍保持 10/10 seed 的 final>baseline 方向
+（block +118.1/+33.9，lowrank +340.4/+106.6）；balanced 阈值能提高 balanced
+accuracy 但常牺牲原始 wrong；`platt_train` 改善 Brier 而非全部 ECE；朴素 EM
+先验估计在分数分布偏移下严重失真，不能作为可靠的先验稳健方案。** 后续仍需更强
+结构参数化（多层/多模型）、更多有效监督或新的先验漂移处理，而不是把阈值工作点
+当作已解决因素。
+
+## 16. 跨 backbone 复验：all-MiniLM-L12-v2（探索性预注册）
+
+前 15 节的全部结论都只来自 `all-MiniLM-L6-v2` 的 384 维单层 `query`。本节检验
+结构编辑方向能否在另一个句向量编码器上复现：换用同系列 12 层模型
+`sentence-transformers/all-MiniLM-L12-v2`（同为 384 维，但权重与深度不同），
+其余数据、编辑超参和统计口径保持不变。STS14/STS15 的标签已在第 15 节暴露，
+因此本节不是新的未触碰数据确认，而是同一批外部 test 上的跨模型复验。以下协议
+在导出 L12 嵌入或运行任何 L12 推理之前冻结。
+
+### 16.1 预注册协议（先冻结）
+
+- **第二 backbone**：`sentence-transformers/all-MiniLM-L12-v2`（BERT 12 层，
+  hidden size 384，`model_type=bert`），与第 12/15 节相同的 mean pooling + L2
+  normalize 导出流程和默认 tokenizer 参数（`max_length=128`、`batch_size=64`）；
+  单层 `query` 张量取该模型 safetensors 中的
+  `encoder.layer.0.attention.self.query.weight`（384×384）。不加载 L12 其余
+  层参与编辑，不微调 backbone，也不使用 L12 的微调任务头。
+- **数据与切分**：主集 `mteb/sts14-sts` test（3,750 对），重复集
+  `mteb/sts15-sts` test（3,000 对）；训练监督仍只用官方 STS-B train
+  （`mteb/stsbenchmark-sts` train，5,749 对），但 train embedding 必须同样由
+  L12 导出，不使用第 12/15 节的 L6 train 向量。外部数据集全部作为 test
+  （`--all-test`）；`score >= 4.0` 为 positive。
+- **冻结编辑设置**：与第 12/14/15 节完全一致，不重调超参——单层
+  `encoder.layer.0.attention.self.query.weight`；`block`（4 blocks, rank 8,
+  100 steps, lr 0.01, weight decay 1.0）与 `lowrank`（rank 64, 100 steps,
+  lr 0.01, weight decay 1.0）；seeds `7,11,23,37,53,71,89,101,131,151`；
+  `--guard-keep off`；`--eval-thresholds` 0.20–0.80 步长 0.01 共 61 点。
+  共 2 datasets × 2 methods × 10 seeds = 40 个新 run。
+- **阈值规则与主终点**：沿用第 15 节的五条规则
+  （`fixed_0.5`、`train_wrong`、`train_balanced`、`platt_train`、
+  `platt_em_prior`），其中 `fixed_0.5` 为主终点；其余四条为次要探索性对照，
+  仍不做规则间多重比较 FWER 声称。主比较为每个 dataset×method 下 final 相对
+  baseline 的 test wrong 配对改善（10-seed 均值、沿用固定种子的 bootstrap 95%
+  CI、双侧精确符号检验 p、改善/持平/退化 seed 数），次要报告 balanced
+  accuracy、阈值、Brier/ECE 与 EM 估计先验。
+- **实现与原始产物**：`scripts/sts_cross_backbone.py` 复用
+  `sts_prior_robust.py` 的冻结阈值评估与汇总逻辑；嵌入写入
+  `~/trit-data/miniLM-sts/cross_backbone/`，40 个 run 与 `summary.json` 写入
+  `~/trit-data/miniLM-sts/exp_cross_backbone/`（均不入仓）。结果追加在 §16.2，
+  不得回改本节协议。
+
+### 16.2 结果
+
+L12 导出的三份数据与协议一致：STS14 test 3,750 对（positive 1,110，29.6%）、
+STS15 test 3,000 对（positive 681，22.7%）、官方 STS-B train 5,749 对
+（positive 1,406，24.5%），`dim=384`，嵌入 JSON 的 `model` 均为
+`sentence-transformers/all-MiniLM-L12-v2`。40 个新 run 全部完成，61 点网格与
+`threshold_sweep.pair_scores` 均齐全。
+
+**表 16.1** 各规则下 baseline / final 的 test wrong（均值）、final−baseline
+配对改善（10 seed 均值、bootstrap 95% CI）、10 seed 胜负，以及阈值均值与
+balanced accuracy（baseline→final）。除特别标注外，所有 seed 的符号检验均为
+p=0.00195（10/10 改善）。
+
+| 数据集/方法 | 规则 | base wrong | final wrong | Δ [95% CI] | 胜/平/负 | 阈值 base→final | bal acc base→final |
+|---|---|---:|---:|---|---:|---|---|
+| STS14 block | fixed_0.5 | 916.0 | 767.2 | +148.8 [140.1,157.4] | 10/0/0 | 0.500→0.500 | 0.7242→0.7373 |
+| STS14 block | train_wrong | 885.0 | 766.4 | +118.6 [110.8,126.6] | 10/0/0 | 0.600→0.524 | 0.6397→0.7165 |
+| STS14 block | train_balanced | 979.0 | 848.4 | +130.6 [110.7,148.0] | 10/0/0 | 0.470→0.439 | 0.7365→0.7719 |
+| STS14 block | platt_train | 880.0 | 787.0 | +93.0 [86.7,100.0] | 10/0/0 | 0.592→0.543 | 0.6475→0.6933 |
+| STS14 block | platt_em_prior | 939.0 | 799.8 | +139.2 [132.5,147.0] | 10/0/0 | 0.626→0.553 | 0.6031→0.6813 |
+| STS14 lowrank | fixed_0.5 | 916.0 | 565.6 | +350.4 [340.9,360.0] | 10/0/0 | 0.500→0.500 | 0.7242→0.7708 |
+| STS14 lowrank | train_wrong | 885.0 | 508.1 | +376.9 [369.4,383.7] | 10/0/0 | 0.600→0.454 | 0.6397→0.8217 |
+| STS14 lowrank | train_balanced | 979.0 | 514.5 | +464.5 [453.9,474.9] | 10/0/0 | 0.470→0.429 | 0.7365→0.8389 |
+| STS14 lowrank | platt_train | 880.0 | 510.9 | +369.1 [360.4,376.3] | 10/0/0 | 0.592→0.458 | 0.6475→0.8176 |
+| STS14 lowrank | platt_em_prior | 939.0 | 509.7 | +429.3 [419.0,438.6] | 10/0/0 | 0.626→0.455 | 0.6031→0.8202 |
+| STS15 block | fixed_0.5 | 452.0 | 405.1 | +46.9 [44.2,49.7] | 10/0/0 | 0.500→0.500 | 0.8004→0.7909 |
+| STS15 block | train_wrong | 475.0 | 408.2 | +66.8 [62.8,70.7] | 10/0/0 | 0.600→0.524 | 0.6813→0.7643 |
+| STS15 block | train_balanced | 471.0 | 455.2 | +15.8 [-2.2,33.3] | 7/0/3 | 0.470→0.439 | 0.8258→0.8383 |
+| STS15 block | platt_train | 472.0 | 421.5 | +50.5 [44.2,57.0] | 10/0/0 | 0.592→0.543 | 0.6887→0.7393 |
+| STS15 block | platt_em_prior | 612.0 | 491.1 | +120.9 [116.1,125.7] | 10/0/0 | 0.716→0.605 | 0.5553→0.6569 |
+| STS15 lowrank | fixed_0.5 | 452.0 | 320.5 | +131.5 [125.0,137.7] | 10/0/0 | 0.500→0.500 | 0.8004→0.8209 |
+| STS15 lowrank | train_wrong | 475.0 | 308.8 | +166.2 [160.3,172.6] | 10/0/0 | 0.600→0.454 | 0.6813→0.8676 |
+| STS15 lowrank | train_balanced | 471.0 | 329.7 | +141.3 [131.6,150.1] | 10/0/0 | 0.470→0.429 | 0.8258→0.8801 |
+| STS15 lowrank | platt_train | 472.0 | 307.8 | +164.2 [157.3,171.3] | 10/0/0 | 0.592→0.458 | 0.6887→0.8638 |
+| STS15 lowrank | platt_em_prior | 612.0 | 307.3 | +304.7 [297.5,312.0] | 10/0/0 | 0.716→0.459 | 0.5553→0.8634 |
+
+**表 16.2** Platt 概率校准与 EM 先验估计（baseline→final 均值）；真实 test
+positive 率 STS14=0.296、STS15=0.227，train=0.245。
+
+| 数据集/方法 | 规则 | Brier base→final | ECE base→final | 估计先验 π base→final |
+|---|---|---|---:|---|
+| STS14 block | platt_train | 0.1595→0.1441 | 0.0719→0.0638 | — |
+| STS14 block | platt_em_prior | 0.1695→0.1468 | 0.1114→0.0765 | 0.185→0.223 |
+| STS14 lowrank | platt_train | 0.1595→0.1097 | 0.0719→0.0840 | — |
+| STS14 lowrank | platt_em_prior | 0.1695→0.1094 | 0.1114→0.0829 | 0.185→0.266 |
+| STS15 block | platt_train | 0.1062→0.0966 | 0.0511→0.0359 | — |
+| STS15 block | platt_em_prior | 0.1481→0.1140 | 0.1477→0.0954 | 0.079→0.132 |
+| STS15 lowrank | platt_train | 0.1062→0.0831 | 0.0511→0.0629 | — |
+| STS15 lowrank | platt_em_prior | 0.1481→0.0831 | 0.1477→0.0625 | 0.079→0.240 |
+
+- **固定 0.5 跨 backbone 复现正向方向**：L12 上四组 dataset×method 仍全部
+  10/10 seed 改善（p=0.00195）：STS14 block `916.0→767.2`（`+148.8`
+  [140.1,157.4]），STS14 lowrank `916.0→565.6`（`+350.4`
+  [340.9,360.0]）；STS15 block `452.0→405.1`（`+46.9` [44.2,49.7]），
+  STS15 lowrank `452.0→320.5`（`+131.5` [125.0,137.7]）。相对 §15 的 L6
+  （block `+118.1/+33.9`，lowrank `+340.4/+106.6`），方向与量级一致，说明
+  结构编辑的 held-out 改善并不局限于 L6 的特定 `query` 权重。
+- **不能把跨 backbone 结果读成模型优劣**：L12 与 L6 的 baseline 不同
+  （STS14 916.0 vs 913.0，STS15 452.0 vs 427.0），低秩 final 在 STS15 几乎
+  相同（320.5 vs 320.4），但本节没有做两 backbone 间的配对假设检验，也没有
+  比较两者编辑后的逐对预测一致性；只支持方向在第二模型上复现（§16.2 表 16.1），不支持
+  “L12 优于/弱于 L6”或“两个模型学到相同编辑”。
+- **阈值规则的主要模式同样复现**：`train_wrong` 仍把 baseline 阈值推到 0.600，
+  编辑后阈值落到 0.524（block）/0.454（lowrank）；`train_balanced` 四组
+  final balanced accuracy 都高于 fixed 0.5（0.7719/0.8389/0.8383/0.8801 vs
+  0.7373/0.7708/0.7909/0.8209），但四个组合中三个的 final 原始 wrong 高于
+  fixed 0.5（STS14 block `848.4` vs `767.2`，STS15 block `455.2` vs
+  `405.1`，STS15 lowrank `329.7` vs `320.5`），仅 STS14 lowrank 更低
+  （`514.5` vs `565.6`）；STS15 block `train_balanced` 仅 7/10 seed 改善
+  （p=0.3438，CI 跨 0），与 §15 的 L6 模式一致。
+- **Platt 与 EM 的边界同样复现**：`platt_train` 的 final Brier 四组均改善
+  （0.1595→0.1441 / 0.1595→0.1097 / 0.1062→0.0966 / 0.1062→0.0831），
+  ECE 仅在两个 block 改善、两个 lowrank 变差（0.0719→0.0840、
+  0.0511→0.0629），与 §15 相同。`platt_em_prior` 仍严重低估目标 positive
+  率（STS14 0.185/0.223 vs 真实 0.296；STS15 0.079/0.132 vs 真实 0.227），
+  把 baseline 阈值推到 0.626/0.716 并恶化 baseline wrong（STS14 939.0、
+  STS15 612.0），其较大的 `+304.7` 等 delta 来自基线被推偏，不能当作真实
+  先验校正收益。
+
+### 16.3 边界
+
+本节是跨 backbone 的方向复验，不是新的未触碰数据确认：STS14/STS15 的标签已在
+第 15 节用于评估，L12 只是第二编码器；两套数据集、两种结构方法、单层
+`encoder.layer.0.attention.self.query.weight`、mean pooling、相同超参与 10 seed
+均被冻结，未测 L12 的 12 层联合编辑、其他层 `query`、完整 backbone 微调、
+CLS pooling、其他骨干家族（如 BGE/GTE）或新数据集；未对五条阈值规则或两个
+backbone 做多重比较 FWER 校正；L12 预训练语料是否接触过这些文本同样未审计。
+基线差异也提示 L6/L12 不是同分布对照，不能据此声称模型排序。可支持的结论是：
+**在第二 backbone `all-MiniLM-L12-v2` 上，固定 0.5 的结构编辑收益仍在四组
+dataset×method 中 10/10 seed 复现（block `+148.8/+46.9`，lowrank
+`+350.4/+131.5`）；阈值规则、balanced accuracy 取舍、Platt 的 Brier/ECE
+分裂与朴素 EM 先验失真也同向复现。** 这扩大了 backbone 维度上的方向性证据，
+但仍未解决多层/完整 backbone、更多模型家族、新数据集或先验漂移问题。
+
+## 17. 跨模型家族复验：BAAI/bge-small-en-v1.5（CLS pooling）（探索性预注册）
+
+第 15/16 节只覆盖 MiniLM 家族（L6/L12）与 mean pooling。本节换用不同训练配方与
+官方 CLS pooling 的第二模型家族 `BAAI/bge-small-en-v1.5`，在相同 STS14/STS15
+external test 上检验结构编辑方向是否仍复现。STS14/STS15 标签已在第 15/16 节
+暴露，因此这不是新的未触碰数据确认，而是跨模型家族的方向复验。以下协议在下载
+BGE 权重、导出 CLS 嵌入或运行任何 BGE 推理之前冻结。
+
+### 17.1 预注册协议（先冻结）
+
+- **第二模型家族**：`BAAI/bge-small-en-v1.5`（BERT 12 层，hidden size 384，
+  `model_type=bert`，权重与训练配方不同于 MiniLM）。句向量严格按该模型官方
+  `1_Pooling/config.json` 的 CLS pooling（`pooling_mode_cls_token=true`，
+  `pooling_mode_mean_tokens=false`）：取 `last_hidden_state[:, 0, :]` 后 L2
+  normalize；tokenizer 默认参数沿用 `max_length=128`、`batch_size=64`。不加载
+  BGE 其余层参与编辑、不微调 backbone、不使用检索 instruction。单层 `query`
+  张量取该模型 safetensors 的
+  `encoder.layer.0.attention.self.query.weight`（384×384）。
+- **数据与切分**：主集 `mteb/sts14-sts` test（3,750 对），重复集
+  `mteb/sts15-sts` test（3,000 对）；训练监督仍只用官方 STS-B train
+  （`mteb/stsbenchmark-sts` train，5,749 对），但 train embedding 必须同样由
+  BGE CLS 导出，不复用 MiniLM 的 train 向量。外部数据集全部作为 test
+  （`--all-test`）；`score >= 4.0` 为 positive。
+- **冻结编辑设置**：与第 12/14/15/16 节完全一致，不重调超参——单层
+  `encoder.layer.0.attention.self.query.weight`；`block`（4 blocks, rank 8,
+  100 steps, lr 0.01, weight decay 1.0）与 `lowrank`（rank 64, 100 steps,
+  lr 0.01, weight decay 1.0）；seeds `7,11,23,37,53,71,89,101,131,151`；
+  `--guard-keep off`；`--eval-thresholds` 0.20–0.80 步长 0.01 共 61 点。
+  共 2 datasets × 2 methods × 10 seeds = 40 个新 run。
+- **阈值规则与主终点**：沿用第 15 节的五条规则（`fixed_0.5`、
+  `train_wrong`、`train_balanced`、`platt_train`、`platt_em_prior`），其中
+  `fixed_0.5` 为主终点；其余四条为次要探索性对照，仍不做规则间多重比较
+  FWER 声称。主比较为每个 dataset×method 下 final 相对 baseline 的 test
+  wrong 配对改善（10-seed 均值、沿用固定种子的 bootstrap 95% CI、双侧精确
+  符号检验 p、改善/持平/退化 seed 数），次要报告 balanced accuracy、阈值、
+  Brier/ECE 与 EM 估计先验。
+- **实现与原始产物**：新增 CLS 导出器
+  `crates/trit-wspace/examples/export_sts_cls_embeddings.py`（保留原
+  `export_sts_embeddings.py` 的 mean pooling 行为不变）与
+  `scripts/sts_cross_family.py`；后者复用 `sts_prior_robust.py` 的冻结阈值
+  评估与汇总逻辑。嵌入写入
+  `~/trit-data/miniLM-sts/cross_family_bge/`，40 个 run 与 `summary.json`
+  写入 `~/trit-data/miniLM-sts/exp_cross_family_bge/`（均不入仓）。结果追加在
+  §17.2，不得回改本节协议。
+
+### 17.2 结果
+
+BGE CLS 导出的三份数据与协议一致：STS14 test 3,750 对（positive 1,110，
+29.6%）、STS15 test 3,000 对（positive 681，22.7%）、官方 STS-B train 5,749 对
+（positive 1,406，24.5%），`dim=384`，`pooling=cls`，嵌入 JSON 的 `model` 均为
+`BAAI/bge-small-en-v1.5`。40 个新 run 全部完成，61 点网格与
+`threshold_sweep.pair_scores` 均齐全。
+
+**表 17.1** 各规则下 baseline / final 的 test wrong（均值）、final−baseline
+配对改善（10 seed 均值、bootstrap 95% CI）、10 seed 胜负，以及阈值均值与
+balanced accuracy（baseline→final）。除特别标注外，所有 seed 的符号检验均为
+p=0.00195（10/10 改善）。
+
+| 数据集/方法 | 规则 | base wrong | final wrong | Δ [95% CI] | 胜/平/负 | 阈值 base→final | bal acc base→final |
+|---|---|---:|---:|---|---:|---|---|
+| STS14 block | fixed_0.5 | 833.0 | 715.8 | +117.2 [110.5,124.4] | 10/0/0 | 0.500→0.500 | 0.7817→0.7591 |
+| STS14 block | train_wrong | 813.0 | 732.6 | +80.4 [74.3,87.5] | 10/0/0 | 0.610→0.539 | 0.6693→0.7169 |
+| STS14 block | train_balanced | 879.0 | 781.6 | +97.4 [70.4,116.9] | 9/0/1 | 0.490→0.447 | 0.7790→0.7920 |
+| STS14 block | platt_train | 787.0 | 731.8 | +55.2 [51.0,59.8] | 10/0/0 | 0.600→0.539 | 0.6852→0.7177 |
+| STS14 block | platt_em_prior | 833.0 | 735.8 | +97.2 [93.9,100.7] | 10/0/0 | 0.618→0.540 | 0.6582→0.7145 |
+| STS14 lowrank | fixed_0.5 | 833.0 | 541.2 | +291.8 [284.5,299.5] | 10/0/0 | 0.500→0.500 | 0.7817→0.7849 |
+| STS14 lowrank | train_wrong | 813.0 | 491.5 | +321.5 [310.3,332.9] | 10/0/0 | 0.610→0.459 | 0.6693→0.8331 |
+| STS14 lowrank | train_balanced | 879.0 | 525.5 | +353.5 [340.7,365.9] | 10/0/0 | 0.490→0.425 | 0.7790→0.8499 |
+| STS14 lowrank | platt_train | 787.0 | 493.4 | +293.6 [280.7,306.0] | 10/0/0 | 0.600→0.460 | 0.6852→0.8313 |
+| STS14 lowrank | platt_em_prior | 833.0 | 494.9 | +338.1 [323.5,352.0] | 10/0/0 | 0.618→0.454 | 0.6582→0.8358 |
+| STS15 block | fixed_0.5 | 470.0 | 360.3 | +109.7 [104.0,116.0] | 10/0/0 | 0.500→0.500 | 0.8292→0.8057 |
+| STS15 block | train_wrong | 410.0 | 369.3 | +40.7 [34.5,46.3] | 10/0/0 | 0.610→0.539 | 0.7259→0.7667 |
+| STS15 block | train_balanced | 479.0 | 412.0 | +67.0 [53.5,77.3] | 10/0/0 | 0.490→0.447 | 0.8386→0.8391 |
+| STS15 block | platt_train | 399.0 | 368.5 | +30.5 [25.4,35.1] | 10/0/0 | 0.600→0.539 | 0.7423→0.7672 |
+| STS15 block | platt_em_prior | 499.0 | 445.1 | +53.9 [49.7,58.4] | 10/0/0 | 0.667→0.595 | 0.6414→0.6872 |
+| STS15 lowrank | fixed_0.5 | 470.0 | 303.6 | +166.4 [156.7,174.2] | 10/0/0 | 0.500→0.500 | 0.8292→0.8188 |
+| STS15 lowrank | train_wrong | 410.0 | 296.1 | +113.9 [104.0,121.3] | 10/0/0 | 0.610→0.459 | 0.7259→0.8601 |
+| STS15 lowrank | train_balanced | 479.0 | 325.7 | +153.3 [146.8,160.9] | 10/0/0 | 0.490→0.425 | 0.8386→0.8789 |
+| STS15 lowrank | platt_train | 399.0 | 293.9 | +105.1 [97.1,112.0] | 10/0/0 | 0.600→0.460 | 0.7423→0.8594 |
+| STS15 lowrank | platt_em_prior | 499.0 | 293.7 | +205.3 [197.2,212.0] | 10/0/0 | 0.667→0.463 | 0.6414→0.8568 |
+
+**表 17.2** Platt 概率校准与 EM 先验估计（baseline→final 均值）；真实 test
+positive 率 STS14=0.296、STS15=0.227，train=0.245。
+
+| 数据集/方法 | 规则 | Brier base→final | ECE base→final | 估计先验 π base→final |
+|---|---|---|---:|---|
+| STS14 block | platt_train | 0.1423→0.1335 | 0.0698→0.0540 | — |
+| STS14 block | platt_em_prior | 0.1494→0.1339 | 0.0969→0.0565 | 0.199→0.240 |
+| STS14 lowrank | platt_train | 0.1423→0.1028 | 0.0698→0.0696 | — |
+| STS14 lowrank | platt_em_prior | 0.1494→0.1027 | 0.0969→0.0700 | 0.199→0.288 |
+| STS15 block | platt_train | 0.0934→0.0888 | 0.0470→0.0412 | — |
+| STS15 block | platt_em_prior | 0.1184→0.1057 | 0.1157→0.0960 | 0.111→0.131 |
+| STS15 lowrank | platt_train | 0.0934→0.0763 | 0.0470→0.0526 | — |
+| STS15 lowrank | platt_em_prior | 0.1184→0.0763 | 0.1157→0.0527 | 0.111→0.225 |
+
+- **固定 0.5 在第三模型家族仍 10/10 seed 正向**：四组 dataset×method 全部
+  10/10 改善（p=0.00195）：STS14 block `833.0→715.8`（`+117.2`
+  [110.5,124.4]），STS14 lowrank `833.0→541.2`（`+291.8`
+  [284.5,299.5]）；STS15 block `470.0→360.3`（`+109.7` [104.0,116.0]），
+  STS15 lowrank `470.0→303.6`（`+166.4` [156.7,174.2]）。与 §15/§16 的
+  MiniLM 结果相比，raw wrong 的改善方向在换模型家族与换 CLS pooling 后仍复现；
+  量级并不完全相同（如 STS15 block 在 BGE 为 `+109.7`，在 L6/L12 分别为
+  `+33.9/+46.9`），但三模型没有做跨模型配对检验，不能据此排序。
+- **BGE 上固定 0.5 的 raw wrong 改善不是 balanced accuracy 的全胜**：
+  baseline 在 STS14/STS15 的预测 positive 率偏高（STS14 0.394 vs 真实 0.296；
+  STS15 0.294 vs 真实 0.227），编辑后 fixed 0.5 的预测 positive 率降到
+  STS14 block 0.272 / lowrank 0.210 与 STS15 block 0.197 / lowrank 0.179。
+  结果四个 fixed 0.5 组合中仅 STS14 lowrank 的 balanced accuracy 略升
+  （0.7817→0.7849），其余三组下降（STS14 block 0.7817→0.7591、STS15 block
+  0.8292→0.8057、STS15 lowrank 0.8292→0.8188）；raw wrong 的降低主要来自
+  减少高 positive 预测偏差，不能当作各类召回都改善。
+- **阈值规则仍能调回 balanced accuracy 但常牺牲 raw wrong**：
+  `train_balanced` 四组 final balanced accuracy 都高于 fixed 0.5
+  （0.7920/0.8499/0.8391/0.8789 vs 0.7591/0.7849/0.8057/0.8188），且在
+  STS14 lowrank raw wrong 也更低（525.5 vs 541.2），但其余三组 raw wrong
+  高于 fixed 0.5（STS14 block 781.6 vs 715.8，STS15 block 412.0 vs 360.3，
+  STS15 lowrank 325.7 vs 303.6）；STS14 block 仅 9/10 seed 改善
+  （p=0.0215，CI [70.4,116.9]），是 §15–§17 中首个 `train_balanced` 出现
+  单 seed 退化的组合。
+- **Platt 与 EM 的模式再次同向**：`platt_train` 的 final Brier 四组均改善
+  （0.1423→0.1335 / 0.1423→0.1028 / 0.0934→0.0888 / 0.0934→0.0763），
+  ECE 在 STS14 block（0.0698→0.0540）与 STS15 block（0.0470→0.0412）
+  改善，STS14 lowrank 基本持平（0.0698→0.0696），STS15 lowrank 变差
+  （0.0470→0.0526）。`platt_em_prior` 仍低估目标 positive 率（STS14
+  0.199/0.240 vs 真实 0.296；STS15 0.111/0.131 vs 真实 0.227），把 baseline
+  阈值推到 0.618/0.667，并在 STS15 把 baseline wrong 从 470.0 恶化到 499.0；
+  其较大 delta（如 STS15 lowrank `+205.3`）仍部分来自 baseline 被推偏，不能
+  作为先验校正收益的证据。
+
+### 17.3 边界
+
+本节是第三模型家族上的方向复验，不是新的未触碰数据确认：STS14/STS15 的标签已
+在第 15/16 节暴露，BGE 只验证跨模型家族与 CLS pooling 的复现性；两套数据集、
+两种结构方法、单层 `encoder.layer.0.attention.self.query.weight`、相同超参与
+10 seed 均被冻结，未测 BGE 的 12 层联合编辑、其他层 `query`、完整 backbone
+微调、mean/CLS 的同模型消融、其他模型家族或新数据集；未对五条阈值规则或三个
+backbone 做多重比较 FWER 校正；BGE 预训练语料是否接触过这些文本同样未审计。
+不同模型的 baseline、balanced accuracy 与预测 positive 率差异很大，本节没有做
+跨模型配对检验，不能声称 BGE 优于或弱于 MiniLM，也不能把 raw wrong 改善解释为
+各类召回同时改善。可支持的结论（§17.2 表 17.1，复算脚本
+`scripts/sts_cross_family.py`）是：**在不同模型家族、不同 pooling（BGE CLS）上，
+固定 0.5 的结构编辑 raw wrong 收益仍在四组 dataset×method 中 10/10 seed 复现
+（block `+117.2/+109.7`，lowrank `+291.8/+166.4`）；但 balanced accuracy 并非
+普遍改善，`train_balanced`/Platt/EM 的取舍和 EM 先验失真模式继续同向。** 这扩大
+了模型家族与 pooling 维度的方向性证据，但仍未解决多层/完整 backbone、逐对显著性
+闭环、新数据集或先验漂移问题。
+
+## 18. 未触碰外部 STS16 与先验稳健阈值预注册协议
+
+本节在运行 STS16 实验之前冻结，回应 §17.3 留下的三个缺口中的“新数据集 /
+先验漂移”一条：STS14/STS15 标签已在 §15–§17 暴露，需要一份此前从未进入本项目
+任何评估、调参或选型的外部集。选择 `mteb/sts16-sts` test split：1,186 对，
+`score >= 4.0` 判 positive 时 380 对 positive（32.0%）；本项目此前文档、脚本与
+运行产物中均未出现 STS16（检索无命中）。选择时只查看了可用性、样本量与标签
+比例，未用其标签或任何模型输出做规则选择。训练与阈值拟合仍只用官方 STS-B
+train（5,749 对，positive 1,406，24.5%）。
+
+- **模型与编辑**：三个已冻结模型 `sentence-transformers/all-MiniLM-L6-v2`
+  （mean pooling）、`sentence-transformers/all-MiniLM-L12-v2`（mean pooling）与
+  `BAAI/bge-small-en-v1.5`（官方 CLS pooling），均为 384 维
+  `encoder.layer.0.attention.self.query.weight`、单层 query；结构方法仍为冻结的
+  block（G=4,r=8）与 lowrank（rank=64），10 seeds `[7,11,23,37,53,71,89,101,131,151]`，
+  61 点阈值网格 0.20–0.80 步长 0.01。
+- **评估规则**：保留 §15 的五条规则（`fixed_0.5`、`train_wrong`、
+  `train_balanced`、`platt_train`、`platt_em_prior`），另预注册两条只用 train
+  与目标未标注分数的先验稳健规则，不含目标标签：
+  - `platt_quantile`：在 train 上拟合 Platt 概率 `p(s)`，在目标 test 未标注分数上
+    取分位阈值，使目标预测 positive 率等于 train positive 率 24.5%（目标分数
+    分布漂移时仍按 train 先验定工作点）；
+  - `bootstrap_balanced`：对 train 做 200 次固定种子（1401）有放回重采样，每次
+    按 `train_balanced` 的加权误分准则在 61 点网格上选阈值，取 200 个阈值的中位数
+    作为最终阈值（不读取目标标签）。
+- **主要读数与假设**：主指标为 test wrong 与 balanced accuracy，另报预测
+  positive 率、阈值、Platt Brier/ECE 与 EM 估计先验。预先登记的主假设是：
+  `fixed_0.5` 在未触碰 STS16 上仍会降低 raw wrong；但由于 STS16 的 positive 率
+  （32.0%）高于 train（24.5%），`fixed_0.5` 的 balanced accuracy 未必改善；
+  次要比较是 `train_balanced`、`platt_quantile` 与 `bootstrap_balanced` 能否在
+  不读目标标签的前提下比 `fixed_0.5` 提高 balanced accuracy，以及是否仍以 raw
+  wrong 为代价。每条规则报告 baseline/final 均值、10-seed 配对改善均值与
+  bootstrap 95% CI、双侧精确符号检验 p、胜/平/负 seed 数。
+- **边界**：只测一个未触碰外部集、三个已冻结模型与两种结构方法；STS16 仍需经过
+  三个预训练编码器读取文本，不能排除预训练语料接触；不把 STS16 结果外推为跨领域
+  或通用泛化已解决；新规则属于预注册尝试，失败或退化同样如实报告，不因结果回改
+  本节规则。
+
+### 18.2 结果
+
+STS16 导出与协议一致：test 1,186 对（positive 380，32.0%），官方 STS-B train
+5,749 对（positive 1,406，24.5%），三模型嵌入维度均为 384；L6/L12 为 mean
+pooling，BGE 为官方 CLS pooling。60 个 run 全部完成（3 模型×2 方法×10 seeds）。
+
+**表 18.1** STS16 五条原规则：baseline / final test wrong（10-seed 均值）、
+配对改善（均值与 bootstrap 95% CI）、胜/平/负 seed 数、阈值均值、balanced
+accuracy 与预测 positive 率（baseline→final）。模型 L6/L12/BGE 分别指
+`all-MiniLM-L6-v2`、`all-MiniLM-L12-v2`、`bge-small-en-v1.5`。
+
+| 模型 | 方法 | 规则 | base wrong | final wrong | Δ [95% CI] | 胜/平/负 | 阈值 | bal acc | 预测正例率 |
+|---|---|---|---:|---:|---|---:|---|---|---|
+| L6 | block | fixed_0.5 | 207.0 | 201.5 | +5.5 [+2.3,+8.2] | 8/0/2 | 0.500→0.500 | 0.8027→0.7950 | 0.328→0.296 |
+| L6 | block | train_wrong | 223.0 | 206.3 | +16.7 [+13.7,+19.6] | 10/0/0 | 0.580→0.526 | 0.7407→0.7734 | 0.215→0.255 |
+| L6 | block | train_balanced | 233.0 | 235.2 | -2.2 [-8.5,+3.9] | 4/0/6 | 0.460→0.424 | 0.8047→0.8128 | 0.394→0.419 |
+| L6 | block | platt_train | 223.0 | 209.3 | +13.7 [+11.3,+16.4] | 10/0/0 | 0.593→0.541 | 0.7351→0.7633 | 0.202→0.238 |
+| L6 | block | platt_em_prior | 222.0 | 201.3 | +20.7 [+17.6,+23.6] | 10/0/0 | 0.590→0.514 | 0.7378→0.7856 | 0.206→0.273 |
+| L6 | lowrank | fixed_0.5 | 207.0 | 188.8 | +18.2 [+15.4,+21.5] | 10/0/0 | 0.500→0.500 | 0.8027→0.7985 | 0.328→0.275 |
+| L6 | lowrank | train_wrong | 223.0 | 190.9 | +32.1 [+27.2,+36.5] | 10/0/0 | 0.580→0.452 | 0.7407→0.8247 | 0.215→0.343 |
+| L6 | lowrank | train_balanced | 233.0 | 210.4 | +22.6 [+18.7,+26.1] | 10/0/0 | 0.460→0.419 | 0.8047→0.8250 | 0.394→0.390 |
+| L6 | lowrank | platt_train | 223.0 | 191.4 | +31.6 [+27.8,+35.5] | 10/0/0 | 0.593→0.455 | 0.7351→0.8228 | 0.202→0.340 |
+| L6 | lowrank | platt_em_prior | 222.0 | 197.1 | +24.9 [+20.6,+29.9] | 10/0/0 | 0.590→0.440 | 0.7378→0.8257 | 0.206→0.360 |
+| L12 | block | fixed_0.5 | 213.0 | 202.8 | +10.2 [+5.7,+14.6] | 8/1/1 | 0.500→0.500 | 0.7962→0.7955 | 0.326→0.301 |
+| L12 | block | train_wrong | 239.0 | 206.2 | +32.8 [+29.1,+36.3] | 10/0/0 | 0.600→0.524 | 0.7071→0.7774 | 0.171→0.265 |
+| L12 | block | train_balanced | 223.0 | 221.5 | +1.5 [-6.5,+8.9] | 6/0/4 | 0.470→0.439 | 0.8039→0.8154 | 0.368→0.393 |
+| L12 | block | platt_train | 229.0 | 208.5 | +20.5 [+16.4,+24.6] | 10/0/0 | 0.592→0.543 | 0.7209→0.7643 | 0.181→0.238 |
+| L12 | block | platt_em_prior | 242.0 | 207.0 | +35.0 [+30.6,+39.6] | 10/0/0 | 0.607→0.522 | 0.7011→0.7774 | 0.164→0.267 |
+| L12 | lowrank | fixed_0.5 | 213.0 | 189.6 | +23.4 [+18.3,+28.3] | 10/0/0 | 0.500→0.500 | 0.7962→0.7983 | 0.326→0.276 |
+| L12 | lowrank | train_wrong | 239.0 | 191.5 | +47.5 [+44.1,+51.3] | 10/0/0 | 0.600→0.454 | 0.7071→0.8220 | 0.171→0.338 |
+| L12 | lowrank | train_balanced | 223.0 | 204.5 | +18.5 [+13.5,+23.8] | 10/0/0 | 0.470→0.428 | 0.8039→0.8248 | 0.368→0.376 |
+| L12 | lowrank | platt_train | 229.0 | 190.6 | +38.4 [+35.2,+41.9] | 10/0/0 | 0.592→0.458 | 0.7209→0.8207 | 0.181→0.333 |
+| L12 | lowrank | platt_em_prior | 242.0 | 195.4 | +46.6 [+43.3,+49.4] | 10/0/0 | 0.607→0.445 | 0.7011→0.8238 | 0.164→0.352 |
+| BGE | block | fixed_0.5 | 215.0 | 189.9 | +25.1 [+22.1,+28.4] | 10/0/0 | 0.500→0.500 | 0.8242→0.8196 | 0.399→0.329 |
+| BGE | block | train_wrong | 205.0 | 192.3 | +12.7 [+8.3,+17.6] | 10/0/0 | 0.610→0.539 | 0.7588→0.7908 | 0.217→0.265 |
+| BGE | block | train_balanced | 224.0 | 227.0 | -3.0 [-10.2,+3.6] | 4/1/5 | 0.490→0.447 | 0.8242→0.8223 | 0.420→0.422 |
+| BGE | block | platt_train | 208.0 | 192.4 | +15.6 [+11.6,+20.2] | 10/0/0 | 0.600→0.539 | 0.7625→0.7909 | 0.233→0.265 |
+| BGE | block | platt_em_prior | 202.0 | 189.2 | +12.8 [+9.3,+16.6] | 10/0/0 | 0.588→0.503 | 0.7780→0.8179 | 0.256→0.323 |
+| BGE | lowrank | fixed_0.5 | 215.0 | 189.8 | +25.2 [+22.0,+28.6] | 10/0/0 | 0.500→0.500 | 0.8242→0.8072 | 0.399→0.298 |
+| BGE | lowrank | train_wrong | 205.0 | 199.1 | +5.9 [+2.0,+9.5] | 7/0/3 | 0.610→0.459 | 0.7588→0.8236 | 0.217→0.360 |
+| BGE | lowrank | train_balanced | 224.0 | 219.0 | +5.0 [+0.3,+9.7] | 8/0/2 | 0.490→0.425 | 0.8242→0.8268 | 0.420→0.415 |
+| BGE | lowrank | platt_train | 208.0 | 199.0 | +9.0 [+4.6,+13.2] | 9/0/1 | 0.600→0.460 | 0.7625→0.8229 | 0.233→0.358 |
+| BGE | lowrank | platt_em_prior | 202.0 | 208.9 | -6.9 [-13.0,-0.7] | 2/1/7 | 0.588→0.441 | 0.7780→0.8264 | 0.256→0.390 |
+
+**表 18.2** STS16 两条新增 train-only 先验稳健规则（列义同表 18.1）。
+
+| 模型 | 方法 | 规则 | base wrong | final wrong | Δ [95% CI] | 胜/平/负 | 阈值 | bal acc | 预测正例率 |
+|---|---|---|---:|---:|---|---:|---|---|---|
+| L6 | block | platt_quantile | 214.0 | 207.2 | +6.8 [+5.0,+8.8] | 10/0/0 | 0.558→0.535 | 0.7615→0.7681 | 0.245→0.245 |
+| L6 | block | bootstrap_balanced | 229.0 | 234.4 | -5.4 [-11.8,+0.5] | 4/0/6 | 0.470→0.425 | 0.8023→0.8129 | 0.379→0.417 |
+| L6 | lowrank | platt_quantile | 214.0 | 193.8 | +20.2 [+15.8,+24.6] | 10/0/0 | 0.558→0.521 | 0.7615→0.7811 | 0.245→0.245 |
+| L6 | lowrank | bootstrap_balanced | 229.0 | 207.9 | +21.1 [+16.0,+26.0] | 10/0/0 | 0.470→0.421 | 0.8023→0.8260 | 0.379→0.386 |
+| L12 | block | platt_quantile | 216.0 | 207.3 | +8.7 [+5.0,+12.4] | 9/0/1 | 0.553→0.538 | 0.7596→0.7681 | 0.245→0.245 |
+| L12 | block | bootstrap_balanced | 223.0 | 224.8 | -1.8 [-10.8,+7.1] | 4/0/6 | 0.470→0.437 | 0.8039→0.8142 | 0.368→0.397 |
+| L12 | lowrank | platt_quantile | 216.0 | 194.6 | +21.4 [+16.2,+27.0] | 10/0/0 | 0.553→0.524 | 0.7596→0.7803 | 0.245→0.245 |
+| L12 | lowrank | bootstrap_balanced | 223.0 | 204.2 | +18.8 [+14.0,+23.2] | 10/0/0 | 0.470→0.428 | 0.8039→0.8250 | 0.368→0.375 |
+| BGE | block | platt_quantile | 202.0 | 196.9 | +5.1 [+1.6,+8.7] | 8/1/1 | 0.595→0.554 | 0.7732→0.7781 | 0.245→0.245 |
+| BGE | block | bootstrap_balanced | 212.0 | 227.3 | -15.3 [-21.4,-9.2] | 1/0/9 | 0.510→0.447 | 0.8205→0.8222 | 0.383→0.423 |
+| BGE | lowrank | platt_quantile | 202.0 | 195.8 | +6.2 [+3.2,+9.0] | 9/0/1 | 0.595→0.535 | 0.7732→0.7792 | 0.245→0.245 |
+| BGE | lowrank | bootstrap_balanced | 212.0 | 219.0 | -7.0 [-11.7,-2.3] | 1/0/9 | 0.510→0.425 | 0.8205→0.8268 | 0.383→0.415 |
+
+**表 18.3** STS16 Platt 概率校准与 EM 先验估计（baseline→final）；真实 test
+positive 率为 0.320。
+
+| 模型 | 方法 | 规则 | Brier | ECE | EM 估计先验 π |
+|---|---|---|---|---|---:|
+| L6 | block | platt_train | 0.1337→0.1259 | 0.0738→0.0509 | — |
+| L6 | block | platt_em_prior | 0.1329→0.1226 | 0.0704→0.0287 | 0.250→0.308 |
+| L6 | lowrank | platt_train | 0.1337→0.1334 | 0.0738→0.1136 | — |
+| L6 | lowrank | platt_em_prior | 0.1329→0.1377 | 0.0704→0.1204 | 0.250→0.361 |
+| L12 | block | platt_train | 0.1373→0.1258 | 0.0870→0.0565 | — |
+| L12 | block | platt_em_prior | 0.1421→0.1229 | 0.1032→0.0369 | 0.217→0.297 |
+| L12 | lowrank | platt_train | 0.1373→0.1349 | 0.0870→0.1170 | — |
+| L12 | lowrank | platt_em_prior | 0.1421→0.1382 | 0.1032→0.1226 | 0.217→0.353 |
+| BGE | block | platt_train | 0.1205→0.1141 | 0.0639→0.0317 | — |
+| BGE | block | platt_em_prior | 0.1177→0.1139 | 0.0477→0.0296 | 0.277→0.345 |
+| BGE | lowrank | platt_train | 0.1205→0.1343 | 0.0639→0.1130 | — |
+| BGE | lowrank | platt_em_prior | 0.1177→0.1415 | 0.0477→0.1216 | 0.277→0.391 |
+
+- **预注册主假设只得到弱确认**：`fixed_0.5` 在六个 model×method 组合中
+  raw wrong 降幅方向全部为正，但幅度远小于 STS14/STS15：L6 `+5.5`（block，
+  8/0/2，p=0.1094）与 `+18.2`（lowrank，10/0/0，p=0.00195）；L12 `+10.2`
+  （block，8/1/1，p=0.03906）与 `+23.4`（lowrank，10/0/0，p=0.00195）；
+  BGE `+25.1`（block）与 `+25.2`（lowrank，均 10/0/0，p=0.00195）。也就是说
+  lowrank 与 BGE 两方法各自 10/10 seed 改善，但 MiniLM 的 block 在 STS16 上
+  seed 级符号检验不显著（L6 p=0.1094），不能把 STS14/STS15 的 10/10 幅度直接
+  外推到新数据集。STS16 baseline wrong 仅 207–215/1,186（约 17.5%–18.1%），
+  比 STS14/STS15 的 baseline 错误率更低，剩余改善空间也更小（§18.2 表 18.1）。
+- **fixed 0.5 的 balanced accuracy 在 STS16 没有改善**：六个组合中五组 final
+  balanced accuracy 低于 baseline（L6 block 0.8027→0.7950、L6 lowrank
+  0.8027→0.7985、L12 block 0.7962→0.7955、BGE block 0.8242→0.8196、BGE
+  lowrank 0.8242→0.8072），仅 L12 lowrank 微升（0.7962→0.7983）。编辑后
+  fixed 0.5 的预测 positive 率从 baseline 的 0.326–0.399 降到 0.275–0.329，
+  而真实正例率是 0.320；BGE block 的 final positive 率 0.329 已接近目标先验，
+  但 balanced accuracy 仍略降，说明“raw wrong 改善”与“balanced accuracy
+  改善”在未触碰 STS16 上继续分离。
+- **balanced 阈值提高 balanced accuracy 但以 raw wrong 为代价**：
+  `train_balanced` 六个组合 final balanced accuracy 均高于 fixed 0.5
+  （0.8128/0.8250/0.8154/0.8248/0.8223/0.8268 vs 0.7950/0.7985/0.7955/
+  0.7983/0.8196/0.8072），但 raw wrong 变化在 block 为负
+  （L6 −2.2，4/0/6；L12 +1.5，6/0/4；BGE −3.0，4/1/5），即使 lowrank 为正
+  （+22.6/+18.5/+5.0）也低于同组 fixed 0.5 的 final wrong（例如 BGE lowrank
+  219.0 vs 189.8）。它把预测 positive 率抬高到 0.39–0.42（高于真实 0.320），
+  用更多假阳性换召回，因而不能同时满足两种指标。`train_wrong` 同样未击败
+  fixed 0.5：虽然其自身 baseline 较差、final balanced accuracy 可升到
+  0.7734–0.8247，但六组 final wrong（190.9–206.3）均高于同组 fixed 0.5 的
+  final wrong（188.8–202.8）。
+- **两条新增先验稳健规则未解决先验漂移**：`platt_quantile` 将目标预测正例率
+  强制为 train 的 24.5%，六组预测正例率均为 0.245，raw wrong 改善仅
+  +5.1–+21.4，final balanced accuracy（0.7681–0.7811）六组均低于 fixed 0.5
+  与 `train_balanced`；说明只用 train 先验做分位匹配在目标先验更高（32.0%）
+  时系统性少报正例。`bootstrap_balanced` 的 final balanced accuracy 与
+  `train_balanced` 接近（0.8129–0.8268），但 raw wrong 在 block 三组均退化
+  （L6 −5.4、L12 −1.8、BGE −15.3，BGE 仅 1/10 seed 改善），BGE lowrank 也
+  退化 −7.0（1/10）；bootstrap 平滑没有修复目标分布漂移下的工作点问题。
+- **校准与 EM 在 STS16 呈现不同图景**：`platt_train` 的 final Brier 在 L6
+  block（0.1337→0.1259）、L6 lowrank（0.1337→0.1334）、L12 block
+  （0.1373→0.1258）、L12 lowrank（0.1373→0.1349）与 BGE block
+  （0.1205→0.1141）改善，仅 BGE lowrank 变差（0.1205→0.1343）；ECE 则在
+  三个 block 改善（0.0738→0.0509、0.0870→0.0565、0.0639→0.0317）、三个
+  lowrank 变差（0.0738→0.1136、0.0870→0.1170、0.0639→0.1130），与 §15–§17
+  的 “block ECE 改善、lowrank 变差” 模式一致。EM 估计先验在 STS16 不再像
+  STS14/STS15 那样严重低估：block final 估计 0.297–0.345 接近真实 0.320，
+  但 lowrank final 估计 0.353–0.391 反而高于目标，BGE lowrank 因此退化
+  −6.9（2/1/7，p=0.1797）且 ECE 从 0.0477 恶化到 0.1216；EM 的 baseline
+  阈值较高（0.588–0.607）使 baseline wrong 偏低，单看 delta 容易把“baseline
+  被推偏后的回升”误读为校准收益（§18.2 表 18.3）。
+
+### 18.3 边界
+
+STS16 是唯一未触碰外部集，但 1,186 对样本量较小、baseline 错误率仅约
+17.5%–18.1%，且三个预训练编码器是否在预训练语料中接触过 STS16 文本未审计；
+不能据此外推为跨领域或通用泛化已解决。固定 0.5 的 raw wrong 收益在 lowrank 与
+BGE 上 10/10 seed 复现，但在 MiniLM block 上仅 8/10 seed 且符号检验不显著
+（L6 p=0.1094），balanced accuracy 六组均未稳定提高（五降一微升）；新增两条
+train-only 规则 `platt_quantile` 与 `bootstrap_balanced` 均未同时改善 raw
+wrong 与 balanced accuracy，阈值先验漂移仍是未解决缺口。本节未对七条规则做
+多重比较校正，§19 的逐对审计只覆盖 STS14/STS15 已有的 3 模型×2 方法×10 seeds
+run，不包含 STS16；后续若把 STS16 纳入主家族，需要另行预注册逐对检验与 FWER。
+
+## 19. 逐对显著性与多重比较闭环协议
+
+本节复用已冻结的 3 个模型 × STS14/STS15 × block/lowrank × 10 seeds 共 120 个
+run（§15–§17），不新增训练、不回改任何编辑或阈值；只对保存的
+`threshold_sweep.pair_scores` 做逐对统计审计，补齐 §14.4/§16.3/§17.3 指出的
+“只有 seed 级符号检验、没有逐对 McNemar 与 FWER 校正”缺口。
+
+- **逐对检验**：对每个 model×dataset×method×rule 组合，读取每个 seed 的
+  baseline/final 精确平方阈值预测，对每一对样本计算 10 seed 平均正确率变化；
+  主检验为以 pair 为重抽样单位的符号翻转置换检验（20,000 次、固定 seed 1901）
+  检验平均 wrong 降幅是否为零，同时给按 pair 的 20,000 次 cluster bootstrap
+  95% CI。辅以每个 seed 内的精确 McNemar 检验（只计 discordant pair），报告
+  10 个 seed 的 p 最小值/中位数/最大值与 p<0.05 的 seed 数，以及把 10 seed
+  discordant 计数合并后的描述性 McNemar p（明确其 pair 不独立）。
+- **多重比较家族**：主家族为 `fixed_0.5` 下 3 模型×2 数据集×2 方法共 12 个
+  pair-level 置换检验 p，报告 Holm 与 BH 校正；次家族为全部 5 条规则×12 组合
+  共 60 个检验，报告 BH/Holm 与通过数。所有 p 值使用同一置换抽样数，未通过
+  校正的结果不得写成显著。
+- **跨模型配对比较**：同一数据集、同一方法与同一 seed 下，把两模型的
+  `improvement = baseline wrong - final wrong` 配对，对 3 个模型对×2 数据集×
+  2 方法=12 个比较做精确配对符号翻转（2^10 种符号、双侧）检验改善量之差是否
+  为零，并报 Holm 校正；该检验衡量“哪个模型 raw wrong 改善更大”，不检验
+  balanced accuracy 或最终精度排序，不能据此声称某模型整体更好。
+- **边界**：两套数据集标签已暴露；pair-level 置换把 10 seed 平均后的 pair 当
+  独立单位，条件于固定 10 seed，未做 seed 内层次重抽样；McNemar 合并 p 仅作
+  描述，不进入主家族；本审计仍限单层 query、两种结构和已冻结工作点。
+
+### 19.2 结果
+
+**表 19.1** `fixed_0.5` 下 12 组 pair-level 显著性审计（20,000 次符号翻转置换与
+20,000 次 pair cluster bootstrap，固定 seed 1901/1902）。`Δwrong` 为 10-seed
+均值；`改/退/平` 为 10-seed 平均后 pair 改善/退化/不变的对数；CI 与置换 p 为
+pair 为单位的读数；`McNemar 中位` 为 10 个 seed 内精确 McNemar p 的中位数，
+`p<0.05` 为 10 个 seed 中显著的个数；最后两列为 10-seed 合并的 discordant
+`b/c`（baseline wrong→final right / baseline right→final wrong），仅作描述。
+
+| 模型 | 数据集 | 方法 | Δwrong | 改/退/平 pair | pair CI | 置换 p | Holm p | McNemar 中位 | p<0.05 | 合并 b/c |
+|---|---|---|---:|---:|---|---:|---:|---:|---:|---:|
+| L6 | STS14 | block | +118.1 | 483/389/2878 | [+0.023,+0.040] | 0.00005 | 0.00060 | 6.45e-09 | 10/10 | 2562/1381 |
+| L6 | STS14 | lowrank | +340.4 | 682/480/2588 | [+0.079,+0.103] | 0.00005 | 0.00060 | 7.22e-41 | 10/10 | 5061/1657 |
+| L6 | STS15 | block | +33.9 | 237/245/2518 | [+0.004,+0.019] | 0.00385 | 0.00385 | 0.0156 | 7/10 | 1222/883 |
+| L6 | STS15 | lowrank | +106.6 | 331/335/2334 | [+0.026,+0.045] | 0.00005 | 0.00060 | 6.22e-09 | 10/10 | 2185/1119 |
+| L12 | STS14 | block | +148.8 | 516/392/2842 | [+0.031,+0.048] | 0.00005 | 0.00060 | 5.15e-14 | 10/10 | 2795/1307 |
+| L12 | STS14 | lowrank | +350.4 | 703/490/2557 | [+0.081,+0.106] | 0.00005 | 0.00060 | 2.22e-41 | 10/10 | 5237/1733 |
+| L12 | STS15 | block | +46.9 | 266/249/2485 | [+0.008,+0.023] | 0.00020 | 0.00060 | 0.00127 | 10/10 | 1313/844 |
+| L12 | STS15 | lowrank | +131.5 | 369/324/2307 | [+0.034,+0.054] | 0.00005 | 0.00060 | 1.24e-13 | 10/10 | 2293/978 |
+| BGE | STS14 | block | +117.2 | 479/383/2888 | [+0.021,+0.042] | 0.00005 | 0.00060 | 3.22e-07 | 10/10 | 3118/1946 |
+| BGE | STS14 | lowrank | +291.8 | 679/600/2471 | [+0.065,+0.091] | 0.00005 | 0.00060 | 2.73e-25 | 10/10 | 5345/2427 |
+| BGE | STS15 | block | +109.7 | 294/197/2509 | [+0.026,+0.047] | 0.00005 | 0.00060 | 9.40e-10 | 10/10 | 2068/971 |
+| BGE | STS15 | lowrank | +166.4 | 374/311/2315 | [+0.044,+0.067] | 0.00005 | 0.00060 | 2.58e-17 | 10/10 | 2797/1133 |
+
+- **十二个 `fixed_0.5` 主检验全部通过 Holm 校正**：pair-level 置换 p 最大为
+  L6/STS15/block 的 0.00385，其余 11 组为 0.00005–0.00020（20,000 次抽样的
+  分辨率下限附近），12 个 Holm p 最大 0.00385、其余 11 个为 0.00060；12 组
+  pair cluster bootstrap 95% CI 均不含 0（§19.2 表 19.1）。
+- **逐 seed McNemar 与 pair 幅度检验方向一致但有细节差异**：12 组中 11 组
+  10 个 seed 的精确 McNemar p 均小于 0.05；唯一例外是 L6/STS15/block
+  （7/10 个 seed p<0.05，中位 p=0.0156），与该组 seed 级符号检验 7/10
+  （p=0.3438，§15.2）相同，说明其收益弱于其他 11 组。另一方面，L6/STS15/block
+  与 L6/STS15/lowrank 的改善 pair 数略少于退化 pair 数（237/245、331/335），
+  但平均 wrong 降幅仍显著为正（+33.9/+106.6；pair CI [+0.004,+0.019] /
+  [+0.026,+0.045]），说明 pair 幅度检验捕捉到了“少数大改善抵消多数小退化”，
+  但不能把它解释成多数样本都获益。
+- **全部 5 规则×12 组次家族**：60 个 pair-level 置换检验做多重比较后，Holm
+  显著 57/60、BH 显著 58/60；Holm 未通过的 3 个为 L6/STS15/block 的
+  `train_wrong`（p=0.0182，Holm=0.0546，BH=0.0188）、`train_balanced`
+  （p=0.0748，Holm=0.1497）与 L12/STS15/block 的 `train_balanced`
+  （p=0.1416，Holm=0.1497）。即 STS15 block 上不同阈值规则噪声较大，不能只看
+  seed 均值就把该组合的每条规则都写成显著。
+- **跨模型配对改善差（`fixed_0.5`，10 seed 精确配对符号翻转）**：L12 相对 L6
+  在 STS14 block（−30.7，p=0.0020，Holm=0.0234）、STS15 block（−13.0，
+  p=0.0078，Holm=0.0234）与 STS15 lowrank（−24.9，p=0.0020，Holm=0.0234）
+  的 wrong 降幅更大，STS14 lowrank（−10.0，p=0.1113，Holm=0.2227）不显著；
+  L6 相对 BGE 在 STS14 lowrank 改善更大（+48.6，Holm=0.0234），但在 STS15
+  block 与 lowrank 更小（−75.8/−59.8，均 Holm=0.0234），STS14 block 无差
+  （+0.9，Holm=0.8672）；L12 相对 BGE 在 STS14 block/lowrank 更大
+  （+31.6/+58.6）而在 STS15 block/lowrank 更小（−62.8/−34.9），四组比较全部
+  通过 Holm（Holm=0.0234）。这些结果说明 raw wrong 降幅的模型排序随数据集和
+  方法翻转，不能写成某个模型整体更优；balanced accuracy 与最终精度排序不在
+  本检验范围内。
+
+### 19.3 边界
+
+本审计只复算已有 120 个 run 的逐对预测，没有新增训练、没有重新选阈值，也没有
+改变 §15–§17 的冻结规则。pair-level 置换把 10 seed 平均后的 pair 视为抽样单位，
+条件于固定 10 个 seed，未做 seed 内层次重抽样；20,000 次 Monte Carlo 的最小
+可报 p 约为 0.00005，不能把 12 个 p=0.00005 理解为同一个真实精度。合并
+discordant 的 McNemar p 忽略了同名 pair 跨 seed 的重复，只作描述、不用于
+多重比较结论。跨模型配对只检验 `fixed_0.5` raw wrong 改善差，不检验
+balanced accuracy、Brier/ECE 或最终精度，不能据此声称某一模型整体更好；所有
+数据集标签此前已暴露，且仍限于单层 query 与 block/lowrank 两种结构方法。
+
+## 20. 同模型 BGE pooling 消融预注册协议
+
+§17.2 的 BGE 结果使用官方 CLS pooling，但未单独分离“模型家族”和“pooling
+方式”两个因素。本节在同一模型 `BAAI/bge-small-en-v1.5`、同一
+`encoder.layer.0.attention.self.query.weight` 之外的所有设置与 §17 一致的前提
+下，只把 pool 方式从 CLS 换成 mean（attention mask 加权平均 + L2 normalize），
+以检验 §17 观察到的 fixed 0.5 raw wrong 改善与 balanced accuracy 偏离是否依赖
+CLS。
+
+- 数据、query 层、block/lowrank、10 seeds、61 点网格、五条阈值规则与 §17.1
+  完全相同；mean embedding 用既有 `export_sts_embeddings.py`（mean pooling + L2）
+  重新导出 STS14/STS15 test 与官方 STS-B train，写到独立
+  `cross_family_bge_mean/`，运行产物写到 `exp_cross_family_bge_mean/`，均不入仓。
+- 主比较为同数据集、同方法下 CLS 与 mean 的 10-seed 配对改善差
+  （δ_CLS − δ_mean），报告精确配对符号翻转 p（2^10 符号、双侧）与 bootstrap
+  95% CI；同时并排报 fixed 0.5 raw wrong、balanced accuracy、预测 positive 率，
+  以及五条规则全表。多重比较按数据集×方法 4 组做 Holm 校正。
+- 边界：仅一个模型、单层 layer 0 query、两种结构方法、STS14/STS15（标签已在
+  §15–§17 暴露）；只分离同模型 mean/CLS，不改模型权重或结构参数化，不把结果
+  外推为所有模型 pooling 的普遍规律。
+
+### 20.2 结果
+
+BGE mean 导出与 §17 使用同一三份数据：STS14 test 3,750 对（positive 1,110）、
+STS15 test 3,000 对（positive 681）、STS-B train 5,749 对（positive 1,406），
+`dim=384`；40 个 run 全部完成。下面 CLS 列即 §17.2 的已冻结结果，mean 列为
+本次同模型 mean pooling 消融结果。
+
+**表 20.1** `fixed_0.5` 下 BGE 同模型 CLS 与 mean pooling 的对比（列义同表 18.1）。
+
+| 数据集/方法 | pooling | base wrong | final wrong | Δ [95% CI] | 胜/平/负 | bal acc | 预测正例率 |
+|---|---|---:|---:|---|---:|---|---|
+| sts14/block | CLS | 833.0 | 715.8 | +117.2 [+110.5,+124.4] | 10/0/0 | 0.7817→0.7591 | 0.394→0.272 |
+| sts14/block | MEAN | 938.0 | 756.0 | +182.0 [+177.2,+187.2] | 10/0/0 | 0.7741→0.7601 | 0.447→0.300 |
+| sts14/lowrank | CLS | 833.0 | 541.2 | +291.8 [+284.5,+299.5] | 10/0/0 | 0.7817→0.7849 | 0.394→0.210 |
+| sts14/lowrank | MEAN | 938.0 | 572.9 | +365.1 [+356.3,+373.5] | 10/0/0 | 0.7741→0.7784 | 0.447→0.218 |
+| sts15/block | CLS | 470.0 | 360.3 | +109.7 [+104.0,+116.0] | 10/0/0 | 0.8292→0.8057 | 0.294→0.197 |
+| sts15/block | MEAN | 514.0 | 359.5 | +154.5 [+149.0,+159.5] | 10/0/0 | 0.8399→0.8224 | 0.335→0.218 |
+| sts15/lowrank | CLS | 470.0 | 303.6 | +166.4 [+156.7,+174.2] | 10/0/0 | 0.8292→0.8188 | 0.294→0.179 |
+| sts15/lowrank | MEAN | 514.0 | 306.9 | +207.1 [+202.7,+211.4] | 10/0/0 | 0.8399→0.8214 | 0.335→0.185 |
+
+**表 20.2** `fixed_0.5` 同数据集、同方法、同 seed 的配对改善差
+`δ_CLS − δ_mean`（10-seed 均值、bootstrap 95% CI、胜/平/负 seed 数、精确配对
+符号翻转 p）。
+
+| 数据集/方法 | δ_CLS−δ_mean [95% CI] | 正/负/零 | p |
+|---|---:|---:|---:|
+| sts14/block | -64.8 [-72.4,-56.1] | 0/10/0 | 0.00195 |
+| sts14/lowrank | -73.3 [-86.1,-59.6] | 0/10/0 | 0.00195 |
+| sts15/block | -44.8 [-52.5,-35.1] | 0/10/0 | 0.00195 |
+| sts15/lowrank | -40.7 [-48.9,-33.2] | 0/10/0 | 0.00195 |
+
+**表 20.3** 其余四条规则 CLS/mean 并排对比（配对改善均值、bootstrap 95% CI、
+胜/平/负 seed 数、final balanced accuracy）。
+
+| 数据集/方法 | 规则 | CLS Δ [95% CI] | CLS 胜/平/负 | CLS final bal | mean Δ [95% CI] | mean 胜/平/负 | mean final bal |
+|---|---|---:|---:|---:|---:|---:|---:|
+| sts14/block | train_wrong | +80.4 [+74.3,+87.5] | 10/0/0 | 0.7169 | +33.1 [+26.5,+39.6] | 10/0/0 | 0.7083 |
+| sts14/block | train_balanced | +97.4 [+70.4,+116.9] | 9/0/1 | 0.7920 | +12.9 [-3.0,+30.3] | 5/1/4 | 0.7865 |
+| sts14/block | platt_train | +55.2 [+51.0,+59.8] | 10/0/0 | 0.7177 | +32.6 [+25.9,+39.5] | 10/0/0 | 0.7020 |
+| sts14/block | platt_em_prior | +97.2 [+93.9,+100.7] | 10/0/0 | 0.7145 | +62.3 [+55.7,+69.3] | 10/0/0 | 0.6986 |
+| sts14/lowrank | train_wrong | +321.5 [+310.3,+332.9] | 10/0/0 | 0.8331 | +265.4 [+255.5,+275.2] | 10/0/0 | 0.8215 |
+| sts14/lowrank | train_balanced | +353.5 [+340.7,+365.9] | 10/0/0 | 0.8499 | +272.6 [+258.8,+285.1] | 10/0/0 | 0.8409 |
+| sts14/lowrank | platt_train | +293.6 [+280.7,+306.0] | 10/0/0 | 0.8313 | +270.1 [+260.5,+279.9] | 10/0/0 | 0.8161 |
+| sts14/lowrank | platt_em_prior | +338.1 [+323.5,+352.0] | 10/0/0 | 0.8358 | +305.7 [+294.9,+316.7] | 10/0/0 | 0.8234 |
+| sts15/block | train_wrong | +40.7 [+34.5,+46.3] | 10/0/0 | 0.7667 | +13.8 [+6.4,+20.7] | 9/0/1 | 0.7619 |
+| sts15/block | train_balanced | +67.0 [+53.5,+77.3] | 10/0/0 | 0.8391 | +21.8 [+11.7,+32.7] | 9/0/1 | 0.8460 |
+| sts15/block | platt_train | +30.5 [+25.4,+35.1] | 10/0/0 | 0.7672 | +17.7 [+15.1,+20.6] | 10/0/0 | 0.7586 |
+| sts15/block | platt_em_prior | +53.9 [+49.7,+58.4] | 10/0/0 | 0.6872 | +48.5 [+42.9,+54.6] | 10/0/0 | 0.6726 |
+| sts15/lowrank | train_wrong | +113.9 [+104.0,+121.3] | 10/0/0 | 0.8601 | +100.1 [+93.2,+107.5] | 10/0/0 | 0.8581 |
+| sts15/lowrank | train_balanced | +153.3 [+146.8,+160.9] | 10/0/0 | 0.8789 | +109.0 [+95.5,+122.1] | 10/0/0 | 0.8748 |
+| sts15/lowrank | platt_train | +105.1 [+97.1,+112.0] | 10/0/0 | 0.8594 | +109.0 [+102.7,+115.8] | 10/0/0 | 0.8547 |
+| sts15/lowrank | platt_em_prior | +205.3 [+197.2,+212.0] | 10/0/0 | 0.8568 | +216.4 [+209.3,+223.8] | 10/0/0 | 0.8500 |
+
+- **mean pooling 的 `fixed_0.5` 改善幅度更大，但主要是 baseline 更难**：同模型
+  换 mean 后 baseline wrong 升高（STS14 833→938，STS15 470→514），baseline
+  预测 positive 率也更高（0.394→0.447、0.294→0.335）。结果 mean 的 10-seed
+  raw wrong 改善在四组均大于 CLS（+182.0/+365.1/+154.5/+207.1 vs
+  +117.2/+291.8/+109.7/+166.4；配对差 δ_CLS−δ_mean 为 −64.8/−73.3/−44.8/
+  −40.7，四组均 0/10/0 且精确配对 p=0.00195，Holm=0.0078，§20.2 表 20.1–20.2）。
+  但 mean 的 final wrong 只在 STS15 block 略低于 CLS（359.5 vs 360.3），其余
+  三组高于 CLS（756.0 vs 715.8、572.9 vs 541.2、306.9 vs 303.6）；“改善量更大”
+  主要来自更差的 baseline，不能据此声称 mean pooling 本身更优。
+- **两种 pooling 都复现 fixed 0.5 的 balanced accuracy 偏离**：mean 的
+  balanced accuracy 同样是三组下降、一组微升（STS14 block 0.7741→0.7601、
+  STS14 lowrank 0.7741→0.7784、STS15 block 0.8399→0.8224、STS15 lowrank
+  0.8399→0.8214），与 §17.2 CLS 的“三降一微升”一致；final 预测 positive 率
+  均从偏高降到目标先验附近或以下（mean final 0.300/0.218/0.218/0.185，
+  CLS final 0.272/0.210/0.197/0.179；STS14 真实 0.296、STS15 真实 0.227）。
+  因此 §17.2 的“raw wrong 改善与 balanced accuracy 脱钩”不是 CLS 独有，
+  而是两种 pooling 都出现。
+- **其余四条规则的质量排序大体同向但并非逐项相同**：`train_balanced` 在
+  mean 下除 STS15 block（+21.8，9/0/1）外，STS14 block 仅 +12.9（5/1/4，
+  CI [−3.0,+30.3]），STS15 lowrank +109.0；final balanced accuracy 仍高于同
+  pooling 的 fixed 0.5，代价是 raw wrong 低于 CLS 的 `train_balanced`。
+  `platt_train` 在 STS15 lowrank mean 略高于 CLS（+109.0 vs +105.1），
+  `platt_em_prior` 在 STS15 lowrank mean 也略高于 CLS（+216.4 vs +205.3），
+  其余组合 CLS 的配对改善更大；EM 在两种 pooling 下都仍把 baseline 阈值推高
+  并随后回调，仍不能当作先验校准已解决（§20.2 表 20.3）。
+
+### 20.3 边界
+
+本节只分离同一 `BAAI/bge-small-en-v1.5` 模型的 mean 与 CLS pooling，数据仍为
+STS14/STS15（标签已在 §15–§17 暴露），只测 layer 0 单层 query 与 block/lowrank
+两种结构方法，10 seed 的精确配对符号检验最小 p 为 0.00195；未测其他 pooling
+（如 max、weighted mean）、其他层或多层联合、其他模型家族或未触碰 STS16。
+结论是 §17.2 的 BGE CLS 方向与 balanced accuracy 偏离在 mean pooling 下同样
+存在，而 fixed 0.5 raw wrong 改善的绝对量受 pooling 对应的 baseline 难度影响，
+不能把 CLS 或 mean 中任一者写成普遍更优；balanced accuracy 与 raw wrong 的
+工作点冲突仍需按目标先验另行解决。
+
+
+## 21. 类别均衡结构编辑探索：positive 配对加权（探索性）
+
+§18–§20 显示阈值规则无法同时保住 raw wrong 与 balanced accuracy：fixed 0.5 上
+编辑后的 balanced accuracy 在 STS16 六组中五降一微升，而 `train_balanced` 类规则
+提高 balanced accuracy 时又抬高 raw wrong。一个直接的结构侧解释是：block/lowrank
+的连续松弛对称 margin loss 对全部 train 配对等权，而官方 STS-B train 的 positive
+比例只有 24.5%，负例在总损失中占约 75.5%，编辑可能偏向多数负例。
+
+- **干预**：给 block/lowrank 的 `pair_grads` 增加 `--positive-weight w`，只把
+  positive 配对的损失与梯度权重乘以 w，并按两类总权重归一化（等价于 w=1 时
+  退回原损失）；其余训练超参、数据、seed、网格、结构参数全部保持 §18 冻结值。
+  主设置取 `w = n_neg / n_pos = 4343/1406 ≈ 3.088905`，使 train 两类总权重
+  相等；同时记录 `positive_weight` 与 weighted `initial_loss/final_loss`。
+- **评估**：在 STS16 上运行 3 个模型（L6/L12/BGE）× block/lowrank × 10 seeds
+  共 60 个加权 run，与 §18 已冻结的同 seed 未加权 run 做配对比较。主读数仍是
+  `fixed_0.5` 的 final wrong 与 balanced accuracy；次读数报预测 positive 率、
+  `train_balanced`/`platt_train` 等规则及 final threshold。所有规则只从模型输出
+  重算，不读目标标签做阈值选择。
+- **假设**：若 balanced accuracy 下降主要来自损失类别不均衡，则加权编辑应在
+  不显著损害 raw wrong 的前提下提高 final balanced accuracy，使 fixed 0.5 的
+  `wrong` 与 `balanced accuracy` 不再必然反向；若加权只改善其中一项或两项都
+  不变，则说明瓶颈不是损失权重而是三值低秩参数化/量化本身。
+- **披露与边界**：STS16 标签已在 §18 暴露；在批量运行前，seed 7 的单 seed 试点
+  （L6 block、L6 lowrank、BGE block）结果已被查看，因此本节是探索性复核而非
+  新的未触碰预注册确认，只报告完整 10-seed 结果，不据单 seed 试点选规则。
+  只测一个正权重 3.0889、一个数据集、单层 layer 0 query；不扫描其他权重或
+  focal/其他损失。
+
+### 21.1 结果（60 个加权 run，与 §18 同 seed 未加权配对）
+
+表 21.1 的 `Δwrong = 未加权 final − 加权 final`（正数表示加权更好），
+`Δbal = 加权 final − 未加权 final`；CI 与符号检验均为 10 seed 配对。
+
+| 模型/方法 | baseline wrong | 未加权 final | 加权 final | Δwrong（95% CI, p, 胜/平/负） | baseline bal | 未加权 bal | 加权 bal | Δbal（95% CI, p, 胜/平/负） | 加权 positive 率 |
+|---|---:|---:|---:|---|---:|---:|---:|---|---:|
+| L6 block | 207.0 | 201.5 | 202.1 | −0.6（[−5.0,+3.5], p=1.000, 5/1/4） | 0.8027 | 0.7950 | 0.7966 | +0.0016（[−0.0024,+0.0055], p=1.000, 5/0/5） | 0.302 |
+| L6 lowrank | 207.0 | 188.8 | 185.5 | +3.3（[+0.7,+5.9], p=0.1797, 7/1/2） | 0.8027 | 0.7985 | 0.8042 | +0.0057（[+0.0030,+0.0083], p=0.0215, 9/0/1） | 0.281 |
+| L12 block | 213.0 | 202.8 | 200.3 | +2.5（[−1.9,+7.0], p=0.7539, 6/0/4） | 0.7962 | 0.7955 | 0.7986 | +0.0031（[−0.0010,+0.0072], p=0.7539, 6/0/4） | 0.302 |
+| L12 lowrank | 213.0 | 189.6 | 185.3 | +4.3（[−1.0,+9.9], p=0.7539, 6/0/4） | 0.7962 | 0.7983 | 0.8031 | +0.0048（[−0.0012,+0.0107], p=0.3438, 7/0/3） | 0.278 |
+| BGE block | 215.0 | 189.9 | 189.4 | +0.5（[−3.5,+4.7], p=1.000, 5/0/5） | 0.8242 | 0.8196 | 0.8198 | +0.0002（[−0.0036,+0.0042], p=0.7539, 6/0/4） | 0.328 |
+| BGE lowrank | 215.0 | 189.8 | 181.8 | +8.0（[+3.6,+12.6], p=0.1094, 8/0/2） | 0.8242 | 0.8072 | 0.8157 | +0.0085（[+0.0040,+0.0134], p=0.0215, 9/0/1） | 0.300 |
+
+- **lowrank 方向一致、量级小、block 基本无效**：加权后 lowrank 在三模型上
+  fixed 0.5 的 final wrong 均降低（+3.3/+4.3/+8.0），同时 balanced accuracy
+  均提高（+0.0057/+0.0048/+0.0085），L6 与 BGE 的 balanced CI 不含 0 且符号
+  9/10（p=0.0215）；block 的 wrong 仅 +2.5/+0.5 或 −0.6，balanced 仅
+  +0.0031/+0.0002/+0.0016，不能认为加权对 block 有效。加权后 positive 率
+  几乎不变（0.302/0.281/0.302/0.278/0.328/0.300），因此 balanced 改善不是
+  工作点漂移，而是两类错误更均衡。
+- **仍未消除“相对 baseline”的 balanced 损失**：加权 lowrank 使 L6/L12 的
+  final balanced accuracy 由低于/接近 baseline 转为高于 baseline
+  （0.8042 vs 0.8027、0.8031 vs 0.7962），但 BGE 加权 lowrank 0.8157 仍低于
+  baseline 0.8242（BGE block 0.8198 也低于 0.8242），L6 block 0.7966 仍低于
+  0.8027。即类别加权能缓解但不能普遍解决 work-point 冲突。
+- **加权后 `train_balanced` 的 raw wrong 改善更大但绝对 wrong 仍高**：
+  lowrank 三模型配对 Δwrong 为 +14.9（L6，10/10，p=0.00195）、+7.9（L12，
+  8/10）、+19.5（BGE，10/10），同时 balanced 变化 +0.0013/−0.0003/+0.0051；
+  但这些规则的 final wrong 仍显著高于 fixed 0.5（如 BGE lowrank 199.5 vs
+  181.8），阈值规则本身的工作点代价没有因加权消失。`platt_train` 在 BGE
+  lowrank 加权后 +12.7（10/10）但 balanced −0.0050（相对未加权），方向不稳定。
+- **与 §18 未加权结果对照**：§18 的 STS16 fixed 0.5 raw wrong 改善在 lowrank
+  上本来最大（+18.2/+23.4/+25.2），加权又在其上追加了 +3.3/+4.3/+8.0 的小幅
+  改善；因此 STS16 的泛化缺口主要不在“损失把负例权重放太大”这一项，低秩
+  参数化/量化与单层结构容量仍是主瓶颈。
+
+### 21.2 边界
+
+本节仍是探索性复核（STS16 已暴露且 seed 7 单点试点提前看过），只测 STS16、
+一个正权重 3.0889、单层 layer 0 query、三模型 block/lowrank 各 10 seeds；未做
+其他权重、focal loss、类别平衡采样、多层联合或 STS14/STS15 回测，未做多重
+比较校正（6 组主读数只报逐组配对 CI/符号检验，最小可达 p=0.00195），不能把
+“加权 lowrank 有效”写成跨数据集/跨参数化的一般规律。
+
+## 22. 层源扫描探索：同模型其他 layer 的 query 矩阵（探索性）
+
+§15–§20 的所有结构编辑都固定编辑 `encoder.layer.0.attention.self.query.weight`。
+在扩展为多层联合编辑之前，先检验 layer 0 的结论是否依赖于层源选择：只把
+`--query` 换成同一模型其他层的 384×384 query 矩阵，其余数据、方法、seed、网格
+与超参不变。
+
+- **干预与评估**：在 `all-MiniLM-L6-v2` 的 STS16 数据上，对 layer 1/3/5 的
+  `encoder.layer.k.attention.self.query.weight` 运行 block（G=4,r=8）10 seeds，
+  与 §18 的 layer 0 block 汇总同 seed 配对；主读数为 fixed 0.5 的 final wrong、
+  balanced accuracy 与预测 positive 率，次读数为五条阈值规则是否同向。每个
+  layer 的 query 矩阵仍按既有 `to_layer()` 三值化，不重新训练或选择层。
+- **假设**：若 layer 1/3/5 的 raw wrong 改善方向与 layer 0 同样为正但幅度随层
+  波动，则 layer 0 不是唯一可编辑层源，多层联合有扩展价值；若其他层普遍退化，
+  则单层 query 层的选择本身是当前结果的关键条件。
+- **边界**：只测 L6 block 与 STS16（已暴露、探索性），不是多层联合编辑；未测
+  L12/BGE 的层源或其他层秩/块大小。
+
+### 22.1 结果（L6 block，层 0/1/3/5，各 10 seeds）
+
+表 22.1 中 layer 0 直接复用 §18 的冻结汇总做参照，layer 1/3/5 各为 10 个新 run；
+`Δwrong = baseline − final`，`w/t/l` 为改善/平/变差 seed 数，CI 与符号检验同 §21。
+
+| layer | baseline wrong | final wrong | Δwrong（95% CI, p, w/t/l） | baseline bal | final bal | final positive 率 |
+|---|---:|---:|---|---:|---:|---:|
+| 0（§18 参照） | 207.0 | 201.5 | +5.5（[+2.3,+8.2], p=0.1094, 8/0/2） | 0.8027 | 0.7950 | 0.296 |
+| 1 | 205.0 | 201.3 | +3.7（[+0.8,+6.7], p=0.5078, 6/1/3） | 0.7949 | 0.7913 | 0.287 |
+| 3 | 215.0 | 202.9 | +12.1（[+8.7,+15.6], p=0.00195, 10/0/0） | 0.7915 | 0.7948 | 0.299 |
+| 5 | 199.0 | 194.8 | +4.2（[+1.9,+6.3], p=0.0391, 8/1/1） | 0.8056 | 0.8010 | 0.295 |
+
+- **层源确实改变结果，但没有层同时支配所有指标**：layer 3 的配对改善最大
+  （+12.1，10/10，p=0.00195），且是唯一 final balanced accuracy 高于自身
+  baseline 的层（0.7948 vs 0.7915）；但它的 baseline 本身最差（215），final
+  wrong 202.9 仍略高于 layer 0 的 201.5。layer 5 的 final wrong 最低（194.8），
+  但 baseline 也最低（199），且 balanced accuracy 从 0.8056 降到 0.8010。因此
+  “layer 3 改善量最大”不能写成“layer 3 绝对最优”；层源同时改变 baseline
+  难度、编辑收益和 balanced 方向。
+- **layer 0 不是唯一正向层**：扫描的 1/3/5 三层 raw wrong 改善方向都为正
+  （+3.7/+12.1/+4.2），没有出现普遍退化；但 layer 1/5 的 balanced accuracy
+  都低于各自 baseline（−0.0036/−0.0046），与 §18–§21 的 work-point 冲突同向。
+- **阈值规则跨层同向但仍未解决工作点**：`platt_train` 在四层均 10/10 改善
+  raw wrong（+13.7/+21.6/+19.4/+27.3，p=0.00195），但 final balanced accuracy
+  只有 0.7633/0.7594/0.7708/0.7623，明显低于 fixed 0.5；`train_balanced` 在
+  四层 raw wrong 均为负改善（−2.2/−9.1/−6.1/−7.3），说明换层没有让阈值规则
+  的权衡消失，只是改变了幅度。
+- **对下一步的含义**：layer 1/3/5 都有正向信号且 layer 3 的 10/10 一致性最好，
+  为后续检验多层联合编辑提供了动机；但当前只是单层替换扫描（不同层各自只
+  编辑自己、不同时编辑），且 STS16 已暴露、无多层联合，不能把层源扫描
+  当作多层结构编辑已成立。
+
+### 22.2 边界
+
+本节只测 `all-MiniLM-L6-v2`、STS16（已暴露、探索性）、block（G=4,r=8）与
+layer 0/1/3/5 各 10 seeds；未测 L12/BGE 的层源、layer 2/4、lowrank 层源、
+多层同时编辑、层间组合权重或多重比较校正；每层 10 seeds 的精确符号检验最小
+p 为 0.00195，层间差异未做正式显著性检验，不能排序为普适层优先级。
+
+## 23. 多层 query 坐标下降编辑（探索性，负结果）
+
+§22 的层源扫描仍是单层替换。本节把 `--query` 扩展为逗号分隔的多个 tensor 名，
+按顺序构造多层三值学生网络，并做一轮逐层坐标下降：记录每层输入激活，在该层
+训练 block 增量并量化写回，再用完整多层前向做精确评估。该改动验证了多层网络
+构造、逐层输入激活与按层量化路径，但不是端到端同时反传，也不是 Transformer
+真实 attention/MLP 前向——导出数据只有最终 384 维句向量，没有中间隐藏态。
+
+- **设置**：`all-MiniLM-L6-v2`、STS16（已暴露）、query 序列 layer 0 → layer 3、
+  block（G=4,r=8）、其余超参与 §18 相同、10 seeds；主读数 `fixed_0.5`。
+  对比对象为 §18 单层 layer 0 与 §22 单层 layer 3（均为 10 seeds）。
+- **假设**：若多层顺序编辑能利用两层 query 的互补结构，且多层基线与单层可比，
+  则多层 final wrong / balanced 应优于单层；若堆叠本身破坏基线，或联合编辑只
+  改善更差的基线，则该实现不能替代真实多层 backbone 编辑。
+
+### 23.1 结果（L6 block，layer 0→3，10 seeds）
+
+表 23.1 中 `Δwrong = baseline − final`，w/t/l 为改善/平/变差 seed 数；
+CI 与符号检验同 §21。
+
+| 配置 | baseline wrong | final wrong | Δwrong（95% CI, p, w/t/l） | baseline bal | final bal | final positive 率 |
+|---|---:|---:|---|---:|---:|---:|
+| 多层 0→3（本节） | 311.0 | 293.2 | +17.8（[+13.8,+21.6], p=0.00195, 10/0/0） | 0.6026 | 0.6210 | 0.090 |
+| 单层 layer 0（§18 参照） | 207.0 | 201.5 | +5.5（[+2.3,+8.2], p=0.1094, 8/0/2） | 0.8027 | 0.7950 | 0.296 |
+| 单层 layer 3（§22 参照） | 215.0 | 202.9 | +12.1（[+8.7,+15.6], p=0.00195, 10/0/0） | 0.7915 | 0.7948 | 0.299 |
+
+- **多层网络能改善自己的基线，但基线已被堆叠本身破坏**：多层 run 的
+  fixed 0.5 final wrong 从 311.0 降到 293.2（Δ +17.8，10/0/0，p=0.00195），
+  balanced accuracy 从 0.6026 升到 0.6210；其他规则也 10/10 正向（如
+  `train_wrong` +24.1、`train_balanced` +17.9、`platt_train` +37.7）。但多层
+  基线的 wrong 311.0 远高于单层 layer 0 的 207.0，balanced accuracy 0.6026
+  远低于 0.8027；堆叠两层 query 本身已把学生输出分布推离单层模型。
+- **与单层不可比，且 final 仍大幅更差**：多层 final 293.2 比单层 layer 0 的
+  201.5 多 91.7 个 wrong（10 seeds 中 0 个更好），balanced accuracy 0.6210
+  比 0.7950 低 0.1740（0/10 更好）；final positive 率仅 0.090，远低于单层
+  layer 0 的 0.296，说明多层输出几乎全为负。即使换工作点到 `train_balanced`
+  （final balanced 0.7997，接近单层 fixed 0.5 的 0.7950），其 raw wrong
+  219.1 仍高于单层 201.5。
+- **逐层改动确实发生**：10 seeds 平均每层改动约 14,964 / 15,125 个 trit
+  （两层各约 10.2% 权重），说明坐标下降不是空跑；问题在“顺序堆叠 query 矩阵”
+  不是真实 Transformer 的多层语义，而不是训练没有更新。
+- **结论**：多层构造与按层编辑路径已建立，但该负结果说明顺序堆叠 query 矩阵
+  不能作为真实多层 Transformer 编辑的替代，不能用本节宣称“多层联合编辑有
+  收益”。下一步应先导出中间隐藏态并实现真实 Transformer 前向，或构造基线
+  保持的残差/并行融合参数化，再重新预注册比较。
+
+### 23.2 边界
+
+本节只测 L6、block（G=4,r=8）、layer 0→3、一轮坐标下降、STS16（已暴露）；
+没有端到端同时反传、重复 pass、lowrank 多层、其他层对或 L12/BGE，未做真实
+attention/MLP 前向，也未做多重比较校正；`layer_inputs` 只覆盖非残差 query
+层。每层 10 seeds 的符号检验最小可达 p=0.00195，不能据单数据集负结果否定所有
+多层参数化方向。
+
+## 24. STS14/STS15 回测：layer 3 block 与类别加权 lowrank 的跨 backbone 复核（探索性）
+
+§21 的 positive 加权 lowrank 与 §22 的 layer 3 block 都只在 STS16 上观察过。
+本节先对 L6 在 STS14/STS15（各 10 seeds）回测两者，再扩到 L12 与 BGE
+（`bge-small-en-v1.5`）共 80 个新 run；沿用冻结超参、seed 与 61 点阈值网格。
+STS14/STS15 标签已在 §15 暴露，因此全部仍是探索性复核。layer 3 是单层替换，
+每个 layer 源有自己的 baseline 网络，baseline wrong 与 layer 0 不同；加权
+lowrank 与未加权 lowrank 共享同一 layer 0 baseline，可与旧冻结汇总配对。
+
+### 24.1 layer 3 block 回测（L6，STS14/STS15）
+
+表 24.1 的 layer 0 参照来自 `exp_prior_robust` 的旧冻结汇总；layer 3 为本次
+10 个新 run。`Δwrong` 与 CI/符号检验均为各自 baseline − final。
+
+| 数据集 | 配置 | baseline wrong | final wrong | Δwrong（95% CI, p, w/t/l） | baseline bal | final bal | final positive 率 |
+|---|---|---:|---:|---|---:|---:|---:|
+| STS14 | layer 3 block | 882.0 | 771.6 | +110.4（[+107.0,+113.8], p=0.00195, 10/0/0） | 0.7275 | 0.7293 | 0.247 |
+| STS14 | layer 0 block（参照） | 913.0 | 794.9 | +118.1（[+110.4,+126.1], p=0.00195, 10/0/0） | 0.7214 | 0.7232 | — |
+| STS15 | layer 3 block | 438.0 | 390.1 | +47.9（[+41.6,+53.9], p=0.00195, 10/0/0） | 0.8034 | 0.7927 | 0.199 |
+| STS15 | layer 0 block（参照） | 427.0 | 393.1 | +33.9（[+28.8,+38.6], p=0.00195, 10/0/0） | 0.8094 | 0.7917 | — |
+
+- **方向复现**：layer 3 block 在两个数据集上都是 10/10 seed 改善 raw wrong
+  （STS14 +110.4、STS15 +47.9），与 STS16 的 §22 正向结果同向。
+- **绝对 final 略优于 layer 0，但 baseline 也被层源改变**：STS14 layer 3
+  final 771.6 比 layer 0 的 794.9 少 23.3 个 wrong（9/10 seeds 更好），
+  balanced accuracy +0.0062（9/10）；STS15 final 390.1 比 393.1 少 3.0 个
+  wrong（7/10），balanced +0.0011（7/10），差距很小。STS14 layer 3 baseline
+  882.0 反而低于 layer 0 的 913.0，STS15 则 438.0 高于 427.0，因此不能把
+  layer 3 写成跨数据集支配性最优。
+- **工作点冲突仍在**：layer 3 在 STS14 的 final balanced 略高于自身 baseline
+  （0.7293 vs 0.7275），但在 STS15 明显低于自身 baseline（0.7927 vs
+  0.8034）；final positive 率 0.247/0.199 也低于目标 positive 率 0.296/0.227，
+  raw wrong 改善不是靠抬高预测 positive 率实现。
+- **阈值规则方向**：layer 3 在 STS14 的 `train_balanced`/`bootstrap_balanced`
+  final balanced 0.7662/0.7683 但 raw wrong 847/853，高于 fixed 0.5 的
+  771.6；STS15 的 `train_balanced` 仅 7/10 正向且 balanced 0.8448。换层后
+  raw wrong 与 balanced 的规则权衡仍存在，不能宣称已解决工作点冲突。
+
+### 24.2 类别加权 lowrank 回测（L6，STS14/STS15）
+
+表 24.2 中未加权 lowrank 参照来自 `exp_prior_robust`；加权 run 的
+`positive_weight = 4343/1406 ≈ 3.088905` 与 §21 相同。
+
+| 数据集 | 配置 | baseline wrong | final wrong | Δwrong（95% CI, p, w/t/l） | baseline bal | final bal | final positive 率 |
+|---|---|---:|---:|---|---:|---:|---:|
+| STS14 | 加权 lowrank | 913.0 | 528.2 | +384.8（[+376.8,+393.0], p=0.00195, 10/0/0） | 0.7214 | 0.7897 | 0.212 |
+| STS14 | 未加权 lowrank（参照） | 913.0 | 572.6 | +340.4（[+332.5,+347.8], p=0.00195, 10/0/0） | 0.7214 | 0.7674 | — |
+| STS15 | 加权 lowrank | 427.0 | 290.3 | +136.7（[+130.1,+143.5], p=0.00195, 10/0/0） | 0.8094 | 0.8355 | 0.193 |
+| STS15 | 未加权 lowrank（参照） | 427.0 | 320.4 | +106.6（[+101.5,+111.9], p=0.00195, 10/0/0） | 0.8094 | 0.8086 | — |
+
+- **加权 lowrank 在 STS14/STS15 上一致复现并扩大优势**：相对同 seed 未加权
+  lowrank，加权 final wrong 在 STS14 少 44.4 个（10/10 seeds 更好）、STS15
+  少 30.1 个（10/10）；balanced accuracy 分别 +0.0223 与 +0.0268（均 10/10）。
+  与 STS16 的 §21 小幅度改善相比，STS14/STS15 的 L6 加权增益更大且两指标
+  同时明显高于未加权。
+- **两数据集都转为高于 baseline 的 balanced**：加权 final balanced 为
+  0.7897/0.8355，高于各自 baseline 的 0.7214/0.8094；而 §21 中 BGE lowrank
+  加权后 balanced 仍低于 baseline，因此“加权 lowrank 能普遍修复 balanced”
+  仍不能写成一般规律，本回测只覆盖 L6。
+- **其他规则同向且 final positive 率未抬高**：加权 lowrank 在 STS14/STS15 的
+  `train_wrong`/`train_balanced`/`platt_train`/`bootstrap_balanced` 等规则
+  final wrong 分别约 488–494 / 284–304，balanced 约 0.82–0.84 / 0.86–0.88；
+  final positive 率 0.212/0.193 反而低于目标预测正例比例，balanced 改善不是
+  靠多预测正例。
+- **§21/§22 的方向判断**：加权 lowrank 的收益在 STS14/STS15 上复现，属于目前
+  最稳定的探索性工作点修补；layer 3 的 raw wrong 改善也复现，但绝对 final
+  优势小且 balanced 方向随数据集翻转，仍不能替代 layer 0 或成为普适层优先级。
+
+### 24.3 跨 backbone：layer 3 block（L12/BGE，STS14/STS15）
+
+表 24.3 的 layer 0 参照来自 `exp_cross_backbone`（L12）与
+`exp_cross_family_bge`（BGE）的旧冻结汇总；layer 3 为本次新 run。
+
+| 数据集 | 模型 | 配置 | baseline wrong | final wrong | Δwrong（95% CI, p, w/t/l） | baseline bal | final bal | final positive 率 |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| STS14 | L12 | layer 3 block | 862.0 | 769.5 | +92.5（[+81.8,+102.8], p=0.00195, 10/0/0） | 0.7302 | 0.7309 | 0.249 |
+| STS14 | L12 | layer 0 block（参照） | 916.0 | 767.2 | +148.8（[+140.1,+157.4], p=0.00195, 10/0/0） | 0.7242 | 0.7373 | — |
+| STS15 | L12 | layer 3 block | 442.0 | 401.3 | +40.7（[+34.8,+46.0], p=0.00195, 10/0/0） | 0.7968 | 0.7902 | 0.202 |
+| STS15 | L12 | layer 0 block（参照） | 452.0 | 405.1 | +46.9（[+44.2,+49.7], p=0.00195, 10/0/0） | 0.8004 | 0.7909 | — |
+| STS14 | BGE | layer 3 block | 856.0 | 716.6 | +139.4（[+132.7,+145.8], p=0.00195, 10/0/0） | 0.7836 | 0.7589 | 0.272 |
+| STS14 | BGE | layer 0 block（参照） | 833.0 | 715.8 | +117.2（[+110.5,+124.4], p=0.00195, 10/0/0） | 0.7817 | 0.7591 | — |
+| STS15 | BGE | layer 3 block | 521.0 | 380.0 | +141.0（[+136.7,+145.9], p=0.00195, 10/0/0） | 0.8332 | 0.8035 | 0.206 |
+| STS15 | BGE | layer 0 block（参照） | 470.0 | 360.3 | +109.7（[+104.0,+116.0], p=0.00195, 10/0/0） | 0.8292 | 0.8057 | — |
+
+- **raw wrong 改善方向跨 backbone 复现**：L12 为 +92.5/+40.7，BGE 为
+  +139.4/+141.0，四个格子均 10/10 seed 改善（p=0.00195），与 L6 的
+  +110.4/+47.9 同向。
+- **绝对 final 优势不跨 backbone 稳定**：相对各自 layer 0 参照，L12 STS14
+  final 769.5 比 767.2 多 2.3 个 wrong（4/10 seeds 更好），STS15 少 3.8 个
+  （6/10）；BGE STS14 final 716.6 比 715.8 多 0.8 个（5/10），STS15 380.0
+  比 360.3 多 19.7 个（0/10）。layer 3 的 baseline 也随层源改变（如 BGE
+  STS15 layer 3 baseline 521.0 高于 layer 0 的 470.0），因此不能把不同层的
+  `Δwrong` 当作同一 baseline 上的效应量，也不能宣称 layer 3 是跨 backbone 的
+  最优层源。
+- **balanced 方向也不稳**：layer 3 final balanced 相对自身 baseline 在 L6
+  STS14 仅 +0.0018、L12 STS14 +0.0007，其余四组为 L6 STS15 −0.0107、
+  L12 STS15 −0.0066、BGE STS14 −0.0247、BGE STS15 −0.0298；即除 L6/L12
+  STS14 微升外均下降。raw wrong 改善不是靠抬高预测 positive 率实现（BGE
+  STS14 final positive 率 0.272 仍低于目标 0.296，其余组见上表）。
+
+### 24.4 跨 backbone：类别加权 lowrank（L12/BGE，STS14/STS15）
+
+表 24.4 中未加权 lowrank 参照来自 `exp_cross_backbone` 与
+`exp_cross_family_bge`；加权 run 的 `positive_weight` 与 §21/§24.2 相同。
+
+| 数据集 | 模型 | 配置 | baseline wrong | final wrong | Δwrong（95% CI, p, w/t/l） | baseline bal | final bal | final positive 率 |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| STS14 | L12 | 加权 lowrank | 916.0 | 524.0 | +392.0（[+383.7,+402.0], p=0.00195, 10/0/0） | 0.7242 | 0.7913 | 0.212 |
+| STS14 | L12 | 未加权 lowrank（参照） | 916.0 | 565.6 | +350.4（[+340.9,+360.0], p=0.00195, 10/0/0） | 0.7242 | 0.7708 | — |
+| STS15 | L12 | 加权 lowrank | 452.0 | 296.6 | +155.4（[+147.7,+163.2], p=0.00195, 10/0/0） | 0.8004 | 0.8409 | 0.204 |
+| STS15 | L12 | 未加权 lowrank（参照） | 452.0 | 320.5 | +131.5（[+125.0,+137.7], p=0.00195, 10/0/0） | 0.8004 | 0.8209 | — |
+| STS14 | BGE | 加权 lowrank | 833.0 | 491.5 | +341.5（[+330.7,+351.3], p=0.00195, 10/0/0） | 0.7817 | 0.8092 | 0.227 |
+| STS14 | BGE | 未加权 lowrank（参照） | 833.0 | 541.2 | +291.8（[+284.5,+299.5], p=0.00195, 10/0/0） | 0.7817 | 0.7849 | — |
+| STS15 | BGE | 加权 lowrank | 470.0 | 278.5 | +191.5（[+185.4,+197.8], p=0.00195, 10/0/0） | 0.8292 | 0.8384 | 0.189 |
+| STS15 | BGE | 未加权 lowrank（参照） | 470.0 | 303.6 | +166.4（[+156.7,+174.2], p=0.00195, 10/0/0） | 0.8292 | 0.8188 | — |
+
+- **加权 lowrank 在三个 backbone 上方向一致且相对未加权有优势**：相对同 seed
+  未加权 lowrank，加权 final wrong 在 STS14 的 L6/L12/BGE 分别少
+  44.4/41.6/49.7，在 STS15 分别少 30.1/23.9/25.1；6/6 模型×数据集格子中 5 格
+  10/10 seeds 更好，L12 STS15 为 9/10。balanced accuracy 的对应差值为
+  STS14 +0.0223/+0.0205/+0.0243、STS15 +0.0268/+0.0200/+0.0196，6/6 格子均
+  10/10 seeds 更高。这是目前跨 L6/L12/BGE 最稳定的探索性结果。
+- **STS14/STS15 六组 final balanced 均高于自身 baseline**：加权后 L6 为
+  0.7214→0.7897 / 0.8094→0.8355，L12 为 0.7242→0.7913 /
+  0.8004→0.8409，BGE 为 0.7817→0.8092 / 0.8292→0.8384。但 §21 中 STS16
+  的 BGE 加权 lowrank balanced 仍低于 baseline，因此“加权 lowrank 能普遍修复
+  balanced”仍不能写成一般规律，只能确认在这两个已暴露回测集上六组一致改善。
+- **规则权衡仍在**：STS14 上 `train_balanced` 的 final wrong/balanced 在
+  L12 为 493.8/0.838、BGE 为 473.6/0.853，均优于各自 fixed 0.5；但 STS15 上
+  `train_balanced` 以更高 wrong 换 balanced（L12 296.6→308.7、balanced
+  0.8409→0.881；BGE 278.5→283.3、0.8384→0.882），与 §24.2 的 L6 现象一致。
+  final positive 率 0.212/0.204/0.227/0.189 均低于目标 positive 率
+  0.296/0.227，balanced 改善不是靠多预测正例。
+
+### 24.5 边界
+
+本回测覆盖 L6/L12/BGE、STS14/STS15（已暴露）各 10 seeds；layer 3 与加权
+lowrank 分开评估、未组合；未做多重比较校正或未触碰确认。layer 3 的 baseline
+随层源改变，不能把不同层的 `Δwrong` 直接当作同一 baseline 上的效应量。L12/BGE
+权重文件在复算前由 HuggingFace 官方仓库重新补齐，L12/BGE 的 layer 0 参照
+baseline wrong（916.0/833.0）与旧冻结汇总逐项一致。所有结论仍限单层 query、
+block/lowrank 参数化、冻结超参与 61 点阈值网格。
+
+## 25. 基线保持的残差多层编辑（探索性，负结果）
+
+§23 的顺序堆叠 `[Q0, Q3]` 改变了 baseline（fixed 0.5 baseline wrong 311.0 vs
+单层 207.0），无法区分“多层无收益”与“堆叠本身破坏模型”。本节在单层 Q0 后
+追加一个零初始化残差层：`residual_zero` 构造全零层并打开残差跳连
+`y = sign(x + W x)`；`W = 0` 时 `y = x`，因此 `[Q0, residual_zero]` 的初始
+前向逐对等于单层 layer 0（fixed 0.5 baseline wrong 207.0，`train_wrong` 223.0，
+`train_balanced` 233.0，`platt_train` 223.0，均与 §18 单层参照完全一致）。
+随后沿用 §23 的一轮逐层坐标下降：先编辑 layer 0，再计算残差层输入并在残差层
+训练 block/lowrank 增量、按行 absmean 三值化写回，最后用完整前向评估。实验为
+`all-MiniLM-L6-v2`、STS16（已暴露）、10 seeds、冻结超参与 61 点阈值网格；
+block（G=4,r=8）与 lowrank（rank 64）各 10 个新 run。注意这一参数化是
+“单层 Q0 + 可训练残差尾层”，不是 Transformer layer 3 的真实隐藏态前向。
+
+### 25.1 结果（L6，STS16，10 seeds）
+
+表 25.1 中 `Δwrong = baseline − final`，w/t/l 为改善/平/变差 seed 数；
+参照为同 seed 单层 layer 0 的 §18 结果（fixed 0.5 final 201.5 / 188.8，
+balanced 0.7950 / 0.7985）。
+
+| 方法 | baseline wrong | final wrong | Δwrong（95% CI, p, w/t/l） | baseline bal | final bal | final positive 率 |
+|---|---:|---:|---|---:|---:|---:|
+| 残差尾层 block | 207.0 | 239.2 | −32.2（[−36.2,−28.4], p=0.00195, 0/0/10） | 0.8027 | 0.7036 | 0.163 |
+| 单层 layer 0 block（参照） | 207.0 | 201.5 | +5.5（[+2.3,+8.2], p=0.1094, 8/0/2） | 0.8027 | 0.7950 | 0.296 |
+| 残差尾层 lowrank | 207.0 | 213.2 | −6.2（[−10.0,−2.3], p=0.0391, 1/1/8） | 0.8027 | 0.7476 | 0.209 |
+| 单层 layer 0 lowrank（参照） | 207.0 | 188.8 | — | 0.8027 | 0.7985 | — |
+
+- **基线保持已严格验证**：残差尾层在 fixed 0.5、`train_wrong`、
+  `train_balanced` 与 `platt_train` 上的 baseline wrong 分别为
+  207.0/223.0/233.0/223.0，与单层参照逐项一致；单元测试覆盖了零残差层在
+  三值输入上的恒等性和逐层前缀前向一致性。因此本节结果不再受 §23 的
+  baseline 失配混淆。
+- **主读数 fixed 0.5 变差**：block 相对自身 baseline 多 32.2 个 wrong
+  （0/0/10，p=0.00195），lowrank 多 6.2 个（1/1/8，p=0.0391）；相对同 seed
+  单层 layer 0，分别多 37.7 / 24.4 个 wrong（均 0/10 seeds 更好），balanced
+  accuracy 分别低 0.0914 / 0.0510（均 0/10 seeds 更好）。final positive 率
+  0.163 / 0.209 明显低于 baseline 的 0.296，说明残差层编辑把输出分数分布
+  推离固定阈值工作点。
+- **残差层改动很大且主要表现为训练集记忆**：layer 0 的改动与单层参照相同
+  （block 14,964.1、lowrank 55,172.2 trits）；残差层平均改动 34,004.2 trits
+  （23.1% of 147,456，block）与 101,859.1（69.1%，lowrank）。训练集 wrong
+  从 baseline 1300 降到 805.9（block）/ 137.8（lowrank），远低于单层参照的
+  996.0 / 352.3；held-out 反而变差，说明额外层容量在当前冻结超参下主要是在
+  记忆 train。
+- **换 train-only 阈值只能局部恢复**：block 的 `train_wrong` final wrong
+  205.3 略低于单层参照 206.3（6/10 seeds 更好），balanced 0.7838 vs 0.7734
+  （8/10 更好）；lowrank 的 `train_balanced` final wrong 204.0 低于单层参照
+  210.4（6/10 更好）但 balanced 0.8102 vs 0.8250（0/10 更好）。其余阈值规则
+  与主读数没有一致优势，不能把局部恢复写成稳定收益。
+- **结论**：基线保持的残差层仍未带来可复现的多层收益；§23 的负结果不能仅
+  归因于 baseline 失配。当前单层冻结 block/lowrank 仍优于该残差尾层，额外
+  深度需要正则化/改动预算或真实 Transformer 中间隐藏态，而不是继续
+  顺序堆叠 query 矩阵。
+
+### 25.2 边界
+
+本节只测 L6、STS16（已暴露）、`[Q0, residual_zero]`、一轮坐标下降、block
+与 lowrank 分开各 10 seeds；残差尾层是通用可训练变换，不含 layer 3 query
+或真实 attention/MLP 隐藏态；未做端到端联合反传、重复 pass、改动预算裁剪、
+学习率/步数搜索、跨 backbone 或 STS14/STS15 回测，也未做多重比较校正。
+每方法 10 seeds 的精确符号检验最小可达 p=0.00195，不能据单一数据集负结果
+否定所有残差参数化方向。
+
+## 26. 残差尾层硬改动预算（预注册，探索性）
+
+§25 的诊断显示零残差尾层在 100 步训练后改动 23.1%（block）/69.1%
+（lowrank）的 384×384 trits，训练集 wrong 远低于单层参照而 held-out 变差，
+提示额外层容量主要在记忆训练集。本节在运行前冻结一项容量控制干预：只给
+`[Q0, residual_zero]` 的残差尾层加硬改动预算，layer 0 仍按 §25/§18 无约束
+训练。
+
+- **预注册干预**：`--residual-edit-budget 0.10`。训练与 row-absmean 三值化
+  完全沿用 §25；量化后按 `|eff/row_scale − old_trit|` 对候选改动排序，只保留
+  最大的 `floor(0.10 × 384²) = 14,745` 个 trit 改动，其余回退原值（tie-break
+  按 row、col 升序）。预算只作用于 `residual=true` 的尾层，layer 0 的改动
+  数量与 §25 相同。
+- **主假设**：若 §25 的负结果由残差层过度改动/训练集记忆导致，限制到 10%
+  改动后，held-out `fixed_0.5` wrong 应相对 §25 同 seed 无约束残差尾层下降，
+  并接近或优于同 seed 单层 layer 0 参照（block 201.5 / lowrank 188.8）。
+- **固定设置**：`all-MiniLM-L6-v2`、STS16（已暴露）、10 seeds、冻结
+  block(G=4,r=8)/lowrank(rank 64) 超参与 61 点阈值网格；主读数为
+  `fixed_0.5` final wrong 与 balanced accuracy，同时报告 train wrong、
+  changed_trits / budget_dropped 和五条阈值规则。预注册在运行前写入本节，
+  结果与边界在运行后追加。
+
+### 26.1 结果（L6，STS16，10 seeds）
+
+表 26.1 中 `Δwrong = baseline − final`；w/t/l 为相对自身 baseline 的改善/
+平/变差 seed 数。参照为同 seed 单层 layer 0 的 §18 结果（fixed 0.5 final
+201.5 / 188.8，balanced 0.7950 / 0.7985）；§25 无约束残差尾层为
+239.2 / 213.2。
+
+| 方法 | baseline wrong | final wrong | Δwrong（95% CI, p, w/t/l） | baseline bal | final bal | final positive 率 |
+|---|---:|---:|---|---:|---:|---:|
+| 预算 10% 残差 block | 207.0 | 237.3 | −30.3（[−34.1,−26.5], p=0.00195, 0/0/10） | 0.8027 | 0.7066 | 0.166 |
+| 单层 layer 0 block（参照） | 207.0 | 201.5 | +5.5（[+2.3,+8.2], p=0.1094, 8/0/2） | 0.8027 | 0.7950 | 0.296 |
+| 预算 10% 残差 lowrank | 207.0 | 222.0 | −15.0（[−20.9,−9.3], p=0.0215, 1/0/9） | 0.8027 | 0.7324 | 0.193 |
+| 单层 layer 0 lowrank（参照） | 207.0 | 188.8 | — | 0.8027 | 0.7985 | — |
+
+- **预算严格生效且 layer 0 未变**：layer 0 改动与 §25 逐项一致
+  （block 14,964.1、lowrank 55,172.2 trits）；残差尾层在量化前候选改动
+  34,004.2 / 101,859.1，预算后均恰好保留 14,745（10%）并分别丢弃
+  19,259.2 / 87,114.1 个候选。budget=0 的对照复跑在 seed 7 上与 §25
+  final 读数逐字段一致（247 wrong），确认预算关闭时行为不变。
+- **主假设未成立**：block 相对 §25 无约束尾层仅少 1.9 个 wrong
+  （7/10 seeds 更好），balanced 仅 +0.0031（7/10 更好），仍高于单层参照
+  35.8 个 wrong 且 0/10 seeds 更好；lowrank 反而多 8.8 个 wrong
+  （1/10 seeds 更好）、balanced −0.0151（1/10 更好），相对单层参照多
+  33.2 个 wrong（0/10 seeds 更好）。两条路径都没有接近或超过单层 layer 0。
+- **训练集记忆并未按预期消失**：block 的训练集 wrong 从 §25 的 805.9
+  进一步降到 764.9（仍远低于单层参照 996.0），说明只保留最大幅度改动
+  仍足以拟合 train；lowrank 训练集 wrong 从 137.8 升到 456.9（高于单层
+  参照 352.3），但 held-out 仍同时差于 §25 和单层参照。可见“改动数量”
+  与“泛化变差”不是简单单调关系，top-k 选取还会改变哪些改动被保留。
+- **阈值工作点仍整体偏移**：final positive 率 0.166 / 0.193 相比
+  baseline 0.296 仍显著偏低；训练集校准规则（`train_wrong`、
+  `train_balanced`、`platt_train`）在这批预算模型上 10/10 seeds 正向，
+  但这是相对自身变差 baseline 的恢复，不能替代 fixed 0.5 主读数。
+- **结论**：只把残差尾层改动限制到 top-10% 不能挽回 §25 的多层负结果。
+  结合 §25/§26，当前证据更支持“零残差尾层这一参数化在冻结协议下没有
+  可靠 held-out 增益”，而不是单纯的改动预算或训练集容量问题；继续沿此
+  方向需要更强的结构约束（如权重正则、固定步数早停、真实中间隐藏态前向）
+  并在独立协议下重新预注册。
+
+### 26.2 边界
+
+本节只测 10% 硬预算、top-`|量化增量|` 保留、100 步冻结训练与 L6/STS16
+（已暴露）10 seeds；未测其他预算比例、逐步预算退火、weight decay 搜索、
+早停/验证集选步数、真实 Transformer 中间隐藏态前向、跨 backbone 或
+STS14/STS15 回测，也未做多重比较校正。基于单数据集探索性负结果，不外推
+到所有预算或正则化方案；每方法 10 seeds 的精确符号检验最小可达
+p=0.00195。
+
+## 27. 真实 Transformer 中间隐藏态前向（预注册，探索性）
+
+§22 的 layer 3 层源仍把 384×384 query 矩阵当作单层三值学生套在最终句向量上；
+§25/§26 也明确未使用真实 attention/FFN 与中间隐藏态。本节把 layer 3 query 的
+结构编辑放回 `all-MiniLM-L6-v2` 的真实 Transformer 前向中：训练输入改用 layer 3
+真实 query 输入隐藏态，评估则真正替换 layer 3 query 权重后跑剩余 Transformer 层。
+
+- **训练输入（真实中间隐藏态）**：从真实模型前向抓取
+  `encoder.layer.3.attention.self.query` 的输入 token 隐藏态（layer 2 输出，即
+  layer 3 的真实输入），按 attention mask 做 mean pooling + L2 normalize，得到
+  与既有 JSON schema 相同的 384 维句向量；分别导出 STS16（1186 对）与官方
+  STS-B train（5749 对）。Rust 闭环仍只编辑
+  `encoder.layer.3.attention.self.query.weight`，沿用 §18–§22 冻结的 block
+  （G=4,r=8）/lowrank（rank 64）、100 步、lr 0.01、weight decay 1.0、10 seeds、
+  `--threshold 0.5` 与 61 点学生阈值网格（0.20–0.80），不重调超参。训练时把最终
+  384×384 三值矩阵落盘（`TRIT_DUMP_TRITS`），供真实前向评估与改动量审计。
+- **真实 Transformer 前向评估**：不改其余任何权重；只把 layer 3 query 权重替换成
+  384×384 三值矩阵（baseline = 原始 query 权重的逐行 absmean 三值化；final = 同
+  seed 编辑后的三值矩阵），scale 沿用原行 absmean，f32 bias 保持不变。从 STS16
+  每句在 layer 3 的真实输入 token 隐藏态出发顺序执行真实
+  `encoder.layer.3..5`（attention/softmax/LayerNorm/GELU/残差全部 f32；layer 0–2
+  未变，因此该尾段前向与完整 6 层逐位一致，导出时记录 `max_abs_diff` 自检），
+  再按 mask mean pooling + L2 normalize 得到真实句向量，算配对余弦。
+- **主读数与阈值**：主读数为真实前向 STS16 的 1186 对二值 wrong、balanced
+  accuracy 与预测 positive 率。主阈值 `T_real` 只使用官方 STS-B train 选取：
+  对「baseline 真实前向（layer 3 query 三值化）」在 0.50–0.95 step 0.01 的 46 点
+  网格上最小化 train wrong，平手取最接近 0.80 再取较低阈值；选定后冻结，不因
+  STS16 结果改阈值。次读数报告固定 0.5、46 点网格敏感性、真实句向量与人工分的
+  Pearson/Spearman、原始 f32 query（不三值化）真实前向 reference，以及同一编辑
+  在 Rust 学生前向里的 `fixed_0.5` wrong 作为桥梁。
+- **预注册统计**：方法分开 block / lowrank，各 10 seeds，同 seed 配对
+  `Δwrong = baseline_wrong − final_wrong`，95% bootstrap CI（seed 固定）、精确
+  符号检验 p 与 w/t/l；不做多重比较校正。假设：若结构编辑捕获了 query 权重的
+  可迁移信号，final 相对 baseline 的真实前向 wrong 应下降（Δwrong > 0），且
+  balanced accuracy 不劣于 baseline。STS16 已暴露，本节为探索性预注册复验。
+
+### 27.1 结果（L6，STS16，10 seeds）
+
+- **导出与自检**：STS16 共 1186 对 / 1867 句，STS-B train 共 5749 对 /
+  10566 句。layer 3 真实 query 输入隐藏态按 mask mean pooling + L2 normalize
+  导出；从 layer 3 输入跑 layer 3..5 与完整 6 层前向的最大绝对差为 `0.0`。
+  真实前向主阈值 `T_real` 由 STS-B train baseline 在 46 点网格（0.50–0.95）上
+  最小化 train wrong 选出，冻结为 **0.89**（train baseline wrong 1034/5749）。
+- **真实前向 baseline**：STS16 上 layer 3 query 逐行 absmean 三值化（其余权重
+  f32）在 `T_real=0.89` 下 wrong **237/1186**、balanced accuracy **0.7160**、
+  positive 率 0.1880、余弦 Pearson/Spearman 0.7772/0.7883；原始 f32 query
+  reference 同阈值 wrong 244、balanced 0.7040、Pearson/Spearman
+  0.7794/0.7899。固定 0.5 下 baseline wrong 477（balanced 0.6964）。
+- **block（10 seeds，改动 trits 均值 6143.7）**：真实前向 wrong 237.0→239.0，
+  `Δwrong = −2.0`，95% CI [−3.2, −0.8]，精确符号检验 p=0.0215，1/0/9
+  seeds 改善；balanced 0.7160→0.7132，positive 率 0.1880→0.1860；固定 0.5
+  wrong 477→476（6/2/2，p=0.289）；46 点网格均值最优在 0.83（baseline 203→
+  final 200.9）。学生端 `fixed_0.5` wrong 461.0→376.8（+84.2，10/0/0，
+  p=0.00195），balanced 0.6994→0.7236 — 学生大幅改善，但真实 attention/FFN
+  前向整体小幅退化。
+- **lowrank（10 seeds，改动 trits 均值 26846.2）**：真实前向 wrong
+  237.0→234.1，`Δwrong = +2.9`，95% CI [+1.0, +4.8]，p=0.0391，8/1/1 seeds
+  改善；balanced 0.7160→0.7192，positive 率 0.1880→0.1890；固定 0.5 wrong
+  477→472.9（+4.1，[+2.5, +5.6]，p=0.0039，9/1/0）；46 点网格均值最优在 0.83
+  （baseline 203→final 201.5；0.80 为 207→204，0.82 为 202→202.6）。真实句
+  向量 Pearson/Spearman 均值 0.7771/0.7878（baseline 0.7772/0.7883，基本不变）。
+  学生端 `fixed_0.5` wrong 461.0→300.3（+160.7，10/0/0，p=0.00195），balanced
+  0.6994→0.7445 — 真实前向只保留了学生 wrong 改善量的约 1.8%
+  （2.9/160.7），方向为正但幅度很小。
+- **综合**：真实中间隐藏态 + 真实 Transformer 尾段前向下，lowrank 结构编辑
+  首次给出方向为正、跨 8/10 seeds 的 held-out 小幅增益；同一协议下 block
+  对角编辑在学生端同样大幅改善却让真实前向小幅退化。说明学生 `fixed_0.5`
+  wrong 的改善不能当作真实模型收益的代理，且改动的结构参数化会改变可迁移性：
+  全局低秩（rank 64）比局部块对角（G=4,r=8）更能在真实 attention/FFN 中保留
+  收益。这是探索性单数据集结果，主效应仅约 0.24 个百分点，不能外推为强结论。
+
+### 27.2 边界
+
+本节只测 L6 / layer 3 query 权重 / STS16（已暴露）/ 10 seeds / 冻结的
+block 与 lowrank 超参；训练仍使用 mean-pooled layer 3 query 输入隐藏态经过
+单层三值学生，不是端到端反传真实 attention/FFN；真实前向只把 layer 3 query
+替换为三值矩阵（其余层保持 f32），未测全模型三值化、其他层或 Q/K/V/O 联合
+编辑、跨 backbone、STS14/STS15 回测、其他阈值或预算方案，也未做多重比较校正
+（lowrank 两项主/次读数 p<0.05，block 主读数反向 p=0.021，均未校正；每方法
+10 seeds 精确符号检验最小可达 p=0.00195）。`T_real=0.89` 由 STS-B train
+baseline 选出，真实模型在此阈值的 balanced accuracy 仅约 0.716；网格敏感性
+读数仅作参考，不替代预注册主阈值。基于单数据集探索性结果，不外推到所有
+结构参数化或真实模型部署。
+
+## 28. 真实 Transformer 前向的 STS14/STS15 外部回测（预注册，探索性）
+
+§27 的真实 Transformer 中间隐藏态前向只在 STS16（已暴露）上测得 lowrank
+小幅正效应（+2.9 wrong，8/1/1）与 block 小幅负效应（−2.0，1/0/9）。本节不改
+训练协议、不重新训练或选阈值，直接回测 §27 的 20 个已冻结三值矩阵在官方
+STS14 test 与 STS15 test 上的真实前向表现，检验小效应是否跨数据集复现。
+
+- **冻结矩阵**：直接读取 §27 在 `all-MiniLM-L6-v2` layer 3 query 上训练得到的
+  block / lowrank × 10 seeds 的 384×384 三值矩阵；baseline 仍为原始 query 权重
+  逐行 absmean 三值化，其余权重保持 f32，bias 保持原始 f32。
+- **外部输入**：用同一 MiniLM 模型导出 STS14 test（primary）与 STS15 test
+  （replication）每句在 `encoder.layer.3.attention.self.query` 的真实输入 token
+  隐藏态；从该隐藏态跑真实 layer 3..5，按 attention mask mean pooling + L2
+  normalize 得到真实句向量，算配对余弦。
+- **读数与阈值**：沿用 §27 冻结的 `T_real=0.89`（仅在官方 STS-B train baseline
+  选出，不再重选），主读数仍为二值 wrong、balanced accuracy、positive 率；
+  次读数为固定 0.5、0.50–0.95 网格敏感性、Pearson/Spearman 与原始 f32 query
+  reference。方法分开 block / lowrank，各 10 seeds 与同数据 baseline 配对比较
+  `Δwrong = baseline_wrong − final_wrong`，沿用 §27 的 95% bootstrap CI、精确
+  符号检验与 w/t/l；不做多重比较校正。STS14/STS15 标签在 §15/§16 已暴露，本节
+  仅为探索性跨数据集方向复验，不是未触碰确认。
+
+### 28.1 结果
+
+真实前向冻结读数（`T_real=0.89`；STS14 3750 对 / 6351 句；STS15 3000 对 / 5170 句）：
+
+| 数据集 | baseline wrong / balanced | block Δwrong（w/t/l，p） | lowrank Δwrong（w/t/l，p） |
+| --- | --- | --- | --- |
+| STS14（primary） | 896 / 0.6358 | **−9.1**（0/0/10，p=0.0020） | +1.1（5/0/5，p=1.0000） |
+| STS15（replication） | 442 / 0.7009 | +1.3（8/1/1，p=0.0391） | −0.1（4/1/5，p=1.0000） |
+
+- **lowrank 未跨数据集复现**：STS14 +1.1（95% CI [−1.9,+4.1]），STS15 −0.1
+  （[−2.4,+2.5]），两处符号检验均不显著；STS15 balanced 0.7009→0.7021
+  （仅阈值处 positive 率略升），STS14 0.6358→0.6374。STS16 的 +2.9 在外部集
+  没有同向稳定增益；三数据集合计 +3.9（STS16/STS14/STS15），相对总 wrong 规模近零。
+- **block 方向随数据集翻转且幅度更大**：STS14 10/10 退化，wrong 896→905.1
+  （Δ−9.1，95% CI [−10.9,−7.1]，p=0.0020），balanced 0.6358→0.6339；
+  STS15 反而 8/1/1 小幅改善，wrong 442→440.7（+1.3，[+0.5,+2.0]，p=0.0391），
+  balanced 0.7009→0.7021。STS14 的退化幅度超过 STS16(−2.0) 与 STS15(+1.3) 之和，
+  不能视为可迁移编辑。
+- **固定 0.5 工作点几乎不可用**：STS14 block −0.3（4/1/5）、lowrank +1.3
+  （6/0/4）；STS15 block −16.8（0/0/10，p=0.00195）、lowrank −13.4
+  （1/0/9，p=0.0215），且 baseline fixed 0.5 wrong（1190）本身高于 T_real 的
+  442，说明先验/校准漂移在真实前向下更严重。
+- **参考与网格**：原始 f32 query reference 在 T_real 下 STS14 wrong 898 /
+  balanced 0.6313，STS15 wrong 445 / balanced 0.6925，与三值 baseline 接近；
+  lowrank 真实句向量 Pearson/Spearman 均值 STS14 0.8045/0.7474、STS15
+  0.8418/0.8489（baseline 0.8064/0.7508、0.8439/0.8510），基本无变化。
+  0.50–0.95 网格均值最优处 STS14 block 853.0 / lowrank 854.3（baseline 最优
+  843），STS15 block 407.4 / lowrank 410.2（baseline 最优 406），网格上也没有
+  稳定优于 baseline 的工作点；仅作敏感性参考。
+- **结论**：§27 在 STS16 上观察到的 lowrank 真实前向 +2.9 未在 STS14/STS15
+  复现；block 在 STS14 10/10 显著退化、在 STS15 小幅正向，对数据集高度敏感。
+  真实前向下当前单层 layer 3 query 三值结构编辑没有稳定跨数据集收益，不能作为
+  可迁移结构改进；此前学生端 `fixed_0.5` 的大幅 wrong 改善再次被证明不能代理
+  真实 Transformer 收益。
+
+### 28.2 边界
+
+仍为 `all-MiniLM-L6-v2` layer 3 query、其余权重 f32、真实尾段前向 layer 3..5、
+mean pooling + L2 normalize、冻结 `T_real=0.89`、每方法 10 seeds；未重训矩阵、
+未换层/换 backbone、未做全模型三值化、端到端反传真实 attention/FFN、联合 Q/K/V/O
+编辑、其他阈值/预算或 STS12/STS13 真实前向回测，也未做多重比较校正。STS14/
+STS15 标签此前在学生协议中已暴露，本节与 STS16 一样属于已暴露数据集上的探索性
+复验，不是未触碰确认，不外推部署。
+
+## 29. 真实 Transformer 前向的其他层扫描（预注册，探索性）
+
+§27/§28 只测了 `all-MiniLM-L6-v2` layer 3 query，且真实前向的 lowrank 小幅
+收益在 STS14/STS15 未复现。本节把同一真实前向协议扩展到 **layer 0、1、5**，
+与已有 layer 3 组成 layer 0/1/3/5 扫描，检验是否存在更稳的编辑层，以及不同层
+的结构迁移性是否不同。
+
+- **层与矩阵**：对 `all-MiniLM-L6-v2` 的 `encoder.layer.k.attention.self.query.weight`
+  （k ∈ {0,1,5}）分别复用 §27 冻结学生协议：以该层 query 真实输入 token 隐藏态
+  （attention mask mean pooling + L2 normalize）训练 block（G=4,r=8）与 lowrank
+  （rank 64），10 seeds（[7,11,23,37,53,71,89,101,131,151]）、100 步、lr 0.01、
+  weight decay 1.0、学生阈值 0.5、61 点学生阈值网格；不重选超参。每层训练数据为
+  官方 STS-B train 在该层的输入句向量，评估用 STS16 test 与 STS14/STS15 test。
+- **真实前向**：baseline 为该层原始 query 权重逐行 absmean 三值化，final 为该
+  seed 编辑后的三值矩阵（同层 row-absmean scale），bias 与其余全部权重保持 f32；
+  从该层 query 真实输入 token 隐藏态跑真实 layer k..5，尾段前向须与完整模型在
+  未损坏路径上一致。主阈值 `T_real,k` 按 §27 同一规则在该层 STS-B train baseline
+  的 0.50–0.95 46 点网格上最小化 train wrong 选出（平手取最接近 0.80 再取低值），
+  对 STS16/STS14/STS15 冻结共用；不在评估数据集调阈。
+- **读数**：数据集分开报告；STS16 为主，STS14/STS15 为跨数据集外部复验。每层
+  每数据集每方法 10 seeds 与同层 baseline 配对比较 `Δwrong = baseline_wrong −
+  final_wrong`，沿用 95% bootstrap CI、精确符号检验与 w/t/l；同时报告 balanced
+  accuracy、positive 率、固定 0.5、0.50–0.95 网格均值、Pearson/Spearman 与原始
+  f32 query reference；sts16 另报告 Rust 学生端 fixed 0.5 wrong。不做多重比较
+  校正。STS16/STS14/STS15 标签均已暴露，本节仅为探索性层间比较，不是未触碰确认，
+  不外推部署。
+
+### 29.1 结果
+
+真实前向三数据集结果（每层各自冻结 `T_real,k`：layer 0=0.88、1=0.86、5=0.87；
+与既有 layer 3=0.89 并列；每层 `tail_vs_full_max_abs_diff=0.0`）。下表为各层
+baseline wrong 与编辑后 10 seeds 平均 `Δwrong = baseline_wrong − final_wrong`
+（w/t/l 为改善/持平/退化 seed 数；STS16/STS14/STS15 主阈值）：
+
+| 数据集 | layer | baseline wrong | block Δwrong (w/t/l) | lowrank Δwrong (w/t/l) |
+| --- | ---: | ---: | --- | --- |
+| STS16 | 0 | 228 | −4.6 (0/0/10) | 0.0 (2/4/4) |
+| STS16 | 1 | 213 | −1.5 (0/0/10) | −0.8 (3/1/6) |
+| STS16 | 3 | 237 | −2.0 (1/0/9) | +2.9 (8/1/1) |
+| STS16 | 5 | 218 | −3.0 (0/0/10) | −4.4 (0/0/10) |
+| STS14 | 0 | 894 | +0.3 (4/2/4) | −1.4 (3/0/7) |
+| STS14 | 1 | 858 | −5.1 (0/0/10) | −7.3 (0/0/10) |
+| STS14 | 3 | 896 | −9.1 (0/0/10) | +1.1 (5/0/5) |
+| STS14 | 5 | 877 | −1.0 (5/0/5) | −7.2 (1/0/9) |
+| STS15 | 0 | 434 | +2.9 (9/0/1) | −2.3 (1/0/9) |
+| STS15 | 1 | 408 | −1.0 (3/2/5) | −5.7 (1/0/9) |
+| STS15 | 3 | 442 | +1.3 (8/1/1) | −0.1 (4/1/5) |
+| STS15 | 5 | 417 | −18.8 (0/0/10) | −20.6 (0/0/10) |
+
+- **没有稳定正向的层/方法**：24 个 layer × method × dataset 组合中，多数为负或
+  近零；仅 layer 0 block 在 STS15 +2.9（95% CI [+1.6,+4.0]，p=0.0215，9/0/1）
+  与 layer 3 block 在 STS15 +1.3（p=0.0391）、layer 3 lowrank 在 STS16 +2.9
+  （p=0.0391）为正，但同一层/方法在其他数据集均不能复现（如 layer 3 lowrank
+  STS14 +1.1 不显著、STS15 −0.1；layer 3 block STS14 −9.1、STS16 −2.0）。
+  layer 1 与 layer 5 在所有数据集/方法上无显著正向（layer 5 全部 0/0/10 或
+  5/0/5 负向，STS15 block −18.8、lowrank −20.6）。
+- **STS16 主结果**：layer 0/1/5 的 block 均 10/10 退化（−4.6/−1.5/−3.0），
+  lowrank 为 0.0/−0.8/−4.4；只有既有 layer 3 lowrank 在 STS16 为正，但 §28/本节
+  外部集未复现。balanced accuracy 与 Δwrong 同向：例如 layer 5 STS16 block
+  0.7451→0.7404、lowrank 0.7451→0.7395；layer 1 STS14 block 0.6743→0.6747
+  几乎不变但 wrong 退化（少数配对在阈值附近翻转）。
+- **固定 0.5 与网格**：真实模型上固定 0.5 几乎在所有层/方法/数据集上退化
+  （layer 5 STS14 block −23.3、lowrank −26.5；layer 1 lowrank STS15 −11.9；
+  仅 layer 0 block STS16 fixed 0.5 +1.5 与 STS14 +4.1 为正），说明该工作点的
+  失配跨层存在。0.50–0.95 网格上亦未见稳定优于 baseline 的工作点（详见各层
+  `summary_real_forward_layer{k}.json`）。原始 f32 query reference 与三值 baseline
+  接近（例如 STS16 layer 0 reference wrong 235 / balanced 0.7193 对 baseline
+  228 / 0.7285；layer 1 214 / 0.7553 对 213 / 0.7594；layer 5 219 / 0.7438 对
+  218 / 0.7451）。
+- **学生端代理再次失效**：Rust 学生端 fixed 0.5 wrong 在每个新层都大幅改善
+  （layer 0 block +151.4、lowrank +179.3；layer 1 +188.1/+239.4；layer 5
+  +169.6/+211.5；均 10/0/0，p=0.002），但同层真实 Transformer 前向没有相应
+  收益甚至退化。学生端输入（该层 query 输入隐藏态 mean-pooled 句向量）上的
+  编辑收益不能作为真实 attention/FFN 前向收益的代理，层间也不存在可迁移性。
+- **结论**：在 `all-MiniLM-L6-v2` 上，layer 0/1/3/5 的真实前向扫描未发现稳定
+  可迁移的 query 三值结构编辑层；layer 5 的退化最一致，layer 0 接近中性但
+  方向随数据集翻转，layer 3 仅在 STS16 lowrank 出现单点正效应且 §28 已否定
+  其跨数据集复现。真实前向下继续沿单层 query 结构编辑扩展的性价比低，后续若
+  继续应转向全模型/联合权重三值化、真实 attention/FFN 端到端反传或跨 backbone
+  真实前向验证。
+
+### 29.2 边界
+
+仍为 `all-MiniLM-L6-v2`、单层 query 编辑、其余权重与 bias 保持 f32、真实尾段
+前向 layer k..5、mean pooling + L2 normalize、每层各自 train baseline 选阈值、
+10 seeds；未测全模型三值化、Q/K/V/O 联合编辑、attention/FFN 端到端训练、
+其他 backbone（L12/BGE）真实前向、其他预算/正则或未触碰数据集；未做多重比较
+校正。STS16/STS14/STS15 标签均已暴露，本节仅为探索性层间比较，不外推部署。
+
+## 30. 跨 backbone 真实 Transformer 前向验证（L12 / BGE 末层 query，预注册，探索性）
+
+§27–§29 表明 `all-MiniLM-L6-v2` 的单层 query 三值结构编辑在真实前向下没有
+稳定跨层/跨数据集收益，末层 layer 5 退化最一致。本节把真实前向协议扩展到
+`all-MiniLM-L12-v2` 与 `BAAI/bge-small-en-v1.5`，先检验**末层 layer 11 query**
+的编辑是否在其他 backbone 上复现，并比较 block 与 lowrank；这是成本可控的
+跨 backbone 起点，不覆盖中早层。
+
+- **模型与池化**：`sentence-transformers/all-MiniLM-L12-v2` 使用官方 mean
+  pooling；`BAAI/bge-small-en-v1.5` 使用官方 CLS pooling（first token），两者均
+  L2 normalize。权重分别读取既有 `all-MiniLM-L12-v2.safetensors` 与
+  `bge-small-en-v1.5.safetensors`（config/tokenizer 从 HF 官方 ID 加载）。
+- **层与矩阵**：对每个 backbone 的
+  `encoder.layer.11.attention.self.query.weight`（384×384）复用 §27 冻结学生
+  协议：以该层 query 真实输入隐藏态按各自池化（L12 为 token hidden mask mean，
+  BGE 为 CLS token）得到 384 维句向量并 L2 normalize，训练 block（G=4,r=8）与
+  lowrank（rank 64），10 seeds（[7,11,23,37,53,71,89,101,131,151]）、100 步、
+  lr 0.01、weight decay 1.0、学生阈值 0.5、61 点学生阈值网格；不重选超参。
+  训练集为官方 STS-B train，评估为 STS16 test、STS14 test、STS15 test。
+- **真实前向**：baseline 为该层原始 query 权重逐行 absmean 三值化，final 为该
+  seed 编辑后的三值矩阵（同 row-absmean scale），bias 与其余权重保持 f32；从
+  layer 11 query 真实输入隐藏态跑 layer 11 真实 block，按对应池化得到句向量；
+  尾段前向须与完整模型输出一致。主阈值 `T_real` 按 §27 同一规则在该 backbone
+  的 STS-B train baseline 0.50–0.95 46 点网格上最小化 train wrong 选出（平手取
+  最接近 0.80 再取低值），对该 backbone 三个评估数据集冻结共用；不在评估数据
+  集调阈。
+- **读数**：每个 backbone/数据集/方法 10 seeds 与同 backbone baseline 配对比较
+  `Δwrong = baseline_wrong − final_wrong`，沿用 95% bootstrap CI、精确符号检验与
+  w/t/l；同时报告 balanced accuracy、positive 率、固定 0.5、0.50–0.95 网格均值、
+  Pearson/Spearman 与原始 f32 query reference；Rust 学生端 fixed 0.5 wrong 仅作
+  对照。不做多重比较校正。三个数据集标签均已暴露，本节仅为探索性跨 backbone
+  方向验证，不是未触碰确认，不外推部署；不覆盖 layer 0–10 或全模型三值化。
+
+### 30.1 结果
+
+两个 backbone 的末层 layer 11 query 真实前向结果（各自冻结阈值：L12 mean
+pooling `T_real=0.87`，STS-B train baseline wrong 1000；BGE CLS pooling
+`T_real=0.91`，baseline train wrong 858；`tail_vs_full_max_abs_diff=0.0`）：
+
+| 模型 / 池化 | 数据集 | baseline wrong | block Δwrong (w/t/l, p) | lowrank Δwrong (w/t/l, p) |
+| --- | --- | ---: | --- | --- |
+| L12 / mean | STS16 | 207 | −2.2 (0/0/10, p=0.0020) | −2.8 (0/1/9, p=0.0039) |
+| L12 / mean | STS14 | 831 | −11.9 (0/0/10, p=0.0020) | −17.1 (0/0/10, p=0.0020) |
+| L12 / mean | STS15 | 432 | −12.3 (0/0/10, p=0.0020) | −7.9 (0/0/10, p=0.0020) |
+| BGE / CLS | STS16 | 170 | −5.8 (0/0/10, p=0.0020) | −4.8 (0/0/10, p=0.0020) |
+| BGE / CLS | STS14 | 719 | −6.7 (0/0/10, p=0.0020) | −2.5 (2/1/7, p=0.1797) |
+| BGE / CLS | STS15 | 355 | −8.0 (0/0/10, p=0.0020) | −7.8 (0/0/10, p=0.0020) |
+
+- **末层负效应跨 backbone 复现**：L12 六组、BGE 五组均为 10/10 退化（唯一例外
+  BGE STS14 lowrank 2/1/7、p=0.1797，但点估计仍为 −2.5，95% CI [−4.7, 0.0]）；
+  没有任何 backbone × 数据集 × 方法组合出现正向真实前向收益。退化幅度在 STS14/
+  STS15 上达 L12 block −11.9/−12.3、lowrank −17.1/−7.9，BGE block −6.7/−8.0、
+  lowrank −2.5/−7.8；与 §29 L6 末层 layer 5（STS15 block −18.8、lowrank −20.6）
+  方向一致。
+- **balanced accuracy / 相关性**：L12 STS14 block 0.6748→0.6747、lowrank
+  0.6748→0.6729；L12 STS15 block 0.7248→0.7224、lowrank 0.7248→0.7256；
+  BGE STS16 block 0.8062→0.8019、lowrank 0.8062→0.8037；BGE STS15 block
+  0.7741→0.7726、lowrank 0.7741→0.7741；STS14 balanced 在 BGE 略升（0.7202→
+  0.7221/0.7236）但 wrong 仍增加，属类先验/阈值附近翻转。真实句向量相关性也
+  小幅下降（例如 L12 STS16 baseline Pearson/Spearman 0.7884/0.7988 降到
+  0.7817/0.7927 与 0.7813/0.7922；BGE STS16 0.8279/0.8486 降到 0.8251/0.8469
+  与 0.8250/0.8468）。
+- **固定 0.5 与网格**：固定 0.5 在全部 12 组均为负（L12 block −10.1/−19.9/−49.2、
+  lowrank −7.5/−19.2/−55.3；BGE block −2.1/−8.7/−17.8、lowrank −1.5/−8.1/−15.6）；
+  0.50–0.95 网格亦无稳定优于 baseline 的工作点（详见各模型
+  `summary_real_forward.json`）。原始 f32 query reference 与三值 baseline 接近
+  （L12 STS16 210/0.7494 对 baseline 207/0.7554；STS14 839/0.6691 对 831/0.6748；
+  STS15 431/0.7199 对 432/0.7248；BGE STS16 175/0.7969 对 170/0.8062；STS14 719/
+  0.7169 对 719/0.7202；STS15 365/0.7647 对 355/0.7741）。
+- **学生端代理再次失效**：L12 学生端 fixed 0.5 wrong 由 725.0 降至 256.5（block，
+  +468.5，10/0/0，p=0.0020）与 256.2（lowrank，+468.8，10/0/0）；BGE 由 402.0
+  降至 230.1（block，+171.9，10/0/0）与 221.5（lowrank，+180.5，10/0/0）。
+  学生端在所有 backbone/方法上均大幅改善，而真实末层前向一致退化。
+- **结论**：末层 query 三值结构编辑在 L12/BGE 上同样稳定有害，与 L6 末层一致；
+  真实前向的负效应不是 L6 特例。结合 §27–§29，单层 query 结构编辑在真实
+  Transformer 前向下没有可迁移正收益；学生端句向量代理与真实前向收益方向甚至
+  相反。后续若继续，应测试中早层跨 backbone（成本更高）、全模型/联合权重三值化
+  或真实 attention/FFN 端到端训练，而不是继续扩大单层 query 末层扫描。
+
+### 30.2 边界
+
+仅测 `all-MiniLM-L12-v2`（mean pooling）与 `BAAI/bge-small-en-v1.5`（CLS
+pooling）的 layer 11 query；未测 layer 0–10、其他池化组合（例如 BGE mean pooling
+消融）、其他 backbone、全模型三值化、Q/K/V/O 联合编辑、端到端真实 attention/FFN
+反传、其他预算/正则或未触碰数据集；未做多重比较校正。STS16/STS14/STS15 标签
+均已暴露，属探索性跨 backbone 末层验证，不是未触碰确认，不外推部署。
+
+## 31. 真实 attention 内 Q/K/V/O 联合三值结构编辑（L6 layer 3，预注册，探索性）
+
+§27–§30 只编辑单层 query，且真实前向下没有稳定正收益。本节把结构编辑扩展到
+`all-MiniLM-L6-v2` layer 3 的真实 self-attention 内四个 384×384 矩阵：
+`query`、`key`、`value` 与 `output.dense`（下称 Q/K/V/O），检验**联合三值编辑**
+能否在真实 layers 3..5 前向上超过 Q/K/V/O 联合三值化 baseline。
+
+- **基线与矩阵**：四个矩阵各自按行 absmean 三值化（`trit * row_scale`），所有
+  bias 与其余权重保持 f32。baseline 是 Q/K/V/O 四个矩阵的联合三值矩阵，不是
+  单 query baseline；`real_reference` 仍为四矩阵原始 f32。
+- **训练协议（新联合协议，非 §27 冻结单 query 学生协议）**：从官方 STS-B train
+  提取 layer 3 query 输入 token 隐藏态（10,566 个唯一句子、5,749 对），训练时
+  只跑真实 layer 3 block 并以 mask mean pooling 得到句向量（L2 normalize）；
+  评估仍跑真实 layers 3..5。每个矩阵在 baseline trits 上叠加连续松弛
+  `ΔW=UV^T`（trit 单位）：block 为 G=4、r=8 的仅对角块参数化，lowrank 为
+  rank 64；U~N(0,0.05²)、V~N(0,0.5²)。按 pair margin logistic loss（阈值 0.5、
+  margin buffer 0.05、loss scale 20、positive weight 1.0）用 AdamW 训练 100 步，
+  每步 128 对 minibatch，lr 0.01、weight decay 1.0。训练结束后对每矩阵执行与
+  §23/§27 相同的 row-absmean 重新三值化并写回。
+- **真实前向与阈值**：把 layer 3 的 Q/K/V/O 权重替换为最终三值矩阵乘各自 row
+  scale（bias 与其余权重 f32），从缓存 layer 3 输入 token 状态跑真实 layers
+  3..5 + mean pooling + L2 normalize。主阈值按 Q/K/V/O 联合三值化 baseline 在
+  STS-B train 的 0.50–0.95 46 点网格上最小化 train wrong 选出（平手取最接近
+  0.80 再取低值），得 `T_real=0.89`（baseline train wrong 1039），三个评估数据集
+  共用冻结；不在评估集调阈。
+- **读数与 seeds**：10 seeds（[7,11,23,37,53,71,89,101,131,151]）与 Q/K/V/O
+  baseline 配对比较 `Δwrong = baseline_wrong − final_wrong`，报告 95% bootstrap
+  CI、精确符号检验与 w/t/l，同时记录 balanced accuracy、positive 率、fixed 0.5、
+  0.50–0.95 网格、Pearson/Spearman、各矩阵 changed trits。STS16/STS14/STS15
+  标签均已暴露；本节为探索性联合 QKVO 方向测试，不是未触碰确认。
+
+### 31.1 结果
+
+Q/K/V/O 联合三值编辑在三个数据集、两种方法上均为 **0/0/10 退化**：
+
+| 数据集 | baseline wrong / balanced | block Δwrong (w/t/l, p) | lowrank Δwrong (w/t/l, p) |
+| --- | ---: | --- | --- |
+| STS16 | 212 / 0.7496 | −31.3 (0/0/10, p=0.0020)，CI [−33.6, −29.0] | −45.6 (0/0/10, p=0.0020)，CI [−48.4, −42.9] |
+| STS14 | 884 / 0.6464 | −53.4 (0/0/10, p=0.0020)，CI [−57.9, −48.6] | −74.5 (0/0/10, p=0.0020)，CI [−80.3, −68.4] |
+| STS15 | 424 / 0.7229 | −58.4 (0/0/10, p=0.0020)，CI [−62.5, −54.3] | −77.8 (0/0/10, p=0.0020)，CI [−81.4, −74.5] |
+
+- **balanced 与正例率**：balanced accuracy 在三数据集全线下降：STS16
+  0.7496→0.6991（block）/0.6743（lowrank），STS14 0.6464→0.6031/0.5860，STS15
+  0.7229→0.6640/0.6453。predicted positive 率同步下降（STS16 0.2108→0.1618/
+  0.1354；STS14 0.1515→0.0978/0.0768；STS15 0.1297→0.0895/0.0774），说明退化
+  不是单纯类先验漂移，而是正类召回被明显削弱。
+- **fixed 0.5 与网格**：fixed 0.5 在三个数据集上数值上均「改善」（wrong
+  STS16 483→464.1/445.5，STS14 1797→1745.8/1694.4，STS15 1264→1171.1/1125.8，
+  block/lowrank），但 baseline 与 final 在 0.5 下都远差于冻结 `T_real=0.89`，
+  且 final 的 balanced accuracy 仍低于 baseline；这是工作点向低 positive 率
+  偏移，不是结构编辑收益。0.50–0.95 网格上没有稳定优于 baseline 的工作点。
+- **相关性**：STS16 最终句向量 Pearson/Spearman 略高于 baseline
+  （0.7809/0.7931→block 0.7872/0.7955、lowrank 0.7846/0.7916），但 wrong 仍
+  显著增加；STS14 与 STS15 相关性小幅下降（STS14 0.8086/0.7513→0.7953/0.7493、
+  0.7902/0.7445；STS15 0.8437/0.8526→0.8419/0.8480、0.8388/0.8437）。相关
+  排序与阈值判别不一致。
+- **改动量**：block 平均改动 38,714.5 个 trit（q 14,684.3 / k 12,233.2 /
+  v 6,438.3 / o 5,358.7，约占四矩阵 589,824 trits 的 6.56%）；lowrank 平均
+  88,288.4（q 66,039.5 / k 11,537.7 / v 5,743.6 / o 4,967.6，约 14.97%）。训练
+  loss 均值 block 6.43→2.01、lowrank 5.71→1.05，局部 layer 3 block 目标下降
+  并未转化为真实 layers 3..5 的判别收益。
+- **f32 reference 与 baseline**：在共同冻结 `T_real=0.89` 下，Q/K/V/O 联合三值
+  baseline 的 wrong 低于原始 f32 reference（STS16 212 vs 244、STS14 884 vs 898、
+  STS15 424 vs 445）；因此本节负结果不是「三值化本身必然差」，而是**在四矩阵
+  联合三值 baseline 之上继续训练 block/lowrank 改动**全部有害。
+- **结论**：把真实 attention 内 Q/K/V/O 联合三值化后，在真实 blocks 上训练的
+  结构编辑没有出现可迁移收益，反而在 6/6 组上稳定显著退化（全部 0/10 seed 改
+  善）。结合 §27–§30，单层 query 以及单层 Q/K/V/O 联合结构编辑在真实前向下都
+  未得到正收益；学生端/局部 block 目标的改善（loss 大幅下降）不能代理真实前向。
+
+### 31.2 边界
+
+仅测 `all-MiniLM-L6-v2` 的 layer 3 Q/K/V/O 四矩阵联合编辑；训练使用自建
+layer 3 block 局部目标、128 对 minibatch 与 100 步，不等同于 §27 冻结单
+query 学生协议，也未做端到端全层反传或多层联合；未测 layer 0/1/2/4/5、
+L12/BGE 的 QKVO、全模型三值化、FFN/其他矩阵、其他预算或正则、未触碰数据集
+与多重比较校正。STS16/STS14/STS15 标签均已暴露，属探索性负结果，不外推部署。
+
+## 32. 全模型三值化基线与真实端到端反传目标（L6，探索性）
+
+§27–§31 显示单层 query 与单层 Q/K/V/O 联合结构编辑在真实前向下都没有
+稳定正收益，但 §31 的训练目标仍是 layer 3 block 局部输出，而非最终句向量。
+本节分两部分：(a) 测**全模型三值化**的零样本代价；(b) 把 §31 的 layer 3
+Q/K/V/O 结构编辑训练目标换成**真实 layers 3..5 端到端最终句向量反传**，
+检验改变目标函数能否带来可迁移收益。本节为探索性分析，STS16/STS14/STS15
+标签均已暴露。
+
+### 32.1 全模型三值化零样本评估
+
+- **协议**：把 `all-MiniLM-L6-v2` 6 层 encoder 的全部 36 个 `Linear` 权重
+  （每层 attention Q/K/V/O 4 个 + FFN `intermediate.dense` / `output.dense`
+  2 个）按行 absmean 三值化，bias、LayerNorm、embeddings 与 pooler 保持 f32。
+  比较四种权重组态：`f32`（原始参考）、`attn`（仅 24 个 attention 矩阵三值
+  化）、`ffn`（仅 12 个 FFN 矩阵三值化）、`all`（全部 36 个矩阵三值化）。
+  每个组态各自在 STS-B train 0.50–0.95 46 点网格上按最小 train wrong 选阈
+  值（平手取最接近 0.80 再取低值），再在 STS16/STS14/STS15 上评估。
+- **结果**：
+
+| 组态 | 阈值 | STS16 wrong / balanced | STS14 wrong / balanced | STS15 wrong / balanced |
+| --- | ---: | ---: | ---: | ---: |
+| f32 | 0.87 | 219 / 0.7438 | 875 / 0.6565 | 411 / 0.7304 |
+| attn | 0.89 | 209 / 0.7619 | 862 / 0.6595 | 419 / 0.7396 |
+| ffn | 0.90 | 214 / 0.7518 | 881 / 0.6486 | 411 / 0.7356 |
+| all | 0.93 | 247 / 0.7070 | 920 / 0.6198 | 453 / 0.6985 |
+
+- 全部 36 个线性矩阵三值化（`all`）相对 f32 reference 在三数据集均退化：
+  wrong +28/+45/+42，balanced −0.0368/−0.0367/−0.0319，Pearson 从
+  0.7794/0.8080/0.8474 降到 0.6925/0.6213/0.7548。三值化并未导致句向量
+  完全失效，但全模型 all 组态存在一致的精度与排序损失；`attn`/`ffn` 单独
+  三值化在 train 阈值下 wrong 接近甚至略好于 f32，但 Pearson 在 STS14/15
+  也低于 f32，说明其中部分「wrong 改善」仍混有工作点效应。
+
+### 32.2 真实端到端反传目标（§31 baseline 上的机制检验）
+
+- **协议**：沿用 §31 的 layer 3 Q/K/V/O 联合三值 baseline、连续松弛
+  `ΔW=UV^T`（block G=4/r=8，lowrank r=64）、初始化、AdamW 100 步、
+  batch 128 对、lr 0.01、wd 1.0、pair margin logistic（阈值 0.5、buffer
+  0.05、scale 20）与最终 row-absmean 重新三值化；唯一变化是训练前向从缓存
+  layer 3 输入隐藏态跑真实 **layers 3..5 + mask mean pooling + L2 normalize**，
+  以最终句向量余弦的 pair margin loss 反传。评估仍从同一缓存跑真实
+  layers 3..5；初始主协议冻结 §31 的 QKVO baseline 训练阈值 `T_real=0.89`，
+  评估 STS16/STS14/STS15，10 seeds。
+- **冻结阈值 `T=0.89` 结果**：
+
+| 数据集 | QKVO baseline wrong / balanced | block Δwrong (w/t/l, p) | lowrank Δwrong (w/t/l, p) |
+| --- | ---: | --- | --- |
+| STS16 | 212 / 0.7496 | −50.1 (0/0/10, p=0.0020)，CI [−52.4, −47.6] | −37.1 (0/0/10, p=0.0020)，CI [−39.8, −34.4] |
+| STS14 | 884 / 0.6464 | −69.8 (0/0/10, p=0.0020)，CI [−76.4, −63.3] | −37.7 (0/0/10, p=0.0020)，CI [−45.4, −30.4] |
+| STS15 | 424 / 0.7229 | −76.8 (0/0/10, p=0.0020)，CI [−80.3, −73.3] | −42.1 (0/0/10, p=0.0020)，CI [−47.9, −36.3] |
+
+  在冻结 baseline 阈值下 6/6 组仍为 0/0/10 退化，balanced 降至
+  STS16 0.6664/0.6866、STS14 0.5833/0.6015、STS15 0.6369/0.6655，
+  predicted positive 率也大幅下降（STS16 0.2108→0.1267/0.1451；STS14
+  0.1515→0.0681/0.0843；STS15 0.1297→0.0660/0.0816）。固定 0.5 下
+  wrong 数值改善（STS16 +88.0/+58.8，STS14 +447.2/+242.8，STS15
+  +412.0/+282.2），但仍是在更差工作点上的偏移。
+- **post-hoc train 阈值校准**：观察到冻结阈值退化后，额外对每个最终 seed
+  用完全相同的 STS-B train 0.50–0.95 最小 wrong 规则重新选阈值（未使用
+  评估集标签；属事后补充分析，不计入初始主协议）。最终模型选出的阈值集中
+  在 block 0.79–0.84（均值 0.821）、lowrank 0.82–0.85（均值 0.835），
+  明显低于 baseline 的 0.89。校准后：
+
+| 数据集 | baseline T=0.89 wrong / balanced | block 校准 wrong / balanced (w/t/l, p) | lowrank 校准 wrong / balanced (w/t/l, p) |
+| --- | ---: | --- | --- |
+| STS16 | 212 / 0.7496 | 206.3 / 0.7578 (7/0/3, p=0.3438) | 201.2 / 0.7669 (10/0/0, p=0.0020) |
+| STS14 | 884 / 0.6464 | 845.6 / 0.6567 (10/0/0, p=0.0020) | 817.6 / 0.6740 (10/0/0, p=0.0020) |
+| STS15 | 424 / 0.7229 | 413.5 / 0.7258 (7/0/3, p=0.3438) | 379.4 / 0.7525 (10/0/0, p=0.0020) |
+
+  lowrank 校准后平均 Δwrong 为 +10.8/+66.4/+44.6（CI [9.1,12.6]/
+  [58.1,73.8]/[39.5,50.3]），三数据集均 10/10 改善，balanced +0.0173/
+  +0.0276/+0.0296；block 校准后 STS14 10/10，STS16/STS15 为 7/0/3 且
+  平均 Δwrong +5.7/+10.5。训练集本身 lowrank 最终 wrong 均值 974.9
+  （baseline 1039），block 1037.3。
+- **改动量与相关性**：block 平均改动 13,213.2 个 trit（约 2.24%；q
+  3,490.0 / k 2,430.9 / v 3,297.4 / o 3,994.9），lowrank 18,781.2
+  （约 3.18%；q 6,079.2 / k 6,342.5 / v 3,106.8 / o 3,252.7）；训练
+  loss 均值 block 3.20→1.46、lowrank 2.58→1.03。lowrank 的 Pearson 从
+  STS16 0.7809→0.8031、STS14 0.8086→0.8079、STS15 0.8437→0.8549，
+  Spearman 0.7931/0.7513/0.8526→0.8085/0.7708/0.8576；block 相关性
+  STS16 改善、STS14 下降、STS15 大致持平。
+- **解释**：真实端到端反传目标本身没有在冻结阈值下翻盘，但 train 校准
+  显示其低秩编辑是把分数分布系统性地向左移动（阈值约降低 0.055），在各自
+  train 阈值下低秩三数据集 10/10 改善且 balanced 同步提升；因此 §31 的
+  冻结阈值负结果至少部分来自工作点/校准漂移，而不是结构编辑全无判别收益。
+  block 的改善弱且不稳，低秩是当前唯一跨三数据集 10/10 的方向。
+
+### 32.3 边界
+
+全模型三值化仅测零样本 row-absmean（未训练 row scale / 全模型反传微调），
+且 STS16/STS14/STS15 均已暴露；端到端反传只编辑 layer 3 Q/K/V/O 四矩阵
+并反传真实 layers 3..5，不等同于全 6 层或 FFN/全模型端到端训练；train 阈值
+校准是看到冻结阈值结果后追加的事后分析，未做多重比较校正，也未在未触碰
+数据集上确认；不外推部署。
+
+## 33. 未触碰 STS17/STS22 上的每模型 train 阈值校准预注册复验（L6，预注册，探索性）
+
+§32 的 post-hoc 分析显示：在 STS-B train 上为每个最终 seed 模型各自按
+「0.50–0.95 步长 0.01 网格最小 train wrong，平手取最接近 0.80 再取低」重选
+阈值后，layer 3 Q/K/V/O 端到端 lowrank 编辑在已暴露的 STS16/STS14/STS15 上
+10/10 改善（block 仅 STS14 10/10）。该规则是在看到冻结阈值 T=0.89 的负结果后
+追加的，从未在未触碰数据集上验证。本节在**运行任何新数据集推理之前**先写入
+并冻结协议，在项目从未使用过的三个数据集上做外部复验。
+
+- **未触碰数据集**（仓库 `*.py/*.md/*.json` 检索无引用，本项目均未下载过）：
+  - 主集 `sts17`：`mteb/sts17-crosslingual-sts` 的 `en-en` 配置 `test` split，
+    250 对（positive = `score >= 4.0` 共 41 对，16.4%）；
+  - 重复集 `sts22`：`mteb/sts22-crosslingual-sts` 的 `en` 配置 `test` split，
+    197 对（positive 73 对，37.1%；score 上限 4.0），新闻长文按既有
+    `max_length=128` 截断；
+  - 探索集 `biosses`：`mteb/biosses-sts` 的 `test` split，100 对（positive 仅
+    5 对，5.0%），样本量过小只作描述性读数，不进入结论。
+- **输入导出**：复用 §27 `sts_real_transformer._collect_split` 同一管线（原 f32
+  模型、`max_length=128`、`batch=64`、按句去重、`score>=4.0` 为 positive），
+  抓取 layer 3 `attention.self.query` 输入的真实 token 隐藏态（layer 2 输出），
+  存 `exp_real_untouched_calib/layer3_tokens_{dataset}.pt`。
+- **冻结模型**：直接读取 §32 的 20 个三值矩阵
+  `exp_real_fullmodel_e2e/e2e_qkvo_{method}_s{seed}.trits`（block/lowrank ×
+  10 seeds，各含 layer 3 的 Q/K/V/O 四矩阵）与 §32 的冻结校准阈值
+  `e2e_train_calib_{method}_s{seed}.json`（block 0.79–0.84 均值 0.821；
+  lowrank 0.82–0.85 均值 0.835）。**不重训、不重选超参、不重选 seed、不重选
+  阈值**。baseline 仍是 layer 3 Q/K/V/O 各自 row-absmean 三值化（其余权重
+  f32），reference 为原始 f32，主阈值 `T_base = 0.89`（§27/§32 在 STS-B train
+  上为 baseline 选出的冻结值）。
+- **被预注册的规则（每模型 train 阈值校准）**：对每个已训练好的模型实例 M
+  （method × seed 的最终权重），T(M) = 在官方 STS-B train（5,749 对）上使
+  wrong 最小的 0.50–0.95 46 点网格阈值，平手取最接近 0.80、再取较低者；阈值
+  只读 STS-B train 标签。评估时把 M 放在自己的 T(M) 上、baseline 放在 T_base
+  上比较。
+- **主终点（确认性）**：`sts17` 上 lowrank 的 10-seed 平均
+  `Δwrong = wrong(baseline@T_base) − wrong(final@T(M))`，报告 95% bootstrap
+  CI（沿用 §12 固定种子）、双侧精确符号检验 p、w/t/l。
+- **次要终点**：主集 block 同口径；重复集 `sts22` 的 lowrank 与 block；三数据集
+  的 balanced accuracy 与 positive rate（各自配对差的均值）。
+- **机制对照（预先声明，不作确认性主终点）**：
+  1. `same_threshold`：把 baseline 也放在同一 T(M) 上，
+     `wrong(baseline@T(M)) − wrong(final@T(M))`，区分权重编辑改变排序 vs 只是
+     把工作点左移；
+  2. `frozen_threshold`：`baseline@0.89 − final@0.89`（§32 原主协议口径）；
+  3. `fixed_0.5`：固定 0.5 口径；
+  4. 相关性：最终句向量与人工分的 Pearson/Spearman（final 均值 vs baseline）。
+- **预注册成功判据（描述性）**：主终点平均 Δwrong > 0 且其 95% bootstrap CI
+  下界 > 0，且双侧符号检验 p < 0.05。次要终点与重复集同口径展示，不做多重
+  比较校正宣称确认性；一切方向（含负结果）完整报告，不事后换主终点。
+- **复算命令**：
+  `python3 scripts/sts_real_untouched_calib.py export`、
+  `python3 scripts/sts_real_untouched_calib.py evaluate`、
+  `python3 scripts/sts_real_untouched_calib.py summarize`。
+- **边界预告**：STS17 `en-en` 250 对 / STS22 `en` 197 对 / BIOSSES 100 对，
+  样本量远小于 STS14/STS15，bootstrap CI 会明显更宽；只测 L6 layer 3
+  Q/K/V/O 的 §32 冻结三值矩阵与阈值，不重训、不换层、不换 backbone；无法审计
+  预训练语料是否见过这些文本；不外推部署。
+
+### 33.1 结果（L6，10 seeds）
+
+- **导出与基线读数**：三数据集均按 §27 管线由原 f32 模型导出（STS17 500 句 /
+  250 对，STS22 392 句 / 197 对，BIOSSES 182 句 / 100 对）。`T_base=0.89` 下
+  baseline（layer 3 Q/K/V/O 各自 row-absmean 三值化、其余 f32）的
+  wrong / balanced accuracy 为 STS17 18 / 0.8099（positive 率 0.116）、
+  STS22 63 / 0.5769（0.0812）、BIOSSES 5 / 0.6895（0.04）；原始 f32 reference
+  同阈值 wrong 为 22 / 67 / 4。新数据集上基线略优于 f32（STS17 18 vs 22、
+  STS22 63 vs 67），BIOSSES 上差 1 对。baseline 自己在 0.50–0.95 网格上的
+  oracle 最优为 STS17 13@0.83、STS22 41@0.65、BIOSSES 3@0.91（只作事后参考）。
+- **主终点（预注册，STS17 lowrank）**：10-seed 平均
+  `Δwrong = wrong(baseline@0.89) − wrong(final@T(M))` = **−0.7**
+  （18.0→18.7；95% CI [−1.7, 0.2]；双侧符号检验 p=0.7266；w/t/l=3/2/5）。
+  CI 下界 < 0，未达预注册成功判据：**§32 的 post-hoc 每模型 train 阈值校准
+  收益在未触碰主集上不复现**（逐 seed final wrong 17–22，baseline 恒为 18）。
+- **主集其他读数**：block 校准后 Δwrong −2.3（18.0→20.3，CI [−3.7, −0.9]，
+  2/1/7，p=0.1797）；lowrank 校准后 balanced accuracy 0.8099→0.8170、
+  positive 率 0.116→0.126（block 0.8099→0.8044、0.116→0.125）。final 相关性
+  低于 baseline / f32：lowrank Pearson 0.8575、Spearman 0.8497（baseline
+  0.8745 / 0.8749，f32 0.8802 / 0.8759）；block 0.8475 / 0.8369。
+- **重复集（STS22，预注册次要）**：lowrank 校准后 Δwrong **+0.7**
+  （63.0→62.3，CI [−0.2, 1.7]，5/2/3，p=0.7266）不显著；block −3.8
+  （63.0→66.8，CI [−4.4, −3.2]，0/0/10，p=0.0020）。lowrank balanced
+  0.5769→0.5857、positive 率 0.0812→0.0990；block balanced 0.5769→0.5518、
+  0.0812→0.0650。final Pearson 0.6508（lowrank）/ 0.6325（block）、
+  Spearman 0.6373 / 0.6243（baseline 0.6622 / 0.6499，f32 0.6721 / 0.6558）。
+- **机制对照 `same_threshold`（预注册）**：把 baseline 也放到同一 T(M) 上，
+  两个未触碰数据集上 final 全部显著更差——STS17 lowrank Δwrong −5.6
+  （13.1→18.7，0/0/10，p=0.0020）、block −6.2（14.1→20.3，1/0/9，p=0.0215）；
+  STS22 lowrank −9.8（52.5→62.3，0/0/10，p=0.0020）、block −17.5
+  （49.3→66.8，0/0/10，p=0.0020）。对未触碰数据集，把同一阈值也交给 baseline
+  后 baseline 反而更好：§32 观察到的「校准后改善」主要是工作点/阈值移动，
+  不是编辑在未触碰数据上改变了排序。
+- **`frozen_threshold` 与 `fixed_0.5`**：冻结 0.89 下两个数据集 6/6 组退化
+  （STS17 block −6.6、lowrank −8.0；STS22 block −10.0、lowrank −7.6，全部
+  0/0/10，p=0.0020），与 §32 冻结阈值负结果同向。fixed 0.5 下 wrong 数值下降
+  （STS17 117→64.6 block / 77.3 lowrank；STS22 58→52.6 / 55.8），但 0.5 的
+  工作点远离 0.89，balanced 也低于 0.89 读数，属工作点左移。
+- **探索集 BIOSSES（仅描述）**：100 对仅 5 个 positive，baseline@0.89 wrong 5
+  （balanced 0.6895）。校准后 lowrank Δwrong −0.1（5.0→5.1，1/7/2，p=1.0）、
+  block +0.3（5.0→4.7，6/2/2，p=0.2891），噪声主导，不构成证据。该集
+  `same_threshold` 为正（lowrank +2.4、block +4.0）只因 baseline 在 T≈0.82
+  时 wrong 升到 7.5–8.7，而 baseline@0.89 本身只有 5。
+- **事后 oracle 参考（读测试标签挑阈值，非协议终点）**：即便在测试集网格上
+  给 final 选最优阈值，final 也不优于 baseline 的 oracle 最优：STS17 14.4
+  （block）/ 15.1（lowrank）vs 13；STS22 47.2 / 44.4 vs 41；BIOSSES 3.7 / 3.7
+  vs 3（阈值见 `summary_untouched_calib.json`）。
+- **对已暴露三数据集的同阈值补充对照（事后诊断）**：用 §32 的 `grid_means`
+  把 baseline 也放到校准阈值均值上：STS16 lowrank baseline@0.835=197 vs
+  final 200.4、block 204 vs 204.2；STS14 lowrank 831 vs 815.5、block 842 vs
+  843.1；STS15 lowrank 406 vs 377、block 412 vs 415.9。即 §32 的 post-hoc
+  「校准后 10/10」在加入同阈值 baseline 对照后只剩 STS14/STS15 lowrank 尚有
+  余量，且该余量同样没有在未触碰 STS17/STS22 上复现。
+- **结论**：预注册主终点失败、重复集同向不显著、`same_threshold` 对照 4/4 组
+  0/0/10 退化；§32 的 post-hoc train 阈值校准收益不能外推到未触碰数据集，
+  更像是已暴露数据集上的阈值/工作点效应。未触碰数据上的新证据是**负结果**：
+  §32 冻结的 layer 3 Q/K/V/O 端到端编辑矩阵在 STS17/STS22 上没有可迁移判别
+  收益；不外推部署。
+
+### 33.2 边界
+
+仅测 `all-MiniLM-L6-v2` layer 3 Q/K/V/O 的 §32 冻结 20 个三值矩阵与其 20 个
+train 校准阈值，不重训、不换层、不换 backbone。STS17 `en-en`（250 对）、
+STS22 `en`（197 对）与 BIOSSES（100 对）样本量小、CI 宽（主终点 CI
+[−1.7, 0.2]），只能排除较大正向收益，不能排除极小正向收益；STS22 `en` 为
+新闻长文按 `max_length=128` 截断；BIOSSES 仅 5 个 positive 只作描述性读数；
+未做多重比较校正；无法审计预训练语料是否见过这些文本。「未触碰」仅指本项目
+历史未使用过、且协议写入前未跑过任何模型推理。所有结论局限在预注册口径，
+不外推。
+
+## 34. 未触碰 STS17/STS22/BIOSSES 上的全模型三值化零样本口径复验（L6，预注册，探索性）
+
+§32.1 的零样本全模型三值化（36 个 encoder Linear 行 absmean 三值化，f32 / attn /
+ffn / all 四组态，阈值由 STS-B train 0.50–0.95 网格最小 wrong 选出）只在已暴露的
+STS16/STS14/STS15 上测过。§33 引入了三个项目此前未用的数据集，但只测了 §32 冻结
+的 layer 3 Q/K/V/O 编辑矩阵；§32.1 的零样本组态从未在这三集上跑过。本节在运行
+任何新推理之前先写入并冻结协议，把 §32.1 的零样本口径原样搬到这三个数据集，
+**阈值冻结为 §32.1 的 train 选值**，不重选阈值、不重训、不换组态。
+
+- **冻结组态与阈值**（`exp_real_fullmodel_e2e/full_summary.json`）：`f32` 0.87
+  （STS-B train wrong 1031）、`attn` 0.89（1127）、`ffn` 0.90（1064）、`all` 0.93
+  （1159）。三值化规则与 §32.1 完全相同：每个 encoder `Linear` 按行 absmean
+  三值化（`w / row_absmean` 四舍五入取 −1/0/+1 再乘回 row absmean）；bias、
+  LayerNorm、embeddings、pooler 保持 f32；`attn` 只动 24 个 attention 矩阵，
+  `ffn` 只动 12 个 FFN 矩阵，`all` 动全部 36 个。
+- **数据集**（同 §33）：主集 `sts17`（`mteb/sts17-crosslingual-sts` `en-en` test，
+  250 对，41 正）、重复集 `sts22`（`mteb/sts22-crosslingual-sts` `en` test，197 对，
+  73 正）、探索集 `biosses`（`mteb/biosses-sts` test，100 对，5 正，仅描述）。
+  句对复用 §33 缓存的 `exp_real_untouched_calib/layer3_tokens_{dataset}.pt` 的
+  sentences / pairs（与 §33 同一批唯一句），先核对 pairs / positive 与 §33 一致。
+- **前向**：全 6 层真实前向（不是 §33 的 layer 3 缓存尾段），`max_length=128`、
+  batch 128、mask mean pooling、L2 normalize，句对余弦按 `score >= 4.0` 判正。
+- **主终点（确认性）**：`sts17` 上 `all` 相对 `f32` 的
+  `Δwrong = wrong(all@0.93) − wrong(f32@0.87)`；报告 20,000 次按 pair 重采样的
+  bootstrap 95% CI（seed 1902）与 discordant 对上的 exact McNemar p。
+- **次要终点**：`sts17` 的 `attn` / `ffn` 对 `f32`；`sts22` 的 `all` / `attn` /
+  `ffn` 对 `f32`；三数据集的 balanced accuracy、positive rate 与 Pearson /
+  Spearman，以及 `r(f32) − r(variant)` 的配对 bootstrap 95% CI（seed 1903）。
+- **预注册成功判据（描述性）**：主终点 `Δwrong > 0` 且 95% bootstrap CI 下界 > 0
+  且 exact McNemar p < 0.05，则视为 §32.1「`all` 相对 f32 退化」方向在未触碰主集
+  复现；否则记主终点未达。所有方向（含负结果）完整报告，不事后换主终点。
+- **一致性检查与事后诊断**：`f32` 在 0.89 下的 wrong 应与 §33 `calib_reference_*`
+  的 22 / 67 / 4 逐数据集一致（同一 f32 权重、同一句集的两种前向实现）；各变体在
+  0.50–0.95 网格上的 oracle 最优与 `fixed_0.5` 读数只作事后描述，不用于重选阈值。
+- **复算命令**：`python3 scripts/sts_real_untouched_zeroshot.py evaluate`、
+  `python3 scripts/sts_real_untouched_zeroshot.py summarize`。
+- **边界预告**：STS17 250 对 / STS22 197 对 / BIOSSES 100 对，样本量远小于
+  STS16/14/15，CI 会明显更宽；这三个数据集经 §33 已在本项目露过面（§33 测的是
+  另一组模型），但 §32.1 零样本全模型组态此前未在此三集上测过，且本节不含任何在
+  评估集上的训练或阈值选择；只测 `all-MiniLM-L6-v2`、row-absmean 零样本三值化、
+  不训练 row scale 或做全模型反传微调；无法审计预训练语料是否见过这些文本；
+  不外推部署。
+
+### 34.1 结果（L6，零样本冻结阈值）
+
+- **一致性检查**：`f32` 在 0.89 下的 wrong 为 STS17 22、STS22 67、BIOSSES 4，
+  与 §33 `calib_reference_*` 完全一致——同一 f32 权重、同一句集的两种前向实现
+  （全 6 层 vs layer 3 缓存尾段）对齐。
+- **主终点（预注册，STS17 all vs f32）**：
+  `Δwrong = wrong(all@0.93) − wrong(f32@0.87)` = **+7**（18→25，95% CI
+  [−3.0, 17.0]，discordant 17/10，exact McNemar p=0.2478）。方向与 §32.1 一致
+  （`all` 更差）但 CI 含 0、p≥0.05：**未达预注册成功判据**（250 对样本下不显著）。
+- **主集三组态（STS17，250 对 41 正）**：
+
+| 组态 | 阈值 | wrong | balanced | positive rate | Pearson | Spearman |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| f32 | 0.87 | 18 | 0.8099 | 0.116 | 0.8802 | 0.8759 |
+| attn | 0.89 | 24 | 0.8446 | 0.180 | 0.8358 | 0.8556 |
+| ffn | 0.90 | 17 | 0.8613 | 0.152 | 0.8482 | 0.8514 |
+| all | 0.93 | 25 | 0.7931 | 0.144 | 0.7795 | 0.8182 |
+
+  对 f32 的配对差：attn Δwrong +6（CI [−4, 16]，McNemar p=0.3269）、ffn −1
+  （[−9, 7]，p=1.0）、all +7（[−3, 17]，p=0.2478）；balanced 差 attn +0.0347、
+  ffn +0.0514、all −0.0167。相关性则一致更低：Pearson 差（f32−variant）attn
+  +0.0445（CI [0.0199, 0.0696]）、ffn +0.0320（[0.0072, 0.0580]）、all +0.1007
+  （[0.0644, 0.1355]）；Spearman 差 all +0.0577（[0.0224, 0.0956]）显著，attn
+  +0.0203（[−0.0068, 0.0489]）、ffn +0.0245（[−0.0032, 0.0537]）CI 含 0。
+- **重复集（STS22，197 对 73 正）**：
+
+| 组态 | 阈值 | wrong | balanced | positive rate | Pearson | Spearman |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| f32 | 0.87 | 65 | 0.5689 | 0.091 | 0.6721 | 0.6558 |
+| attn | 0.89 | 54 | 0.6442 | 0.147 | 0.5649 | 0.6016 |
+| ffn | 0.90 | 61 | 0.5935 | 0.102 | 0.5565 | 0.6116 |
+| all | 0.93 | 51 | 0.6958 | 0.274 | 0.3975 | 0.5671 |
+
+  冻结阈值下三值化组态 wrong 反而显著更低：attn −11（CI [−19, −4]，
+  p=0.0074）、ffn −4（[−12, 4]，p=0.4545）、all −14（[−26, −2]，p=0.0288）；
+  balanced attn +0.0753、ffn +0.0246、all +0.1269；positive rate attn +0.0558、
+  ffn +0.0102、all +0.1827。但相关性仍一致更低：Pearson 差 attn +0.1072
+  （[0.0672, 0.1483]）、ffn +0.1156（[0.0642, 0.1687]）、all +0.2746
+  （[0.1946, 0.3483]）；Spearman 差 attn +0.0542（[0.0200, 0.0853]）、ffn
+  +0.0442（[0.0115, 0.0744]）、all +0.0887（[0.0451, 0.1280]）。
+- **工作点诊断（事后）**：STS22 真实正类率 37.1%，f32 在冻结 0.87 下 positive
+  rate 仅 0.091；三值化把余弦整体推高（cos 均值 f32 0.474 → attn 0.645 /
+  ffn 0.711 / all 0.857），all@0.93 的 positive rate 0.274 更接近真实基率，
+  wrong / balanced 因此更好——不是排序更好。证据：(a) 把各变体放到自身 oracle
+  阈值，f32 在三集全部仍最优（STS17 f32 12@0.81 vs attn 21@0.90 / ffn 17@0.90 /
+  all 25@0.93；STS22 f32 39@0.69 vs 46@0.80 / 46@0.85 / 50@0.91；BIOSSES f32
+  3@0.91 vs 4@0.88 / 4@0.90 / 5@0.92）；(b) f32 在 STS22 的冻结阈值本身就远离
+  其 oracle（65@0.87 vs 39@0.69）；(c) fixed 0.5 下三值化组态全面崩掉（STS17
+  wrong f32 92 / attn 181 / ffn 196 / all 208，balanced 0.7799 / 0.5670 /
+  0.5311 / 0.5024；STS22 58 / 88 / 108 / 123；BIOSSES 62 / 76 / 94 / 95）。
+- **探索集 BIOSSES（100 对 5 正，仅描述）**：wrong f32 4、attn 4、ffn 4、all 5
+  （all Δwrong +1，CI [−2, 5]，p=1.0）；balanced f32 0.6947、attn 0.6000、
+  ffn 0.6000、all 0.5000；Pearson f32 0.8442、attn 0.7632、ffn 0.7637、
+  all 0.6227。仅 5 个 positive，噪声主导。
+- **相关性总览**：`all` 在三个数据集 Pearson/Spearman 全部显著下降（差值 CI
+  全 > 0）：Pearson 0.8802→0.7795、0.6721→0.3975、0.8442→0.6227；Spearman
+  0.8759→0.8182、0.6558→0.5671、0.8164→0.5872。`attn` / `ffn` 的 Pearson 在
+  三数据集也一致降低（差 0.032–0.116，CI 下界全部 > 0；Spearman 的 STS17
+  attn/ffn CI 含 0，其余 > 0）。
+- **结论**：预注册主终点（STS17 `all` vs `f32` Δwrong）未达显著，但方向与
+  §32.1 一致；零样本口径下 §32.1「全模型 `all` 三值化存在一致排序损失」在
+  §33 的三个数据集上以相关性差的形式复现（三集 Pearson/Spearman 全部显著下降），
+  `attn` / `ffn` 的 wrong 与 f32 无显著差（STS22 冻结阈值下反而更低）但相关性同样
+  显著更低；阈值下的 wrong 对比被工作点主导，oracle 阈值下 f32 在三集全部仍最优。
+  零样本口径没有给出「三值化无损」的正面证据，与 §33 的教训一致：判断三值化
+  收益/损失必须同时看相关性与工作点。
+
+### 34.2 边界
+
+仅测 `all-MiniLM-L6-v2` 的 row-absmean 零样本全模型三值化，阈值冻结为 §32.1 的
+STS-B train 选值（f32 0.87 / attn 0.89 / ffn 0.90 / all 0.93），不重选阈值、不
+重训 row scale、不做全模型端到端微调；STS17 250 对、STS22 197 对、BIOSSES 100 对
+样本量小，CI 宽（主终点 [−3, 17]），只能排除较大效应，不能排除小效应；三数据集
+已在 §33 露过面（当时测的是另一组模型），「未触碰」只表示 §34 协议写入前 §32.1
+的零样本全模型组态从未在这三集上跑过；bootstrap 为按 pair 重采样（20,000 次），
+未做多重比较校正；STS22 新闻长文按 `max_length=128` 截断；BIOSSES 仅 5 个
+positive，只作描述性读数；无法审计预训练语料是否见过这些文本；不外推部署。
+
+## 35. 真正未触碰的 MTEB Pair Classification 三集上的全模型三值化零样本口径（L6，预注册，探索性）
+
+§32.1 的全模型三值化零样本代价只在 STS 分数回归任务上测过（§34 扩到 §33 的
+STS17/STS22/BIOSSES，仍是有序分数 + 阈值口径，wrong 受工作点主导）。本节把同一
+零样本口径（同一 §32.1 四组态冻结模型与冻结阈值）搬到三个项目此前未用过的
+MTEB Pair Classification 二分类数据集上，用阈值无关的排序指标（AP / ROC-AUC）
+检验 §32.1「`all` 相对 f32 存在一致排序损失」是否跨任务族复现。协议在运行任何
+评估推理前写入。
+
+- **冻结模型**：§32.1 的四组态 row-absmean 全模型三值化（36 个 encoder Linear；
+  f32 / attn / ffn / all），阈值冻结为 §32.1 的 STS-B train 选值（f32 0.87 /
+  attn 0.89 / ffn 0.90 / all 0.93），只用于描述性 accuracy / F1，不重选阈值。
+- **数据集**（仓库 `*.py/*.md/*.json` 检索无引用，项目从未使用）：
+  - 主集 `tse2015`：`mteb/twittersemeval2015-pairclassification` 的 `test.json.gz`
+    （SemEval-2015 Task 1 推文释义对），16,777 对、positive 3,790（22.6%）、
+    唯一句 17,600；
+  - 重复集 `urlcorpus`：`mteb/twitterurlcorpus-pairclassification` 的
+    `test.json.gz`（推文 URL 关联释义对），51,534 对、positive 12,988（25.2%）、
+    唯一句 45,371；
+  - 探索集 `sprint`：`mteb/sprintduplicatequestions-pairclassification` 的
+    `test.json.gz`（论坛重复问题对，positive 仅 1,000/101,000=1.0%，高度不平衡，
+    只作描述性读数），唯一句 8,931。
+  原始文件由 `huggingface_hub.hf_hub_download` 取回并缓存到
+  `exp_real_pairclass_zeroshot/raw/`；按字符串去重句子（首次出现顺序编号）、
+  一对一句对 `{a, b, label}`。导出后核对 pairs / positive / uniq 与协议一致，
+  不一致则中止。
+- **前向**：全 6 层真实前向、`max_length=128`；按句长排序、batch 128 内动态
+  padding（只提速，不改变逐句结果）；mask mean pooling + L2 normalize；句对余弦。
+- **指标**：平均精度 AP（按分数降序的 rank 版：`AP = (1/P) Σ_{k: y_k=1} P@k`）
+  与 ROC-AUC（均阈值无关）；另报冻结阈值下的 accuracy / F1 与 0.50–0.95 网格的
+  oracle best accuracy / F1（只做事后描述，不重选阈值）。
+- **主终点（确认性）**：`tse2015` 上 `ΔAP = AP(f32) − AP(all)`；报告 20,000 次
+  pair 的 Poisson(1) 权重重采样（weighted bootstrap，seed 1912）95% CI。
+- **次要终点**：`tse2015` 的 attn / ffn 对 f32 的 ΔAP（20,000 次 CI）；`urlcorpus`
+  与 `sprint` 的 all / attn / ffn 对 f32 的 ΔAP（2,000 次 CI）；三数据集的
+  ROC-AUC 差（f32 − variant，点估计）与冻结阈值 accuracy / F1。
+- **预注册成功判据（描述性）**：主终点 `ΔAP > 0` 且 95% bootstrap CI 下界 > 0，
+  视为 §32.1「`all` 相对 f32 退化」的排序损失在真正未触碰的二分类数据集上复现；
+  否则记主终点未达。所有方向完整报告，不事后换主终点。
+- **复算命令**：`python3 scripts/sts_real_pairclass_zeroshot.py export`、
+  `evaluate`、`summarize`。
+- **边界预告**：三数据集都是推文/论坛短文本的释义/重复判定二分类，与 STS 分数
+  回归任务族不同；SprintDuplicateQuestions 仅 1% positive，AP 对头部排序敏感、
+  bootstrap CI 宽；只测 `all-MiniLM-L6-v2` 的 §32.1 四组态（不重训、不换
+  backbone、不重选阈值）；无法审计预训练语料是否见过这些文本；不外推部署。
+
+### 35.1 结果（L6，零样本冻结阈值）
+
+- **主终点（预注册，tse2015 all vs f32）**：`ΔAP = AP(f32) − AP(all)` = **+0.0567**
+  （0.6786→0.6218，95% CI [0.0445, 0.0689]，20,000 次 Poisson(1) pair bootstrap）。
+  CI 下界 > 0：**达到预注册成功判据**——§32.1「`all` 相对 f32 的排序损失」在真正
+  未触碰的 MTEB Pair Classification 主集上复现。
+- **主集 `tse2015`（16,777 对，3,790 正，22.6%）**：
+
+| 组态 | 阈值 | AP | ROC-AUC | acc | F1 | positive rate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| f32 | 0.87 | 0.6786 | 0.8653 | 0.8001 | 0.2276 | 0.0328 |
+| attn | 0.89 | 0.6549 | 0.8457 | 0.7879 | 0.1262 | 0.0169 |
+| ffn | 0.90 | 0.6405 | 0.8338 | 0.7918 | 0.1597 | 0.0219 |
+| all | 0.93 | 0.6218 | 0.8185 | 0.7807 | 0.0612 | 0.0077 |
+
+  对 f32 的差：attn ΔAP +0.0237（CI [0.0146, 0.0329]）、ffn +0.0380（[0.0289,
+  0.0473]）、all +0.0567（[0.0445, 0.0689]）；ΔROC-AUC +0.0196 / +0.0315 /
+  +0.0469；冻结阈值下 Δacc +0.0123 / +0.0083 / +0.0195、ΔF1 +0.1014 / +0.0679 /
+  +0.1664（三值化组态 F1 均低于 f32）。
+- **重复集 `urlcorpus`（51,534 对，12,988 正，25.2%）**：
+
+| 组态 | 阈值 | AP | ROC-AUC | acc | F1 | positive rate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| f32 | 0.87 | 0.8470 | 0.9381 | 0.8094 | 0.4023 | 0.0668 |
+| attn | 0.89 | 0.8322 | 0.9289 | 0.8003 | 0.3515 | 0.0560 |
+| ffn | 0.90 | 0.8370 | 0.9307 | 0.8010 | 0.3550 | 0.0566 |
+| all | 0.93 | 0.8029 | 0.9090 | 0.7856 | 0.2651 | 0.0397 |
+
+  对 f32 的差：attn ΔAP +0.0148（CI [0.0117, 0.0177]，2,000 次）、ffn +0.0100
+  （[0.0073, 0.0125]）、all +0.0441（[0.0400, 0.0482]）；ΔROC-AUC +0.0092 /
+  +0.0074 / +0.0291；Δacc +0.0092 / +0.0085 / +0.0238、ΔF1 +0.0508 / +0.0473 /
+  +0.1372。
+- **探索集 `sprint`（101,000 对，1,000 正，1.0%，仅描述）**：
+
+| 组态 | 阈值 | AP | ROC-AUC | acc | F1 | positive rate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| f32 | 0.87 | 0.9455 | 0.9977 | 0.9950 | 0.6667 | 0.0051 |
+| attn | 0.89 | 0.9014 | 0.9958 | 0.9935 | 0.5129 | 0.0035 |
+| ffn | 0.90 | 0.9220 | 0.9960 | 0.9937 | 0.5396 | 0.0037 |
+| all | 0.93 | 0.8079 | 0.9875 | 0.9916 | 0.2619 | 0.0015 |
+
+  对 f32 的差：attn ΔAP +0.0442（CI [0.0335, 0.0552]）、ffn +0.0235（[0.0158,
+  0.0311]）、all +0.1376（[0.1193, 0.1553]）；ΔROC-AUC +0.0019 / +0.0016 /
+  +0.0102；Δacc +0.0015 / +0.0013 / +0.0034、ΔF1 +0.1538 / +0.1270 / +0.4047。
+  f32 cos 均值 positive 0.844 vs negative 0.171，数据集对句向量很易分。
+- **工作点与 oracle 网格（事后描述）**：冻结的 STS-B 阈值在这些二分类集上
+  positive rate 远低于真实基率（tse2015 0.0328 vs 0.226；urlcorpus 0.0668 vs
+  0.252；sprint 0.0051 vs 0.0099），阈值下单精度高、召回低；0.50–0.95 网格上
+  oracle best accuracy 仍是 f32 三集最高（tse2015 0.8411@0.76 vs attn 0.8358@0.77 /
+  ffn 0.8317@0.81 / all 0.8263@0.82；urlcorpus 0.8824@0.66 vs 0.8744@0.72 /
+  0.8769@0.74 / 0.8638@0.78；sprint 0.9978@0.72 vs 0.9969@0.77 / 0.9971@0.77 /
+  0.9954@0.82），oracle best F1 同样 f32 最高（0.6401 / 0.7653 / 0.8881 vs
+  attn 0.6153 / 0.7481 / 0.8350、ffn 0.5995 / 0.7532 / 0.8566、all 0.5855 /
+  0.7207 / 0.7516）。
+- **结论**：预注册主终点达到判据。阈值无关的 AP / ROC-AUC 上，`all` 的排序退化
+  在三个真正未触碰的二分类数据集全部显著复现（ΔAP +0.0567 / +0.0441 / +0.1376），
+  `attn` / `ffn` 也一致显著退化（§34 在 STS 上只有相关性显著、wrong 不显著；AP
+  更敏感）；oracle 网格下 f32 在三集全部仍最优，说明退化不是工作点问题。§32.1
+  「全模型三值化有损」的结论跨任务族（分数回归→二分类）与跨数据集稳定成立。
+
+### 35.2 边界
+
+只测 `all-MiniLM-L6-v2` 的 §32.1 四组态 row-absmean 零样本全模型三值化（阈值冻结
+为 §32.1 的 STS-B train 选值，不重选阈值、不重训），在三个 MTEB Pair
+Classification 英文短文本二分类测试集上；AP 为按分数降序的 rank 版，与
+`average_precision_score` 在并列分数上略有差异；bootstrap 用 Poisson(1) 加权
+（weighted bootstrap，seed 1912；tse2015 20,000 次、其余 2,000 次），未做多重
+比较校正；冻结阈值只作描述性 accuracy / F1；SprintDuplicateQuestions 仅 1%
+positive，AP 对头部排序敏感；无法审计预训练语料是否见过这些文本；不外推部署。

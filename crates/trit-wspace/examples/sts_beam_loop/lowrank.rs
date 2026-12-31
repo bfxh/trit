@@ -1,10 +1,12 @@
 //! 单层低秩结构编辑：连续松弛训练 ΔW = U V^T，按行 absmean 三值化后回写 query 层。
 
+use super::block::pair_grads::pair_grads;
 use crate::cli::Args;
+use crate::data::multi_layer::structural_common::{par_map, pre_base};
 use crate::policy::Rng;
 use crate::search::Ctx;
 use serde_json::{Value, json};
-use trit_wspace::{Edit, Net, Patch, Trit};
+use trit_wspace::Net;
 
 const TEMP: f32 = 10.0;
 const LOSS_SCALE: f64 = 20.0;
@@ -14,70 +16,24 @@ const BETA1: f32 = 0.9;
 const BETA2: f32 = 0.999;
 const EPS: f32 = 1e-8;
 
-fn par_map<T: Send>(total: usize, f: impl Fn(usize, usize) -> T + Sync) -> Vec<T> {
-    let threads = std::thread::available_parallelism()
-        .map_or(1, |n| n.get())
-        .min(16);
-    let chunk = total.div_ceil(threads).max(1);
-    std::thread::scope(|scope| {
-        let mut handles = Vec::new();
-        let mut start = 0;
-        while start < total {
-            let end = (start + chunk).min(total);
-            let fref = &f;
-            handles.push(scope.spawn(move || fref(start, end)));
-            start = end;
-        }
-        handles
-            .into_iter()
-            .map(|h| h.join().expect("lowrank worker"))
-            .collect()
-    })
-}
-
 fn normal(rng: &mut Rng) -> f32 {
     let u1 = ((rng.next() >> 11) as f64 + 0.5) / 9_007_199_254_740_992.0;
     let u2 = ((rng.next() >> 11) as f64 + 0.5) / 9_007_199_254_740_992.0;
     ((-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()) as f32
 }
 
-fn base_matrix(net: &Net, d: usize) -> Vec<i8> {
-    let layer = &net.layers()[0];
+fn base_matrix(net: &Net, layer_idx: usize, d: usize) -> (Vec<i8>, Vec<i8>) {
+    let layer = &net.layers()[layer_idx];
     let mut out = Vec::with_capacity(d * d);
+    let mut bias = Vec::with_capacity(d);
     for row in 0..d {
+        bias.push(layer.bias_trit(row).expect("bias").to_i8());
         for col in 0..d {
             out.push(layer.trit(row, col).expect("trit").to_i8());
         }
     }
-    out
+    (out, bias)
 }
-
-fn pre_base(ctx: &Ctx, w: &[i8], d: usize) -> Vec<f32> {
-    let ns = ctx.tr_pairs.len() * 2;
-    let parts = par_map(ns, |s0, s1| {
-        let mut out = vec![0f32; (s1 - s0) * d];
-        for s in s0..s1 {
-            let pair = ctx.tr_pairs[s / 2];
-            let sent = if s % 2 == 0 { pair.0 } else { pair.1 };
-            let x = &ctx.xi[sent];
-            for row in 0..d {
-                let wr = &w[row * d..(row + 1) * d];
-                let mut acc = i32::from(ctx.bias[row]);
-                for col in 0..d {
-                    acc += i32::from(x[col]) * i32::from(wr[col]);
-                }
-                out[(s - s0) * d + row] = acc as f32;
-            }
-        }
-        out
-    });
-    let mut out = Vec::with_capacity(ns * d);
-    for part in parts {
-        out.extend_from_slice(&part);
-    }
-    out
-}
-
 #[allow(clippy::too_many_arguments)]
 fn forward(
     u: &[f32],
@@ -130,59 +86,6 @@ fn forward(
         norms.extend_from_slice(&cn);
     }
     (q, h, norms)
-}
-
-#[allow(clippy::too_many_arguments)]
-fn pair_grads(
-    h: &[f32],
-    norms: &[f32],
-    signs: &[f32],
-    threshold: f64,
-    margin_buffer: f64,
-    d: usize,
-) -> (Vec<f32>, f64) {
-    let n = signs.len();
-    let parts = par_map(n, |k0, k1| {
-        let mut gz = vec![0f32; (k1 - k0) * 2 * d];
-        let mut loss = 0f64;
-        for (k, &sign) in signs.iter().enumerate().take(k1).skip(k0) {
-            let (r0, r1) = (2 * k, 2 * k + 1);
-            let (na, nb) = (f64::from(norms[r0]), f64::from(norms[r1]));
-            let (ha, hb) = (&h[r0 * d..(r0 + 1) * d], &h[r1 * d..(r1 + 1) * d]);
-            let dot: f64 = (0..d).map(|j| f64::from(ha[j]) * f64::from(hb[j])).sum();
-            let cos = dot / (na * nb);
-            let margin = f64::from(sign) * (cos - threshold);
-            let u = (margin_buffer - margin) * LOSS_SCALE;
-            let sp = if u > 20.0 { u } else { u.exp().ln_1p() };
-            loss += sp;
-            let sig = if u >= 0.0 {
-                1.0 / (1.0 + (-u).exp())
-            } else {
-                let e = u.exp();
-                e / (1.0 + e)
-            };
-            let gcos = -(LOSS_SCALE / n as f64) * sig * f64::from(sign);
-            let row = 2 * (k - k0) * d;
-            let (ga, rest) = gz[row..].split_at_mut(d);
-            let gb = &mut rest[..d];
-            for j in 0..d {
-                let a = f64::from(ha[j]);
-                let b = f64::from(hb[j]);
-                let dha = gcos * (b / (na * nb) - cos * a / (na * na));
-                let dhb = gcos * (a / (na * nb) - cos * b / (nb * nb));
-                ga[j] = (dha * (1.0 - a * a) / f64::from(TEMP)) as f32;
-                gb[j] = (dhb * (1.0 - b * b) / f64::from(TEMP)) as f32;
-            }
-        }
-        (gz, loss)
-    });
-    let mut gz = Vec::with_capacity(n * 2 * d);
-    let mut loss = 0f64;
-    for (part, chunk_loss) in parts {
-        gz.extend_from_slice(&part);
-        loss += chunk_loss;
-    }
-    (gz, loss / n as f64)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -270,50 +173,34 @@ fn adamw(
         param[i] = param[i] * decay - step;
     }
 }
-
-fn quantize(base_net: &Net, u: &[f32], v: &[f32], d: usize, r: usize) -> (Net, usize) {
-    let layer = &base_net.layers()[0];
-    let mut edits = Vec::new();
-    let mut eff = vec![0f32; d];
-    for row in 0..d {
-        let ur = &u[row * r..(row + 1) * r];
-        for (col, slot) in eff.iter_mut().enumerate() {
-            let vr = &v[col * r..(col + 1) * r];
-            let mut delta = 0f32;
-            for k in 0..r {
-                delta += ur[k] * vr[k];
-            }
-            *slot = f32::from(layer.trit(row, col).expect("trit").to_i8()) + delta;
-        }
-        let absmean = eff.iter().map(|x| x.abs()).sum::<f32>() / d as f32;
-        let scale = absmean.max(f32::MIN_POSITIVE);
-        for (col, &value) in eff.iter().enumerate() {
-            let raw = value / scale + if value >= 0.0 { 0.5 } else { -0.5 };
-            let new = raw.clamp(-1.0, 1.0) as i8;
-            let old = layer.trit(row, col).expect("trit").to_i8();
-            if new != old {
-                edits.push(Edit::SetTrit {
-                    layer: 0,
-                    row,
-                    col,
-                    to: Trit::from_i8(new).expect("trit"),
-                });
-            }
-        }
-    }
-    let changed = edits.len();
-    let mut net = base_net.clone();
-    Patch::new(edits).apply(&mut net).expect("lowrank apply");
+#[cfg(test)]
+fn quantize(
+    base_net: &Net,
+    layer_idx: usize,
+    u: &[f32],
+    v: &[f32],
+    d: usize,
+    r: usize,
+) -> (Net, usize) {
+    let (net, changed, _, _) =
+        super::structural_quant::quantize_lowrank(base_net, layer_idx, u, v, d, r, None);
     (net, changed)
 }
 
-pub(crate) fn train(base_net: &Net, args: &Args, ctx: &Ctx) -> (Net, Value) {
+pub(crate) fn train(
+    base_net: &Net,
+    args: &Args,
+    ctx: &Ctx,
+    layer_idx: usize,
+    xi: &[Vec<i8>],
+) -> (Net, Value) {
     let (d, r) = (ctx.cols, args.gen_opts.structural.lowrank.rank);
     assert_eq!(ctx.rows, d);
     let n = ctx.tr_pairs.len();
     assert!(n > 0);
-    let w = base_matrix(base_net, d);
-    let pre = pre_base(ctx, &w, d);
+    let (w, bias) = base_matrix(base_net, layer_idx, d);
+    let residual = base_net.layers()[layer_idx].is_residual();
+    let pre = pre_base(ctx, &w, &bias, xi, d, residual);
     let sents: Vec<usize> = ctx.tr_pairs.iter().flat_map(|&(a, b, _)| [a, b]).collect();
     let signs: Vec<f32> = ctx
         .train_want
@@ -331,15 +218,22 @@ pub(crate) fn train(base_net: &Net, args: &Args, ctx: &Ctx) -> (Net, Value) {
     let (threshold, margin_buffer) = (ctx.threshold, f64::from(args.gen_opts.margin_buffer));
     let mut initial_loss = 0f64;
     for step in 0..=steps {
-        let (q, h, norms) = forward(&u, &v, &pre, &ctx.xi, &sents, d, r);
-        let (gz, loss) = pair_grads(&h, &norms, &signs, threshold, margin_buffer, d);
+        let (q, h, norms) = forward(&u, &v, &pre, xi, &sents, d, r);
+        let p = args.gen_opts.structural.positive_weight;
+        let (gz, loss) = pair_grads(&h, &norms, &signs, threshold, margin_buffer, d, p);
         if step == 0 {
             initial_loss = loss;
         }
         if step == steps {
-            let (net, changed) = quantize(base_net, &u, &v, d, r);
+            let ctl = &args.gen_opts.structural;
+            let budget =
+                super::structural_quant::residual_budget(ctl.residual_edit_budget, residual, d);
+            let (net, changed, before, dropped) = super::structural_quant::quantize_lowrank(
+                base_net, layer_idx, &u, &v, d, r, budget,
+            );
             let summary = json!({
-                "phase": "lowrank",
+                "phase": "lowrank", "layer": layer_idx,
+                "residual": residual,
                 "rank": r,
                 "training_steps": steps,
                 "lr": args.gen_opts.structural.lowrank.lr,
@@ -352,11 +246,15 @@ pub(crate) fn train(base_net: &Net, args: &Args, ctx: &Ctx) -> (Net, Value) {
                 "initial_loss": initial_loss,
                 "final_loss": loss,
                 "train_pairs": n,
+                "positive_weight": args.gen_opts.structural.positive_weight,
                 "changed_trits": changed,
+                "changed_trits_before_budget": before,
+                "budget_dropped": dropped,
+                "residual_edit_budget": ctl.residual_edit_budget,
             });
             return (net, summary);
         }
-        let (gu, gv) = backward(&u, &q, &gz, &ctx.xi, &sents, d, r);
+        let (gu, gv) = backward(&u, &q, &gz, xi, &sents, d, r);
         let t = step as i32 + 1;
         let (bc1, bc2) = (1.0 - BETA1.powi(t), 1.0 - BETA2.powi(t));
         adamw(&mut u, &gu, &mut mu, &mut vu, lr, wd, bc1, bc2);
@@ -366,17 +264,5 @@ pub(crate) fn train(base_net: &Net, args: &Args, ctx: &Ctx) -> (Net, Value) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::quantize;
-    use trit_wspace::{Layer, Net};
-
-    #[test]
-    fn quantize_reproduces_base_when_delta_is_zero() {
-        let layer =
-            Layer::with_scales(2, 2, &[1, 0, -1, 1], &[0, 0], vec![1.0, 1.0]).expect("layer");
-        let net = Net::new(vec![layer]).expect("net");
-        let (out, changed) = quantize(&net, &[0.0; 2], &[0.0; 2], 2, 1);
-        assert_eq!(changed, 0);
-        assert_eq!(out.state_hash(), net.state_hash());
-    }
-}
+#[path = "lowrank_tests.rs"]
+mod tests;

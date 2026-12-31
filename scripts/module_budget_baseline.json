@@ -5763,8 +5763,144 @@
       "lines": 29
     },
     {
+      "file": "crates/trit-ir/tests/skeleton_anchor.rs",
+      "lines": 46
+    },
+    {
       "file": "crates/trit-ir/tests/spec_demo.rs",
       "lines": 58
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/cli.rs",
+      "lines": 51
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/cli_config.rs",
+      "lines": 86
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/cli_parse.rs",
+      "lines": 152
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/report.rs",
+      "lines": 148
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/report_extra.rs",
+      "lines": 33
+    },
+    {
+      "file": "crates/trit-jepa/src/bin/jepa_audit/run.rs",
+      "lines": 171
+    },
+    {
+      "file": "crates/trit-jepa/src/dynamics.rs",
+      "lines": 117
+    },
+    {
+      "file": "crates/trit-jepa/src/dynamics/duffing.rs",
+      "lines": 50
+    },
+    {
+      "file": "crates/trit-jepa/src/dynamics/rng.rs",
+      "lines": 21
+    },
+    {
+      "file": "crates/trit-jepa/src/eval.rs",
+      "lines": 444
+    },
+    {
+      "file": "crates/trit-jepa/src/lib.rs",
+      "lines": 61
+    },
+    {
+      "file": "crates/trit-jepa/src/model.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-jepa/src/model/config.rs",
+      "lines": 120
+    },
+    {
+      "file": "crates/trit-jepa/src/model/jepa.rs",
+      "lines": 154
+    },
+    {
+      "file": "crates/trit-jepa/src/model/nn.rs",
+      "lines": 359
+    },
+    {
+      "file": "crates/trit-jepa/src/model/tests.rs",
+      "lines": 66
+    },
+    {
+      "file": "crates/trit-jepa/src/ood.rs",
+      "lines": 79
+    },
+    {
+      "file": "crates/trit-jepa/src/ood/tests.rs",
+      "lines": 30
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout.rs",
+      "lines": 192
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout/branch.rs",
+      "lines": 84
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout/tests.rs",
+      "lines": 59
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout_calibrated.rs",
+      "lines": 4
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout_calibrated/extra.rs",
+      "lines": 396
+    },
+    {
+      "file": "crates/trit-jepa/src/rollout_report.rs",
+      "lines": 32
+    },
+    {
+      "file": "crates/trit-jepa/src/sim.rs",
+      "lines": 206
+    },
+    {
+      "file": "crates/trit-jepa/src/sim/tests.rs",
+      "lines": 48
+    },
+    {
+      "file": "crates/trit-jepa/src/symbolic.rs",
+      "lines": 280
+    },
+    {
+      "file": "crates/trit-jepa/src/train.rs",
+      "lines": 202
+    },
+    {
+      "file": "crates/trit-jepa/src/train_rollout.rs",
+      "lines": 157
+    },
+    {
+      "file": "crates/trit-jepa/src/train_rollout/steps.rs",
+      "lines": 540
+    },
+    {
+      "file": "crates/trit-jepa/src/train_rollout/steps/helpers.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-jepa/src/train_rollout/tests.rs",
+      "lines": 158
     },
     {
       "file": "crates/trit-learn/src/activation.rs",
@@ -6059,8 +6195,12 @@
       "lines": 93
     },
     {
-      "file": "crates/trit-mdd/src/domain.rs",
-      "lines": 370
+      "file": "crates/trit-mdd/src/domain/global.rs",
+      "lines": 76
+    },
+    {
+      "file": "crates/trit-mdd/src/domain/mod.rs",
+      "lines": 348
     },
     {
       "file": "crates/trit-mdd/src/expr.rs",
@@ -6131,6 +6271,10 @@
       "lines": 85
     },
     {
+      "file": "crates/trit-mdd/tests/packing_domain.rs",
+      "lines": 132
+    },
+    {
       "file": "crates/trit-mdd/tests/proof.rs",
       "lines": 306
     },
@@ -6165,6 +6309,10 @@
     {
       "file": "crates/trit-mv/tests/kleene_parity.rs",
       "lines": 53
+    },
+    {
+      "file": "crates/trit-mv/tests/mv_chain_anchor.rs",
+      "lines": 179
     },
     {
       "file": "crates/trit-net/benches/net.rs",
@@ -6503,6 +6651,10 @@
       "lines": 16
     },
     {
+      "file": "crates/trit-ops/src/pool/lean_pool_internals_anchor_tests.rs",
+      "lines": 192
+    },
+    {
       "file": "crates/trit-ops/src/pool/lifecycle_tests.rs",
       "lines": 49
     },
@@ -6639,8 +6791,48 @@
       "lines": 16
     },
     {
+      "file": "crates/trit-ops/tests/lean_bench_anchor.rs",
+      "lines": 75
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_frame_anchor.rs",
+      "lines": 196
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_gemv_anchor.rs",
+      "lines": 142
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_interval_anchor.rs",
+      "lines": 86
+    },
+    {
       "file": "crates/trit-ops/tests/lean_model_anchor.rs",
       "lines": 151
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_pool_anchor.rs",
+      "lines": 90
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_quant_anchor.rs",
+      "lines": 45
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_quant_scale_anchor.rs",
+      "lines": 93
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_shape_anchor.rs",
+      "lines": 93
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_simd_scalar_anchor.rs",
+      "lines": 110
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_trit_anchor.rs",
+      "lines": 75
     },
     {
       "file": "crates/trit-ops/tests/ops_numeric.rs",
@@ -7605,6 +7797,46 @@
     {
       "file": "crates/trit-orch/tests/unauthorized_finish.rs",
       "lines": 37
+    },
+    {
+      "file": "crates/trit-overtone/src/audio_io.rs",
+      "lines": 233
+    },
+    {
+      "file": "crates/trit-overtone/src/fft.rs",
+      "lines": 95
+    },
+    {
+      "file": "crates/trit-overtone/src/jni_bridge.rs",
+      "lines": 69
+    },
+    {
+      "file": "crates/trit-overtone/src/lib.rs",
+      "lines": 11
+    },
+    {
+      "file": "crates/trit-overtone/src/main.rs",
+      "lines": 105
+    },
+    {
+      "file": "crates/trit-overtone/src/model.rs",
+      "lines": 710
+    },
+    {
+      "file": "crates/trit-overtone/src/par.rs",
+      "lines": 584
+    },
+    {
+      "file": "crates/trit-overtone/src/pipeline.rs",
+      "lines": 516
+    },
+    {
+      "file": "crates/trit-overtone/src/spectral.rs",
+      "lines": 178
+    },
+    {
+      "file": "crates/trit-overtone/tests/fft.rs",
+      "lines": 21
     },
     {
       "file": "crates/trit-parts/src/api.rs",
@@ -9075,6 +9307,14 @@
       "lines": 86
     },
     {
+      "file": "crates/trit-sat/tests/lean_encoder_anchor.rs",
+      "lines": 140
+    },
+    {
+      "file": "crates/trit-sat/tests/lean_symbolic_anchor.rs",
+      "lines": 175
+    },
+    {
       "file": "crates/trit-sat/tests/lean_unsat_anchor.rs",
       "lines": 137
     },
@@ -9497,6 +9737,46 @@
     {
       "file": "crates/trit-splat/tests/splat_render_ancestor.rs",
       "lines": 42
+    },
+    {
+      "file": "crates/trit-symbolic/src/bin/quat_audit.rs",
+      "lines": 250
+    },
+    {
+      "file": "crates/trit-symbolic/src/bin/zbench.rs",
+      "lines": 266
+    },
+    {
+      "file": "crates/trit-symbolic/src/bin/zsolve.rs",
+      "lines": 134
+    },
+    {
+      "file": "crates/trit-symbolic/src/exact.rs",
+      "lines": 163
+    },
+    {
+      "file": "crates/trit-symbolic/src/exact_int.rs",
+      "lines": 41
+    },
+    {
+      "file": "crates/trit-symbolic/src/lib.rs",
+      "lines": 309
+    },
+    {
+      "file": "crates/trit-symbolic/src/poly.rs",
+      "lines": 379
+    },
+    {
+      "file": "crates/trit-symbolic/src/quat_int.rs",
+      "lines": 646
+    },
+    {
+      "file": "crates/trit-symbolic/src/rational.rs",
+      "lines": 299
+    },
+    {
+      "file": "crates/trit-symbolic/src/trit_int.rs",
+      "lines": 751
     },
     {
       "file": "crates/trit-tensor/src/catalog.rs",
@@ -9991,6 +10271,82 @@
       "lines": 20
     },
     {
+      "file": "crates/trit-ui/examples/gpu_check.rs",
+      "lines": 135
+    },
+    {
+      "file": "crates/trit-ui/examples/headless.rs",
+      "lines": 77
+    },
+    {
+      "file": "crates/trit-ui/examples/inspector/mod.rs",
+      "lines": 213
+    },
+    {
+      "file": "crates/trit-ui/src/fixed.rs",
+      "lines": 90
+    },
+    {
+      "file": "crates/trit-ui/src/font.rs",
+      "lines": 76
+    },
+    {
+      "file": "crates/trit-ui/src/gpu.rs",
+      "lines": 214
+    },
+    {
+      "file": "crates/trit-ui/src/lib.rs",
+      "lines": 152
+    },
+    {
+      "file": "crates/trit-ui/src/number.rs",
+      "lines": 337
+    },
+    {
+      "file": "crates/trit-ui/src/raster.rs",
+      "lines": 103
+    },
+    {
+      "file": "crates/trit-ui/src/style.rs",
+      "lines": 244
+    },
+    {
+      "file": "crates/trit-ui/src/ui.rs",
+      "lines": 214
+    },
+    {
+      "file": "crates/trit-ui/src/ui.wgsl",
+      "lines": 53
+    },
+    {
+      "file": "crates/trit-ui/src/ui/input.rs",
+      "lines": 239
+    },
+    {
+      "file": "crates/trit-ui/src/ui/layout.rs",
+      "lines": 211
+    },
+    {
+      "file": "crates/trit-ui/src/ui/paint.rs",
+      "lines": 85
+    },
+    {
+      "file": "crates/trit-ui/tests/input.rs",
+      "lines": 170
+    },
+    {
+      "file": "crates/trit-ui/tests/layout.rs",
+      "lines": 192
+    },
+    {
+      "file": "crates/trit-ui/tests/numbers.rs",
+      "lines": 230
+    },
+    {
+      "file": "crates/trit-ui/tests/render.rs",
+      "lines": 214
+    },
+    {
       "file": "crates/trit-unsafe/src/lexer.rs",
       "lines": 208
     },
@@ -10009,6 +10365,326 @@
     {
       "file": "crates/trit-unsafe/src/scan/limits.rs",
       "lines": 33
+    },
+    {
+      "file": "crates/trit-viz/examples/bench_viz.rs",
+      "lines": 117
+    },
+    {
+      "file": "crates/trit-viz/examples/chart.rs",
+      "lines": 105
+    },
+    {
+      "file": "crates/trit-viz/examples/curves.rs",
+      "lines": 78
+    },
+    {
+      "file": "crates/trit-viz/examples/font_sheet.rs",
+      "lines": 70
+    },
+    {
+      "file": "crates/trit-viz/examples/headless3d.rs",
+      "lines": 175
+    },
+    {
+      "file": "crates/trit-viz/examples/heatmap.rs",
+      "lines": 60
+    },
+    {
+      "file": "crates/trit-viz/examples/mesh_export.rs",
+      "lines": 22
+    },
+    {
+      "file": "crates/trit-viz/examples/plot3d.rs",
+      "lines": 122
+    },
+    {
+      "file": "crates/trit-viz/examples/publication.rs",
+      "lines": 128
+    },
+    {
+      "file": "crates/trit-viz/examples/slice_plane.rs",
+      "lines": 60
+    },
+    {
+      "file": "crates/trit-viz/examples/slices.rs",
+      "lines": 59
+    },
+    {
+      "file": "crates/trit-viz/examples/surface3d.rs",
+      "lines": 43
+    },
+    {
+      "file": "crates/trit-viz/examples/volume.rs",
+      "lines": 79
+    },
+    {
+      "file": "crates/trit-viz/src/camera.rs",
+      "lines": 251
+    },
+    {
+      "file": "crates/trit-viz/src/error.rs",
+      "lines": 70
+    },
+    {
+      "file": "crates/trit-viz/src/ext.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced.rs",
+      "lines": 20
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/clip.rs",
+      "lines": 196
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/csv.rs",
+      "lines": 68
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves.rs",
+      "lines": 365
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
+      "lines": 542
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/primitives.rs",
+      "lines": 312
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/render.rs",
+      "lines": 745
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/draw.rs",
+      "lines": 735
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/heatmap.rs",
+      "lines": 466
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/draw.rs",
+      "lines": 251
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/export.rs",
+      "lines": 208
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
+      "lines": 265
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/feature_gate.rs",
+      "lines": 140
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/fields.rs",
+      "lines": 221
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/interaction.rs",
+      "lines": 310
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/labels.rs",
+      "lines": 420
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/npy.rs",
+      "lines": 358
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/palettes.rs",
+      "lines": 136
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/plot3d.rs",
+      "lines": 341
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/plot3d/plane.rs",
+      "lines": 468
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+      "lines": 370
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
+      "lines": 189
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/ply_binary.rs",
+      "lines": 328
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/public_api.rs",
+      "lines": 22
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/shading.rs",
+      "lines": 215
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/stl.rs",
+      "lines": 140
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/text.rs",
+      "lines": 239
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/ttf.rs",
+      "lines": 741
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/volume_io.rs",
+      "lines": 370
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
+      "lines": 736
+    },
+    {
+      "file": "crates/trit-viz/src/ext/axes.rs",
+      "lines": 261
+    },
+    {
+      "file": "crates/trit-viz/src/ext/camera_rig.rs",
+      "lines": 165
+    },
+    {
+      "file": "crates/trit-viz/src/ext/colormap.rs",
+      "lines": 88
+    },
+    {
+      "file": "crates/trit-viz/src/ext/data_error.rs",
+      "lines": 29
+    },
+    {
+      "file": "crates/trit-viz/src/ext/mesh_io.rs",
+      "lines": 300
+    },
+    {
+      "file": "crates/trit-viz/src/ext/overlay.rs",
+      "lines": 144
+    },
+    {
+      "file": "crates/trit-viz/src/ext/quality.rs",
+      "lines": 114
+    },
+    {
+      "file": "crates/trit-viz/src/ext/raster_target.rs",
+      "lines": 88
+    },
+    {
+      "file": "crates/trit-viz/src/ext/volume.rs",
+      "lines": 315
+    },
+    {
+      "file": "crates/trit-viz/src/image.rs",
+      "lines": 80
+    },
+    {
+      "file": "crates/trit-viz/src/lib.rs",
+      "lines": 17
+    },
+    {
+      "file": "crates/trit-viz/src/math.rs",
+      "lines": 172
+    },
+    {
+      "file": "crates/trit-viz/src/raster.rs",
+      "lines": 461
+    },
+    {
+      "file": "crates/trit-viz/src/scene.rs",
+      "lines": 246
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_chart.rs",
+      "lines": 347
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_data.rs",
+      "lines": 385
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_fuzz.rs",
+      "lines": 282
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_geometry.rs",
+      "lines": 365
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_heatmap.rs",
+      "lines": 328
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_mesh_export.rs",
+      "lines": 270
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_npy_curves.rs",
+      "lines": 456
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_regression.rs",
+      "lines": 116
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_slice_plane.rs",
+      "lines": 248
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_slices.rs",
+      "lines": 255
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_surface3d.rs",
+      "lines": 256
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_text.rs",
+      "lines": 212
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_volume_plot3d.rs",
+      "lines": 585
+    },
+    {
+      "file": "crates/trit-viz/tests/camera.rs",
+      "lines": 158
+    },
+    {
+      "file": "crates/trit-viz/tests/hud.rs",
+      "lines": 59
+    },
+    {
+      "file": "crates/trit-viz/tests/mesh_io.rs",
+      "lines": 137
+    },
+    {
+      "file": "crates/trit-viz/tests/plotting.rs",
+      "lines": 212
+    },
+    {
+      "file": "crates/trit-viz/tests/quality.rs",
+      "lines": 152
+    },
+    {
+      "file": "crates/trit-viz/tests/raster.rs",
+      "lines": 267
+    },
+    {
+      "file": "crates/trit-viz/tests/volume.rs",
+      "lines": 67
     },
     {
       "file": "crates/trit-wasm/examples/frontend_oracle.rs",
@@ -10411,6 +11087,10 @@
       "lines": 106
     },
     {
+      "file": "crates/trit-wspace/examples/export_sts_cls_embeddings.py",
+      "lines": 110
+    },
+    {
       "file": "crates/trit-wspace/examples/export_sts_embeddings.py",
       "lines": 109
     },
@@ -10748,11 +11428,15 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/block.rs",
-      "lines": 432
+      "lines": 302
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/block_args.rs",
       "lines": 106
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/block_tests.rs",
+      "lines": 19
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/cli.rs",
@@ -10764,7 +11448,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/data.rs",
-      "lines": 204
+      "lines": 203
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/data_extra.rs",
@@ -10796,7 +11480,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank.rs",
-      "lines": 382
+      "lines": 268
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank_args.rs",
@@ -10807,6 +11491,10 @@
       "lines": 4
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/lowrank_tests.rs",
+      "lines": 11
+    },
+    {
       "file": "crates/trit-wspace/examples/sts_beam_loop/math.rs",
       "lines": 16
     },
@@ -10815,12 +11503,24 @@
       "lines": 51
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/multi_layer.rs",
+      "lines": 84
+    },
+    {
       "file": "crates/trit-wspace/examples/sts_beam_loop/objective.rs",
       "lines": 36
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/pair_grads.rs",
+      "lines": 100
+    },
+    {
       "file": "crates/trit-wspace/examples/sts_beam_loop/policy.rs",
       "lines": 85
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/query_net.rs",
+      "lines": 78
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/report.rs",
@@ -10852,19 +11552,47 @@
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_args.rs",
-      "lines": 49
+      "lines": 22
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_body.rs",
+      "lines": 184
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_common.rs",
+      "lines": 59
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_config.rs",
+      "lines": 47
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_control_args.rs",
+      "lines": 28
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_quant.rs",
+      "lines": 203
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/structural_report.rs",
-      "lines": 114
+      "lines": 4
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/structural_trits.rs",
+      "lines": 32
     },
     {
       "file": "crates/trit-wspace/examples/sts_beam_loop/threshold_args.rs",
       "lines": 36
     },
     {
+      "file": "crates/trit-wspace/examples/sts_beam_loop/threshold_pair_scores.rs",
+      "lines": 62
+    },
+    {
       "file": "crates/trit-wspace/examples/sts_beam_loop/threshold_sweep.rs",
-      "lines": 251
+      "lines": 221
     },
     {
       "file": "crates/trit-wspace/examples/sts_linear_finetune.py",
@@ -12380,7 +13108,7 @@
     },
     {
       "file": "crates/trit-wspace/tests/groups/wspace_diff.rs",
-      "lines": 26
+      "lines": 24
     },
     {
       "file": "crates/trit-wspace/tests/groups/wspace_format.rs",
@@ -12389,6 +13117,10 @@
     {
       "file": "crates/trit-wspace/tests/groups/wspace_plan.rs",
       "lines": 24
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_resid.rs",
+      "lines": 6
     },
     {
       "file": "crates/trit-wspace/tests/groups/wspace_weights.rs",
@@ -12771,6 +13503,10 @@
       "lines": 87
     },
     {
+      "file": "crates/trit-wspace/tests/resid_gauge_scale.rs",
+      "lines": 114
+    },
+    {
       "file": "crates/trit-wspace/tests/residual.rs",
       "lines": 182
     },
@@ -13124,7 +13860,7 @@
     },
     {
       "file": "lean/TritFormal.lean",
-      "lines": 765
+      "lines": 762
     },
     {
       "file": "lean/TritFormal/AssignmentMetaRefines.lean",
@@ -13153,6 +13889,14 @@
     {
       "file": "lean/TritFormal/BelnapMerge.lean",
       "lines": 696
+    },
+    {
+      "file": "lean/TritFormal/BenchRefines.lean",
+      "lines": 140
+    },
+    {
+      "file": "lean/TritFormal/BlockCodesRefines.lean",
+      "lines": 596
     },
     {
       "file": "lean/TritFormal/BulkApiRefines.lean",
@@ -13191,6 +13935,10 @@
       "lines": 28
     },
     {
+      "file": "lean/TritFormal/EncoderRefines.lean",
+      "lines": 320
+    },
+    {
       "file": "lean/TritFormal/EnumerateRefines.lean",
       "lines": 301
     },
@@ -13215,12 +13963,24 @@
       "lines": 296
     },
     {
+      "file": "lean/TritFormal/FrameRefines.lean",
+      "lines": 517
+    },
+    {
+      "file": "lean/TritFormal/GemvRefines.lean",
+      "lines": 131
+    },
+    {
       "file": "lean/TritFormal/GeneratedTables.lean",
       "lines": 161
     },
     {
       "file": "lean/TritFormal/HybridTranscript.lean",
       "lines": 298
+    },
+    {
+      "file": "lean/TritFormal/IntervalRefines.lean",
+      "lines": 109
     },
     {
       "file": "lean/TritFormal/IrCert.lean",
@@ -13279,6 +14039,10 @@
       "lines": 548
     },
     {
+      "file": "lean/TritFormal/MvChainRefines.lean",
+      "lines": 261
+    },
+    {
       "file": "lean/TritFormal/NativeCodec.lean",
       "lines": 436
     },
@@ -13299,8 +14063,24 @@
       "lines": 194
     },
     {
+      "file": "lean/TritFormal/PoolInternalsRefines.lean",
+      "lines": 405
+    },
+    {
+      "file": "lean/TritFormal/PoolRefines.lean",
+      "lines": 146
+    },
+    {
       "file": "lean/TritFormal/ProveCert.lean",
       "lines": 701
+    },
+    {
+      "file": "lean/TritFormal/QuantRefines.lean",
+      "lines": 117
+    },
+    {
+      "file": "lean/TritFormal/QuantScaleRefines.lean",
+      "lines": 247
     },
     {
       "file": "lean/TritFormal/RailBitsRefines.lean",
@@ -13315,6 +14095,14 @@
       "lines": 160
     },
     {
+      "file": "lean/TritFormal/ShapeRefines.lean",
+      "lines": 118
+    },
+    {
+      "file": "lean/TritFormal/SimdScalarRefines.lean",
+      "lines": 221
+    },
+    {
       "file": "lean/TritFormal/SimplifyDerivedRefines.lean",
       "lines": 46
     },
@@ -13327,8 +14115,20 @@
       "lines": 769
     },
     {
+      "file": "lean/TritFormal/SkeletonRefines.lean",
+      "lines": 243
+    },
+    {
       "file": "lean/TritFormal/Spec/AssignmentMetaSpec.lean",
       "lines": 38
+    },
+    {
+      "file": "lean/TritFormal/Spec/BenchSpec.lean",
+      "lines": 162
+    },
+    {
+      "file": "lean/TritFormal/Spec/BlockCodesSpec.lean",
+      "lines": 603
     },
     {
       "file": "lean/TritFormal/Spec/BulkApiSpec.lean",
@@ -13363,6 +14163,10 @@
       "lines": 43
     },
     {
+      "file": "lean/TritFormal/Spec/EncoderSpec.lean",
+      "lines": 523
+    },
+    {
       "file": "lean/TritFormal/Spec/EnumerateSpec.lean",
       "lines": 159
     },
@@ -13381,6 +14185,18 @@
     {
       "file": "lean/TritFormal/Spec/F3Mod3Spec.lean",
       "lines": 121
+    },
+    {
+      "file": "lean/TritFormal/Spec/FrameSpec.lean",
+      "lines": 421
+    },
+    {
+      "file": "lean/TritFormal/Spec/GemvSpec.lean",
+      "lines": 209
+    },
+    {
+      "file": "lean/TritFormal/Spec/IntervalSpec.lean",
+      "lines": 226
     },
     {
       "file": "lean/TritFormal/Spec/IrEvalSpec.lean",
@@ -13403,12 +14219,32 @@
       "lines": 37
     },
     {
+      "file": "lean/TritFormal/Spec/MvChainSpec.lean",
+      "lines": 63
+    },
+    {
       "file": "lean/TritFormal/Spec/PackRowSpec.lean",
       "lines": 68
     },
     {
       "file": "lean/TritFormal/Spec/PipelineSpec.lean",
       "lines": 78
+    },
+    {
+      "file": "lean/TritFormal/Spec/PoolInternalsSpec.lean",
+      "lines": 410
+    },
+    {
+      "file": "lean/TritFormal/Spec/PoolSpec.lean",
+      "lines": 141
+    },
+    {
+      "file": "lean/TritFormal/Spec/QuantScaleSpec.lean",
+      "lines": 206
+    },
+    {
+      "file": "lean/TritFormal/Spec/QuantSpec.lean",
+      "lines": 113
     },
     {
       "file": "lean/TritFormal/Spec/RailBitsSpec.lean",
@@ -13423,6 +14259,14 @@
       "lines": 56
     },
     {
+      "file": "lean/TritFormal/Spec/ShapeSpec.lean",
+      "lines": 155
+    },
+    {
+      "file": "lean/TritFormal/Spec/SimdScalarSpec.lean",
+      "lines": 235
+    },
+    {
       "file": "lean/TritFormal/Spec/SimplifyDerivedSpec.lean",
       "lines": 80
     },
@@ -13431,12 +14275,28 @@
       "lines": 44
     },
     {
+      "file": "lean/TritFormal/Spec/SkeletonSpec.lean",
+      "lines": 172
+    },
+    {
       "file": "lean/TritFormal/Spec/SpecCheckerSpec.lean",
       "lines": 31
     },
     {
+      "file": "lean/TritFormal/Spec/SymbolicSpec.lean",
+      "lines": 171
+    },
+    {
       "file": "lean/TritFormal/Spec/TriStateSpec.lean",
       "lines": 287
+    },
+    {
+      "file": "lean/TritFormal/Spec/TritMDDPackSpec.lean",
+      "lines": 149
+    },
+    {
+      "file": "lean/TritFormal/Spec/TritSpec.lean",
+      "lines": 152
     },
     {
       "file": "lean/TritFormal/Spec/TrytesSpec.lean",
@@ -13445,6 +14305,10 @@
     {
       "file": "lean/TritFormal/SpecCheckerRefines.lean",
       "lines": 28
+    },
+    {
+      "file": "lean/TritFormal/SymbolicRefines.lean",
+      "lines": 398
     },
     {
       "file": "lean/TritFormal/SyncMerge.lean",
@@ -13651,6 +14515,10 @@
       "lines": 205
     },
     {
+      "file": "lean/TritFormal/TritMDDPackRefines.lean",
+      "lines": 173
+    },
+    {
       "file": "lean/TritFormal/TritMod3.lean",
       "lines": 660
     },
@@ -13663,12 +14531,44 @@
       "lines": 740
     },
     {
+      "file": "lean/TritFormal/TritRefines.lean",
+      "lines": 160
+    },
+    {
       "file": "lean/TritFormal/TritSketch.lean",
       "lines": 200
     },
     {
       "file": "lean/TritFormal/TrytesRefines.lean",
       "lines": 481
+    },
+    {
+      "file": "lean/TritFormal/UiFixed.lean",
+      "lines": 102
+    },
+    {
+      "file": "lean/TritFormal/UiFlex.lean",
+      "lines": 118
+    },
+    {
+      "file": "lean/TritFormal/UiFont.lean",
+      "lines": 166
+    },
+    {
+      "file": "lean/TritFormal/UiInteraction.lean",
+      "lines": 209
+    },
+    {
+      "file": "lean/TritFormal/UiRaster.lean",
+      "lines": 156
+    },
+    {
+      "file": "lean/TritFormal/UiStream.lean",
+      "lines": 179
+    },
+    {
+      "file": "lean/TritFormal/UiStyle.lean",
+      "lines": 193
     },
     {
       "file": "lean/TritFormal/WSP.lean",
@@ -14193,6 +15093,10 @@
     {
       "file": "lean/TritFormal/WSPSkip.lean",
       "lines": 272
+    },
+    {
+      "file": "lean/TritFormal/WSPSkipScale.lean",
+      "lines": 90
     },
     {
       "file": "lean/TritFormal/WSPSkipVectors.lean",
@@ -14932,7 +15836,7 @@
     },
     {
       "file": "scripts/lean_choice_free.py",
-      "lines": 267
+      "lines": 264
     },
     {
       "file": "scripts/lean_engine_matrix.py",
@@ -14992,7 +15896,7 @@
     },
     {
       "file": "scripts/mutation_check_registry.py",
-      "lines": 651
+      "lines": 647
     },
     {
       "file": "scripts/mutation_check_runtime.py",
@@ -15267,12 +16171,92 @@
       "lines": 457
     },
     {
+      "file": "scripts/sts_class_balanced.py",
+      "lines": 239
+    },
+    {
+      "file": "scripts/sts_cross_backbone.py",
+      "lines": 196
+    },
+    {
+      "file": "scripts/sts_cross_family.py",
+      "lines": 200
+    },
+    {
       "file": "scripts/sts_external_prereg.py",
       "lines": 263
     },
     {
+      "file": "scripts/sts_followup_backtest.py",
+      "lines": 267
+    },
+    {
+      "file": "scripts/sts_layer_scan.py",
+      "lines": 190
+    },
+    {
+      "file": "scripts/sts_multi_layer.py",
+      "lines": 232
+    },
+    {
       "file": "scripts/sts_nested_cv.py",
       "lines": 328
+    },
+    {
+      "file": "scripts/sts_pairwise_audit.py",
+      "lines": 336
+    },
+    {
+      "file": "scripts/sts_pooling_ablation.py",
+      "lines": 298
+    },
+    {
+      "file": "scripts/sts_prior_robust.py",
+      "lines": 454
+    },
+    {
+      "file": "scripts/sts_real_cross_backbone.py",
+      "lines": 602
+    },
+    {
+      "file": "scripts/sts_real_external.py",
+      "lines": 280
+    },
+    {
+      "file": "scripts/sts_real_fullmodel_e2e.py",
+      "lines": 472
+    },
+    {
+      "file": "scripts/sts_real_joint_qkvo.py",
+      "lines": 452
+    },
+    {
+      "file": "scripts/sts_real_layers.py",
+      "lines": 450
+    },
+    {
+      "file": "scripts/sts_real_pairclass_zeroshot.py",
+      "lines": 405
+    },
+    {
+      "file": "scripts/sts_real_transformer.py",
+      "lines": 687
+    },
+    {
+      "file": "scripts/sts_real_untouched_calib.py",
+      "lines": 434
+    },
+    {
+      "file": "scripts/sts_real_untouched_zeroshot.py",
+      "lines": 404
+    },
+    {
+      "file": "scripts/sts_residual_budget.py",
+      "lines": 251
+    },
+    {
+      "file": "scripts/sts_residual_layer.py",
+      "lines": 227
     },
     {
       "file": "scripts/sts_threshold_fine.py",
@@ -15281,6 +16265,10 @@
     {
       "file": "scripts/sts_threshold_sweep.py",
       "lines": 239
+    },
+    {
+      "file": "scripts/sts_untouched_external.py",
+      "lines": 543
     },
     {
       "file": "scripts/sync_handoff_snapshot.py",
@@ -15333,6 +16321,10 @@
     {
       "file": "scripts/trit_mod3_repro.py",
       "lines": 61
+    },
+    {
+      "file": "scripts/trit_parity_proof_gate.py",
+      "lines": 529
     },
     {
       "file": "scripts/trit_train_tasks_smoke.py",
@@ -16165,6 +17157,3442 @@
     {
       "file": "tools/work_ooxml.py",
       "lines": 405
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrBB.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrBB_Part01.lean",
+      "lines": 713
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrBB_Part02.lean",
+      "lines": 345
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP01.lean",
+      "lines": 5
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP01_Part01.lean",
+      "lines": 668
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP01_Part02.lean",
+      "lines": 320
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP01_Part03.lean",
+      "lines": 610
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP01_Part04.lean",
+      "lines": 610
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP01_Part05.lean",
+      "lines": 748
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP10.lean",
+      "lines": 6
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP10_Part01.lean",
+      "lines": 689
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP10_Part02.lean",
+      "lines": 325
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP10_Part03.lean",
+      "lines": 629
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP10_Part04.lean",
+      "lines": 629
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP10_Part05.lean",
+      "lines": 749
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP10_Part06.lean",
+      "lines": 48
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP11.lean",
+      "lines": 7
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP11_Part01.lean",
+      "lines": 720
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP11_Part02.lean",
+      "lines": 331
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP11_Part03.lean",
+      "lines": 658
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP11_Part04.lean",
+      "lines": 658
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP11_Part05.lean",
+      "lines": 658
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP11_Part06.lean",
+      "lines": 754
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitBrP11_Part07.lean",
+      "lines": 118
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbInitTopC.lean",
+      "lines": 176
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbPostBB.lean",
+      "lines": 252
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbPostP01.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbPostP01_Part01.lean",
+      "lines": 652
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbPostP01_Part02.lean",
+      "lines": 281
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbPostP10.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbPostP10_Part01.lean",
+      "lines": 672
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbPostP10_Part02.lean",
+      "lines": 321
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbPostP11.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbPostP11_Part01.lean",
+      "lines": 673
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndArbPostP11_Part02.lean",
+      "lines": 323
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndBranchOOB43.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndBranchOOB43_Part01.lean",
+      "lines": 689
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndBranchOOB43_Part02.lean",
+      "lines": 201
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndBranchOOB46.lean",
+      "lines": 511
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndBranchOOB50.lean",
+      "lines": 537
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndBranchUB.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndBranchUB_Part01.lean",
+      "lines": 550
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndBranchUB_Part02.lean",
+      "lines": 557
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndBranchUB_Part03.lean",
+      "lines": 306
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndDropAllocLemmas.lean",
+      "lines": 102
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndForallTop.lean",
+      "lines": 189
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndInitLemmas.lean",
+      "lines": 248
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopBB.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopBB_Part01.lean",
+      "lines": 692
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopBB_Part02.lean",
+      "lines": 310
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopMem.lean",
+      "lines": 102
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopP01.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopP01_Part01.lean",
+      "lines": 678
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopP01_Part02.lean",
+      "lines": 424
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopP10.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopP10_Part01.lean",
+      "lines": 687
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopP10_Part02.lean",
+      "lines": 429
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopP11.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopP11_Part01.lean",
+      "lines": 705
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopP11_Part02.lean",
+      "lines": 443
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopPure.lean",
+      "lines": 252
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopShared.lean",
+      "lines": 24
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopSpec.lean",
+      "lines": 179
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopStateBB.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopStateBB_Part01.lean",
+      "lines": 721
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopStateBB_Part02.lean",
+      "lines": 319
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopStateP01.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopStateP01_Part01.lean",
+      "lines": 704
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopStateP01_Part02.lean",
+      "lines": 437
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopStateP10.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopStateP10_Part01.lean",
+      "lines": 713
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopStateP10_Part02.lean",
+      "lines": 442
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopStateP11.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopStateP11_Part01.lean",
+      "lines": 731
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopStateP11_Part02.lean",
+      "lines": 457
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopSteps.lean",
+      "lines": 11
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopSteps_Part01.lean",
+      "lines": 723
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopSteps_Part02.lean",
+      "lines": 691
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopSteps_Part03.lean",
+      "lines": 653
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopSteps_Part04.lean",
+      "lines": 691
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopSteps_Part05.lean",
+      "lines": 692
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopSteps_Part06.lean",
+      "lines": 707
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopSteps_Part07.lean",
+      "lines": 715
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopSteps_Part08.lean",
+      "lines": 725
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopSteps_Part09.lean",
+      "lines": 682
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopSteps_Part10.lean",
+      "lines": 712
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopSteps_Part11.lean",
+      "lines": 421
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopToBB.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopToBB_Part01.lean",
+      "lines": 700
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopToBB_Part02.lean",
+      "lines": 312
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopToP01.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopToP01_Part01.lean",
+      "lines": 685
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopToP01_Part02.lean",
+      "lines": 428
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopToP10.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopToP10_Part01.lean",
+      "lines": 694
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopToP10_Part02.lean",
+      "lines": 433
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopToP11.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopToP11_Part01.lean",
+      "lines": 712
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndLoopToP11_Part02.lean",
+      "lines": 448
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndPostBB.lean",
+      "lines": 317
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndPostP01.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndPostP01_Part01.lean",
+      "lines": 524
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndPostP01_Part02.lean",
+      "lines": 624
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndPostP01_Part03.lean",
+      "lines": 350
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndPostP10.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndPostP10_Part01.lean",
+      "lines": 524
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndPostP10_Part02.lean",
+      "lines": 597
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndPostP10_Part03.lean",
+      "lines": 335
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndPostP11.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndPostP11_Part01.lean",
+      "lines": 524
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndPostP11_Part02.lean",
+      "lines": 668
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndPostP11_Part03.lean",
+      "lines": 372
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndPreHelpers.lean",
+      "lines": 63
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndPureLemmas.lean",
+      "lines": 259
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopBB.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopBB_Part01.lean",
+      "lines": 610
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopBB_Part02.lean",
+      "lines": 204
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopP01.lean",
+      "lines": 4
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopP01_Part01.lean",
+      "lines": 709
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopP01_Part02.lean",
+      "lines": 716
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopP01_Part03.lean",
+      "lines": 715
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopP01_Part04.lean",
+      "lines": 497
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopP10.lean",
+      "lines": 4
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopP10_Part01.lean",
+      "lines": 694
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopP10_Part02.lean",
+      "lines": 701
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopP10_Part03.lean",
+      "lines": 700
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopP10_Part04.lean",
+      "lines": 483
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopP11.lean",
+      "lines": 4
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopP11_Part01.lean",
+      "lines": 694
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopP11_Part02.lean",
+      "lines": 701
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopP11_Part03.lean",
+      "lines": 700
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopP11_Part04.lean",
+      "lines": 485
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAndTopPure.lean",
+      "lines": 149
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocAst.lean",
+      "lines": 170
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChainExtraC.lean",
+      "lines": 87
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChainExtraC2.lean",
+      "lines": 33
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocCheck.lean",
+      "lines": 336
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunkStates.lean",
+      "lines": 5
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunkStates_Part01.lean",
+      "lines": 128
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunkStates_Part02.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunkStates_Part03.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunkStates_Part04.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunkStates_Part05.lean",
+      "lines": 97
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksA1.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksA1_Part01.lean",
+      "lines": 571
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksA1_Part02.lean",
+      "lines": 52
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksA2.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksA2_Part01.lean",
+      "lines": 571
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksA2_Part02.lean",
+      "lines": 52
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksA3.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksA3_Part01.lean",
+      "lines": 649
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksA3_Part02.lean",
+      "lines": 108
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksAll.lean",
+      "lines": 63
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksO1.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksO1_Part01.lean",
+      "lines": 571
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksO1_Part02.lean",
+      "lines": 52
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksO2.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksO2_Part01.lean",
+      "lines": 571
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksO2_Part02.lean",
+      "lines": 52
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksO3.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksO3_Part01.lean",
+      "lines": 649
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksO3_Part02.lean",
+      "lines": 108
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocChunksR1.lean",
+      "lines": 312
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocContract.lean",
+      "lines": 230
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocDropHdrSum.lean",
+      "lines": 280
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocDualCallsA.lean",
+      "lines": 438
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocDualStmtsB2.lean",
+      "lines": 118
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocDualTopA.lean",
+      "lines": 635
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocHeapAcct.lean",
+      "lines": 337
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocHeapLemmas.lean",
+      "lines": 457
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocInitStateSpecC.lean",
+      "lines": 75
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocLoopStateDefsC.lean",
+      "lines": 122
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocMono.lean",
+      "lines": 208
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrBB.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrBB_Part01.lean",
+      "lines": 715
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrBB_Part02.lean",
+      "lines": 347
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP01.lean",
+      "lines": 5
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP01_Part01.lean",
+      "lines": 670
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP01_Part02.lean",
+      "lines": 322
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP01_Part03.lean",
+      "lines": 612
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP01_Part04.lean",
+      "lines": 612
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP01_Part05.lean",
+      "lines": 750
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP10.lean",
+      "lines": 6
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP10_Part01.lean",
+      "lines": 691
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP10_Part02.lean",
+      "lines": 327
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP10_Part03.lean",
+      "lines": 631
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP10_Part04.lean",
+      "lines": 631
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP10_Part05.lean",
+      "lines": 751
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP10_Part06.lean",
+      "lines": 50
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP11.lean",
+      "lines": 7
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP11_Part01.lean",
+      "lines": 722
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP11_Part02.lean",
+      "lines": 333
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP11_Part03.lean",
+      "lines": 660
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP11_Part04.lean",
+      "lines": 660
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP11_Part05.lean",
+      "lines": 660
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP11_Part06.lean",
+      "lines": 756
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitBrP11_Part07.lean",
+      "lines": 120
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbInitTopC.lean",
+      "lines": 177
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbPostBB.lean",
+      "lines": 253
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbPostP01.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbPostP01_Part01.lean",
+      "lines": 653
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbPostP01_Part02.lean",
+      "lines": 282
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbPostP10.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbPostP10_Part01.lean",
+      "lines": 673
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbPostP10_Part02.lean",
+      "lines": 322
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbPostP11.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbPostP11_Part01.lean",
+      "lines": 674
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrArbPostP11_Part02.lean",
+      "lines": 324
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrBranchOOB43.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrBranchOOB43_Part01.lean",
+      "lines": 690
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrBranchOOB43_Part02.lean",
+      "lines": 202
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrBranchOOB46.lean",
+      "lines": 512
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrBranchOOB50.lean",
+      "lines": 538
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrBranchUB.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrBranchUB_Part01.lean",
+      "lines": 551
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrBranchUB_Part02.lean",
+      "lines": 558
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrBranchUB_Part03.lean",
+      "lines": 307
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrForallTop.lean",
+      "lines": 183
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopBB.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopBB_Part01.lean",
+      "lines": 694
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopBB_Part02.lean",
+      "lines": 312
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP01.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP01_Part01.lean",
+      "lines": 680
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP01_Part02.lean",
+      "lines": 426
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP10.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP10_Part01.lean",
+      "lines": 689
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP10_Part02.lean",
+      "lines": 431
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP11.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP11_Part01.lean",
+      "lines": 707
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopP11_Part02.lean",
+      "lines": 445
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopStateBB.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopStateBB_Part01.lean",
+      "lines": 722
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopStateBB_Part02.lean",
+      "lines": 320
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopStateP01.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopStateP01_Part01.lean",
+      "lines": 705
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopStateP01_Part02.lean",
+      "lines": 438
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopStateP10.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopStateP10_Part01.lean",
+      "lines": 714
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopStateP10_Part02.lean",
+      "lines": 443
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopStateP11.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopStateP11_Part01.lean",
+      "lines": 732
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopStateP11_Part02.lean",
+      "lines": 458
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopSteps.lean",
+      "lines": 11
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopSteps_Part01.lean",
+      "lines": 725
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopSteps_Part02.lean",
+      "lines": 693
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopSteps_Part03.lean",
+      "lines": 655
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopSteps_Part04.lean",
+      "lines": 693
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopSteps_Part05.lean",
+      "lines": 694
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopSteps_Part06.lean",
+      "lines": 709
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopSteps_Part07.lean",
+      "lines": 717
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopSteps_Part08.lean",
+      "lines": 727
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopSteps_Part09.lean",
+      "lines": 684
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopSteps_Part10.lean",
+      "lines": 714
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrLoopSteps_Part11.lean",
+      "lines": 423
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrPostBB.lean",
+      "lines": 319
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP01.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP01_Part01.lean",
+      "lines": 526
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP01_Part02.lean",
+      "lines": 626
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP01_Part03.lean",
+      "lines": 352
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP10.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP10_Part01.lean",
+      "lines": 526
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP10_Part02.lean",
+      "lines": 599
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP10_Part03.lean",
+      "lines": 337
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP11.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP11_Part01.lean",
+      "lines": 526
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP11_Part02.lean",
+      "lines": 670
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrPostP11_Part03.lean",
+      "lines": 374
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrSpecBridge.lean",
+      "lines": 46
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopBB.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopBB_Part01.lean",
+      "lines": 612
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopBB_Part02.lean",
+      "lines": 206
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP01.lean",
+      "lines": 4
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP01_Part01.lean",
+      "lines": 711
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP01_Part02.lean",
+      "lines": 718
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP01_Part03.lean",
+      "lines": 717
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP01_Part04.lean",
+      "lines": 499
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP10.lean",
+      "lines": 4
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP10_Part01.lean",
+      "lines": 696
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP10_Part02.lean",
+      "lines": 703
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP10_Part03.lean",
+      "lines": 702
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP10_Part04.lean",
+      "lines": 485
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP11.lean",
+      "lines": 4
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP11_Part01.lean",
+      "lines": 696
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP11_Part02.lean",
+      "lines": 703
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP11_Part03.lean",
+      "lines": 702
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocOrTopP11_Part04.lean",
+      "lines": 487
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocPChain.lean",
+      "lines": 139
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocParser.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocParser_Part01.lean",
+      "lines": 662
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocParser_Part02.lean",
+      "lines": 421
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocReplSegs.lean",
+      "lines": 689
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocReplTop.lean",
+      "lines": 612
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocSemantics.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocSemantics_Part01.lean",
+      "lines": 390
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocSemantics_Part02.lean",
+      "lines": 664
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocSemantics_Part03.lean",
+      "lines": 61
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocShapeExact.lean",
+      "lines": 148
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocShapeS0.lean",
+      "lines": 137
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdBookA.lean",
+      "lines": 225
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChain.lean",
+      "lines": 6
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChainAllocG.lean",
+      "lines": 355
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChainBase.lean",
+      "lines": 212
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChainBasic.lean",
+      "lines": 605
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChainEx.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChainEx_Part01.lean",
+      "lines": 591
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChainEx_Part02.lean",
+      "lines": 318
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChainModel.lean",
+      "lines": 226
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChainPm.lean",
+      "lines": 486
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChainRdl.lean",
+      "lines": 451
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChain_Part01.lean",
+      "lines": 464
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChain_Part02.lean",
+      "lines": 135
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChain_Part03.lean",
+      "lines": 135
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChain_Part04.lean",
+      "lines": 135
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChain_Part05.lean",
+      "lines": 135
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdChain_Part06.lean",
+      "lines": 41
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdHookA.lean",
+      "lines": 154
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdModelRefined.lean",
+      "lines": 283
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStdSRelA.lean",
+      "lines": 248
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd1.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd10.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd10_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd10_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd10_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd11.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd11_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd11_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd11_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd12.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd12_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd12_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd12_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd13.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd13_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd13_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd13_Part03.lean",
+      "lines": 59
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd1_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd1_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd1_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd2.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd2_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd2_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd2_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd3.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd3_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd3_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd3_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd4.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd4_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd4_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd4_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd5.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd5_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd5_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd5_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd6.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd6_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd6_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd6_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd7.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd7_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd7_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd7_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd8.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd8_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd8_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd8_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd9.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd9_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd9_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrAnd9_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr1.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr10.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr10_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr10_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr10_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr11.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr11_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr11_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr11_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr12.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr12_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr12_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr12_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr13.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr13_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr13_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr13_Part03.lean",
+      "lines": 59
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr1_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr1_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr1_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr2.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr2_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr2_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr2_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr3.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr3_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr3_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr3_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr4.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr4_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr4_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr4_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr5.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr5_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr5_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr5_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr6.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr6_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr6_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr6_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr7.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr7_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr7_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr7_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr8.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr8_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr8_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr8_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr9.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr9_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr9_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrOr9_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrRepl1.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrRepl1_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrRepl1_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrRepl1_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrRepl2.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrRepl2_Part01.lean",
+      "lines": 237
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrRepl2_Part02.lean",
+      "lines": 238
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrRepl2_Part03.lean",
+      "lines": 124
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStrRepl3.lean",
+      "lines": 142
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStringBridge.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStringBridgeAnd.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStringBridgeAnd_Part01.lean",
+      "lines": 145
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStringBridgeAnd_Part02.lean",
+      "lines": 146
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStringBridgeAnd_Part03.lean",
+      "lines": 100
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStringBridgeCommon.lean",
+      "lines": 55
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStringBridgeOr.lean",
+      "lines": 3
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStringBridgeOr_Part01.lean",
+      "lines": 145
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStringBridgeOr_Part02.lean",
+      "lines": 146
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStringBridgeOr_Part03.lean",
+      "lines": 100
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocStringBridgeRepl.lean",
+      "lines": 94
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocSymShape.lean",
+      "lines": 233
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocUBase.lean",
+      "lines": 229
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocUCallChain.lean",
+      "lines": 40
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocUDropField.lean",
+      "lines": 103
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocUHeapOk.lean",
+      "lines": 59
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocUStepChain.lean",
+      "lines": 43
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirAllocWholeBridge.lean",
+      "lines": 104
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC0.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC0_Part01.lean",
+      "lines": 128
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC0_Part02.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC1.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC10.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC10_Part01.lean",
+      "lines": 128
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC10_Part02.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC11.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC11_Part01.lean",
+      "lines": 128
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC11_Part02.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC12.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC12_Part01.lean",
+      "lines": 128
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC12_Part02.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC13.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC13_Part01.lean",
+      "lines": 128
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC13_Part02.lean",
+      "lines": 97
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC1_Part01.lean",
+      "lines": 128
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC1_Part02.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC2.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC2_Part01.lean",
+      "lines": 128
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC2_Part02.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC3.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC3_Part01.lean",
+      "lines": 128
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC3_Part02.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC4.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC4_Part01.lean",
+      "lines": 128
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC4_Part02.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC5.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC5_Part01.lean",
+      "lines": 128
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC5_Part02.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC6.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC6_Part01.lean",
+      "lines": 128
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC6_Part02.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC7.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC7_Part01.lean",
+      "lines": 128
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC7_Part02.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC8.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC8_Part01.lean",
+      "lines": 128
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC8_Part02.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC9.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC9_Part01.lean",
+      "lines": 128
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstC9_Part02.lean",
+      "lines": 129
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonAstTypes.lean",
+      "lines": 81
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonCEval.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonCEval_Helpers.lean",
+      "lines": 36
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonCEval_Part01.lean",
+      "lines": 560
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonCEval_Part02.lean",
+      "lines": 200
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonCSimCallLemmas.lean",
+      "lines": 77
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonCSimCore.lean",
+      "lines": 307
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonCSimExtraLemmas.lean",
+      "lines": 186
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonCSimIterAll.lean",
+      "lines": 339
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonCSimIterAllLift.lean",
+      "lines": 244
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonCSimModels.lean",
+      "lines": 125
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndCut.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndCut_Part01.lean",
+      "lines": 461
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndEvalFnAlign.lean",
+      "lines": 261
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndEvalFnObsAlign.lean",
+      "lines": 349
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndExit.lean",
+      "lines": 92
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndExitP.lean",
+      "lines": 92
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndFull.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndFull2.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndFull2_Part01.lean",
+      "lines": 470
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndFull_Part01.lean",
+      "lines": 554
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrBranch.lean",
+      "lines": 213
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrEmptyDzero.lean",
+      "lines": 302
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrEmptyDzeroNz.lean",
+      "lines": 305
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrEmptyZero.lean",
+      "lines": 209
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrEmptyZeroNz.lean",
+      "lines": 211
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrEval.lean",
+      "lines": 165
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrObs.lean",
+      "lines": 216
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrObsBb.lean",
+      "lines": 99
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrPre01.lean",
+      "lines": 319
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrPre10.lean",
+      "lines": 456
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrPre11.lean",
+      "lines": 379
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrReplState.lean",
+      "lines": 216
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrValue.lean",
+      "lines": 155
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndHbrZeroObsTotal.lean",
+      "lines": 233
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitAlign.lean",
+      "lines": 34
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridge.lean",
+      "lines": 86
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridge01XDzero.lean",
+      "lines": 88
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridge01XDzeroNz.lean",
+      "lines": 89
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridge11XDzero.lean",
+      "lines": 100
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridge11XDzeroNz.lean",
+      "lines": 101
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridge11XZero.lean",
+      "lines": 103
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridge11XZeroNz.lean",
+      "lines": 104
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridgeP.lean",
+      "lines": 602
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridgePDzero.lean",
+      "lines": 91
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridgePDzeroNz.lean",
+      "lines": 92
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridgePZero.lean",
+      "lines": 94
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitBridgePZeroNz.lean",
+      "lines": 95
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndInitDispatch.lean",
+      "lines": 292
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndIter.lean",
+      "lines": 57
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndLoopExit.lean",
+      "lines": 103
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndLoopExitP.lean",
+      "lines": 220
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndLoopFull.lean",
+      "lines": 140
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndP0101.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndP0101_Part01.lean",
+      "lines": 519
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndP012.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndP012_Part01.lean",
+      "lines": 435
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndP1001.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndP1001_Part01.lean",
+      "lines": 518
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndP102.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndP102_Part01.lean",
+      "lines": 434
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndP1101.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndP1101_Part01.lean",
+      "lines": 534
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndP112.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndP112_Part01.lean",
+      "lines": 450
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPost.lean",
+      "lines": 293
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPostN.lean",
+      "lines": 418
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPostNDzero.lean",
+      "lines": 76
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPostP.lean",
+      "lines": 478
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPostPDzero.lean",
+      "lines": 81
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPostPZero.lean",
+      "lines": 83
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBbJoin.lean",
+      "lines": 62
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBbNzJoin.lean",
+      "lines": 62
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBody.lean",
+      "lines": 569
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBody01XDzero.lean",
+      "lines": 90
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBody01XDzeroNz.lean",
+      "lines": 91
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBody11XDzero.lean",
+      "lines": 99
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBody11XDzeroNz.lean",
+      "lines": 100
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBody11XZero.lean",
+      "lines": 100
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBody11XZeroNz.lean",
+      "lines": 101
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBodyBbNz.lean",
+      "lines": 58
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBodyZ.lean",
+      "lines": 525
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBodyZDzero.lean",
+      "lines": 92
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBodyZDzeroNz.lean",
+      "lines": 93
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBodyZZero.lean",
+      "lines": 93
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreBodyZZeroNz.lean",
+      "lines": 94
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCaller.lean",
+      "lines": 556
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCaller01XDzero.lean",
+      "lines": 82
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCaller01XDzeroNz.lean",
+      "lines": 83
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCaller11XDzero.lean",
+      "lines": 89
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCaller11XDzeroNz.lean",
+      "lines": 90
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCaller11XZero.lean",
+      "lines": 96
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCaller11XZeroNz.lean",
+      "lines": 97
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCallerBbNz.lean",
+      "lines": 43
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCallerZ.lean",
+      "lines": 527
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCallerZDzero.lean",
+      "lines": 90
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCallerZDzeroNz.lean",
+      "lines": 91
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCallerZZero.lean",
+      "lines": 92
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreCallerZZeroNz.lean",
+      "lines": 93
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInst.lean",
+      "lines": 453
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInst01XDzero.lean",
+      "lines": 72
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInst01XDzeroNz.lean",
+      "lines": 73
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInst11XDzero.lean",
+      "lines": 83
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInst11XDzeroNz.lean",
+      "lines": 84
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInst11XZero.lean",
+      "lines": 84
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInst11XZeroNz.lean",
+      "lines": 85
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInstBbNz.lean",
+      "lines": 46
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInstZ.lean",
+      "lines": 421
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInstZDzero.lean",
+      "lines": 74
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInstZDzeroNz.lean",
+      "lines": 75
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInstZZero.lean",
+      "lines": 75
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreInstZZeroNz.lean",
+      "lines": 76
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLib.lean",
+      "lines": 355
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftBb.lean",
+      "lines": 387
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftBbNz.lean",
+      "lines": 341
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftLp01.lean",
+      "lines": 410
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftLp01X.lean",
+      "lines": 410
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftLp01XNz.lean",
+      "lines": 419
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftLp01Z.lean",
+      "lines": 409
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftLp10.lean",
+      "lines": 385
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftLp10X.lean",
+      "lines": 385
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftLp10XNz.lean",
+      "lines": 394
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftLp10Z.lean",
+      "lines": 384
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftLp11.lean",
+      "lines": 385
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftLp11X.lean",
+      "lines": 385
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftLp11XNz.lean",
+      "lines": 394
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftLp11Z.lean",
+      "lines": 384
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreLiftPBase.lean",
+      "lines": 44
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreM.lean",
+      "lines": 230
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreMZero.lean",
+      "lines": 49
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreStatic.lean",
+      "lines": 345
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreStatic01X.lean",
+      "lines": 77
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreStaticZero.lean",
+      "lines": 41
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotal.lean",
+      "lines": 577
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotal01XDzero.lean",
+      "lines": 74
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotal01XDzeroNz.lean",
+      "lines": 75
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotal11XDzero.lean",
+      "lines": 84
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotal11XDzeroNz.lean",
+      "lines": 85
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotal11XZero.lean",
+      "lines": 85
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotal11XZeroNz.lean",
+      "lines": 86
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotalDzero.lean",
+      "lines": 75
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotalDzeroNz.lean",
+      "lines": 76
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotalZero.lean",
+      "lines": 76
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreTotalZeroNz.lean",
+      "lines": 77
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPreVal.lean",
+      "lines": 168
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepJoin.lean",
+      "lines": 54
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepJoin01X.lean",
+      "lines": 32
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepJoin01XNz.lean",
+      "lines": 32
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepJoinZ.lean",
+      "lines": 54
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepJoinZZero.lean",
+      "lines": 21
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepJoinZZeroNz.lean",
+      "lines": 21
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTail.lean",
+      "lines": 428
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTail01XDzero.lean",
+      "lines": 78
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTail01XDzeroNz.lean",
+      "lines": 79
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTail11XDzero.lean",
+      "lines": 78
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTail11XDzeroNz.lean",
+      "lines": 79
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTail11XZero.lean",
+      "lines": 77
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTail11XZeroNz.lean",
+      "lines": 78
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTailZ.lean",
+      "lines": 428
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTailZDzero.lean",
+      "lines": 79
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTailZDzeroNz.lean",
+      "lines": 80
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTailZZero.lean",
+      "lines": 81
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndPrepTailZZeroNz.lean",
+      "lines": 82
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndTail01.lean",
+      "lines": 209
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndTail01Dzero.lean",
+      "lines": 76
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndTail11Dzero.lean",
+      "lines": 82
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndTail11Zero.lean",
+      "lines": 86
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndTailP.lean",
+      "lines": 418
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndTailPDzero.lean",
+      "lines": 82
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndTailPZero.lean",
+      "lines": 86
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndUnroll.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndUnrollP.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndUnrollP_Part01.lean",
+      "lines": 660
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndUnrollP_Part02.lean",
+      "lines": 399
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndUnrollSpec.lean",
+      "lines": 55
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimAndUnroll_Part01.lean",
+      "lines": 349
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimCl40.lean",
+      "lines": 143
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimCl41.lean",
+      "lines": 143
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimEvalStable.lean",
+      "lines": 381
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrEmptyBb.lean",
+      "lines": 169
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrFinal.lean",
+      "lines": 40
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrFinalAllLengths.lean",
+      "lines": 70
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrObs.lean",
+      "lines": 232
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrObsAlign.lean",
+      "lines": 133
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimHbrWhole.lean",
+      "lines": 111
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimLiftDiag.lean",
+      "lines": 177
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimLoopAux.lean",
+      "lines": 694
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimLoopStep.lean",
+      "lines": 111
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOperandDiag.lean",
+      "lines": 30
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrCl155.lean",
+      "lines": 143
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrCl156.lean",
+      "lines": 143
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrCutFull01.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrCutFull01_Part01.lean",
+      "lines": 467
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrCutFull2.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrCutFull2_Part01.lean",
+      "lines": 383
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrCutPre.lean",
+      "lines": 102
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrEvalFnAlign.lean",
+      "lines": 262
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrEvalFnObsAlign.lean",
+      "lines": 349
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrExit.lean",
+      "lines": 92
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrExitP.lean",
+      "lines": 92
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrBranch.lean",
+      "lines": 216
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrEmptyDzero.lean",
+      "lines": 302
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrEmptyDzeroNz.lean",
+      "lines": 305
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrEmptyZero.lean",
+      "lines": 209
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrEmptyZeroNz.lean",
+      "lines": 211
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrEval.lean",
+      "lines": 165
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrObs.lean",
+      "lines": 216
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrPre01.lean",
+      "lines": 319
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrPre10.lean",
+      "lines": 454
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrPre11.lean",
+      "lines": 379
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrReplState.lean",
+      "lines": 217
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrHbrZeroObsTotal.lean",
+      "lines": 233
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitAlign.lean",
+      "lines": 34
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge.lean",
+      "lines": 86
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge01XDzero.lean",
+      "lines": 88
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge01XDzeroNz.lean",
+      "lines": 89
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge11XDzero.lean",
+      "lines": 100
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge11XDzeroNz.lean",
+      "lines": 101
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge11XZero.lean",
+      "lines": 103
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridge11XZeroNz.lean",
+      "lines": 104
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridgeP.lean",
+      "lines": 602
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridgePDzero.lean",
+      "lines": 91
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridgePDzeroNz.lean",
+      "lines": 92
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridgePZero.lean",
+      "lines": 94
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitBridgePZeroNz.lean",
+      "lines": 95
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrInitDispatch.lean",
+      "lines": 292
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrIter.lean",
+      "lines": 53
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrLoopExit.lean",
+      "lines": 103
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrLoopExitP.lean",
+      "lines": 220
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrLoopFull.lean",
+      "lines": 140
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrLoopSpec.lean",
+      "lines": 31
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrP0101.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrP0101_Part01.lean",
+      "lines": 519
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrP012.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrP012_Part01.lean",
+      "lines": 435
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrP1001.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrP1001_Part01.lean",
+      "lines": 518
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrP102.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrP102_Part01.lean",
+      "lines": 434
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrP1101.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrP1101_Part01.lean",
+      "lines": 534
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrP112.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrP112_Part01.lean",
+      "lines": 450
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPost.lean",
+      "lines": 293
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPostN.lean",
+      "lines": 418
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPostNDzero.lean",
+      "lines": 76
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPostP.lean",
+      "lines": 478
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPostPDzero.lean",
+      "lines": 81
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPostPZero.lean",
+      "lines": 83
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBbJoin.lean",
+      "lines": 62
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBbNzJoin.lean",
+      "lines": 62
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody.lean",
+      "lines": 569
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody01XDzero.lean",
+      "lines": 90
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody01XDzeroNz.lean",
+      "lines": 91
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody11XDzero.lean",
+      "lines": 99
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody11XDzeroNz.lean",
+      "lines": 100
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody11XZero.lean",
+      "lines": 100
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBody11XZeroNz.lean",
+      "lines": 101
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBodyBbNz.lean",
+      "lines": 58
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBodyZ.lean",
+      "lines": 525
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBodyZDzero.lean",
+      "lines": 92
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBodyZDzeroNz.lean",
+      "lines": 93
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBodyZZero.lean",
+      "lines": 93
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreBodyZZeroNz.lean",
+      "lines": 94
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller.lean",
+      "lines": 556
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller01XDzero.lean",
+      "lines": 82
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller01XDzeroNz.lean",
+      "lines": 83
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller11XDzero.lean",
+      "lines": 89
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller11XDzeroNz.lean",
+      "lines": 90
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller11XZero.lean",
+      "lines": 96
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCaller11XZeroNz.lean",
+      "lines": 97
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCallerBbNz.lean",
+      "lines": 43
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCallerZ.lean",
+      "lines": 527
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCallerZDzero.lean",
+      "lines": 90
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCallerZDzeroNz.lean",
+      "lines": 91
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCallerZZero.lean",
+      "lines": 92
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreCallerZZeroNz.lean",
+      "lines": 93
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst.lean",
+      "lines": 453
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst01XDzero.lean",
+      "lines": 72
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst01XDzeroNz.lean",
+      "lines": 73
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst11XDzero.lean",
+      "lines": 83
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst11XDzeroNz.lean",
+      "lines": 84
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst11XZero.lean",
+      "lines": 84
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInst11XZeroNz.lean",
+      "lines": 85
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInstBbNz.lean",
+      "lines": 46
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInstZ.lean",
+      "lines": 421
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInstZDzero.lean",
+      "lines": 74
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInstZDzeroNz.lean",
+      "lines": 75
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInstZZero.lean",
+      "lines": 75
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreInstZZeroNz.lean",
+      "lines": 76
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftBb.lean",
+      "lines": 341
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftBbNz.lean",
+      "lines": 343
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp01.lean",
+      "lines": 411
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp01X.lean",
+      "lines": 411
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp01XNz.lean",
+      "lines": 419
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp01Z.lean",
+      "lines": 410
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp10.lean",
+      "lines": 386
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp10X.lean",
+      "lines": 386
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp10XNz.lean",
+      "lines": 394
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp10Z.lean",
+      "lines": 385
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp11.lean",
+      "lines": 386
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp11X.lean",
+      "lines": 386
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp11XNz.lean",
+      "lines": 394
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftLp11Z.lean",
+      "lines": 385
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreLiftPBase.lean",
+      "lines": 32
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreStatic.lean",
+      "lines": 345
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreStatic01X.lean",
+      "lines": 77
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreStaticZero.lean",
+      "lines": 41
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal.lean",
+      "lines": 577
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal01XDzero.lean",
+      "lines": 74
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal01XDzeroNz.lean",
+      "lines": 75
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal11XDzero.lean",
+      "lines": 84
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal11XDzeroNz.lean",
+      "lines": 85
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal11XZero.lean",
+      "lines": 85
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotal11XZeroNz.lean",
+      "lines": 86
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotalDzero.lean",
+      "lines": 75
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotalDzeroNz.lean",
+      "lines": 76
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotalZero.lean",
+      "lines": 76
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreTotalZeroNz.lean",
+      "lines": 77
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPreVal.lean",
+      "lines": 168
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepJoin.lean",
+      "lines": 54
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepJoin01X.lean",
+      "lines": 32
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepJoin01XNz.lean",
+      "lines": 32
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepJoinZ.lean",
+      "lines": 54
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepJoinZZero.lean",
+      "lines": 21
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepJoinZZeroNz.lean",
+      "lines": 21
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail.lean",
+      "lines": 428
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail01XDzero.lean",
+      "lines": 78
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail01XDzeroNz.lean",
+      "lines": 79
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail11XDzero.lean",
+      "lines": 78
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail11XDzeroNz.lean",
+      "lines": 79
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail11XZero.lean",
+      "lines": 77
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTail11XZeroNz.lean",
+      "lines": 78
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTailZ.lean",
+      "lines": 428
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTailZDzero.lean",
+      "lines": 79
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTailZDzeroNz.lean",
+      "lines": 80
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTailZZero.lean",
+      "lines": 81
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrPrepTailZZeroNz.lean",
+      "lines": 82
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrReplZeroNoneDzero.lean",
+      "lines": 277
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrReplZeroNoneDzero_HasNz.lean",
+      "lines": 290
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrReplZeroSomeDzero.lean",
+      "lines": 763
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrReplZeroSomeFull.lean",
+      "lines": 749
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTail01.lean",
+      "lines": 209
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTail01Dzero.lean",
+      "lines": 76
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTail11Dzero.lean",
+      "lines": 82
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTail11Zero.lean",
+      "lines": 86
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTailP.lean",
+      "lines": 418
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTailPDzero.lean",
+      "lines": 82
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrTailPZero.lean",
+      "lines": 86
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrUnroll.lean",
+      "lines": 1
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrUnrollP.lean",
+      "lines": 2
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrUnrollP_Part01.lean",
+      "lines": 660
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrUnrollP_Part02.lean",
+      "lines": 399
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrUnrollSpec.lean",
+      "lines": 55
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrUnroll_Part01.lean",
+      "lines": 349
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimOrZTest.lean",
+      "lines": 85
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimPBase.lean",
+      "lines": 201
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimReplZeroDiag.lean",
+      "lines": 236
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimReplaceUnknownsNoneLift.lean",
+      "lines": 330
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimReplaceUnknownsNoneLift_HasNz.lean",
+      "lines": 353
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimReplaceUnknownsSomeLift.lean",
+      "lines": 750
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimReplxDrop.lean",
+      "lines": 184
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimReplxTop.lean",
+      "lines": 310
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimSmall3.lean",
+      "lines": 538
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimT40.lean",
+      "lines": 159
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimT41.lean",
+      "lines": 93
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirCharonSimT42.lean",
+      "lines": 68
+    },
+    {
+      "file": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof/MirStrCore.lean",
+      "lines": 13
     },
     {
       "file": "verus/src/b3.rs",
