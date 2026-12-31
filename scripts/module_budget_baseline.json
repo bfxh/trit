@@ -6239,10 +6239,6 @@
       "lines": 93
     },
     {
-      "file": "crates/trit-mdd/src/domain.rs",
-      "lines": 370
-    },
-    {
       "file": "crates/trit-mdd/src/domain/global.rs",
       "lines": 76
     },
@@ -10455,6 +10451,10 @@
       "lines": 122
     },
     {
+      "file": "crates/trit-viz/examples/plot_pack.rs",
+      "lines": 82
+    },
+    {
       "file": "crates/trit-viz/examples/publication.rs",
       "lines": 128
     },
@@ -10500,19 +10500,35 @@
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/curves.rs",
-      "lines": 365
+      "lines": 364
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
-      "lines": 542
+      "lines": 440
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/distribution.rs",
+      "lines": 505
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/curves/chart/primitives.rs",
       "lines": 312
     },
     {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/range.rs",
+      "lines": 150
+    },
+    {
       "file": "crates/trit-viz/src/ext/advanced/curves/chart/render.rs",
       "lines": 745
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/svg.rs",
+      "lines": 778
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/svg/marks.rs",
+      "lines": 387
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/curves/draw.rs",
@@ -10531,8 +10547,12 @@
       "lines": 413
     },
     {
+      "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/vector.rs",
+      "lines": 609
+    },
+    {
       "file": "crates/trit-viz/src/ext/advanced/export.rs",
-      "lines": 208
+      "lines": 78
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/export/gif.rs",
@@ -10541,6 +10561,14 @@
     {
       "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
       "lines": 265
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/export/png.rs",
+      "lines": 139
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/export/svg.rs",
+      "lines": 492
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/feature_gate.rs",
@@ -10705,6 +10733,10 @@
     {
       "file": "crates/trit-viz/tests/advanced_npy_curves.rs",
       "lines": 456
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_plot_pack.rs",
+      "lines": 389
     },
     {
       "file": "crates/trit-viz/tests/advanced_regression.rs",
