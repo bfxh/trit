@@ -188,6 +188,7 @@ crates/trit-wspace/src/gauge/canonical/choices_probe.rs
 crates/trit-machines/src/native.rs
 crates/trit-machines/src/native/**
 crates/trit-machines/src/native_cli.rs
+crates/trit-machines/src/native_cli/**
 crates/trit-machines/src/ca.rs
 crates/trit-machines/src/ca/**
 crates/trit-machines/src/graded.rs
