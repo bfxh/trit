@@ -169,8 +169,8 @@
       "target_sha256": "7c3b55d71f349d8af47020e751ebbbddee350434867a15f75303979a23582910"
     },
     "crates/trit-viz/README.md": {
-      "source_sha256": "ffb6a7404c4c75c66f804c6560981eb237fca362af07fd8c40cd7a7a4fc1ad5f",
-      "target_sha256": "18b58144d58a0c0e90b2e3f3390b5758d5f975efd43512a36d4b3af4d156b07f"
+      "source_sha256": "2c34fd13919bbab2f6721a8f0e6148615ea5a1df6dcd3ee4885c0def4abfd824",
+      "target_sha256": "c1c7925b01d091c940d7e6fcfb3f565782d62a0422c844fc93d369d804722a93"
     },
     "docs/AGENT-TASK-GATE.md": {
       "source_sha256": "7d72e34e35031d200e147a91006c4459044bf20d82069d85e84d7b9662677707",
