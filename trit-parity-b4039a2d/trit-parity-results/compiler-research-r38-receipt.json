@@ -21,7 +21,7 @@
   },
   "clean_rebuild": {
     "ok": true,
-    "clean_dir": "F:\\r38-main-clean\\trit-parity-b4039a2d\\trit-parity-results\\compiler-aeneas-proof",
+    "clean_dir": "D:\\r38-main-clean\\trit-parity-b4039a2d\\trit-parity-results\\compiler-aeneas-proof",
     "module_count": 859,
     "json": "trit-parity-results/compiler-research-r38-clean-rebuild.json"
   },
