@@ -1,0 +1,76 @@
+import MirCharonSimOrPreInstZ
+import MirCharonSimOrPreBodyZZero
+import MirCharonSimOrPreBodyZZeroNz
+
+set_option maxHeartbeats 100000000
+set_option maxRecDepth 2000000
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedTactic false
+set_option linter.deprecated false
+
+namespace MirAlloc
+
+attribute [local instance] Classical.propDecidable
+
+theorem or_inst_lp10z_all0_zero_nz
+    (s : MState)
+    (algTag sBitLen : Nat)
+    (ones1 ones2 ws1 wsU : List W)
+    (oBase oCap oLen o2Base o2Cap o2Len sBase sCap sLen : Nat)
+    (hrm : sBitLen % 64 ≠ 0)
+    (hsz : oLen * 8 ≤ MAX_LAYOUT_SZ)
+    (hbound : alignUp s.nextPtr 8 + oLen * 8 < 18446744073709551616)
+    (halg3 : algTag < 3)
+    (hbl : sBitLen < 18446744073709551616)
+    (hoc : oCap < 18446744073709551616)
+    (hol : oLen < 18446744073709551616)
+    (hoc2 : o2Cap < 18446744073709551616)
+    (hol2 : o2Len < 18446744073709551616)
+    (hsc : sCap < 18446744073709551616)
+    (hsl : sLen < 18446744073709551616)
+    (hleO2 : oLen ≤ o2Len)
+    (hleS : oLen ≤ sLen)
+    (hws1 : ∀ i, i < oLen → lookupL s.mem (sBase + 8 * i) = some (MVal.u (nthW ws1 i)))
+    (hokS : ∀ i, i < oLen → heapAddrOk s.live (sBase + 8 * i) = true)
+    (hsb : sBase + 8 * oLen ≤ alignUp s.nextPtr 8)
+    (hsepSOa : ∀ i j, i < oLen → j < oLen → sBase + 8 * i ≠ oBase + 8 * j)
+    (hsepSOb : ∀ i j, i < oLen → j < oLen → sBase + 8 * i ≠ alignUp s.nextPtr 8 + 8 * j)
+    (hptr : T_SELF < alignUp s.nextPtr 8)
+    (hptrO : T_OTHER < alignUp s.nextPtr 8)
+    (hlo : HEAP_LO ≤ alignUp s.nextPtr 8)
+    (hmemT : lookupL s.mem T_SELF = some (MVal.prod [MVal.u (BitVec.ofNat 64 sBitLen), vecValA oBase oCap oLen, MVal.opt (some (vecValA sBase sCap sLen))]))
+    (hmemO : lookupL s.mem T_OTHER = some (MVal.prod [MVal.u (BitVec.ofNat 64 sBitLen), vecValA o2Base o2Cap o2Len, MVal.opt none]))
+    (hones : ∀ i, i < oLen → lookupL s.mem (oBase + 8 * i) = some (MVal.u (nthW ones1 i)))
+    (hother : ∀ i, i < oLen → lookupL s.mem (o2Base + 8 * i) = some (MVal.u (nthW ones2 i)))
+    (hokOnes : ∀ i, i < oLen → heapAddrOk s.live (oBase + 8 * i) = true)
+    (hokOther : ∀ i, i < oLen → heapAddrOk s.live (o2Base + 8 * i) = true)
+    (hob : oBase + 8 * oLen ≤ alignUp s.nextPtr 8)
+    (hob2 : o2Base + 8 * oLen ≤ alignUp s.nextPtr 8)
+    (hsepT0 : ∀ i, i < oLen → T_SELF ≠ oBase + 8 * i)
+    (hsepO0 : ∀ i, i < oLen → T_OTHER ≠ oBase + 8 * i)
+    (hsepO2a : ∀ i j, i < oLen → j < oLen → o2Base + 8 * i ≠ oBase + 8 * j)
+    (hsepO2b : ∀ i j, i < oLen → j < oLen → o2Base + 8 * i ≠ alignUp s.nextPtr 8 + 8 * j)
+    (hsepOU : ∀ i j, i < oLen → j < oLen → oBase + 8 * i ≠ alignUp s.nextPtr 8 + 8 * j)
+    (hoLen0 : oLen = 0)
+    (hsC0 : sCap ≠ 0)
+    (hpilw0 : pairInLive s.live sBase (sCap * 8) = true)
+    (hr1_disjW : T_SELF < sBase ∨ sBase + 8 * sCap ≤ T_SELF)
+    (hneSB : alignUp s.nextPtr 8 ≠ sBase)
+    (hwzero : ∀ k, k < oLen → ((specWordOr (nthW ones1 k) (nthW ones2 k) (nthW ws1 k) (unkAtW none k) (specMaskOf k sBitLen (BitVec.ofNat 64 (specLastMask sBitLen).toNat)) algTag).2).toNat = 0)
+    : ∃ eR : CEnv,
+          eR.st = (((((MState.mk (setLocal ((MState.mk (setLocal (uninitWordsFrom (sBase) ((sCap) * 8 / 8) ++ (((orLP10State oBase (8) sBitLen algTag (specLastMask sBitLen).toNat ones1 ones2 ws1 0 (s)))).mem) (T_SELF) (MVal.prod [((MVal.u (BitVec.ofNat 64 sBitLen))), ((vecValA oBase oCap 0)), MVal.undef])) (((((orLP10State oBase (8) sBitLen algTag (specLastMask sBitLen).toNat ones1 ones2 ws1 0 (s)))).live).filter (fun q => !(q.1 == (sBase)))) (((orLP10State oBase (8) sBitLen algTag (specLastMask sBitLen).toNat ones1 ones2 ws1 0 (s)))).nextPtr (((orLP10State oBase (8) sBitLen algTag (specLastMask sBitLen).toNat ones1 ones2 ws1 0 (s)))).allocLog ((((orLP10State oBase (8) sBitLen algTag (specLastMask sBitLen).toNat ones1 ones2 ws1 0 (s)))).freeLog ++ [((sBase), (sCap) * 8)]))).mem (T_SELF) (MVal.prod [((MVal.u (BitVec.ofNat 64 sBitLen))), ((vecValA oBase oCap 0)), (MVal.opt none)])) (((((orLP10State oBase (8) sBitLen algTag (specLastMask sBitLen).toNat ones1 ones2 ws1 0 (s)))).live).filter (fun q => !(q.1 == (sBase)))) (((orLP10State oBase (8) sBitLen algTag (specLastMask sBitLen).toNat ones1 ones2 ws1 0 (s)))).nextPtr (((orLP10State oBase (8) sBitLen algTag (specLastMask sBitLen).toNat ones1 ones2 ws1 0 (s)))).allocLog ((((orLP10State oBase (8) sBitLen algTag (specLastMask sBitLen).toNat ones1 ones2 ws1 0 (s)))).freeLog ++ [((sBase), (sCap) * 8)])))))) ∧
+          eR.uw = MirAlloc.initUw ∧
+          eR.frameId = 1 ∧
+          eR.nextFrame = 4 + 2 * 0 + 1 + 2 * 0 ∧
+          (∀ sl : Nat, sl < 1048576 → lookupL eR.locs (encSlot 1 sl) = lookupL (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal
+            (orLP10EnvSeq (s) algTag sBitLen (specLastMask sBitLen).toNat 0 4 ones1 ones2 ws1 wsU oBase oCap 0 o2Base o2Cap o2Len (8) 0 sBase sCap sLen (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal ((andPreDid25nzEnv (CEnv.mk (setLocal (setLocal (setLocal (setLocal (setLocal (setLocal ((andPreDid23Env (CEnv.mk (setLocal (setLocal (setLocal (setLocal (cBindSlotsFrom 1 1 [MVal.ptr (PRef.mk T_SELF [] false), MVal.ptr (PRef.mk T_OTHER [] false), MVal.en algTag []] []) (encSlot 1 6) (MVal.ptr (PRef.mk (T_SELF) [] (false)))) (encSlot 1 7) (MVal.ptr (PRef.mk (T_OTHER) [] (false)))) (encSlot 1 6) MVal.undef) (encSlot 1 7) MVal.undef) s MirAlloc.initUw 1 (1 + 1)) sBitLen)).locs (encSlot 1 5) (MVal.en 0 [(MVal.prod [])])) (encSlot 1 5) MVal.undef) (encSlot 1 4) (MVal.en 0 [(MVal.prod [])])) (encSlot 1 10) (MVal.prod [])) (encSlot 1 12) (MVal.u ((BitVec.ofNat 64 sBitLen)))) (encSlot 1 12) MVal.undef) ((andPreDid23Env (CEnv.mk (setLocal (setLocal (setLocal (setLocal (cBindSlotsFrom 1 1 [MVal.ptr (PRef.mk T_SELF [] false), MVal.ptr (PRef.mk T_OTHER [] false), MVal.en algTag []] []) (encSlot 1 6) (MVal.ptr (PRef.mk (T_SELF) [] (false)))) (encSlot 1 7) (MVal.ptr (PRef.mk (T_OTHER) [] (false)))) (encSlot 1 6) MVal.undef) (encSlot 1 7) MVal.undef) s MirAlloc.initUw 1 (1 + 1)) sBitLen)).st MirAlloc.initUw 1 ((andPreDid23Env (CEnv.mk (setLocal (setLocal (setLocal (setLocal (cBindSlotsFrom 1 1 [MVal.ptr (PRef.mk T_SELF [] false), MVal.ptr (PRef.mk T_OTHER [] false), MVal.en algTag []] []) (encSlot 1 6) (MVal.ptr (PRef.mk (T_SELF) [] (false)))) (encSlot 1 7) (MVal.ptr (PRef.mk (T_OTHER) [] (false)))) (encSlot 1 6) MVal.undef) (encSlot 1 7) MVal.undef) s MirAlloc.initUw 1 (1 + 1)) sBitLen)).nextFrame) sBitLen)).locs (encSlot 1 11) (MVal.u ((specLastMask sBitLen)))) (encSlot 1 15) (MVal.ptr (PRef.mk (T_SELF) [(PStep.field 2)] (false)))) (encSlot 1 15) MVal.undef) (encSlot 1 14) (MVal.b (false))) (encSlot 1 13) (MVal.b (false))) (encSlot 1 18) (MVal.b (false))) (encSlot 1 21) (MVal.ptr (PRef.mk (T_SELF) [(PStep.field 1)] (false)))) (encSlot 1 21) MVal.undef) (encSlot 1 20) (MVal.u ((BitVec.ofNat 64 0)))) (encSlot 1 20) MVal.undef) (encSlot 1 19) ((vecValA (8) 0 0))) (encSlot 1 19) MVal.undef) (encSlot 1 17) (MVal.opt (some ((vecValA (8) 0 0))))) (encSlot 1 25) (MVal.ptr (PRef.mk (T_SELF) [(PStep.field 1)] (false)))) (encSlot 1 25) MVal.undef) (encSlot 1 24) (MVal.u ((BitVec.ofNat 64 0)))) (encSlot 1 24) MVal.undef) (encSlot 1 23) (MVal.prod [(MVal.u ((BitVec.ofNat 64 0))), (MVal.u ((BitVec.ofNat 64 0)))])) (encSlot 1 23) MVal.undef) (encSlot 1 22) (MVal.prod [(MVal.u ((BitVec.ofNat 64 0))), (MVal.u ((BitVec.ofNat 64 0)))])) (encSlot 1 22) MVal.undef) (encSlot 1 26) (MVal.prod [(MVal.u ((BitVec.ofNat 64 0))), (MVal.u ((BitVec.ofNat 64 0)))])) 0).locs
+            (encSlot 1 29) (MVal.ptr (PRef.mk (encSlot 1 26) [] true)))
+            (encSlot 1 28) (MVal.ptr (PRef.mk (encSlot 1 26) [] true)))
+            (encSlot 1 28) MVal.undef)
+            (encSlot 1 27) (MVal.opt none)) (encSlot 1 17) (MVal.opt (some MVal.undef))) (encSlot 1 107) (vecValA (8) 0 0)) (encSlot 1 108) (MVal.ptr (PRef.mk T_SELF [] false))) (encSlot 1 107) MVal.undef) (encSlot 1 109) (vecValA (8) 0 0)) (encSlot 1 108) MVal.undef) (encSlot 1 109) MVal.undef) (encSlot 1 sl)) ∧
+          (∃ f0 : Nat, ∀ F : Nat, f0 ≤ F →
+            cEvalBody F charonAst_did13 s (makeArgs algTag) =
+              Outcome.ok (MVal.en 0 [MVal.prod []]) eR.st) := by
+  exact or_body_lp10z_all0_zero_nz (CEnv.mk ([] : List (Nat × MVal)) s initUw 1 1) algTag sBitLen ones1 ones2 ws1 wsU oBase oCap oLen o2Base o2Cap o2Len sBase sCap sLen rfl hrm hsz hbound halg3 hbl hoc hol hoc2 hol2 hsc hsl hleO2 hleS hws1 hokS hsb hsepSOa hsepSOb hptr hptrO hlo hmemT hmemO hones hother hokOnes hokOther hob hob2 hsepT0 hsepO0 hsepO2a hsepO2b hsepOU hoLen0 hsC0 hpilw0 hr1_disjW hneSB hwzero rfl
+end MirAlloc

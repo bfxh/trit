@@ -66,7 +66,7 @@ jobs:
           else
             echo "only_docs=true" >> "$GITHUB_OUTPUT"
           fi
-          echo "changed files:"; printf '%s\n' "$files" | head -50
+          echo "changed files:"; printf '%s\n' "$files" | sed -n '1,50p'
 
       - name: Install Rust
         if: steps.scope.outputs.only_docs != 'true'
