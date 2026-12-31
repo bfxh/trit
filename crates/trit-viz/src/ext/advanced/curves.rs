@@ -6,7 +6,7 @@ use crate::ext::advanced::text::TextStyle;
 use crate::ext::advanced::ttf::Font;
 use crate::{Color, Image};
 pub use chart::{BandSeries, BarSeries, Chart, ChartAnnotation, SecondaryAxis};
-pub use heatmap::{Figure, FigurePanel, Heatmap, PanelContent};
+pub use heatmap::{Figure, FigureCell, FigurePanel, Heatmap, PanelContent};
 /// 一维曲线图的坐标轴缩放方式。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AxisScale {

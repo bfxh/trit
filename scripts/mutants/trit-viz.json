@@ -709,5 +709,41 @@
     "pkg": "trit-viz",
     "target": "test:advanced_chart",
     "filter": "minor_ticks_change_axes_for_linear_and_log_scales"
+  },
+  {
+    "name": "viz: Figure 列权重被忽略",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure.rs",
+    "old": "let col_weights = resolved_weights(&figure.layout.col_weights, figure.cols, \"column\")?;",
+    "new": "let col_weights = vec![1.0; figure.cols];",
+    "pkg": "trit-viz",
+    "target": "test:advanced_figure_layout",
+    "filter": "figure_weights_control_unequal_tracks"
+  },
+  {
+    "name": "viz: Figure 接受非正权重",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure.rs",
+    "old": "!weight.is_finite() || *weight <= 0.0",
+    "new": "false",
+    "pkg": "trit-viz",
+    "target": "test:advanced_figure_layout",
+    "filter": "figure_layout_validation_is_explicit"
+  },
+  {
+    "name": "viz: Figure 忽略列跨度",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure.rs",
+    "old": "col_offsets[rect.col + rect.col_span] - col_offsets[rect.col]",
+    "new": "col_offsets[rect.col + 1] - col_offsets[rect.col]",
+    "pkg": "trit-viz",
+    "target": "test:advanced_figure_layout",
+    "filter": "figure_cell_spans_columns_and_rows"
+  },
+  {
+    "name": "viz: Figure 允许单元重叠",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure.rs",
+    "old": "if *slot {",
+    "new": "if false {",
+    "pkg": "trit-viz",
+    "target": "test:advanced_figure_layout",
+    "filter": "figure_layout_validation_is_explicit"
   }
 ]

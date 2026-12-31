@@ -10427,6 +10427,10 @@
       "lines": 78
     },
     {
+      "file": "crates/trit-viz/examples/figure_layout.rs",
+      "lines": 94
+    },
+    {
       "file": "crates/trit-viz/examples/font_sheet.rs",
       "lines": 70
     },
@@ -10512,11 +10516,15 @@
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/curves/heatmap.rs",
-      "lines": 466
+      "lines": 346
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/draw.rs",
       "lines": 251
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure.rs",
+      "lines": 413
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/export.rs",
@@ -10661,6 +10669,10 @@
     {
       "file": "crates/trit-viz/tests/advanced_data.rs",
       "lines": 385
+    },
+    {
+      "file": "crates/trit-viz/tests/advanced_figure_layout.rs",
+      "lines": 256
     },
     {
       "file": "crates/trit-viz/tests/advanced_fuzz.rs",
