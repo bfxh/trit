@@ -76,7 +76,7 @@ pub fn write_png(path: impl AsRef<Path>, image: &Image) -> Result<(), DataError>
     save::write(path, bytes, "输出文件").map_err(DataError::new)
 }
 
-fn unpremultiply(pixel: [u8; 4]) -> [u8; 4] {
+pub(super) fn unpremultiply(pixel: [u8; 4]) -> [u8; 4] {
     let alpha = u32::from(pixel[3]);
     if alpha == 0 {
         return [0, 0, 0, 0];

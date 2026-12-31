@@ -3,7 +3,7 @@ use std::path::Path;
 
 use trit_fsguard::save;
 
-use super::unpremultiply;
+use super::png::unpremultiply;
 use crate::Image;
 use crate::ext::DataError;
 
