@@ -881,11 +881,11 @@
     "missing": []
   },
   "clean_rebuild": {
-    "clean_dir": "D:\\r38-main-clean\\trit-parity-b4039a2d\\trit-parity-results\\compiler-aeneas-proof",
+    "clean_dir": "trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof",
     "module_count": 859,
     "all_rc0": true,
     "all_warns0": false,
-    "note": "Full clean proof tree split into 859 Lean compile units (including 6 helper/part modules added during deep-recursion proof repair and module-budget splitting); all 859 modules compiled from trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof in dependency order into D:\\r38-verify-clean-out with lean -s 65536, with every in-tree import resolved from a fresh local olean; all modules rc=0, total warnings=7; no dev sim_src probes imported; theorem interface names and statements preserved by splitting."
+    "note": "Full clean proof tree split into 859 Lean compile units (including 6 helper/part modules added during deep-recursion proof repair and module-budget splitting); all 859 modules compiled from trit-parity-b4039a2d/trit-parity-results/compiler-aeneas-proof in dependency order into a fresh local output directory on SSD with lean -s 65536, with every in-tree import resolved from a fresh local olean; all modules rc=0, total warnings=7; no dev sim_src probes imported; theorem interface names and statements preserved by splitting."
   },
   "observational_bridge_coverage": {
     "or_assign": [

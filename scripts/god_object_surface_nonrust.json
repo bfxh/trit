@@ -1238,6 +1238,8 @@
     "scripts/train_query_layer.py::module::public": 5,
     "scripts/trit-build-fast.sh::module::functions": 0,
     "scripts/trit_mod3_repro.py::module::public": 3,
+    "scripts/trit_parity_proof_gate.py::class::GateError": 0,
+    "scripts/trit_parity_proof_gate.py::module::public": 12,
     "scripts/trit_train_tasks_smoke.py::module::public": 2,
     "scripts/vendor-tritdb.sh::module::functions": 0,
     "scripts/vendor.py::module::public": 12,

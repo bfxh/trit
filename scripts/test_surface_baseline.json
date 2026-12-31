@@ -273,6 +273,7 @@
  "script/wsp_lean_align.py": 0,
  "script/wsp_retrieval_eval.py": 0,
  "script/wsp_trace_align.py": 0,
+ "script/trit_parity_proof_gate.py": 1,
  "script/wt_target.py": 1,
  "script/yara_diff.py": 1,
  "script/yara_scale.py": 1
