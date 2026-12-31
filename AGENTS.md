@@ -15,6 +15,7 @@
 
 ## 工程口径
 
+- **先查已有工具链，不重复造轮**：要新建 kernel、训练器、数据加载器、profiler、格式转换器、推理服务或任何「Python 有所以补一个」的工具前，先读 `docs/reference/GPU-MODEL-TOOLCHAIN-MAP.md` 的对照表；命中「厚/中」的直接复用权威产物，只有「浅/缺」才按表里的优先级补。
 - 实验层 `publish = false`；单文件 ≤800 行（`python scripts/module_budget.py`，台账只减不增）。
 - 收工一条命令：`cargo test --workspace` + `python scripts/module_budget.py`
   + `python scripts/sync_handoff_snapshot.py --check`

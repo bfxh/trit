@@ -22,13 +22,6 @@ GF(3) · ternary codec · ternary inference · QAT · STE · 三进制 · 三值
 > 一句话：不是"把 float 换成三值"，而是把 `{-1,0,+1}` 能**省带宽**、能**去掉乘法**、
 > 能**表达"未知"**这三件事，分别做成有实测、可复算的 crate。
 
-**搜索关键词**：Rust ternary · balanced ternary · trit · three-valued logic · Kleene K3 ·
-Łukasiewicz · Bochvar · BitNet · ternary weights · ternary GPU kernel · 5 trits per byte ·
-GF(3) · ternary codec · ternary inference · QAT · STE · 三进制 · 三值逻辑。
-
-> 一句话：不是"把 float 换成三值"，而是把 `{-1,0,+1}` 能**省带宽**、能**去掉乘法**、
-> 能**表达"未知"**这三件事，分别做成有实测、可复算的 crate。
-
 ## 一眼看强弱（同机实测，复算入口在每张图下面）
 
 ![CPU 流式吞吐](docs/assets/speedup.svg)

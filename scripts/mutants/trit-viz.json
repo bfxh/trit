@@ -1,749 +1,785 @@
 [
-  {
-    "name": "viz: 叉积 z 分量符号写反",
-    "file": "crates/trit-viz/src/math.rs",
-    "old": "x: self.y * other.z - self.z * other.y,",
-    "new": "x: self.y * other.z + self.z * other.y,",
-    "pkg": "trit-viz",
-    "target": "test:camera",
-    "filter": "vector_and_matrix_helpers_follow_right_handed_algebra"
-  },
-  {
-    "name": "viz: 单位化误用乘法",
-    "file": "crates/trit-viz/src/math.rs",
-    "old": "Some(self / length)",
-    "new": "Some(self * length)",
-    "pkg": "trit-viz",
-    "target": "test:camera",
-    "filter": "vector_and_matrix_helpers_follow_right_handed_algebra"
-  },
-  {
-    "name": "viz: 透视焦距丢掉倒数",
-    "file": "crates/trit-viz/src/camera.rs",
-    "old": "let focal = 1.0 / (fov_y_deg.to_radians() * 0.5).tan();",
-    "new": "let focal = (fov_y_deg.to_radians() * 0.5).tan();",
-    "pkg": "trit-viz",
-    "target": "test:camera",
-    "filter": "perspective_maps_center_and_depth_range"
-  },
-  {
-    "name": "viz: 正交投影深度符号反了",
-    "file": "crates/trit-viz/src/camera.rs",
-    "old": "[0.0, 0.0, -1.0 / depth, -near / depth],",
-    "new": "[0.0, 0.0, 1.0 / depth, -near / depth],",
-    "pkg": "trit-viz",
-    "target": "test:camera",
-    "filter": "orthographic_projects_known_world_points"
-  },
-  {
-    "name": "viz: 合成保留因子丢掉 255-",
-    "file": "crates/trit-viz/src/image.rs",
-    "old": "let keep = 255 - src_a;",
-    "new": "let keep = src_a;",
-    "pkg": "trit-viz",
-    "target": "test:raster",
-    "filter": "image_composite_over_uses_premultiplied_source_over"
-  },
-  {
-    "name": "viz: 深度比较方向反了",
-    "file": "crates/trit-viz/src/ext/raster_target.rs",
-    "old": "if z >= self.depth[pixel] {",
-    "new": "if z <= self.depth[pixel] {",
-    "pkg": "trit-viz",
-    "target": "test:raster",
-    "filter": "depth_buffer_is_independent_of_draw_order"
-  },
-  {
-    "name": "viz: 光栅合成保留因子丢掉 255.0-",
-    "file": "crates/trit-viz/src/ext/raster_target.rs",
-    "old": "let keep = 255.0 - alpha_f;",
-    "new": "let keep = alpha_f;",
-    "pkg": "trit-viz",
-    "target": "test:raster",
-    "filter": "transparency_composites_over_background_and_stays_premultiplied"
-  },
-  {
-    "name": "viz: 远裁剪面平面方程符号反了",
-    "file": "crates/trit-viz/src/raster.rs",
-    "old": "_ => vertex.w - vertex.z,",
-    "new": "_ => vertex.w + vertex.z,",
-    "pkg": "trit-viz",
-    "target": "test:raster",
-    "filter": "points_outside_clip_volume_are_discarded"
-  },
-  {
-    "name": "viz: 色图采样上限夹错",
-    "file": "crates/trit-viz/src/ext/colormap.rs",
-    "old": "let t = if t.is_nan() { 0.0 } else { t.clamp(0.0, 1.0) };",
-    "new": "let t = if t.is_nan() { 0.0 } else { t.clamp(0.0, 0.5) };",
-    "pkg": "trit-viz",
-    "target": "test:plotting",
-    "filter": "colormap_samples_clamps_and_validates"
-  },
-  {
-    "name": "viz: 轨道相机偏航方向反了",
-    "file": "crates/trit-viz/src/ext/camera_rig.rs",
-    "old": "next.yaw_deg += delta_yaw_deg;",
-    "new": "next.yaw_deg -= delta_yaw_deg;",
-    "pkg": "trit-viz",
-    "target": "test:plotting",
-    "filter": "camera_rig_orbits_zooms_and_pans"
-  },
-  {
-    "name": "viz: 体数据切片固定取第 0 层",
-    "file": "crates/trit-viz/src/ext/volume.rs",
-    "old": "grid[axis] = index;",
-    "new": "grid[axis] = 0;",
-    "pkg": "trit-viz",
-    "target": "test:volume",
-    "filter": "slice_extracts_axis_plane_with_scalar_colors"
-  },
-  {
-    "name": "viz: OBJ 负索引解析方向反了",
-    "file": "crates/trit-viz/src/ext/mesh_io.rs",
-    "old": "vertices.len() as i64 + index",
-    "new": "vertices.len() as i64 - index",
-    "pkg": "trit-viz",
-    "target": "test:mesh_io",
-    "filter": "obj_parser_supports_quads_negative_indices_and_colors"
-  },
-  {
-    "name": "viz: 超采样下采样丢掉四舍五入",
-    "file": "crates/trit-viz/src/ext/quality.rs",
-    "old": "low.rgba[offset + channel] = ((total + 2) / 4) as u8;",
-    "new": "low.rgba[offset + channel] = (total / 4) as u8;",
-    "pkg": "trit-viz",
-    "target": "test:quality",
-    "filter": "supersample2_blends_edge_pixels_without_changing_default_output"
-  },
-  {
-    "name": "viz: 裁剪线段交点退化为起点",
-    "file": "crates/trit-viz/src/ext/advanced/clip.rs",
-    "old": "let t = (da / denominator).clamp(0.0, 1.0);",
-    "new": "let t = 0.0;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_geometry",
-    "filter": "clip_plane_clips_points_lines_and_triangles"
-  },
-  {
-    "name": "viz: CSV 注释行不再跳过",
-    "file": "crates/trit-viz/src/ext/advanced/csv.rs",
-    "old": "if line.is_empty() || line.starts_with('#') {",
-    "new": "if line.is_empty() {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_data",
-    "filter": "csv_matrix_handles_comments_rectangles_and_errors"
-  },
-  {
-    "name": "viz: BMP 白底展平丢掉 255-",
-    "file": "crates/trit-viz/src/ext/advanced/export.rs",
-    "old": "let white = 255 - alpha;",
-    "new": "let white = alpha;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_data",
-    "filter": "bmp_encoder_emits_24bit_rows_with_white_flattening"
-  },
-  {
-    "name": "viz: PNG CRC 多项式写成 0",
-    "file": "crates/trit-viz/src/ext/advanced/export.rs",
-    "old": "0xEDB8_8320",
-    "new": "0x0",
-    "pkg": "trit-viz",
-    "target": "test:advanced_data",
-    "filter": "png_encoder_emits_valid_stored_deflate_and_unpremultiplies"
-  },
-  {
-    "name": "viz: FeatureGate 应用裁剪平面被丢弃",
-    "file": "crates/trit-viz/src/ext/advanced/feature_gate.rs",
-    "old": "Some(plane) => clip_scene(&copy, &plane),",
-    "new": "Some(_) => Ok(copy),",
-    "pkg": "trit-viz",
-    "target": "test:advanced_geometry",
-    "filter": "camera_controller_and_feature_gate_apply_clip_and_camera"
-  },
-  {
-    "name": "viz: 等值线跨越边判定取反",
-    "file": "crates/trit-viz/src/ext/advanced/fields.rs",
-    "old": "if inside_a != inside_b {",
-    "new": "if inside_a == inside_b {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_data",
-    "filter": "contour_quiver_and_streamlines_produce_valid_geometry"
-  },
-  {
-    "name": "viz: Right 预设偏航角符号反了",
-    "file": "crates/trit-viz/src/ext/advanced/interaction.rs",
-    "old": "Self::Right => (90.0, 0.0),",
-    "new": "Self::Right => (-90.0, 0.0),",
-    "pkg": "trit-viz",
-    "target": "test:advanced_geometry",
-    "filter": "camera_controller_maps_pointer_scroll_presets_and_keys"
-  },
-  {
-    "name": "viz: 色条等值上下界校验放过相等",
-    "file": "crates/trit-viz/src/ext/advanced/labels.rs",
-    "old": "|| high <= low",
-    "new": "|| high < low",
-    "pkg": "trit-viz",
-    "target": "test:advanced_text",
-    "filter": "colorbar_and_legend_draw_with_true_type_labels"
-  },
-  {
-    "name": "viz: 色图名称查找不做 trim",
-    "file": "crates/trit-viz/src/ext/advanced/palettes.rs",
-    "old": "let normalized = name.trim().to_ascii_lowercase();",
-    "new": "let normalized = name.to_ascii_lowercase();",
-    "pkg": "trit-viz",
-    "target": "test:advanced_data",
-    "filter": "color_map_presets_build_and_lookup"
-  },
-  {
-    "name": "viz: 二进制 PLY 多边形扇形三角化少一个角",
-    "file": "crates/trit-viz/src/ext/advanced/ply_binary.rs",
-    "old": "for corner in 1..face.len() - 1 {",
-    "new": "for corner in 1..face.len().saturating_sub(2) {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_data",
-    "filter": "binary_ply_parses_vertices_colors_faces_and_files"
-  },
-  {
-    "name": "viz: 顶点法线 z 分量累加写反",
-    "file": "crates/trit-viz/src/ext/advanced/shading.rs",
-    "old": "slot[2] += normal[2];",
-    "new": "slot[2] -= normal[2];",
-    "pkg": "trit-viz",
-    "target": "test:advanced_geometry",
-    "filter": "normals_and_shading_obey_lighting_and_smoothness"
-  },
-  {
-    "name": "viz: 二进制 STL 跳过法线字节数写错",
-    "file": "crates/trit-viz/src/ext/advanced/stl.rs",
-    "old": "cursor += 12; // 面法线，渲染时由几何重新计算。",
-    "new": "cursor += 8; // 面法线，渲染时由几何重新计算。",
-    "pkg": "trit-viz",
-    "target": "test:advanced_data",
-    "filter": "stl_ascii_binary_and_tricky_header_are_parsed"
-  },
-  {
-    "name": "viz: 文本右对齐不再扣除宽度",
-    "file": "crates/trit-viz/src/ext/advanced/text.rs",
-    "old": "TextAlign::Right => x - width,",
-    "new": "TextAlign::Right => x,",
-    "pkg": "trit-viz",
-    "target": "test:advanced_text",
-    "filter": "draw_text_honors_alignment_and_wrapping"
-  },
-  {
-    "name": "viz: 字形位图 y 偏移符号反了",
-    "file": "crates/trit-viz/src/ext/advanced/ttf.rs",
-    "old": "y_offset: y0,",
-    "new": "y_offset: -y0,",
-    "pkg": "trit-viz",
-    "target": "test:advanced_text",
-    "filter": "truetype_font_parses_ascii_greek_accents_and_advances"
-  },
-  {
-    "name": "viz: NPY 大端字节序读成小端",
-    "file": "crates/trit-viz/src/ext/advanced/npy.rs",
-    "old": "'>' => Endian::Big,",
-    "new": "'>' => Endian::Little,",
-    "pkg": "trit-viz",
-    "target": "test:advanced_npy_curves",
-    "filter": "parses_big_endian_and_scalar_and_empty_shapes"
-  },
-  {
-    "name": "viz: NPY 截断载荷不报错",
-    "file": "crates/trit-viz/src/ext/advanced/npy.rs",
-    "old": "if payload.len() != expected {",
-    "new": "if payload.len() > expected {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_npy_curves",
-    "filter": "read_npy_reports_io_and_parse_errors"
-  },
-  {
-    "name": "viz: NPY Fortran 转置丢失步长",
-    "file": "crates/trit-viz/src/ext/advanced/npy.rs",
-    "old": "f_index += coordinate * strides[axis];",
-    "new": "f_index += coordinate;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_npy_curves",
-    "filter": "parses_fortran_order_into_c_order"
-  },
-  {
-    "name": "viz: 曲线空系列校验漏掉",
-    "file": "crates/trit-viz/src/ext/advanced/curves.rs",
-    "old": "if x.len() != y.len() || x.is_empty() {",
-    "new": "if x.len() != y.len() {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_npy_curves",
-    "filter": "curve_constructors_validate_inputs"
-  },
-  {
-    "name": "viz: 曲线自动范围 padding 翻倍",
-    "file": "crates/trit-viz/src/ext/advanced/curves.rs",
-    "old": "let pad = (high - low) * 0.05;",
-    "new": "let pad = (high - low) * 0.10;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_npy_curves",
-    "filter": "handles_log_scale_gaps_and_fixed_checksum"
-  },
-  {
-    "name": "viz: 曲线 y 轴映射方向反了",
-    "file": "crates/trit-viz/src/ext/advanced/curves/draw.rs",
-    "old": "Some(f64::from(self.bottom) - u * f64::from(self.bottom - self.top))",
-    "new": "Some(f64::from(self.bottom) + u * f64::from(self.bottom - self.top))",
-    "pkg": "trit-viz",
-    "target": "test:advanced_npy_curves",
-    "filter": "handles_log_scale_gaps_and_fixed_checksum"
-  },
-  {
-    "name": "viz: heatmap 零行零列校验漏掉",
-    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap.rs",
-    "old": "if rows == 0 || cols == 0 {\n            return Err(DataError::new(\"heatmap needs non-zero rows and cols\"));",
-    "new": "if rows == 0 && cols == 0 {\n            return Err(DataError::new(\"heatmap needs non-zero rows and cols\"));",
-    "pkg": "trit-viz",
-    "target": "test:advanced_heatmap",
-    "filter": "heatmap_constructors_validate_shapes_and_extent"
-  },
-  {
-    "name": "viz: heatmap 非二维 npy 校验放宽",
-    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap.rs",
-    "old": "if shape.len() != 2 {",
-    "new": "if shape.len() > 2 {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_heatmap",
-    "filter": "heatmap_constructors_validate_shapes_and_extent"
-  },
-  {
-    "name": "viz: heatmap 显式值域允许 min == max",
-    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap.rs",
-    "old": "if !min.is_finite() || !max.is_finite() || min >= max {",
-    "new": "if !min.is_finite() || !max.is_finite() || min > max {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_heatmap",
-    "filter": "heatmap_constructors_validate_shapes_and_extent"
-  },
-  {
-    "name": "viz: heatmap extent 允许 x_min == x_max",
-    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap.rs",
-    "old": "|| x_min >= x_max",
-    "new": "|| x_min > x_max",
-    "pkg": "trit-viz",
-    "target": "test:advanced_heatmap",
-    "filter": "heatmap_constructors_validate_shapes_and_extent"
-  },
-  {
-    "name": "viz: heatmap 值到颜色映射反了",
-    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/draw.rs",
-    "old": "heatmap.color_map.sample((value - low) / span)",
-    "new": "heatmap.color_map.sample((low - value) / span)",
-    "pkg": "trit-viz",
-    "target": "test:advanced_heatmap",
-    "filter": "preserves_matrix_orientation"
-  },
-  {
-    "name": "viz: heatmap 色条贴到绘图区里侧",
-    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/draw.rs",
-    "old": "let bar_x = border_right + 10;",
-    "new": "let bar_x = border_right - 10;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_heatmap",
-    "filter": "heatmap_pixel_regression_checksum"
-  },
-  {
-    "name": "viz: 传递函数允许非严格递增控制点",
-    "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
-    "old": "if pair[0].scalar >= pair[1].scalar {",
-    "new": "if pair[0].scalar > pair[1].scalar {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_volume_plot3d",
-    "filter": "transfer_function_and_render_options_validate"
-  },
-  {
-    "name": "viz: MIP 取了最小标量",
-    "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
-    "old": "} else if normalized > max_scalar {",
-    "new": "} else if normalized < max_scalar {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_volume_plot3d",
-    "filter": "volume_dvr_renders_composite_mip_transparency_and_step_limits"
-  },
-  {
-    "name": "viz: 等值面裁剪可见性反了",
-    "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
-    "old": "if hit_visible {",
-    "new": "if !hit_visible {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_volume_plot3d",
-    "filter": "volume_dvr_isosurface_lighting_and_clip_work"
-  },
-  {
-    "name": "viz: 体渲染忽略步长不透明度校正",
-    "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
-    "old": "1.0 - (1.0 - alpha).powf(opacity_scale)",
-    "new": "alpha",
-    "pkg": "trit-viz",
-    "target": "test:advanced_volume_plot3d",
-    "filter": "volume_dvr_step_size_and_camera_clipping_are_consistent"
-  },
-  {
-    "name": "viz: 体渲染忽略相机远裁剪面",
-    "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
-    "old": "let max_t = self.projection.far() - near;",
-    "new": "let max_t = 20.0;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_volume_plot3d",
-    "filter": "volume_dvr_step_size_and_camera_clipping_are_consistent"
-  },
-  {
-    "name": "viz: NRRD 大端短整型按小端解码",
-    "file": "crates/trit-viz/src/ext/advanced/volume_io.rs",
-    "old": "if big {\n        u16::from_be_bytes(pair)\n    } else {\n        u16::from_le_bytes(pair)\n    }",
-    "new": "if big {\n        u16::from_le_bytes(pair)\n    } else {\n        u16::from_le_bytes(pair)\n    }",
-    "pkg": "trit-viz",
-    "target": "test:advanced_volume_plot3d",
-    "filter": "nrrd_raw_ascii_geometry_and_errors"
-  },
-  {
-    "name": "viz: NRRD space directions 非对角零校验取反",
-    "file": "crates/trit-viz/src/ext/advanced/volume_io.rs",
-    "old": "if row != col && value.abs() > 1e-12 {",
-    "new": "if row != col && value.abs() < 1e-12 {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_volume_plot3d",
-    "filter": "nrrd_raw_ascii_geometry_and_errors"
-  },
-  {
-    "name": "viz: Plot3D 色条分支被禁用",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d.rs",
-    "old": "if self.colorbar {",
-    "new": "if false && self.colorbar {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_volume_plot3d",
-    "filter": "axes_font_labels_and_plot3d_combine_everything"
-  },
-  {
-    "name": "viz: Surface3D 网格绕序朝下",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
-    "old": "indices.extend_from_slice(&[a, c, b, b, c, d]);",
-    "new": "indices.extend_from_slice(&[a, b, c, b, d, c]);",
-    "pkg": "trit-viz",
-    "target": "test:advanced_surface3d",
-    "filter": "surface3d_mesh_uses_height_colors_and_upward_winding"
-  },
-  {
-    "name": "viz: Surface3D 常量高度不再扩展值域",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
-    "old": "if high > low {",
-    "new": "if true {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_surface3d",
-    "filter": "surface3d_validates_grid_bounds_and_ranges"
-  },
-  {
-    "name": "viz: Surface3D 曲面高度色图全黑",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
-    "old": "let t = (height - low) / (high - low);",
-    "new": "let t = (height - low) / (high - low) * 0.0;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_surface3d",
-    "filter": "surface3d_mesh_uses_height_colors_and_upward_winding"
-  },
-  {
-    "name": "viz: Surface3D 行主序采样转置",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
-    "old": "height.push(f(column_x, row_y));",
-    "new": "height.push(f(row_y, column_x));",
-    "pkg": "trit-viz",
-    "target": "test:advanced_surface3d",
-    "filter": "surface3d_from_fn_and_npy_build_row_major_grids"
-  },
-  {
-    "name": "viz: Surface3D 相同坐标轴未拒绝",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
-    "old": "if pair[0] >= pair[1] {",
-    "new": "if pair[0] > pair[1] {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_surface3d",
-    "filter": "surface3d_validates_grid_bounds_and_ranges"
-  },
-  {
-    "name": "viz: Surface3D 相同值域未拒绝",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
-    "old": "range.0 >= range.1 {",
-    "new": "range.0 > range.1 {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_surface3d",
-    "filter": "surface3d_validates_grid_bounds_and_ranges"
-  },
-  {
-    "name": "viz: Plot3D 自动坐标轴丢掉边距",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
-    "old": "min[axis] -= pad;",
-    "new": "min[axis] -= 0.0;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_surface3d",
-    "filter": "plot3d_surface_auto_axes_colorbar_and_lighting_render"
-  },
-  {
-    "name": "viz: Plot3D 自动坐标轴忽略体数据",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
-    "old": "if let Some(volume) = volume {",
-    "new": "if let Some(volume) = volume.filter(|_| false) {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_surface3d",
-    "filter": "plot3d_auto_axes_include_volume_extent"
-  },
-  {
-    "name": "viz: Plot3D 散点半径 0 未拒绝",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
-    "old": "if radius == 0 {",
-    "new": "if radius > u16::MAX {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_surface3d",
-    "filter": "plot3d_points_curves_and_auto_axes_validate_inputs"
-  },
-  {
-    "name": "viz: 切片轴向插值丢弃中间值",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
-    "old": "let value = a + (b - a) * fraction;",
-    "new": "let value = a + (b - a) * 0.0;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_slices",
-    "filter": "slice_at_matches_grid_slice_and_interpolates"
-  },
-  {
-    "name": "viz: 切片轴映射错位",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
-    "old": "0 => (1, 2),",
-    "new": "0 => (1, 1),",
-    "pkg": "trit-viz",
-    "target": "test:advanced_slices",
-    "filter": "slice_at_matches_grid_slice_and_interpolates"
-  },
-  {
-    "name": "viz: 切片包围盒间距按点数算",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
-    "old": "max[axis] += self.spacing[axis] * (self.dims[axis] - 1) as f64;",
-    "new": "max[axis] += self.spacing[axis] * self.dims[axis] as f64;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_slices",
-    "filter": "volume_world_bounds_and_slice_validation"
-  },
-  {
-    "name": "viz: 切片越界检查放过外点",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
-    "old": "if self.position < min[self.axis] || self.position > max[self.axis] {\n            return Err(DataError::new(\n                \"slice position is outside the volume extent\",\n            ));\n        }\n        let (low, high)",
-    "new": "if self.position < min[self.axis] || self.position > max[self.axis] + 1.0 {\n            return Err(DataError::new(\n                \"slice position is outside the volume extent\",\n            ));\n        }\n        let (low, high)",
-    "pkg": "trit-viz",
-    "target": "test:advanced_slices",
-    "filter": "volume_world_bounds_and_slice_validation"
-  },
-  {
-    "name": "viz: 关闭体渲染开关失效",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
-    "old": "self.volume_options.mode = VolumeRenderMode::Disabled;",
-    "new": "self.volume_options.mode = VolumeRenderMode::Composite;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_slices",
-    "filter": "plot3d_volume_rendering_toggle_and_slice_render"
-  },
-  {
-    "name": "viz: 切片显式值域被忽略",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
-    "old": "let range = self.color_range.or(self.volume_options.value_range);",
-    "new": "let range = None;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_slices",
-    "filter": "plot3d_orthoslices_colorbar_and_final_color_map_render"
-  },
-  {
-    "name": "viz: 斜切面三线性采样退化为最近格点",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/plane.rs",
-    "old": "fraction[axis] = coordinate - low[axis] as f64;",
-    "new": "fraction[axis] = 0.0;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_slice_plane",
-    "filter": "slice_plane_oblique_interpolates_trilinear"
-  },
-  {
-    "name": "viz: 斜切面边界裁剪失效",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/plane.rs",
-    "old": "let clipped = clip_convex(&cell, &polygon, eps);",
-    "new": "let clipped = cell.to_vec();",
-    "pkg": "trit-viz",
-    "target": "test:advanced_slice_plane",
-    "filter": "slice_plane_oblique_interpolates_trilinear"
-  },
-  {
-    "name": "viz: 斜切面显式值域被忽略",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/plane.rs",
-    "old": "let range = self.color_range.or(self.volume_options.value_range);",
-    "new": "let range = None;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_slice_plane",
-    "filter": "plot3d_with_slice_plane_renders_and_uses_color_range"
-  },
-  {
-    "name": "viz: 斜切面法向未归一化",
-    "file": "crates/trit-viz/src/ext/advanced/plot3d/plane.rs",
-    "old": "volume.validate()?;\n        let normal = unit_normal(&self.normal)?;",
-    "new": "volume.validate()?;\n        let normal = self.normal;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_slice_plane",
-    "filter": "slice_plane_validation_and_miss"
-  },
-  {
-    "name": "viz: STL 文件三角形计数改大端",
-    "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
-    "old": "out.extend_from_slice(&count.to_le_bytes());",
-    "new": "out.extend_from_slice(&count.to_be_bytes());",
-    "pkg": "trit-viz",
-    "target": "test:advanced_mesh_export",
-    "filter": "stl_binary_round_trip_and_normals"
-  },
-  {
-    "name": "viz: STL 法线 z 分量符号写反",
-    "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
-    "old": "u[0] * v[1] - u[1] * v[0],",
-    "new": "u[0] * v[1] + u[1] * v[0],",
-    "pkg": "trit-viz",
-    "target": "test:advanced_mesh_export",
-    "filter": "stl_binary_round_trip_and_normals"
-  },
-  {
-    "name": "viz: OBJ 面索引忘记从 1 开始",
-    "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
-    "old": "triangle[0] as usize + 1,",
-    "new": "triangle[0] as usize,",
-    "pkg": "trit-viz",
-    "target": "test:advanced_mesh_export",
-    "filter": "obj_round_trip_preserves_colors_and_precision"
-  },
-  {
-    "name": "viz: PLY 顶点颜色写入错位",
-    "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
-    "old": "out.extend_from_slice(&vertex.color[..3]);",
-    "new": "out.extend_from_slice(&vertex.color[1..4]);",
-    "pkg": "trit-viz",
-    "target": "test:advanced_mesh_export",
-    "filter": "ply_binary_round_trip_preserves_colors"
-  },
-  {
-    "name": "viz: PLY 三角形点数写错",
-    "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
-    "old": "out.push(3);",
-    "new": "out.push(4);",
-    "pkg": "trit-viz",
-    "target": "test:advanced_mesh_export",
-    "filter": "ply_binary_round_trip_preserves_colors"
-  },
-  {
-    "name": "viz: 直方图频数计数减半",
-    "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
-    "old": "counts[slot.min(bins - 1)] += 1.0;",
-    "new": "counts[slot.min(bins - 1)] += 0.5;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_chart",
-    "filter": "histogram_bins_are_even_and_counted"
-  },
-  {
-    "name": "viz: 阴影带上下界校验失效",
-    "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
-    "old": "if lower[index].is_finite() && upper[index].is_finite() && lower[index] > upper[index] {",
-    "new": "if false {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_chart",
-    "filter": "chart_constructors_validate_inputs"
-  },
-  {
-    "name": "viz: 次轴对数范围校验失效",
-    "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
-    "old": "if self.scale == AxisScale::Log10 && min <= 0.0 {",
-    "new": "if false {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_chart",
-    "filter": "chart_constructors_validate_inputs"
-  },
-  {
-    "name": "viz: 对数纵轴允许柱状图",
-    "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
-    "old": "if self.base.y_scale == AxisScale::Log10 && !self.bars.is_empty() {",
-    "new": "if false {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_chart",
-    "filter": "chart_render_errors_are_explicit"
-  },
-  {
-    "name": "viz: 注释箭头丢失",
-    "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
-    "old": "self.arrow = Some((target_x, target_y));",
-    "new": "self.arrow = None;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_chart",
-    "filter": "annotations_draw_text_and_arrow"
-  },
-  {
-    "name": "viz: 柱状图基线被忽略",
-    "file": "crates/trit-viz/src/ext/advanced/curves/chart/render.rs",
-    "old": "let Some(baseline) = window.y(layout, bars.baseline) else {",
-    "new": "let Some(baseline) = window.y(layout, 0.0) else {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_chart",
-    "filter": "renders_bars_bands_and_baselines"
-  },
-  {
-    "name": "viz: 阴影带填充缺失",
-    "file": "crates/trit-viz/src/ext/advanced/curves/chart/render.rs",
-    "old": "fill_polygon(image, clip, &polygon, color);",
-    "new": "let _ = (image, clip, &polygon, color);",
-    "pkg": "trit-viz",
-    "target": "test:advanced_chart",
-    "filter": "renders_bars_bands_and_baselines"
-  },
-  {
-    "name": "viz: 次刻度不绘制",
-    "file": "crates/trit-viz/src/ext/advanced/curves/chart/render.rs",
-    "old": "if chart.minor_ticks {",
-    "new": "if false {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_chart",
-    "filter": "minor_ticks_change_axes_for_linear_and_log_scales"
-  },
-  {
-    "name": "viz: GIF 循环扩展次数写错",
-    "file": "crates/trit-viz/src/ext/advanced/export/gif.rs",
-    "old": "out.extend_from_slice(&[0x03, 0x01, 0x00, 0x00, 0x00]);",
-    "new": "out.extend_from_slice(&[0x03, 0x01, 0x01, 0x00, 0x00]);",
-    "pkg": "trit-viz",
-    "target": "test:advanced_animation",
-    "filter": "gif_encodes_frames_with_loop_delay_and_disposal"
-  },
-  {
-    "name": "viz: GIF 透明标记丢失",
-    "file": "crates/trit-viz/src/ext/advanced/export/gif.rs",
-    "old": "let packed = 0x08 | u8::from(transparent);",
-    "new": "let packed = 0x08;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_animation",
-    "filter": "gif_marks_alpha_below_half_as_transparent"
-  },
-  {
-    "name": "viz: GIF 透明阈值写错",
-    "file": "crates/trit-viz/src/ext/advanced/export/gif.rs",
-    "old": "if pixel[3] < 128 {\n            transparent = true;",
-    "new": "if pixel[3] < 32 {\n            transparent = true;",
-    "pkg": "trit-viz",
-    "target": "test:advanced_animation",
-    "filter": "gif_marks_alpha_below_half_as_transparent"
-  },
-  {
-    "name": "viz: GIF LZW 码宽不增长",
-    "file": "crates/trit-viz/src/ext/advanced/export/gif.rs",
-    "old": "if next_code > (1_u16 << code_width) && code_width < 12 {",
-    "new": "if next_code > (1_u16 << code_width) && code_width < 9 {",
-    "pkg": "trit-viz",
-    "target": "test:advanced_animation",
-    "filter": "gif_lzw_handles_long_gradients_and_resets_dictionary"
-  }
+ {
+  "name": "viz: 叉积 z 分量符号写反",
+  "file": "crates/trit-viz/src/math.rs",
+  "old": "x: self.y * other.z - self.z * other.y,",
+  "new": "x: self.y * other.z + self.z * other.y,",
+  "pkg": "trit-viz",
+  "target": "test:camera",
+  "filter": "vector_and_matrix_helpers_follow_right_handed_algebra"
+ },
+ {
+  "name": "viz: 单位化误用乘法",
+  "file": "crates/trit-viz/src/math.rs",
+  "old": "Some(self / length)",
+  "new": "Some(self * length)",
+  "pkg": "trit-viz",
+  "target": "test:camera",
+  "filter": "vector_and_matrix_helpers_follow_right_handed_algebra"
+ },
+ {
+  "name": "viz: 透视焦距丢掉倒数",
+  "file": "crates/trit-viz/src/camera.rs",
+  "old": "let focal = 1.0 / (fov_y_deg.to_radians() * 0.5).tan();",
+  "new": "let focal = (fov_y_deg.to_radians() * 0.5).tan();",
+  "pkg": "trit-viz",
+  "target": "test:camera",
+  "filter": "perspective_maps_center_and_depth_range"
+ },
+ {
+  "name": "viz: 正交投影深度符号反了",
+  "file": "crates/trit-viz/src/camera.rs",
+  "old": "[0.0, 0.0, -1.0 / depth, -near / depth],",
+  "new": "[0.0, 0.0, 1.0 / depth, -near / depth],",
+  "pkg": "trit-viz",
+  "target": "test:camera",
+  "filter": "orthographic_projects_known_world_points"
+ },
+ {
+  "name": "viz: 合成保留因子丢掉 255-",
+  "file": "crates/trit-viz/src/image.rs",
+  "old": "let keep = 255 - src_a;",
+  "new": "let keep = src_a;",
+  "pkg": "trit-viz",
+  "target": "test:raster",
+  "filter": "image_composite_over_uses_premultiplied_source_over"
+ },
+ {
+  "name": "viz: 深度比较方向反了",
+  "file": "crates/trit-viz/src/ext/raster_target.rs",
+  "old": "if z >= self.depth[pixel] {",
+  "new": "if z <= self.depth[pixel] {",
+  "pkg": "trit-viz",
+  "target": "test:raster",
+  "filter": "depth_buffer_is_independent_of_draw_order"
+ },
+ {
+  "name": "viz: 光栅合成保留因子丢掉 255.0-",
+  "file": "crates/trit-viz/src/ext/raster_target.rs",
+  "old": "let keep = 255.0 - alpha_f;",
+  "new": "let keep = alpha_f;",
+  "pkg": "trit-viz",
+  "target": "test:raster",
+  "filter": "transparency_composites_over_background_and_stays_premultiplied"
+ },
+ {
+  "name": "viz: 远裁剪面平面方程符号反了",
+  "file": "crates/trit-viz/src/raster.rs",
+  "old": "_ => vertex.w - vertex.z,",
+  "new": "_ => vertex.w + vertex.z,",
+  "pkg": "trit-viz",
+  "target": "test:raster",
+  "filter": "points_outside_clip_volume_are_discarded"
+ },
+ {
+  "name": "viz: 色图采样上限夹错",
+  "file": "crates/trit-viz/src/ext/colormap.rs",
+  "old": "let t = if t.is_nan() { 0.0 } else { t.clamp(0.0, 1.0) };",
+  "new": "let t = if t.is_nan() { 0.0 } else { t.clamp(0.0, 0.5) };",
+  "pkg": "trit-viz",
+  "target": "test:plotting",
+  "filter": "colormap_samples_clamps_and_validates"
+ },
+ {
+  "name": "viz: 轨道相机偏航方向反了",
+  "file": "crates/trit-viz/src/ext/camera_rig.rs",
+  "old": "next.yaw_deg += delta_yaw_deg;",
+  "new": "next.yaw_deg -= delta_yaw_deg;",
+  "pkg": "trit-viz",
+  "target": "test:plotting",
+  "filter": "camera_rig_orbits_zooms_and_pans"
+ },
+ {
+  "name": "viz: 体数据切片固定取第 0 层",
+  "file": "crates/trit-viz/src/ext/volume.rs",
+  "old": "grid[axis] = index;",
+  "new": "grid[axis] = 0;",
+  "pkg": "trit-viz",
+  "target": "test:volume",
+  "filter": "slice_extracts_axis_plane_with_scalar_colors"
+ },
+ {
+  "name": "viz: OBJ 负索引解析方向反了",
+  "file": "crates/trit-viz/src/ext/mesh_io.rs",
+  "old": "vertices.len() as i64 + index",
+  "new": "vertices.len() as i64 - index",
+  "pkg": "trit-viz",
+  "target": "test:mesh_io",
+  "filter": "obj_parser_supports_quads_negative_indices_and_colors"
+ },
+ {
+  "name": "viz: 超采样下采样丢掉四舍五入",
+  "file": "crates/trit-viz/src/ext/quality.rs",
+  "old": "low.rgba[offset + channel] = ((total + 2) / 4) as u8;",
+  "new": "low.rgba[offset + channel] = (total / 4) as u8;",
+  "pkg": "trit-viz",
+  "target": "test:quality",
+  "filter": "supersample2_blends_edge_pixels_without_changing_default_output"
+ },
+ {
+  "name": "viz: 裁剪线段交点退化为起点",
+  "file": "crates/trit-viz/src/ext/advanced/clip.rs",
+  "old": "let t = (da / denominator).clamp(0.0, 1.0);",
+  "new": "let t = 0.0;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_geometry",
+  "filter": "clip_plane_clips_points_lines_and_triangles"
+ },
+ {
+  "name": "viz: CSV 注释行不再跳过",
+  "file": "crates/trit-viz/src/ext/advanced/csv.rs",
+  "old": "if line.is_empty() || line.starts_with('#') {",
+  "new": "if line.is_empty() {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_data",
+  "filter": "csv_matrix_handles_comments_rectangles_and_errors"
+ },
+ {
+  "name": "viz: BMP 白底展平丢掉 255-",
+  "file": "crates/trit-viz/src/ext/advanced/export.rs",
+  "old": "let white = 255 - alpha;",
+  "new": "let white = alpha;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_data",
+  "filter": "bmp_encoder_emits_24bit_rows_with_white_flattening"
+ },
+ {
+  "name": "viz: PNG CRC 多项式写成 0",
+  "file": "crates/trit-viz/src/ext/advanced/export.rs",
+  "old": "0xEDB8_8320",
+  "new": "0x0",
+  "pkg": "trit-viz",
+  "target": "test:advanced_data",
+  "filter": "png_encoder_emits_valid_stored_deflate_and_unpremultiplies"
+ },
+ {
+  "name": "viz: FeatureGate 应用裁剪平面被丢弃",
+  "file": "crates/trit-viz/src/ext/advanced/feature_gate.rs",
+  "old": "Some(plane) => clip_scene(&copy, &plane),",
+  "new": "Some(_) => Ok(copy),",
+  "pkg": "trit-viz",
+  "target": "test:advanced_geometry",
+  "filter": "camera_controller_and_feature_gate_apply_clip_and_camera"
+ },
+ {
+  "name": "viz: 等值线跨越边判定取反",
+  "file": "crates/trit-viz/src/ext/advanced/fields.rs",
+  "old": "if inside_a != inside_b {",
+  "new": "if inside_a == inside_b {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_data",
+  "filter": "contour_quiver_and_streamlines_produce_valid_geometry"
+ },
+ {
+  "name": "viz: Right 预设偏航角符号反了",
+  "file": "crates/trit-viz/src/ext/advanced/interaction.rs",
+  "old": "Self::Right => (90.0, 0.0),",
+  "new": "Self::Right => (-90.0, 0.0),",
+  "pkg": "trit-viz",
+  "target": "test:advanced_geometry",
+  "filter": "camera_controller_maps_pointer_scroll_presets_and_keys"
+ },
+ {
+  "name": "viz: 色条等值上下界校验放过相等",
+  "file": "crates/trit-viz/src/ext/advanced/labels.rs",
+  "old": "|| high <= low",
+  "new": "|| high < low",
+  "pkg": "trit-viz",
+  "target": "test:advanced_text",
+  "filter": "colorbar_and_legend_draw_with_true_type_labels"
+ },
+ {
+  "name": "viz: 色图名称查找不做 trim",
+  "file": "crates/trit-viz/src/ext/advanced/palettes.rs",
+  "old": "let normalized = name.trim().to_ascii_lowercase();",
+  "new": "let normalized = name.to_ascii_lowercase();",
+  "pkg": "trit-viz",
+  "target": "test:advanced_data",
+  "filter": "color_map_presets_build_and_lookup"
+ },
+ {
+  "name": "viz: 二进制 PLY 多边形扇形三角化少一个角",
+  "file": "crates/trit-viz/src/ext/advanced/ply_binary.rs",
+  "old": "for corner in 1..face.len() - 1 {",
+  "new": "for corner in 1..face.len().saturating_sub(2) {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_data",
+  "filter": "binary_ply_parses_vertices_colors_faces_and_files"
+ },
+ {
+  "name": "viz: 顶点法线 z 分量累加写反",
+  "file": "crates/trit-viz/src/ext/advanced/shading.rs",
+  "old": "slot[2] += normal[2];",
+  "new": "slot[2] -= normal[2];",
+  "pkg": "trit-viz",
+  "target": "test:advanced_geometry",
+  "filter": "normals_and_shading_obey_lighting_and_smoothness"
+ },
+ {
+  "name": "viz: 二进制 STL 跳过法线字节数写错",
+  "file": "crates/trit-viz/src/ext/advanced/stl.rs",
+  "old": "cursor += 12; // 面法线，渲染时由几何重新计算。",
+  "new": "cursor += 8; // 面法线，渲染时由几何重新计算。",
+  "pkg": "trit-viz",
+  "target": "test:advanced_data",
+  "filter": "stl_ascii_binary_and_tricky_header_are_parsed"
+ },
+ {
+  "name": "viz: 文本右对齐不再扣除宽度",
+  "file": "crates/trit-viz/src/ext/advanced/text.rs",
+  "old": "TextAlign::Right => x - width,",
+  "new": "TextAlign::Right => x,",
+  "pkg": "trit-viz",
+  "target": "test:advanced_text",
+  "filter": "draw_text_honors_alignment_and_wrapping"
+ },
+ {
+  "name": "viz: 字形位图 y 偏移符号反了",
+  "file": "crates/trit-viz/src/ext/advanced/ttf.rs",
+  "old": "y_offset: y0,",
+  "new": "y_offset: -y0,",
+  "pkg": "trit-viz",
+  "target": "test:advanced_text",
+  "filter": "truetype_font_parses_ascii_greek_accents_and_advances"
+ },
+ {
+  "name": "viz: NPY 大端字节序读成小端",
+  "file": "crates/trit-viz/src/ext/advanced/npy.rs",
+  "old": "'>' => Endian::Big,",
+  "new": "'>' => Endian::Little,",
+  "pkg": "trit-viz",
+  "target": "test:advanced_npy_curves",
+  "filter": "parses_big_endian_and_scalar_and_empty_shapes"
+ },
+ {
+  "name": "viz: NPY 截断载荷不报错",
+  "file": "crates/trit-viz/src/ext/advanced/npy.rs",
+  "old": "if payload.len() != expected {",
+  "new": "if payload.len() > expected {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_npy_curves",
+  "filter": "read_npy_reports_io_and_parse_errors"
+ },
+ {
+  "name": "viz: NPY Fortran 转置丢失步长",
+  "file": "crates/trit-viz/src/ext/advanced/npy.rs",
+  "old": "f_index += coordinate * strides[axis];",
+  "new": "f_index += coordinate;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_npy_curves",
+  "filter": "parses_fortran_order_into_c_order"
+ },
+ {
+  "name": "viz: 曲线空系列校验漏掉",
+  "file": "crates/trit-viz/src/ext/advanced/curves.rs",
+  "old": "if x.len() != y.len() || x.is_empty() {",
+  "new": "if x.len() != y.len() {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_npy_curves",
+  "filter": "curve_constructors_validate_inputs"
+ },
+ {
+  "name": "viz: 曲线自动范围 padding 翻倍",
+  "file": "crates/trit-viz/src/ext/advanced/curves.rs",
+  "old": "let pad = (high - low) * 0.05;",
+  "new": "let pad = (high - low) * 0.10;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_npy_curves",
+  "filter": "handles_log_scale_gaps_and_fixed_checksum"
+ },
+ {
+  "name": "viz: 曲线 y 轴映射方向反了",
+  "file": "crates/trit-viz/src/ext/advanced/curves/draw.rs",
+  "old": "Some(f64::from(self.bottom) - u * f64::from(self.bottom - self.top))",
+  "new": "Some(f64::from(self.bottom) + u * f64::from(self.bottom - self.top))",
+  "pkg": "trit-viz",
+  "target": "test:advanced_npy_curves",
+  "filter": "handles_log_scale_gaps_and_fixed_checksum"
+ },
+ {
+  "name": "viz: heatmap 零行零列校验漏掉",
+  "file": "crates/trit-viz/src/ext/advanced/curves/heatmap.rs",
+  "old": "if rows == 0 || cols == 0 {\n            return Err(DataError::new(\"heatmap needs non-zero rows and cols\"));",
+  "new": "if rows == 0 && cols == 0 {\n            return Err(DataError::new(\"heatmap needs non-zero rows and cols\"));",
+  "pkg": "trit-viz",
+  "target": "test:advanced_heatmap",
+  "filter": "heatmap_constructors_validate_shapes_and_extent"
+ },
+ {
+  "name": "viz: heatmap 非二维 npy 校验放宽",
+  "file": "crates/trit-viz/src/ext/advanced/curves/heatmap.rs",
+  "old": "if shape.len() != 2 {",
+  "new": "if shape.len() > 2 {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_heatmap",
+  "filter": "heatmap_constructors_validate_shapes_and_extent"
+ },
+ {
+  "name": "viz: heatmap 显式值域允许 min == max",
+  "file": "crates/trit-viz/src/ext/advanced/curves/heatmap.rs",
+  "old": "if !min.is_finite() || !max.is_finite() || min >= max {",
+  "new": "if !min.is_finite() || !max.is_finite() || min > max {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_heatmap",
+  "filter": "heatmap_constructors_validate_shapes_and_extent"
+ },
+ {
+  "name": "viz: heatmap extent 允许 x_min == x_max",
+  "file": "crates/trit-viz/src/ext/advanced/curves/heatmap.rs",
+  "old": "|| x_min >= x_max",
+  "new": "|| x_min > x_max",
+  "pkg": "trit-viz",
+  "target": "test:advanced_heatmap",
+  "filter": "heatmap_constructors_validate_shapes_and_extent"
+ },
+ {
+  "name": "viz: heatmap 值到颜色映射反了",
+  "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/draw.rs",
+  "old": "heatmap.color_map.sample((value - low) / span)",
+  "new": "heatmap.color_map.sample((low - value) / span)",
+  "pkg": "trit-viz",
+  "target": "test:advanced_heatmap",
+  "filter": "preserves_matrix_orientation"
+ },
+ {
+  "name": "viz: heatmap 色条贴到绘图区里侧",
+  "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/draw.rs",
+  "old": "let bar_x = border_right + 10;",
+  "new": "let bar_x = border_right - 10;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_heatmap",
+  "filter": "heatmap_pixel_regression_checksum"
+ },
+ {
+  "name": "viz: 传递函数允许非严格递增控制点",
+  "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
+  "old": "if pair[0].scalar >= pair[1].scalar {",
+  "new": "if pair[0].scalar > pair[1].scalar {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_volume_plot3d",
+  "filter": "transfer_function_and_render_options_validate"
+ },
+ {
+  "name": "viz: MIP 取了最小标量",
+  "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
+  "old": "} else if normalized > max_scalar {",
+  "new": "} else if normalized < max_scalar {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_volume_plot3d",
+  "filter": "volume_dvr_renders_composite_mip_transparency_and_step_limits"
+ },
+ {
+  "name": "viz: 等值面裁剪可见性反了",
+  "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
+  "old": "if hit_visible {",
+  "new": "if !hit_visible {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_volume_plot3d",
+  "filter": "volume_dvr_isosurface_lighting_and_clip_work"
+ },
+ {
+  "name": "viz: 体渲染忽略步长不透明度校正",
+  "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
+  "old": "1.0 - (1.0 - alpha).powf(opacity_scale)",
+  "new": "alpha",
+  "pkg": "trit-viz",
+  "target": "test:advanced_volume_plot3d",
+  "filter": "volume_dvr_step_size_and_camera_clipping_are_consistent"
+ },
+ {
+  "name": "viz: 体渲染忽略相机远裁剪面",
+  "file": "crates/trit-viz/src/ext/advanced/volume_render.rs",
+  "old": "let max_t = self.projection.far() - near;",
+  "new": "let max_t = 20.0;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_volume_plot3d",
+  "filter": "volume_dvr_step_size_and_camera_clipping_are_consistent"
+ },
+ {
+  "name": "viz: NRRD 大端短整型按小端解码",
+  "file": "crates/trit-viz/src/ext/advanced/volume_io.rs",
+  "old": "if big {\n        u16::from_be_bytes(pair)\n    } else {\n        u16::from_le_bytes(pair)\n    }",
+  "new": "if big {\n        u16::from_le_bytes(pair)\n    } else {\n        u16::from_le_bytes(pair)\n    }",
+  "pkg": "trit-viz",
+  "target": "test:advanced_volume_plot3d",
+  "filter": "nrrd_raw_ascii_geometry_and_errors"
+ },
+ {
+  "name": "viz: NRRD space directions 非对角零校验取反",
+  "file": "crates/trit-viz/src/ext/advanced/volume_io.rs",
+  "old": "if row != col && value.abs() > 1e-12 {",
+  "new": "if row != col && value.abs() < 1e-12 {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_volume_plot3d",
+  "filter": "nrrd_raw_ascii_geometry_and_errors"
+ },
+ {
+  "name": "viz: Plot3D 色条分支被禁用",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d.rs",
+  "old": "if self.colorbar {",
+  "new": "if false && self.colorbar {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_volume_plot3d",
+  "filter": "axes_font_labels_and_plot3d_combine_everything"
+ },
+ {
+  "name": "viz: Surface3D 网格绕序朝下",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+  "old": "indices.extend_from_slice(&[a, c, b, b, c, d]);",
+  "new": "indices.extend_from_slice(&[a, b, c, b, d, c]);",
+  "pkg": "trit-viz",
+  "target": "test:advanced_surface3d",
+  "filter": "surface3d_mesh_uses_height_colors_and_upward_winding"
+ },
+ {
+  "name": "viz: Surface3D 常量高度不再扩展值域",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+  "old": "if high > low {",
+  "new": "if true {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_surface3d",
+  "filter": "surface3d_validates_grid_bounds_and_ranges"
+ },
+ {
+  "name": "viz: Surface3D 曲面高度色图全黑",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+  "old": "let t = (height - low) / (high - low);",
+  "new": "let t = (height - low) / (high - low) * 0.0;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_surface3d",
+  "filter": "surface3d_mesh_uses_height_colors_and_upward_winding"
+ },
+ {
+  "name": "viz: Surface3D 行主序采样转置",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+  "old": "height.push(f(column_x, row_y));",
+  "new": "height.push(f(row_y, column_x));",
+  "pkg": "trit-viz",
+  "target": "test:advanced_surface3d",
+  "filter": "surface3d_from_fn_and_npy_build_row_major_grids"
+ },
+ {
+  "name": "viz: Surface3D 相同坐标轴未拒绝",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+  "old": "if pair[0] >= pair[1] {",
+  "new": "if pair[0] > pair[1] {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_surface3d",
+  "filter": "surface3d_validates_grid_bounds_and_ranges"
+ },
+ {
+  "name": "viz: Surface3D 相同值域未拒绝",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+  "old": "range.0 >= range.1 {",
+  "new": "range.0 > range.1 {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_surface3d",
+  "filter": "surface3d_validates_grid_bounds_and_ranges"
+ },
+ {
+  "name": "viz: Plot3D 自动坐标轴丢掉边距",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+  "old": "min[axis] -= pad;",
+  "new": "min[axis] -= 0.0;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_surface3d",
+  "filter": "plot3d_surface_auto_axes_colorbar_and_lighting_render"
+ },
+ {
+  "name": "viz: Plot3D 自动坐标轴忽略体数据",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+  "old": "if let Some(volume) = volume {",
+  "new": "if let Some(volume) = volume.filter(|_| false) {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_surface3d",
+  "filter": "plot3d_auto_axes_include_volume_extent"
+ },
+ {
+  "name": "viz: Plot3D 散点半径 0 未拒绝",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/series3d.rs",
+  "old": "if radius == 0 {",
+  "new": "if radius > u16::MAX {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_surface3d",
+  "filter": "plot3d_points_curves_and_auto_axes_validate_inputs"
+ },
+ {
+  "name": "viz: 切片轴向插值丢弃中间值",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
+  "old": "let value = a + (b - a) * fraction;",
+  "new": "let value = a + (b - a) * 0.0;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_slices",
+  "filter": "slice_at_matches_grid_slice_and_interpolates"
+ },
+ {
+  "name": "viz: 切片轴映射错位",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
+  "old": "0 => (1, 2),",
+  "new": "0 => (1, 1),",
+  "pkg": "trit-viz",
+  "target": "test:advanced_slices",
+  "filter": "slice_at_matches_grid_slice_and_interpolates"
+ },
+ {
+  "name": "viz: 切片包围盒间距按点数算",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
+  "old": "max[axis] += self.spacing[axis] * (self.dims[axis] - 1) as f64;",
+  "new": "max[axis] += self.spacing[axis] * self.dims[axis] as f64;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_slices",
+  "filter": "volume_world_bounds_and_slice_validation"
+ },
+ {
+  "name": "viz: 切片越界检查放过外点",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
+  "old": "if self.position < min[self.axis] || self.position > max[self.axis] {\n            return Err(DataError::new(\n                \"slice position is outside the volume extent\",\n            ));\n        }\n        let (low, high)",
+  "new": "if self.position < min[self.axis] || self.position > max[self.axis] + 1.0 {\n            return Err(DataError::new(\n                \"slice position is outside the volume extent\",\n            ));\n        }\n        let (low, high)",
+  "pkg": "trit-viz",
+  "target": "test:advanced_slices",
+  "filter": "volume_world_bounds_and_slice_validation"
+ },
+ {
+  "name": "viz: 关闭体渲染开关失效",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
+  "old": "self.volume_options.mode = VolumeRenderMode::Disabled;",
+  "new": "self.volume_options.mode = VolumeRenderMode::Composite;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_slices",
+  "filter": "plot3d_volume_rendering_toggle_and_slice_render"
+ },
+ {
+  "name": "viz: 切片显式值域被忽略",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/slices.rs",
+  "old": "let range = self.color_range.or(self.volume_options.value_range);",
+  "new": "let range = None;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_slices",
+  "filter": "plot3d_orthoslices_colorbar_and_final_color_map_render"
+ },
+ {
+  "name": "viz: 斜切面三线性采样退化为最近格点",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/plane.rs",
+  "old": "fraction[axis] = coordinate - low[axis] as f64;",
+  "new": "fraction[axis] = 0.0;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_slice_plane",
+  "filter": "slice_plane_oblique_interpolates_trilinear"
+ },
+ {
+  "name": "viz: 斜切面边界裁剪失效",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/plane.rs",
+  "old": "let clipped = clip_convex(&cell, &polygon, eps);",
+  "new": "let clipped = cell.to_vec();",
+  "pkg": "trit-viz",
+  "target": "test:advanced_slice_plane",
+  "filter": "slice_plane_oblique_interpolates_trilinear"
+ },
+ {
+  "name": "viz: 斜切面显式值域被忽略",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/plane.rs",
+  "old": "let range = self.color_range.or(self.volume_options.value_range);",
+  "new": "let range = None;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_slice_plane",
+  "filter": "plot3d_with_slice_plane_renders_and_uses_color_range"
+ },
+ {
+  "name": "viz: 斜切面法向未归一化",
+  "file": "crates/trit-viz/src/ext/advanced/plot3d/plane.rs",
+  "old": "volume.validate()?;\n        let normal = unit_normal(&self.normal)?;",
+  "new": "volume.validate()?;\n        let normal = self.normal;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_slice_plane",
+  "filter": "slice_plane_validation_and_miss"
+ },
+ {
+  "name": "viz: STL 文件三角形计数改大端",
+  "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
+  "old": "out.extend_from_slice(&count.to_le_bytes());",
+  "new": "out.extend_from_slice(&count.to_be_bytes());",
+  "pkg": "trit-viz",
+  "target": "test:advanced_mesh_export",
+  "filter": "stl_binary_round_trip_and_normals"
+ },
+ {
+  "name": "viz: STL 法线 z 分量符号写反",
+  "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
+  "old": "u[0] * v[1] - u[1] * v[0],",
+  "new": "u[0] * v[1] + u[1] * v[0],",
+  "pkg": "trit-viz",
+  "target": "test:advanced_mesh_export",
+  "filter": "stl_binary_round_trip_and_normals"
+ },
+ {
+  "name": "viz: OBJ 面索引忘记从 1 开始",
+  "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
+  "old": "triangle[0] as usize + 1,",
+  "new": "triangle[0] as usize,",
+  "pkg": "trit-viz",
+  "target": "test:advanced_mesh_export",
+  "filter": "obj_round_trip_preserves_colors_and_precision"
+ },
+ {
+  "name": "viz: PLY 顶点颜色写入错位",
+  "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
+  "old": "out.extend_from_slice(&vertex.color[..3]);",
+  "new": "out.extend_from_slice(&vertex.color[1..4]);",
+  "pkg": "trit-viz",
+  "target": "test:advanced_mesh_export",
+  "filter": "ply_binary_round_trip_preserves_colors"
+ },
+ {
+  "name": "viz: PLY 三角形点数写错",
+  "file": "crates/trit-viz/src/ext/advanced/export/mesh_export.rs",
+  "old": "out.push(3);",
+  "new": "out.push(4);",
+  "pkg": "trit-viz",
+  "target": "test:advanced_mesh_export",
+  "filter": "ply_binary_round_trip_preserves_colors"
+ },
+ {
+  "name": "viz: 直方图频数计数减半",
+  "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
+  "old": "counts[slot.min(bins - 1)] += 1.0;",
+  "new": "counts[slot.min(bins - 1)] += 0.5;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_chart",
+  "filter": "histogram_bins_are_even_and_counted"
+ },
+ {
+  "name": "viz: 阴影带上下界校验失效",
+  "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
+  "old": "if lower[index].is_finite() && upper[index].is_finite() && lower[index] > upper[index] {",
+  "new": "if false {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_chart",
+  "filter": "chart_constructors_validate_inputs"
+ },
+ {
+  "name": "viz: 次轴对数范围校验失效",
+  "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
+  "old": "if self.scale == AxisScale::Log10 && min <= 0.0 {",
+  "new": "if false {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_chart",
+  "filter": "chart_constructors_validate_inputs"
+ },
+ {
+  "name": "viz: 对数纵轴允许柱状图",
+  "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
+  "old": "if self.base.y_scale == AxisScale::Log10 && !self.bars.is_empty() {",
+  "new": "if false {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_chart",
+  "filter": "chart_render_errors_are_explicit"
+ },
+ {
+  "name": "viz: 注释箭头丢失",
+  "file": "crates/trit-viz/src/ext/advanced/curves/chart.rs",
+  "old": "self.arrow = Some((target_x, target_y));",
+  "new": "self.arrow = None;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_chart",
+  "filter": "annotations_draw_text_and_arrow"
+ },
+ {
+  "name": "viz: 柱状图基线被忽略",
+  "file": "crates/trit-viz/src/ext/advanced/curves/chart/render.rs",
+  "old": "let Some(baseline) = window.y(layout, bars.baseline) else {",
+  "new": "let Some(baseline) = window.y(layout, 0.0) else {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_chart",
+  "filter": "renders_bars_bands_and_baselines"
+ },
+ {
+  "name": "viz: 阴影带填充缺失",
+  "file": "crates/trit-viz/src/ext/advanced/curves/chart/render.rs",
+  "old": "fill_polygon(image, clip, &polygon, color);",
+  "new": "let _ = (image, clip, &polygon, color);",
+  "pkg": "trit-viz",
+  "target": "test:advanced_chart",
+  "filter": "renders_bars_bands_and_baselines"
+ },
+ {
+  "name": "viz: 次刻度不绘制",
+  "file": "crates/trit-viz/src/ext/advanced/curves/chart/render.rs",
+  "old": "if chart.minor_ticks {",
+  "new": "if false {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_chart",
+  "filter": "minor_ticks_change_axes_for_linear_and_log_scales"
+ },
+ {
+  "name": "viz: GIF 循环扩展次数写错",
+  "file": "crates/trit-viz/src/ext/advanced/export/gif.rs",
+  "old": "out.extend_from_slice(&[0x03, 0x01, 0x00, 0x00, 0x00]);",
+  "new": "out.extend_from_slice(&[0x03, 0x01, 0x01, 0x00, 0x00]);",
+  "pkg": "trit-viz",
+  "target": "test:advanced_animation",
+  "filter": "gif_encodes_frames_with_loop_delay_and_disposal"
+ },
+ {
+  "name": "viz: GIF 透明标记丢失",
+  "file": "crates/trit-viz/src/ext/advanced/export/gif.rs",
+  "old": "let packed = 0x08 | u8::from(transparent);",
+  "new": "let packed = 0x08;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_animation",
+  "filter": "gif_marks_alpha_below_half_as_transparent"
+ },
+ {
+  "name": "viz: GIF 透明阈值写错",
+  "file": "crates/trit-viz/src/ext/advanced/export/gif.rs",
+  "old": "if pixel[3] < 128 {\n            transparent = true;",
+  "new": "if pixel[3] < 32 {\n            transparent = true;",
+  "pkg": "trit-viz",
+  "target": "test:advanced_animation",
+  "filter": "gif_marks_alpha_below_half_as_transparent"
+ },
+ {
+  "name": "viz: GIF LZW 码宽不增长",
+  "file": "crates/trit-viz/src/ext/advanced/export/gif.rs",
+  "old": "if next_code > (1_u16 << code_width) && code_width < 12 {",
+  "new": "if next_code > (1_u16 << code_width) && code_width < 9 {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_animation",
+  "filter": "gif_lzw_handles_long_gradients_and_resets_dictionary"
+ },
+ {
+  "name": "viz: Figure 列权重被忽略",
+  "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure.rs",
+  "old": "let col_weights = resolved_weights(&figure.layout.col_weights, figure.cols, \"column\")?;",
+  "new": "let col_weights = vec![1.0; figure.cols];",
+  "pkg": "trit-viz",
+  "target": "test:advanced_figure_layout",
+  "filter": "figure_weights_control_unequal_tracks"
+ },
+ {
+  "name": "viz: Figure 接受非正权重",
+  "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure.rs",
+  "old": "!weight.is_finite() || *weight <= 0.0",
+  "new": "false",
+  "pkg": "trit-viz",
+  "target": "test:advanced_figure_layout",
+  "filter": "figure_layout_validation_is_explicit"
+ },
+ {
+  "name": "viz: Figure 忽略列跨度",
+  "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure.rs",
+  "old": "col_offsets[rect.col + rect.col_span] - col_offsets[rect.col]",
+  "new": "col_offsets[rect.col + 1] - col_offsets[rect.col]",
+  "pkg": "trit-viz",
+  "target": "test:advanced_figure_layout",
+  "filter": "figure_cell_spans_columns_and_rows"
+ },
+ {
+  "name": "viz: Figure 允许单元重叠",
+  "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure.rs",
+  "old": "if *slot {",
+  "new": "if false {",
+  "pkg": "trit-viz",
+  "target": "test:advanced_figure_layout",
+  "filter": "figure_layout_validation_is_explicit"
+ }
 ]

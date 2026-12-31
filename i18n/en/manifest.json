@@ -169,8 +169,8 @@
       "target_sha256": "7c3b55d71f349d8af47020e751ebbbddee350434867a15f75303979a23582910"
     },
     "crates/trit-viz/README.md": {
-      "source_sha256": "ff9ae739b41ef3b935e90f52df6409313b7eb95918c0801500b792a36074135c",
-      "target_sha256": "5b0b6fc4da0b4b43387ef052e54140acc7f98c840652a8de7cd376283348020b"
+      "source_sha256": "eaa1a87f25a285f54b5a4b15f9be6e27fe6b8e5c1758af638aa921f4fdc9fe48",
+      "target_sha256": "026b4d5b2aed45d59057844904ebe0811d9d246061b71027710d473e4dc28c09"
     },
     "docs/AGENT-TASK-GATE.md": {
       "source_sha256": "7d72e34e35031d200e147a91006c4459044bf20d82069d85e84d7b9662677707",
@@ -413,8 +413,8 @@
       "target_sha256": "9b9982cecc3f2e80cfd32e38428e763f1c7b5302ef47b1ff539a561acfb89a2f"
     },
     "docs/reference/ATLAS.md": {
-      "source_sha256": "ca2daed894bf39011742d554b89358327dde0c701a8feed8debf1b7b551ce92f",
-      "target_sha256": "85456403b87fab38762dfc9e3b355b4c86b1c3c98563ecc316a841cd742184f8"
+      "source_sha256": "45271a816091bdccac944612b62df35e58d8d76124eaf288a9c5bf30eb79dfa9",
+      "target_sha256": "b6f567fff497cee68e68689a6ee7c0010c479f2a264862dfb47c8d7ea524f5b1"
     },
     "docs/reference/CODEBASE-DATA.md": {
       "source_sha256": "a19a2d324287bed0537b49c2848f70c5217ca41b9112ede3185d25c08c52eb9c",
@@ -423,6 +423,10 @@
     "docs/reference/DATASETS.md": {
       "source_sha256": "fb779257ae9ca8c3fb2ee865641070fb924c48ac740a0dd5a2820465d3786c75",
       "target_sha256": "d181a654ec22dc348b425c20808586a32e78c8ee87304f68cd17879c9226e65c"
+    },
+    "docs/reference/GPU-MODEL-TOOLCHAIN-MAP.md": {
+      "source_sha256": "8fe1fbb35bea482a67789d425523cae566a498c62d87817c4af27ebfaf30813d",
+      "target_sha256": "b55ff3ba6d26d793f46c3e16b6bca2c30cf2256238a2980f122cb1cfbcb77f81"
     },
     "docs/reference/PROVE-NORMALIZE.md": {
       "source_sha256": "c7d0c3b35ac56730362a36b680f93a97c6152e2e14c3476ae4302f3e35c7f772",
