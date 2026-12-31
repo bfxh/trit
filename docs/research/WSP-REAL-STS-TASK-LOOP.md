@@ -3332,3 +3332,43 @@ Classification 英文短文本二分类测试集上；AP 为按分数降序的 r
 （weighted bootstrap，seed 1912；tse2015 20,000 次、其余 2,000 次），未做多重
 比较校正；冻结阈值只作描述性 accuracy / F1；SprintDuplicateQuestions 仅 1%
 positive，AP 对头部排序敏感；无法审计预训练语料是否见过这些文本；不外推部署。
+
+## 36. 学习式行 scale 修补全模型三值化零样本损失（L6，预注册，探索性）
+
+§35 在真正未触碰的 MTEB Pair Classification 三集上确认了 §32.1 全模型 row-absmean
+三值化 `all` 组态的排序损失（tse2015 AP 0.6786→0.6218，urlcorpus 0.8470→0.8029，
+sprint 0.9455→0.8079），且 0.50–0.95 网格 oracle 下 f32 仍三集最优，说明该损失不是
+工作点问题；§32.3 / §34.2 / §35.2 边界均写明「未训练 row scale」。本节只把 §32.1
+`all` 组态的 36 个 encoder Linear 的每行 scale 从固定行 absmean 改为可训练（trit
+符号与零位仍固定为 §32.1 的 `all` 矩阵，其余权重 f32 不动），检验低参数量校准能
+回收多少零样本损失。协议在运行任何训练与评估之前写入。
+
+- **参数化**：对每个 encoder Linear（6 层 × Q/K/V/O、FFN intermediate、FFN
+  output 共 36 个），trit 符号矩阵 T 由 §32.1 的 row-absmean 三值化给出并冻结；
+  行 scale `s_k = s0_k · exp(θ_k)`，`s0_k` 为原行 absmean，`θ_k ∈ R^{out_k}` 初始 0
+  （共 20,736 个标量）。θ=0 即 §32.1 零样本 `all`：已核对 STS-B train 5,749 对
+  wrong@0.93 = 1159 与 §32.1 一致。
+- **训练数据**：STS-B train 同一份 payload（`exp_real_joint_qkvo/layer3_tokens_sts_train.pt`
+  的 sentences / pairs，10,566 句、5,749 对、positive 1,406）；全 6 层真实前向从
+  token 开始（tokenizer max_length=128），mask mean pooling + L2 normalize，句对
+  余弦。
+- **目标**：`MSE(cos, score/5)`（sentence-transformers CosineSimilarityLoss 口径；
+  不是 §31/§32.2 的 pair margin logistic）。
+- **优化**：AdamW，lr 0.01，weight decay 0.0，100 步，每步 128 对（16 个 8 对
+  micro-batch 梯度累积），10 seeds（§29 起沿用的 SEEDS）。
+- **评估（零样本，不重训、不重选数据）**：§35 的 Pair Classification 三集
+  （tse2015 主集 / urlcorpus 重复集 / sprint 探索集）报阈值无关 AP 与 ROC-AUC，
+  冻结 0.93 阈值 accuracy/F1 与 0.50–0.95 网格 oracle 只作事后描述；§34 的
+  STS17/STS22/BIOSSES 报 Pearson / Spearman，及冻结 0.93 wrong 与每 seed 在
+  STS-B train 0.50–0.95 网格按最小 train wrong（平手取最接近 0.80 再取低）选出的
+  train 阈值 wrong（描述性）。对照为 §35 / §34 已有的 f32 与 all 零样本结果
+  （cos 数组直接复用，不重算）。
+- **主终点（确认性）**：tse2015 上 `ΔAP_rec = AP(all + 学习行 scale) − AP(all 零样本)`
+  的 10 seed 均值；seed-level bootstrap 95% CI（10,000 次）与 exact sign test；
+  成功判据：均值 > 0 且 CI 下界 > 0。另报与 f32 的剩余差距及
+  `gap_closed = mean ΔAP_rec / (AP(f32) − AP(all))`（描述回收比例）。
+- **次要终点**：urlcorpus / sprint 的 ΔAP_rec（同法）；三集 ROC-AUC 差；STS17 /
+  STS22 / BIOSSES 的 Pearson / Spearman（阈值无关）与 wrong 的 seed 均值及对
+  all / f32 差；学习后 scale 相对 s0 的分布（|θ| 均值 / 最大、exp(θ) 范围）。
+- **复算命令**：`python3 scripts/sts_real_rowscale_learned.py train`、`evaluate`、
+  `summarize`。
