@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """R38 trit-parity proof snapshot gate.
-
 This gate protects the 859-unit `trit-parity` Lean proof tree that lives outside
 the `lean/` Lake package.  It cannot replace a Lean compile; instead it pins the
 exact proof snapshot and refuses silent drift:
-
   - every `.lean` file must match `compiler-research-r38-proof-manifest.json`
     (exact file set, line count, SHA-256, aggregate hash);
   - every local import resolves inside the 859 modules, external imports stay
@@ -15,16 +13,13 @@ exact proof snapshot and refuses silent drift:
   - the five result JSONs agree with the manifest and keep the honest status
     flags (`whole_function_evalfn_bridge_proved=false`,
     `hbr_premise_instantiated=false`).
-
 Usage:
   python3 scripts/trit_parity_proof_gate.py                 # verify
   python3 scripts/trit_parity_proof_gate.py --self-test
   python3 scripts/trit_parity_proof_gate.py --compile-order # print topo order
   python3 scripts/trit_parity_proof_gate.py --write-manifest # refresh hashes
 """
-
 from __future__ import annotations
-
 import argparse
 import hashlib
 import json
@@ -33,7 +28,6 @@ import re
 import sys
 import tempfile
 from collections import deque
-
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 RESULT_REL = pathlib.Path("trit-parity-b4039a2d") / "trit-parity-results"
 PROOF_REL = RESULT_REL / "compiler-aeneas-proof"
@@ -64,6 +58,46 @@ class GateError(Exception):
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def _normalize_text_bytes(data: bytes) -> bytes:
+    """Hash Git-canonical LF bytes regardless of checkout core.autocrlf."""
+    return data.replace(b"\r\n", b"\n")
+
+
+def _find_forbidden(code: str) -> tuple[str, int] | None:
+    for kind, rx in FORBIDDEN.items():
+        m = rx.search(code)
+        if m:
+            return kind, code[: m.start()].count("\n") + 1
+    return None
+
+
+def _file_entries(proof_dir: pathlib.Path) -> list[dict]:
+    files = sorted(
+        (p for p in proof_dir.rglob("*") if p.is_file() and p.suffix == ".lean"),
+        key=lambda p: p.stem,
+    )
+    entries = []
+    for path in files:
+        data = _normalize_text_bytes(path.read_bytes())
+        entries.append(
+            {
+                "module": path.stem,
+                "sha256": sha256_bytes(data),
+                "lines": len(data.decode("utf-8").splitlines()),
+            }
+        )
+    return entries
+
+
+def _aggregate_hash(entries: list[dict]) -> str:
+    return sha256_bytes(
+        "".join(
+            f"{e['module']}\t{e['sha256']}\n"
+            for e in sorted(entries, key=lambda e: e["module"])
+        ).encode("utf-8")
+    )
 
 
 def strip_lean_comments_and_strings(text: str) -> str:
@@ -156,30 +190,9 @@ def build_manifest(root: pathlib.Path) -> dict:
     proof_dir = root / PROOF_REL
     if not proof_dir.is_dir():
         raise GateError(f"missing proof dir: {PROOF_REL.as_posix()}")
-    files = sorted(
-        (p for p in proof_dir.rglob("*") if p.is_file() and p.suffix == ".lean"),
-        key=lambda p: p.stem,
-    )
-    entries = []
-    total_lines = 0
-    for path in files:
-        data = path.read_bytes()
-        text = data.decode("utf-8")
-        lines = len(text.splitlines())
-        total_lines += lines
-        entries.append(
-            {
-                "module": path.stem,
-                "sha256": sha256_bytes(data),
-                "lines": lines,
-            }
-        )
-    aggregate = sha256_bytes(
-        "".join(
-            f"{e['module']}\t{e['sha256']}\n"
-            for e in sorted(entries, key=lambda e: e["module"])
-        ).encode("utf-8")
-    )
+    entries = _file_entries(proof_dir)
+    total_lines = sum(e["lines"] for e in entries)
+    aggregate = _aggregate_hash(entries)
     receipt = read_json(root / RESULT_REL / RESULT_FILES["receipt"])
     return {
         "schema": "trit-parity-proof-manifest/v1",
@@ -249,7 +262,6 @@ def verify_snapshot(root: pathlib.Path, manifest: dict) -> tuple[list[str], int]
     nested = [p for p in actual_files if p.parent != proof_dir]
     if nested:
         raise GateError(f"unexpected nested Lean file: {nested[0].relative_to(root)}")
-
     entries = manifest.get("files")
     if not isinstance(entries, list):
         raise GateError("manifest.files must be a list")
@@ -263,7 +275,6 @@ def verify_snapshot(root: pathlib.Path, manifest: dict) -> tuple[list[str], int]
         if mod in by_module:
             raise GateError(f"duplicate module in manifest: {mod}")
         by_module[mod] = entry
-
     actual_names = {p.stem for p in actual_files}
     expected_names = set(by_module)
     if actual_names != expected_names:
@@ -274,11 +285,10 @@ def verify_snapshot(root: pathlib.Path, manifest: dict) -> tuple[list[str], int]
         )
     if len(entries) != manifest.get("module_count"):
         raise GateError("manifest module_count mismatch")
-
     total_lines = 0
     for path in actual_files:
         mod = path.stem
-        data = path.read_bytes()
+        data = _normalize_text_bytes(path.read_bytes())
         entry = by_module[mod]
         if sha256_bytes(data) != entry.get("sha256"):
             raise GateError(f"{mod}.lean: sha256 drift from manifest")
@@ -288,27 +298,21 @@ def verify_snapshot(root: pathlib.Path, manifest: dict) -> tuple[list[str], int]
         total_lines += lines
     if total_lines != manifest.get("total_lines"):
         raise GateError("manifest total_lines mismatch")
-    aggregate = sha256_bytes(
-        "".join(
-            f"{m}\t{by_module[m]['sha256']}\n" for m in sorted(by_module)
-        ).encode("utf-8")
-    )
-    if aggregate != manifest.get("aggregate_sha256"):
+    if _aggregate_hash(entries) != manifest.get("aggregate_sha256"):
         raise GateError("manifest aggregate_sha256 mismatch")
-
     allowed_ext = set(manifest.get("allowed_external_imports", []))
     if allowed_ext != set(ALLOWED_EXTERNAL_IMPORTS):
         raise GateError("manifest external import allow-list drifted")
-
     graph: dict[str, list[str]] = {}
     for path in actual_files:
         mod = path.stem
-        code = strip_lean_comments_and_strings(path.read_text(encoding="utf-8"))
-        for kind, rx in FORBIDDEN.items():
-            m = rx.search(code)
-            if m:
-                line_no = code[: m.start()].count("\n") + 1
-                raise GateError(f"{mod}.lean:{line_no}: forbidden {kind}")
+        code = strip_lean_comments_and_strings(
+            _normalize_text_bytes(path.read_bytes()).decode("utf-8")
+        )
+        hit = _find_forbidden(code)
+        if hit:
+            kind, line_no = hit
+            raise GateError(f"{mod}.lean:{line_no}: forbidden {kind}")
         imports = parse_imports(mod, code)
         for imp in imports:
             if imp == mod:
@@ -316,9 +320,7 @@ def verify_snapshot(root: pathlib.Path, manifest: dict) -> tuple[list[str], int]
             if imp not in by_module and imp not in allowed_ext:
                 raise GateError(f"{mod}.lean: unknown import {imp}")
         graph[mod] = imports
-
     order = topo_order(graph)
-
     final_iface = manifest.get("final_interface", {})
     final_module = final_iface.get("module")
     theorems = final_iface.get("theorems", [])
@@ -346,11 +348,9 @@ def verify_results(root: pathlib.Path, manifest: dict, order: list[str]) -> None
         raise GateError("expected exactly 859 proof modules")
     if len(order) != 859:
         raise GateError("topological order does not cover 859 modules")
-
     for key in ("clean_rebuild", "receipt", "summary", "module_map", "axiom_audit"):
         if data[key].get("round") != 38:
             raise GateError(f"{RESULT_FILES[key]}: round != 38")
-
     cr = data["clean_rebuild"]
     if cr.get("module_count") != 859:
         raise GateError("clean-rebuild module_count != 859")
@@ -371,7 +371,6 @@ def verify_results(root: pathlib.Path, manifest: dict, order: list[str]) -> None
     m = re.search(r"total warnings=(\d+)", note)
     if not m or int(m.group(1)) != warn_sum:
         raise GateError("clean-rebuild note total warnings mismatch")
-
     summary = data["summary"]
     new_files = summary.get("new_lean_files", {})
     if new_files.get("count") != 859:
@@ -384,7 +383,6 @@ def verify_results(root: pathlib.Path, manifest: dict, order: list[str]) -> None
     s_cr = summary.get("clean_rebuild", {})
     if s_cr.get("module_count") != 859 or s_cr.get("all_rc0") is not True:
         raise GateError("verification-summary clean_rebuild inconsistent")
-
     receipt = data["receipt"]
     required = manifest["required_status"]
     for flag, expected in required.items():
@@ -403,7 +401,6 @@ def verify_results(root: pathlib.Path, manifest: dict, order: list[str]) -> None
     r_cr = receipt.get("clean_rebuild", {})
     if r_cr.get("ok") is not True or r_cr.get("module_count") != 859:
         raise GateError("receipt clean_rebuild inconsistent")
-
     audit = data["axiom_audit"]
     if audit.get("distinct_theorem_names") != 350:
         raise GateError("axiom-audit distinct_theorem_names != 350")
@@ -417,7 +414,6 @@ def verify_results(root: pathlib.Path, manifest: dict, order: list[str]) -> None
         raise GateError("axiom-audit sorryAx_present must be false")
     if audit.get("non_std3_axioms") != [] or audit.get("missing") != []:
         raise GateError("axiom-audit has non-std3 or missing entries")
-
     mm = data["module_map"]
     if mm.get("compile_units_count") != 859:
         raise GateError("module-map compile_units_count != 859")
@@ -428,10 +424,14 @@ def verify_results(root: pathlib.Path, manifest: dict, order: list[str]) -> None
 def self_test() -> None:
     sample = '-- sorry\ntheorem ok : True := trivial\n/- nested /- axiom -/ admit -/\n'
     stripped = strip_lean_comments_and_strings(sample)
-    if any(rx.search(stripped) for rx in FORBIDDEN.values()):
+    if _find_forbidden(stripped) is not None:
         raise GateError("self-test: comment stripping failed")
     if "theorem ok" not in stripped:
         raise GateError("self-test: stripping removed code")
+    if _find_forbidden("theorem bad : False := by sorry") != ("sorry/admit", 1):
+        raise GateError("self-test: sorry not detected")
+    if _find_forbidden("theorem ok : True := trivial") is not None:
+        raise GateError("self-test: clean code flagged")
     graph = {"A": ["B"], "B": [], "C": ["A"]}
     if topo_order(graph) != ["B", "A", "C"]:
         raise GateError("self-test: topo order wrong")
@@ -445,48 +445,48 @@ def self_test() -> None:
         root = pathlib.Path(td)
         proof = root / PROOF_REL
         proof.mkdir(parents=True)
-        (proof / "Base.lean").write_text("theorem base : True := trivial\n", encoding="utf-8")
-        (proof / "Final.lean").write_text(
-            "import Base\ntheorem done : True := trivial\n", encoding="utf-8"
-        )
         result_dir = root / RESULT_REL
         result_dir.mkdir(parents=True, exist_ok=True)
-        manifest = {
-            "schema": "trit-parity-proof-manifest/v1",
-            "proof_dir": PROOF_REL.as_posix(),
-            "module_count": 2,
-            "total_lines": 3,
-            "allowed_external_imports": list(ALLOWED_EXTERNAL_IMPORTS),
-            "final_interface": {
-                "module": "Final",
-                "theorems": ["Final.done"],
-            },
-            "files": [
-                {"module": "Base", "sha256": sha256_bytes((proof / "Base.lean").read_bytes()), "lines": 1},
-                {"module": "Final", "sha256": sha256_bytes((proof / "Final.lean").read_bytes()), "lines": 2},
-            ],
-        }
-        manifest["aggregate_sha256"] = sha256_bytes(
-            "".join(
-                f"{e['module']}\t{e['sha256']}\n"
-                for e in sorted(manifest["files"], key=lambda x: x["module"])
-            ).encode("utf-8")
-        )
-        (result_dir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-        # Tiny fixture only exercises snapshot checks; full result JSON checks
-        # are exercised by the real repository run in CI.
+        def fixture_manifest() -> dict:
+            entries = _file_entries(proof)
+            return {
+                "schema": "trit-parity-proof-manifest/v1",
+                "proof_dir": PROOF_REL.as_posix(),
+                "module_count": len(entries),
+                "total_lines": sum(e["lines"] for e in entries),
+                "aggregate_sha256": _aggregate_hash(entries),
+                "allowed_external_imports": list(ALLOWED_EXTERNAL_IMPORTS),
+                "final_interface": {"module": "Final", "theorems": ["Final.done"]},
+                "files": entries,
+            }
+        def expect_fail(label: str, manifest: dict) -> None:
+            try:
+                verify_snapshot(root, manifest)
+            except GateError:
+                return
+            raise GateError(f"self-test: {label} not detected")
+        (proof / "Base.lean").write_text("theorem base : True := trivial\n", encoding="utf-8")
+        (proof / "Final.lean").write_text("import Base\ntheorem done : True := trivial\n", encoding="utf-8")
+        manifest = fixture_manifest()
         order, lines = verify_snapshot(root, manifest)
         if order != ["Base", "Final"] or lines != 3:
             raise GateError("self-test: snapshot verify wrong")
-        (proof / "Final.lean").write_text(
-            "import Base\ntheorem done : True := sorry\n", encoding="utf-8"
-        )
-        try:
-            verify_snapshot(root, manifest)
-        except GateError:
-            pass
-        else:
-            raise GateError("self-test: hash drift not detected")
+        # 1) hash drift: same line count, edit without refreshing manifest.
+        (proof / "Final.lean").write_text("import Base\ntheorem done : True := by trivial\n", encoding="utf-8")
+        expect_fail("hash drift", manifest)
+        # 1b) aggregate drift: per-file entries untouched, aggregate corrupt.
+        bad_aggregate = fixture_manifest()
+        bad_aggregate["aggregate_sha256"] = "0" * 64
+        expect_fail("aggregate drift", bad_aggregate)
+        # 2) forbidden token: refresh manifest so only the integrity scan can catch it.
+        (proof / "Final.lean").write_text("import Base\ntheorem done : True := by sorry\n", encoding="utf-8")
+        expect_fail("forbidden sorry", fixture_manifest())
+        # 3) unknown import: refresh manifest so only import validation can catch it.
+        (proof / "Final.lean").write_text("import Base\nimport Zombie\ntheorem done : True := trivial\n", encoding="utf-8")
+        expect_fail("unknown import", fixture_manifest())
+        # 4) missing final declaration: refresh manifest so only declaration check catches it.
+        (proof / "Final.lean").write_text("import Base\ntheorem other : True := trivial\n", encoding="utf-8")
+        expect_fail("missing final declaration", fixture_manifest())
     print("OK trit_parity_proof_gate self-test")
 
 
@@ -497,7 +497,6 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--compile-order", action="store_true")
     parser.add_argument("--write-manifest", action="store_true")
     args = parser.parse_args(argv)
-
     root = args.root.resolve()
     try:
         if args.self_test:
@@ -506,10 +505,7 @@ def main(argv: list[str]) -> int:
         if args.write_manifest:
             manifest = build_manifest(root)
             path = root / MANIFEST_REL
-            path.write_text(
-                json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8",
-            )
+            path.write_bytes((json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
             print(f"wrote {MANIFEST_REL.as_posix()} ({manifest['module_count']} modules)")
             return 0
         manifest = load_manifest(root)
@@ -529,7 +525,5 @@ def main(argv: list[str]) -> int:
     except GateError as exc:
         print(f"FAIL trit_parity_proof_gate: {exc}", file=sys.stderr)
         return 1
-
-
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv[1:]))

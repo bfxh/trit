@@ -16324,7 +16324,7 @@
     },
     {
       "file": "scripts/trit_parity_proof_gate.py",
-      "lines": 535
+      "lines": 529
     },
     {
       "file": "scripts/trit_train_tasks_smoke.py",
