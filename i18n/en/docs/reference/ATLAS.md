@@ -1,5 +1,7 @@
 # Component map: frontend / backend / semantic layer / cross-cutting tools
 
+> To look up the toolchain, maturity and gaps by Python ecosystem capability, see [GPU-MODEL-TOOLCHAIN-MAP.md](GPU-MODEL-TOOLCHAIN-MAP.md) first.
+
 > How the scanning system uses this map:
 > - **Artifact surface** (`trit-redteam binary`): the `side` field decides artifact ownership —
 >   `.wasm` / HTML = **frontend artifact**, PE / ELF = **backend (native) artifact**;

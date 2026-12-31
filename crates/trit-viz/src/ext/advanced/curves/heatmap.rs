@@ -1,9 +1,12 @@
 mod draw;
+mod figure;
 mod vector;
+pub use figure::FigureCell;
+
 use super::Plot1D;
 use crate::ext::advanced::Plot3D;
 use crate::ext::advanced::npy::NpyArray;
-use crate::ext::advanced::text::{TextAlign, TextStyle, draw_text};
+use crate::ext::advanced::text::TextStyle;
 use crate::ext::advanced::ttf::Font;
 use crate::ext::{ColorMap, DataError};
 use crate::{Color, Image};
@@ -265,6 +268,7 @@ pub struct Figure {
     pub gap: u16,
     /// 面板列表，按行主序填充。
     pub panels: Vec<FigurePanel>,
+    layout: figure::FigureLayout,
 }
 
 impl Figure {
@@ -282,6 +286,7 @@ impl Figure {
             cols,
             gap: 10,
             panels: Vec::new(),
+            layout: figure::FigureLayout::default(),
         })
     }
 
@@ -306,107 +311,13 @@ impl Figure {
     /// 按行主序追加一个面板。
     pub fn with_panel(mut self, panel: FigurePanel) -> Self {
         self.panels.push(panel);
+        self.layout.push_auto();
         self
     }
 
     /// 渲染多子图。
     pub fn render(&self, font: &Font, style: &TextStyle) -> Result<Image, DataError> {
-        if self.width == 0 || self.height == 0 || style.size == 0 {
-            return Err(DataError::new(
-                "figure needs a non-empty viewport and positive font size",
-            ));
-        }
-        if self.rows == 0 || self.cols == 0 {
-            return Err(DataError::new("figure needs non-zero rows and cols"));
-        }
-        let capacity = self
-            .rows
-            .checked_mul(self.cols)
-            .ok_or_else(|| DataError::new("figure grid dimensions overflow"))?;
-        if self.panels.is_empty() {
-            return Err(DataError::new("figure needs at least one panel"));
-        }
-        if self.panels.len() > capacity {
-            return Err(DataError::new(format!(
-                "figure has {} panels, grid holds at most {capacity}",
-                self.panels.len()
-            )));
-        }
-        let mut image = Image::new(self.width, self.height, self.background)
-            .map_err(|error| DataError::new(format!("cannot allocate figure image: {error}")))?;
-        let line_height = font.line_height(style.size).max(1);
-        let center_style = TextStyle {
-            align: TextAlign::Center,
-            wrap_width: 0,
-            ..*style
-        };
-        let mut content_top = 8_i32;
-        if !self.title.is_empty() {
-            draw_text(
-                &mut image,
-                font,
-                i32::from(self.width) / 2,
-                4,
-                &center_style,
-                &self.title,
-            );
-            content_top = 4_i32.saturating_add(line_height).saturating_add(6);
-        }
-        let outer = 8_i32;
-        let gap = i32::from(self.gap);
-        let cols =
-            i32::try_from(self.cols).map_err(|_| DataError::new("figure has too many columns"))?;
-        let rows =
-            i32::try_from(self.rows).map_err(|_| DataError::new("figure has too many rows"))?;
-        let avail_w = i32::from(self.width) - 2 * outer - gap * (cols - 1);
-        let avail_h = i32::from(self.height) - content_top - outer - gap * (rows - 1);
-        let cell_w = avail_w / cols;
-        let cell_h = avail_h / rows;
-        if cell_w < 32 || cell_h < 32 {
-            return Err(DataError::new(
-                "figure cells are too small for the viewport and labels",
-            ));
-        }
-        let cell_width = u16::try_from(cell_w).unwrap_or(u16::MAX);
-        let cell_height = u16::try_from(cell_h).unwrap_or(u16::MAX);
-        let label_style = TextStyle {
-            align: TextAlign::Left,
-            wrap_width: 0,
-            ..*style
-        };
-        for (index, panel) in self.panels.iter().enumerate() {
-            let row = (index / self.cols) as i32;
-            let col = (index % self.cols) as i32;
-            let x = outer + col * (cell_w + gap);
-            let y = content_top + row * (cell_h + gap);
-            let rendered = match &panel.content {
-                PanelContent::Curve(plot) => {
-                    let mut cell = plot.clone();
-                    cell.width = cell_width;
-                    cell.height = cell_height;
-                    cell.render(font, style)?
-                }
-                PanelContent::Heatmap(plot) => {
-                    let mut cell = plot.clone();
-                    cell.width = cell_width;
-                    cell.height = cell_height;
-                    cell.render(font, style)?
-                }
-                PanelContent::Plot3D(plot) => plot.in_cell(cell_width, cell_height, font, style)?,
-            };
-            blit(&mut image, &rendered, x, y);
-            if !panel.label.is_empty() {
-                draw_text(
-                    &mut image,
-                    font,
-                    x.saturating_add(4),
-                    y.saturating_add(4),
-                    &label_style,
-                    &panel.label,
-                );
-            }
-        }
-        Ok(image)
+        figure::render_figure(self, font, style)
     }
 }
 
@@ -432,35 +343,4 @@ fn validate_extent(x_min: f64, x_max: f64, y_bottom: f64, y_top: f64) -> Result<
         ));
     }
     Ok(())
-}
-
-fn blit(dst: &mut Image, src: &Image, x: i32, y: i32) {
-    let dst_width = i32::from(dst.width);
-    let dst_height = i32::from(dst.height);
-    let src_width = usize::from(src.width);
-    for (sy, row) in src.rgba.chunks_exact(4 * src_width).enumerate() {
-        let dy = y.saturating_add(sy as i32);
-        if dy < 0 || dy >= dst_height {
-            continue;
-        }
-        for (sx, source) in row.as_chunks::<4>().0.iter().enumerate() {
-            let dx = x.saturating_add(sx as i32);
-            if dx < 0 || dx >= dst_width {
-                continue;
-            }
-            let alpha = u32::from(source[3]);
-            if alpha == 0 {
-                continue;
-            }
-            let offset = 4 * (dy as usize * usize::from(dst.width) + dx as usize);
-            let pixel = &mut dst.rgba[offset..offset + 4];
-            let keep = 255 - alpha;
-            for channel in 0..3 {
-                let under = (u32::from(pixel[channel]) * keep + 127) / 255;
-                pixel[channel] = (u32::from(source[channel]) + under).min(255) as u8;
-            }
-            let under_alpha = (u32::from(pixel[3]) * keep + 127) / 255;
-            pixel[3] = (alpha + under_alpha).min(255) as u8;
-        }
-    }
 }

@@ -8,9 +8,8 @@ use crate::{Color, Image};
 pub use chart::{
     BandSeries, BarSeries, BoxSeries, Chart, ChartAnnotation, SecondaryAxis, ViolinSeries,
 };
-pub use heatmap::{
-    Figure, FigurePanel, Heatmap, HeatmapLayer, PanelContent, QuiverLayer, StreamlineLayer,
-};
+pub use heatmap::{Figure, FigureCell, FigurePanel, Heatmap, HeatmapLayer, PanelContent};
+pub use heatmap::{QuiverLayer, StreamlineLayer};
 /// 一维曲线图的坐标轴缩放方式。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AxisScale {
