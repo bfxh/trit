@@ -3459,3 +3459,41 @@ margin / AP 代理损失）或全模型端到端训练；学习后 cos 分布整
 重采样 10 个训练 seed 的评估结果（训练 seed 间方差），CI 窄不代表数据抽样不确定性；
 STS 三集样本小（250 / 197 / 100 对，BIOSSES 仅 5 个 positive），wrong 粒度粗；
 无法审计预训练语料是否见过这些文本；不外推部署。
+
+## 37. 学习式行 scale 的目标函数检验：pair margin logistic 重训（L6，预注册，探索性）
+
+§36 把 §32.1 `all` 组态的 20,736 个行 scale 用 `MSE(cos, score/5)` 在 STS-B train
+上训练后，零样本在 urlcorpus / sprint（AP 回收 61% / 84%）与 STS17/STS22/BIOSSES
+（Pearson 回收 53–59%）上显著改善，但预注册主终点 tse2015 AP 未达（−0.0036，9/10
+seed 退化），同集 ROC-AUC 反而改善 +0.0066。§36.2 写明主终点未达只说明该目标
+（分数回归 MSE）不能回收 tse2015 AP，不外推到其他训练目标。本节做单变量检验：
+参数化、训练数据、pair 顺序（同一 rng 种子）、优化器、10 seeds、评估口径与 §36
+完全一致，唯一变化是把训练目标换成 §31 / §32.2 用过的 pair margin logistic。
+
+- **参数化（同 §36）**：36 个 encoder Linear，`W = T · s0 · exp(θ)`；T 为 §32.1
+  `all` 的 row-absmean 冻结 trit，s0 为原行 absmean，θ init 0（共 20,736 标量）；
+  θ=0 即 §32.1 `all` 零样本。
+- **训练数据（同 §36）**：STS-B train 同一 payload（10,566 句、5,749 对）；positive
+  （score ≥ 4.0）1,406 对、negative 4,343 对。
+- **目标函数（唯一变化）**：pair margin logistic：`y = +1 / −1`（positive /
+  negative），`margin = y · (cos − 0.5)`，`loss = softplus((0.05 − margin) · 20)`，
+  即 positive 推向 cos ≥ 0.55、negative 压到 cos ≤ 0.45（阈值 0.5、buffer 0.05、
+  loss scale 20，与 §31 / §32.2 相同）。
+- **优化（同 §36）**：AdamW，lr 0.01，wd 0.0，100 步，每步 128 对（16×8 micro-batch
+  梯度累积），10 seeds（§29 起沿用的 SEEDS）；每 seed 的 pair 顺序 rng 种子
+  `seed ^ 0x51A7BEEF` 与 §36 相同（同 batch 序列）。
+- **评估（零样本，同 §36）**：§35 的 Pair Classification 三集（tse2015 主集 /
+  urlcorpus 重复集 / sprint 探索集）报阈值无关 AP 与 ROC-AUC，冻结 0.93 accuracy /
+  F1 与 0.50–0.95 网格 oracle 只作事后描述；§34 的 STS17/STS22/BIOSSES 报 Pearson /
+  Spearman 及每 seed 在 STS-B train 0.50–0.95 网格按最小 train wrong（平手取最接近
+  0.80 再取低）选阈值的 wrong（描述性）；对照为 §35 / §34 的 f32、all 零样本结果
+  （复用，不重算）。
+- **主终点（确认性，同 §36）**：tse2015 上 `ΔAP_rec = AP(all + 学习行 scale) − AP(all
+  零样本)` 的 10 seed 均值；seed-level bootstrap 95% CI（10,000 次）与 exact sign
+  test；成功判据：均值 > 0 且 CI 下界 > 0。
+- **次要终点**：urlcorpus / sprint 的 ΔAP_rec（同法）；三集 ROC-AUC 差；STS17 /
+  STS22 / BIOSSES Pearson / Spearman 与 wrong 的 seed 均值及对 all / f32 差；与 §36
+  MSE 臂的逐集差（AP / Pearson，描述性）；学习后 scale 分布（|θ| 均值 / 最大、
+  exp(θ) 范围）。
+- **复算命令**：`python3 scripts/sts_real_rowscale_margin.py train`、`evaluate`、
+  `summarize`。
