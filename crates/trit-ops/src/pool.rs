@@ -1,5 +1,4 @@
 //! 自旋线程池。
-//!
 //! 每次派发都唤醒 worker 的调度开销会盖过收益；这里用 epoch + 自旋，单次约 1 µs。实测同机 SmolLM2-135M，rayon 逐 matvec 1 线程 10.54 → 24 线程 7.60 tok/s（负收益）；换本池 49.75 → 79.9。
 mod backoff;
 #[cfg(not(feature = "loom"))]
@@ -102,7 +101,8 @@ impl Drop for Pool {
     }
 }
 pub use global::{global, set_threads};
-
+#[cfg(all(test, not(feature = "loom")))]
+mod lean_pool_internals_anchor_tests;
 #[cfg(all(test, not(feature = "loom")))]
 mod lifecycle_tests;
 #[cfg(all(test, feature = "loom"))]

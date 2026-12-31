@@ -16,6 +16,10 @@
     {
       "glob": "third_party/*",
       "reason": "vendored third-party documentation"
+    },
+    {
+      "glob": "crates/trit-fmt/tests/fixtures/**",
+      "reason": "formatter test fixtures: input/expected Markdown bytes are asserted verbatim and are not user documentation"
     }
   ]
 }

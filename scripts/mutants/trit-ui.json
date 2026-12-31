@@ -1,0 +1,191 @@
+[
+  {
+    "name": "ui: 舍弃半位进位",
+    "file": "crates/trit-ui/src/fixed.rs",
+    "old": "rem * 2 >= SCALE",
+    "new": "rem * 2 > SCALE",
+    "pkg": "trit-ui",
+    "target": "numbers",
+    "filter": "fixed_rounding_and_carry"
+  },
+  {
+    "name": "ui: 解析中点向零截断",
+    "file": "crates/trit-ui/src/fixed.rs",
+    "old": "carry.div_ceil(2)",
+    "new": "carry / 2",
+    "pkg": "trit-ui",
+    "target": "numbers",
+    "filter": "fixed_rounding_and_carry"
+  },
+  {
+    "name": "ui: 平衡三进制反向进位",
+    "file": "crates/trit-ui/src/number.rs",
+    "old": "digit = -1;",
+    "new": "digit = 1;",
+    "pkg": "trit-ui",
+    "target": "numbers",
+    "filter": "known_numerals"
+  },
+  {
+    "name": "ui: Zeckendorf 允许相邻 1",
+    "file": "crates/trit-ui/src/number.rs",
+    "old": "values.windows(2).any(|w| w == [1, 1])",
+    "new": "values.windows(2).any(|w| w == [2, 2])",
+    "pkg": "trit-ui",
+    "target": "numbers",
+    "filter": "malformed_and_out_of_range"
+  },
+  {
+    "name": "ui: 二的三十二次幂错判越界",
+    "file": "crates/trit-ui/src/number.rs",
+    "old": "cap > 1u64 << 32",
+    "new": "cap >= 1u64 << 32",
+    "pkg": "trit-ui",
+    "target": "numbers",
+    "filter": "mixed_word_capacity_and_residue"
+  },
+  {
+    "name": "ui: 解包忽略高位",
+    "file": "crates/trit-ui/src/number.rs",
+    "old": "if u64::from(word) >= capacity",
+    "new": "if u64::from(word) > capacity",
+    "pkg": "trit-ui",
+    "target": "numbers",
+    "filter": "mixed_word_capacity_and_residue"
+  },
+  {
+    "name": "ui: 右边界误作闭区间",
+    "file": "crates/trit-ui/src/lib.rs",
+    "old": "x.abs_diff(self.x) < self.w.into()",
+    "new": "x.abs_diff(self.x) <= self.w.into()",
+    "pkg": "trit-ui",
+    "target": "render",
+    "filter": "half_open_intersection_and_overflow"
+  },
+  {
+    "name": "ui: 字形位序反转",
+    "file": "crates/trit-ui/src/font.rs",
+    "old": "rows.reverse_bits() >> 1",
+    "new": "rows",
+    "pkg": "trit-ui",
+    "target": "layout",
+    "filter": "bitmap_metrics_and_masks"
+  },
+  {
+    "name": "ui: 外边距计入内边距",
+    "file": "crates/trit-ui/src/style.rs",
+    "old": "self.margin = value;",
+    "new": "self.padding = value;",
+    "pkg": "trit-ui",
+    "target": "layout",
+    "filter": "row_boxes_and_growth_account_for_every_pixel"
+  },
+  {
+    "name": "ui: 导出父索引丢失",
+    "file": "crates/trit-ui/src/ui.rs",
+    "old": "parent: e.parent,",
+    "new": "parent: None,",
+    "pkg": "trit-ui",
+    "target": "input",
+    "filter": "accessible_preorder_hidden_ancestor_and_stale_press"
+  },
+  {
+    "name": "ui: 仅宽度改变时拒绝重排",
+    "file": "crates/trit-ui/src/ui.rs",
+    "old": "self.dirty |= self.viewport != rect;",
+    "new": "self.dirty |= self.viewport.h != rect.h;",
+    "pkg": "trit-ui",
+    "target": "layout",
+    "filter": "hamilton_ties_are_stable_and_weights_are_not_rounded_early"
+  },
+  {
+    "name": "ui: 跨控件松开误触发点击",
+    "file": "crates/trit-ui/src/ui/input.rs",
+    "old": "if pressed == target {",
+    "new": "if pressed.is_some() {",
+    "pkg": "trit-ui",
+    "target": "input",
+    "filter": "pointer_crossing_capture_and_click"
+  },
+  {
+    "name": "ui: 命中漏掉祖先裁剪",
+    "file": "crates/trit-ui/src/ui/input.rs",
+    "old": "&& g.clip.contains(x, y)",
+    "new": "&& g.bounds.contains(x, y)",
+    "pkg": "trit-ui",
+    "target": "layout",
+    "filter": "clipped_and_unclipped_children_share_geometry"
+  },
+  {
+    "name": "ui: 最大余数改成最小余数",
+    "file": "crates/trit-ui/src/ui/layout.rs",
+    "old": "std::cmp::Reverse(numerator % total)",
+    "new": "numerator % total",
+    "pkg": "trit-ui",
+    "target": "layout",
+    "filter": "hamilton_ties_are_stable_and_weights_are_not_rounded_early"
+  },
+  {
+    "name": "ui: 同分时反转顺序",
+    "file": "crates/trit-ui/src/ui/layout.rs",
+    "old": "ranked.sort_unstable();",
+    "new": "ranked.sort_unstable(); ranked.reverse();",
+    "pkg": "trit-ui",
+    "target": "layout",
+    "filter": "hamilton_ties_are_stable_and_weights_are_not_rounded_early"
+  },
+  {
+    "name": "ui: 按压错误使用悬停色",
+    "file": "crates/trit-ui/src/ui/paint.rs",
+    "old": "s.palette.pressed",
+    "new": "s.palette.hover",
+    "pkg": "trit-ui",
+    "target": "input",
+    "filter": "painting_tracks_interaction_without_relayout"
+  },
+  {
+    "name": "ui: 遗漏源 alpha 预乘",
+    "file": "crates/trit-ui/src/raster.rs",
+    "old": "u32::from(c) * a",
+    "new": "u32::from(c) * 255",
+    "pkg": "trit-ui",
+    "target": "render",
+    "filter": "source_over_is_premultiplied_and_deterministic"
+  },
+  {
+    "name": "ui: 字形列使用左边缘",
+    "file": "crates/trit-ui/src/raster.rs",
+    "old": "(2 * x.abs_diff(b.x) + 1) * 3",
+    "new": "(2 * x.abs_diff(b.x)) * 3",
+    "pkg": "trit-ui",
+    "target": "render",
+    "filter": "centers_rounding_and_clipped_glyph"
+  },
+  {
+    "name": "ui: 高掩码错位",
+    "file": "crates/trit-ui/src/gpu.rs",
+    "old": "(q.mask >> 32) as u32",
+    "new": "(q.mask >> 31) as u32",
+    "pkg": "trit-ui",
+    "target": "render",
+    "filter": "seven_word_lean_fixture"
+  },
+  {
+    "name": "ui: 位置基数漂移",
+    "file": "crates/trit-ui/src/gpu.rs",
+    "old": "[40000, 40000, 2]",
+    "new": "[40001, 40000, 2]",
+    "pkg": "trit-ui",
+    "target": "render",
+    "filter": "seven_word_lean_fixture"
+  },
+  {
+    "name": "ui: 片元入口漂移",
+    "file": "crates/trit-ui/src/ui.wgsl",
+    "old": "fn fs_main(",
+    "new": "fn fs_unused(",
+    "pkg": "trit-ui",
+    "target": "render",
+    "filter": "shader_has_both_stages_and_validates_offline"
+  }
+]

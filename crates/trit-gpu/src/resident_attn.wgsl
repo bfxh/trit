@@ -36,10 +36,10 @@ fn direct_attn_forward(
     @builtin(local_invocation_index) lid: u32,
     @builtin(workgroup_id) wid: vec3<u32>,
 ) {
-    let bh = wid.y;
+    let bh = wid.x;
     // causal 时高行块工作量更大，反向派发让长块先上 SM，减少尾部空转。
     let nblocks = (dp.seq + BR - 1u) / BR;
-    let row0 = (nblocks - 1u - wid.x) * BR;
+    let row0 = (nblocks - 1u - wid.y) * BR;
     let seq = dp.seq; let d = dp.d;
     let r = lid / 32u; let lane = lid % 32u;
     let ra = r; let rb = r + 8u;

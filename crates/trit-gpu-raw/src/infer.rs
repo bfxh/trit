@@ -3,16 +3,19 @@ use crate::RawCfg;
 use crate::cfg::shape_supported;
 use ash::vk;
 
-/// 持有一份原生命令缓冲与其自建 Vulkan 资源。
+#[path = "params.rs"]
+mod params;
+
+/// 持有双槽原生命令缓冲与其自建 Vulkan 资源。
 pub struct RawInfer {
     _pipes: Vec<Pipe>,
     _desc: DescPool,
     _cmd_pool: CmdPool,
-    _fence: Fence,
-    cmd: vk::CommandBuffer,
+    _fences: [Fence; 2],
+    cmds: [vk::CommandBuffer; 2],
+    slot: usize,
     queue: vk::Queue,
     dev: ash::Device,
-    fence: vk::Fence,
     _uniforms: Vec<Buf>,
     _part: Buf,
     staging_in: Buf,
@@ -135,28 +138,31 @@ impl RawInfer {
             }
             .ok()?,
         };
-        let fence = Fence {
-            dev: dev.clone(),
-            f: unsafe {
+        let new_fence = || {
+            unsafe {
                 dev.create_fence(
                     &vk::FenceCreateInfo::default().flags(vk::FenceCreateFlags::SIGNALED),
                     None,
                 )
             }
-            .ok()?,
+            .ok()
+            .map(|f| Fence {
+                dev: dev.clone(),
+                f,
+            })
         };
-        let fence_handle = fence.f;
-        let cmd = unsafe {
+        let fences = [new_fence()?, new_fence()?];
+        let cmds: [vk::CommandBuffer; 2] = unsafe {
             dev.allocate_command_buffers(
                 &vk::CommandBufferAllocateInfo::default()
                     .command_pool(cmd_pool.pool)
                     .level(vk::CommandBufferLevel::PRIMARY)
-                    .command_buffer_count(1),
+                    .command_buffer_count(2),
             )
         }
         .ok()?
-        .into_iter()
-        .next()?;
+        .try_into()
+        .ok()?;
         let ln_x = raw_bind(cfg.ln1[0])?;
         let ln1_set = vec![
             ln_p,
@@ -286,61 +292,63 @@ impl RawInfer {
             SMALL_L,
             &[w3r_set],
         )?);
-        // SAFETY: 命令缓冲全新分配，所有缓冲/描述符由本结构持有；整段只录制一次。
-        unsafe {
-            dev.begin_command_buffer(cmd, &vk::CommandBufferBeginInfo::default())
-                .ok()?;
-            let copy = [vk::BufferCopy::default().size(bytes)];
-            let cp = vk::PipelineStageFlags::TRANSFER;
-            let cs = vk::PipelineStageFlags::COMPUTE_SHADER;
-            let aw = vk::AccessFlags::SHADER_WRITE;
-            let arw = vk::AccessFlags::SHADER_READ | vk::AccessFlags::SHADER_WRITE;
-            dev.cmd_copy_buffer(cmd, staging_in.handle(), ln_x.buf, &copy);
-            barrier(
-                &dev,
-                cmd,
-                cp,
-                vk::AccessFlags::TRANSFER_WRITE,
-                cs,
-                vk::AccessFlags::SHADER_READ,
-            );
-            dispatch(&dev, cmd, &pipes[0], 0, (t, 1, 1));
-            barrier(&dev, cmd, cs, aw, cs, arw);
-            let qg = (t.div_ceil(32), d.div_ceil(64), 1);
-            for s in 0..3 {
-                dispatch(&dev, cmd, &pipes[1], s, qg);
+        // SAFETY: 两条命令缓冲全新分配，所有缓冲/描述符由本结构持有；每槽只录制一次。
+        for &cmd in &cmds {
+            unsafe {
+                dev.begin_command_buffer(cmd, &vk::CommandBufferBeginInfo::default())
+                    .ok()?;
+                let copy = [vk::BufferCopy::default().size(bytes)];
+                let cp = vk::PipelineStageFlags::TRANSFER;
+                let cs = vk::PipelineStageFlags::COMPUTE_SHADER;
+                let aw = vk::AccessFlags::SHADER_WRITE;
+                let arw = vk::AccessFlags::SHADER_READ | vk::AccessFlags::SHADER_WRITE;
+                dev.cmd_copy_buffer(cmd, staging_in.handle(), ln_x.buf, &copy);
+                barrier(
+                    &dev,
+                    cmd,
+                    cp,
+                    vk::AccessFlags::TRANSFER_WRITE,
+                    cs,
+                    vk::AccessFlags::SHADER_READ,
+                );
+                dispatch(&dev, cmd, &pipes[0], 0, (t, 1, 1));
+                barrier(&dev, cmd, cs, aw, cs, arw);
+                let qg = (t.div_ceil(32), d.div_ceil(64), 1);
+                for s in 0..3 {
+                    dispatch(&dev, cmd, &pipes[1], s, qg);
+                }
+                barrier(&dev, cmd, cs, aw, cs, arw);
+                dispatch(&dev, cmd, &pipes[2], 0, (cfg.bh, seq.div_ceil(16), 1));
+                barrier(&dev, cmd, cs, aw, cs, arw);
+                dispatch(&dev, cmd, &pipes[3], 0, (t.div_ceil(32), d.div_ceil(64), 1));
+                barrier(&dev, cmd, cs, aw, cs, arw);
+                dispatch(&dev, cmd, &pipes[4], 0, (t, 1, 1));
+                barrier(&dev, cmd, cs, aw, cs, arw);
+                dispatch(&dev, cmd, &pipes[3], 1, (t.div_ceil(32), f.div_ceil(64), 1));
+                barrier(&dev, cmd, cs, aw, cs, arw);
+                dispatch(
+                    &dev,
+                    cmd,
+                    &pipes[5],
+                    0,
+                    (t.div_ceil(32), d.div_ceil(64), splits),
+                );
+                barrier(&dev, cmd, cs, aw, cs, arw);
+                let total = t * (d / 4);
+                dispatch(&dev, cmd, &pipes[6], 0, (total.div_ceil(256), 1, 1));
+                barrier(&dev, cmd, cs, aw, cp, vk::AccessFlags::TRANSFER_READ);
+                dev.cmd_copy_buffer(cmd, ln_x.buf, staging_out.handle(), &copy);
+                barrier(
+                    &dev,
+                    cmd,
+                    cp,
+                    vk::AccessFlags::TRANSFER_WRITE,
+                    cp,
+                    vk::AccessFlags::TRANSFER_WRITE,
+                );
+                dev.cmd_fill_buffer(cmd, marker.buf, 0, 4, 1);
+                dev.end_command_buffer(cmd).ok()?;
             }
-            barrier(&dev, cmd, cs, aw, cs, arw);
-            dispatch(&dev, cmd, &pipes[2], 0, (seq.div_ceil(16), cfg.bh, 1));
-            barrier(&dev, cmd, cs, aw, cs, arw);
-            dispatch(&dev, cmd, &pipes[3], 0, (t.div_ceil(32), d.div_ceil(64), 1));
-            barrier(&dev, cmd, cs, aw, cs, arw);
-            dispatch(&dev, cmd, &pipes[4], 0, (t, 1, 1));
-            barrier(&dev, cmd, cs, aw, cs, arw);
-            dispatch(&dev, cmd, &pipes[3], 1, (t.div_ceil(32), f.div_ceil(64), 1));
-            barrier(&dev, cmd, cs, aw, cs, arw);
-            dispatch(
-                &dev,
-                cmd,
-                &pipes[5],
-                0,
-                (t.div_ceil(32), d.div_ceil(64), splits),
-            );
-            barrier(&dev, cmd, cs, aw, cs, arw);
-            let total = t * (d / 4);
-            dispatch(&dev, cmd, &pipes[6], 0, (total.div_ceil(256), 1, 1));
-            barrier(&dev, cmd, cs, aw, cp, vk::AccessFlags::TRANSFER_READ);
-            dev.cmd_copy_buffer(cmd, ln_x.buf, staging_out.handle(), &copy);
-            barrier(
-                &dev,
-                cmd,
-                cp,
-                vk::AccessFlags::TRANSFER_WRITE,
-                cp,
-                vk::AccessFlags::TRANSFER_WRITE,
-            );
-            dev.cmd_fill_buffer(cmd, marker.buf, 0, 4, 1);
-            dev.end_command_buffer(cmd).ok()?;
         }
         let scale_bufs = std::array::from_fn(|i| cfg.scales[i].clone());
         let ln_bufs = [
@@ -353,11 +361,11 @@ impl RawInfer {
             _pipes: pipes,
             _desc: pool,
             _cmd_pool: cmd_pool,
-            _fence: fence,
-            cmd,
+            _fences: fences,
+            cmds,
+            slot: 0,
             queue,
             dev,
-            fence: fence_handle,
             _uniforms: uniforms,
             _part: part,
             staging_in,
@@ -371,44 +379,9 @@ impl RawInfer {
         })
     }
 
-    fn sync_params(
-        &mut self,
-        queue: &wgpu::Queue,
-        device: &wgpu::Device,
-        scales: [&[f32]; 6],
-        lns: [&[f32]; 4],
-    ) {
-        let mut changed = false;
-        for i in 0..6 {
-            if self.cache[i].as_slice() != scales[i] {
-                queue.write_buffer(&self.scale_bufs[i], 0, bytemuck::cast_slice(scales[i]));
-                self.cache[i].clear();
-                self.cache[i].extend_from_slice(scales[i]);
-                changed = true;
-            }
-        }
-        for j in 0..4 {
-            let slot = 6 + j;
-            if self.cache[slot].as_slice() != lns[j] {
-                queue.write_buffer(&self.ln_bufs[j], 0, bytemuck::cast_slice(lns[j]));
-                self.cache[slot].clear();
-                self.cache[slot].extend_from_slice(lns[j]);
-                changed = true;
-            }
-        }
-        if changed {
-            let enc =
-                device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
-            let sub = queue.submit([enc.finish()]);
-            let _ = device.poll(wgpu::PollType::Wait {
-                submission_index: Some(sub),
-                timeout: None,
-            });
-        }
-    }
-    /// 稳态单次推理：写映射输入 → 提交已录制命令缓冲 → 轮询完成标记 → 拷贝输出。
-    /// 返回前不等待 fence，下一次提交前再确认上一轮 fence 已信号，从而把 fence 尾部延迟
-    /// 与输出拷贝及下一轮准备重叠；若标记在自旋上限内未出现则安全回退到阻塞 fence 等待。
+    /// 稳态单次推理：写映射输入 → 提交双槽命令缓冲之一 → 轮询完成标记 → 拷贝输出。
+    /// 返回前不等待 fence；下一轮先覆写输入再用另一槽提交，只确认本槽（两步前）的 fence，
+    /// 从而把 fence 尾部延迟与输出拷贝及下一轮准备重叠；若标记在自旋上限内未出现则阻塞等 fence。
     pub fn infer(
         &mut self,
         queue: &wgpu::Queue,
@@ -421,30 +394,42 @@ impl RawInfer {
         if x.len() != self.in_len {
             return None;
         }
-        // 上一轮命令缓冲可能在本次返回后 fence 才信号；复用前确认已完整完成。
-        // SAFETY: 只观察上一轮提交的 fence；初始 fence 已 SIGNALED。
+        // 上一轮返回前已见完成标记，其输入拷贝早已完成：可先覆写参数与 staging_in，再等到本槽 fence。
+        params::sync(
+            &mut self.cache,
+            &self.scale_bufs,
+            &self.ln_bufs,
+            queue,
+            device,
+            scales,
+            lns,
+        );
+        self.staging_in
+            .write_bytes(bytemuck::cast_slice::<f32, u8>(x));
+        // 双槽轮换：本槽上一轮是两步前的提交，fence 通常已信号；未信号才自旋等到完成。
+        let slot = self.slot;
+        self.slot ^= 1;
+        let cmd = self.cmds[slot];
+        let fence = self._fences[slot].f;
+        // SAFETY: 只观察本槽上一轮提交的 fence；初始 fence 已 SIGNALED。
         unsafe {
             loop {
-                match self.dev.wait_for_fences(&[self.fence], true, 0) {
+                match self.dev.wait_for_fences(&[fence], true, 0) {
                     Ok(()) => break,
                     Err(vk::Result::TIMEOUT) => std::hint::spin_loop(),
                     Err(_) => return None,
                 }
             }
         }
-        self.sync_params(queue, device, scales, lns);
-        self.staging_in
-            .write_bytes(bytemuck::cast_slice::<f32, u8>(x));
-        let cmds = [self.cmd];
-        let submit = [vk::SubmitInfo::default().command_buffers(&cmds)];
+        let one = [cmd];
+        let submit = [vk::SubmitInfo::default().command_buffers(&one)];
         unsafe { std::ptr::write_volatile(self.marker.mapped as *mut u32, 0) };
         std::sync::atomic::fence(std::sync::atomic::Ordering::Release);
-        // SAFETY: 同一队列复用永久命令缓冲；上一轮 fence 已确认信号，无并发提交。
+        // SAFETY: 本槽上一轮（两步前）的 fence 已确认信号，该槽命令缓冲可重置并复用；
+        // 两槽交替提交，同一命令缓冲无并发使用。
         unsafe {
-            self.dev.reset_fences(&[self.fence]).ok()?;
-            self.dev
-                .queue_submit(self.queue, &submit, self.fence)
-                .ok()?;
+            self.dev.reset_fences(&[fence]).ok()?;
+            self.dev.queue_submit(self.queue, &submit, fence).ok()?;
         }
         let mut seen = false;
         let mut spins = 0u32;
@@ -458,12 +443,8 @@ impl RawInfer {
         }
         std::sync::atomic::fence(std::sync::atomic::Ordering::Acquire);
         if !seen {
-            // 自旋超时（极端调度停顿）：阻塞等待 fence，仍保证输出完整。
-            unsafe {
-                self.dev
-                    .wait_for_fences(&[self.fence], true, u64::MAX)
-                    .ok()?
-            };
+            // 自旋超时（极端调度停顿）：阻塞等待本槽 fence，仍保证输出完整。
+            unsafe { self.dev.wait_for_fences(&[fence], true, u64::MAX).ok()? };
         }
         // SAFETY: 完成标记写入前有 transfer→transfer 屏障，此时 staging_out 已写完且映射一致。
         let out = unsafe {
@@ -484,7 +465,8 @@ impl Drop for RawInfer {
     fn drop(&mut self) {
         // SAFETY: 返回前可能尚未等待 fence；销毁命令缓冲/资源前等最后一次提交完成。
         unsafe {
-            let _ = self.dev.wait_for_fences(&[self.fence], true, u64::MAX);
+            let both = [self._fences[0].f, self._fences[1].f];
+            let _ = self.dev.wait_for_fences(&both, true, u64::MAX);
         }
     }
 }

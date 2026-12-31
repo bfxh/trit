@@ -1,0 +1,10 @@
+[
+  {
+    "name": "overtone: FFT inverse 走成 forward",
+    "file": "crates/trit-overtone/src/fft.rs",
+    "old": "        self.run(buf, true);",
+    "new": "        self.run(buf, false);",
+    "pkg": "trit-overtone",
+    "filter": "fft_roundtrip"
+  }
+]

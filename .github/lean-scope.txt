@@ -66,6 +66,12 @@ crates/trit-ir/src/oracle.rs
 # trit-sat UNSAT 证书检查器：DratCert.lean 建模 verify_drat 的规则语义（接受 ⇒ 活跃 CNF 不可满足）；
 # Rust 锚点 crates/trit-sat/tests/lean_unsat_anchor.rs 对拍 RUP/RAT/删除与拒绝边界
 crates/trit-sat/src/cert.rs
+# trit-sat 符号化编码器：EncoderRefines.lean 建模 dual-rail 编码、真值表、二值快速路径与规模模型；
+# Rust 锚点 crates/trit-sat/tests/lean_encoder_anchor.rs 对拍 encoding_size 与语义
+crates/trit-sat/src/encoder.rs
+# trit-sat 符号化判定 / 最小反例：SymbolicRefines.lean 建模模型解码、追加约束、假设文字与对偶最小化循环；
+# Rust 锚点 crates/trit-sat/tests/lean_symbolic_anchor.rs 对拍 equivalent/minimal/satisfiable/premise
+crates/trit-sat/src/symbolic.rs
 
 # trit prove 整数展开证书：Lean 侧独立解析 + 重算展开表（scripts/prove_align.py）
 crates/trit-cli/src/prove/zcheck.rs
@@ -182,6 +188,7 @@ crates/trit-wspace/src/gauge/canonical/choices_probe.rs
 crates/trit-machines/src/native.rs
 crates/trit-machines/src/native/**
 crates/trit-machines/src/native_cli.rs
+crates/trit-machines/src/native_cli/**
 crates/trit-machines/src/ca.rs
 crates/trit-machines/src/ca/**
 crates/trit-machines/src/graded.rs
@@ -210,3 +217,57 @@ crates/trit-ir/src/passes.rs
 # trit-ops：pack_row / Rail / Trytes（PackRowRefines、Rail*Refines、TrytesRefines）与 MASK_LUT（MaskLutRefines）
 crates/trit-ops/src/pack.rs
 crates/trit-ops/src/simd.rs
+# trit-ir：节点表视图 skeleton（SkeletonRefines）
+crates/trit-ir/src/skeleton.rs
+# trit-ops：gemv 形状守卫与 bench 参数（ShapeRefines）、量化误差报告（QuantRefines）、池控制流（PoolRefines）
+crates/trit-ops/src/shape.rs
+crates/trit-ops/src/quant.rs
+crates/trit-ops/src/pool.rs
+# trit-ops：平衡三值标量（TritRefines）、quant 校验/scale（QuantScaleRefines）、simd act/scalar（SimdScalarRefines）
+crates/trit-ops/src/trit.rs
+crates/trit-ops/src/quant/**
+crates/trit-ops/src/simd/**
+# trit-ops：基准夹具与位转换（BenchRefines）、区间算术（IntervalRefines）、GEMM 内核与拆表（GemvRefines）
+crates/trit-ops/src/bench.rs
+crates/trit-ops/src/interval.rs
+crates/trit-ops/src/gemv.rs
+# trit-ops：ECC 帧协议（FrameRefines）覆盖 frame.rs / frame/checksum.rs / frame/decode.rs；
+# Rust 锚点 crates/trit-ops/tests/lean_frame_anchor.rs 对拍 tag/长度/畸形行/单错/双错与 hex 边界
+crates/trit-ops/src/frame.rs
+crates/trit-ops/src/frame/**
+# trit-ops：池子模块（PoolInternalsRefines）覆盖 shard/backoff/nested/deadlock/workers/shared/rows/global/lock/thread_key/job/run_lock；
+# 锚点 crates/trit-ops/src/pool/lean_pool_internals_anchor_tests.rs 对拍分片/退避/嵌套标记/等待图/worker 启停/pending 递减
+crates/trit-ops/src/pool/**
+# trit-ops：GF(3) 标量/Hamming/ExtendedHamming、三元 Golay、双平面打包 ECC（BlockCodesRefines）
+# 覆盖 gf3 / golay / golay_syn / ecc_packed；Rust 全空间/对照测试见 gf3.rs、golay.rs、ecc_packed.rs 内部 #[test]
+crates/trit-ops/src/gf3.rs
+crates/trit-ops/src/golay.rs
+crates/trit-ops/src/golay_syn.rs
+crates/trit-ops/src/ecc_packed.rs
+# trit-ui：七字实例流（UiStream）、Flex 余数分配（UiFlex）、Q16 定点舍入（UiFixed）、点阵字体/光栅/样式/交互（UiFont/UiRaster/UiStyle/UiInteraction）
+# 覆盖 number.rs / gpu.rs / ui/layout.rs / fixed.rs；证明本体在 lean/TritFormal/Ui*.lean
+crates/trit-ui/src/number.rs
+crates/trit-ui/src/gpu.rs
+crates/trit-ui/src/ui/layout.rs
+crates/trit-ui/src/fixed.rs
+crates/trit-ui/src/font.rs
+crates/trit-ui/src/raster.rs
+crates/trit-ui/src/style.rs
+crates/trit-ui/src/ui.rs
+crates/trit-ui/src/ui/input.rs
+crates/trit-ui/src/ui/paint.rs
+
+# trit-mdd 混合基数打包：二值槽位保护与域大小（SlotRadix / Level / Packing 的
+# 槽位基数、层内序号、全局赋值编号与赋值个数）。Lean 侧 TritMDDPackSpec /
+# TritMDDPackRefines；Rust 锚点 crates/trit-mdd/tests/packing_domain.rs。
+crates/trit-mdd/src/domain/mod.rs
+crates/trit-mdd/src/domain/**
+crates/trit-mdd/tests/packing_domain.rs
+# trit-mdd 决策图构造与运算：规范形唯一性 / 约简规则 / apply 语义
+# （TritMDD / TritMDDApply）。
+crates/trit-mdd/src/mdd.rs
+
+# trit-mv 有限 Łukasiewicz 链：t-norm 的结合律与 residuum 伴随律
+# （MvChainSpec / MvChainRefines）。Rust 锚点 crates/trit-mv/tests/mv_chain_anchor.rs。
+crates/trit-mv/src/lib.rs
+crates/trit-mv/tests/mv_chain_anchor.rs

@@ -1,35 +1,18 @@
 #!/usr/bin/env python3
 """WSP 补丁/差分/编辑 DSL 的 choice-free 防回归门。
-
-口径：`lean/TritFormal/WSPPatchTx.lean`、`WSPDiff.lean`、`WSPPatchDsl.lean` 里的每条
-`theorem`/`lemma` 都必须经 `#print axioms` 实测只依赖 `propext` / `Quot.sound`
-（或不依赖任何公理），不得出现 `Classical.choice` 或其它公理；端到端
-`BulkRefines.lean` 因沿用既有 `BitVec.getLsbD` 定义（其核心库证明带 `Classical.choice`）
-允许 `Classical.choice`，但仍禁止 `Lean.ofReduceBool`、自定义公理等其它一切额外公理；
-`SimplifyRefines.lean` 因沿用 `IrCert.evalOp` 与 `Classical.choose`、
-`IrEvalRefines.lean` 因沿用 `IrSemantics` / `IrCert.evalOp`、
-`PackRowRefines.lean` 因沿用 `Classical.choice`、
-`MaskLutRefines.lean` 因沿用 `Classical.choice`、
-`RailRefines.lean` / `TrytesRefines.lean` / `RailBitsRefines.lean` / `RailDotRefines.lean` /
-`BulkApiRefines.lean` / `EvalEntryRefines.lean` / `PipelineRefines.lean` 因沿用 `Classical.choice` 与列表/整数库引理，
-同样只继承 `Classical.choice`。
-
-`lean_axioms.py` 只查 sorry/admit/axiom；这里补的是"证明确实可执行、没偷偷
-走选择公理"这一面。需要先 `lake build` 目标模块。
-
+口径：`WSPPatchTx.lean`、`WSPDiff.lean`、`WSPPatchDsl.lean` 的每条 `theorem`/`lemma` 经
+`#print axioms` 实测只依赖 `propext` / `Quot.sound`（或无公理），不得出现 `Classical.choice`；
+端到端 `BulkRefines.lean` 因 `BitVec.getLsbD` 允许继承 `Classical.choice`，仍禁止
+`Lean.ofReduceBool` 与自定义公理；`TARGETS` 里其余文件只继承 `Classical.choice`
+（因 `IrCert.evalOp`、`Classical.choose`、列表/整数库引理或 if/decide 分支）；
+`QuantRefines` 与 WSP 三文件严格只许 `{propext, Quot.sound}`。`lean_axioms.py` 只查 sorry/admit/axiom，
+这里补的是"证明确实可执行、没偷偷走选择公理"；需先 `lake build` 目标模块。
 用法：
   python3 scripts/lean_choice_free.py              # 判定；红 ⇒ rc1
   python3 scripts/lean_choice_free.py --self-test  # 内建正反例自测
 """
-
 from __future__ import annotations
-
-import pathlib
-import re
-import subprocess
-import sys
-import tempfile
-
+import pathlib, re, subprocess, sys, tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 STRICT_ALLOWED = {"propext", "Quot.sound"}
 TARGETS = {
@@ -65,13 +48,29 @@ TARGETS = {
     "lean/TritFormal/F3Mod3Refines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/LimitsRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/TriStateRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/SkeletonRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/ShapeRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/QuantRefines.lean": STRICT_ALLOWED,
+    "lean/TritFormal/PoolRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/TritRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/QuantScaleRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/SimdScalarRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/BenchRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/IntervalRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/GemvRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/EncoderRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/SymbolicRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/FrameRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/PoolInternalsRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/BlockCodesRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/TritMDDPackRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/MvChainRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/WSPSkipScale.lean": STRICT_ALLOWED | {"Classical.choice"},
 }
 ALLOWED = STRICT_ALLOWED
-
 # 与 lean_axioms.py 同口径：剥掉注释与字符串，避免注释里的伪声明被扫到。
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lean_axioms import strip_comments  # noqa: E402
-
 NAMESPACE = re.compile(r"^[ \t]*namespace[ \t]+([A-Za-z_][A-Za-z0-9_'.]*)")
 END_NS = re.compile(r"^[ \t]*end[ \t]+([A-Za-z_][A-Za-z0-9_'.]*)")
 DECL = re.compile(
@@ -83,7 +82,6 @@ DECL = re.compile(
 PRINT = re.compile(
     r"'([^']+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])"
 )
-
 
 def full_names(rel: str, text: str) -> list[str]:
     """按文件内 namespace 栈解析每条 theorem/lemma 的完整限定名。"""
@@ -104,7 +102,6 @@ def full_names(rel: str, text: str) -> list[str]:
         if name:
             out.append(".".join([*stack, name]))
     return out
-
 
 def judge_output(
     output: str,
