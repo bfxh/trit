@@ -137,6 +137,14 @@
     "sansheng": {
       "domain": "mixed",
       "basis": "伞包只 pub use 转发 K3/Ł3/B3、SAT、BDD、网表等公开面，无自有逻辑"
+    },
+    "trit-jepa": {
+      "domain": "weights",
+      "basis": "三值权重 JEPA 潜空间预测实验：TernaryLinear 权重量化与 STE、EMA 目标编码器、物理轨迹审计"
+    },
+    "trit-symbolic": {
+      "domain": "balanced",
+      "basis": "平衡三进制与四进制精确符号核：TritInt/QuatInt、Rat/Poly 与有理数求解；四进制用于独立进制交叉审核"
     }
   },
   "collapse_mutants": [
@@ -479,6 +487,84 @@
       "file": "crates/trit-immune/tests/trit_tables.rs",
       "symbol": "folds_and_identities",
       "note": "空集单位元、Hardened 支配与 Unknown 传染的折叠 witness"
+    },
+    "crates/trit-symbolic/src/exact.rs::fn:binomial": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/exact.rs",
+      "symbol": "factorial_and_binomial_match_known_values",
+      "note": "阶乘与组合数对已知精确值逐项校验，覆盖三进制/四进制"
+    },
+    "crates/trit-symbolic/src/exact.rs::fn:factorial": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/exact.rs",
+      "symbol": "factorial_and_binomial_match_known_values",
+      "note": "阶乘对已知精确值逐项校验，覆盖三进制/四进制"
+    },
+    "crates/trit-symbolic/src/exact.rs::fn:fibonacci": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/exact.rs",
+      "symbol": "fibonacci_and_sum_are_exact",
+      "note": "斐波那契数列对已知精确值校验，覆盖三进制/四进制"
+    },
+    "crates/trit-symbolic/src/exact.rs::fn:fibonacci_sum": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/exact.rs",
+      "symbol": "fibonacci_and_sum_are_exact",
+      "note": "斐波那契前 n 项和对已知精确值校验，并回归 Z-Hive 错题"
+    },
+    "crates/trit-symbolic/src/lib.rs::fn:solve_quadratic": {
+      "kind": "oracle",
+      "file": "crates/trit-symbolic/src/lib.rs",
+      "symbol": "quaternary_solver_matches_ternary_on_random_quadratics",
+      "note": "随机二次方程上三进制与四进制求解器相互对拍，精确有理根一致"
+    },
+    "crates/trit-symbolic/src/lib.rs::use:f41f3efd": {
+      "kind": "oracle",
+      "file": "crates/trit-symbolic/src/lib.rs",
+      "symbol": "quaternary_solver_matches_ternary_on_samples",
+      "note": "公开重导出由三/四进制求解器对拍用例覆盖，根集合一致"
+    },
+    "crates/trit-symbolic/src/poly.rs::struct:Poly": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/poly.rs",
+      "symbol": "evaluates_and_factors_x_cubed_minus_one",
+      "note": "多项式求值、展开、求导积分与因式分解对拍，并覆盖四进制镜像"
+    },
+    "crates/trit-symbolic/src/rational.rs::struct:Rat": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/rational.rs",
+      "symbol": "fractions_reduce_and_compute",
+      "note": "有理数约分与四则运算对精确值校验，四进制与三进制一致"
+    },
+    "crates/trit-symbolic/src/trit_int.rs::enum:TritIntError": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/trit_int.rs",
+      "symbol": "small_values_match_trit_codec",
+      "note": "合法三进制字符串往返与小整数编码对拍，错误分支由解析校验覆盖"
+    },
+    "crates/trit-symbolic/src/trit_int.rs::fn:from_ternary_str": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/trit_int.rs",
+      "symbol": "arithmetic_is_exact_in_balanced_ternary",
+      "note": "平衡三进制字符串解析、往返与精确算术对拍，覆盖负数与边界"
+    },
+    "crates/trit-symbolic/src/trit_int.rs::struct:TritInt": {
+      "kind": "witness",
+      "file": "crates/trit-symbolic/src/trit_int.rs",
+      "symbol": "arithmetic_is_exact_in_balanced_ternary",
+      "note": "平衡三进制整数加减乘、排序与编码对拍，含内联/堆边界"
+    },
+    "crates/trit-jepa/src/model/nn.rs::struct:TernaryLinear": {
+      "kind": "witness",
+      "file": "crates/trit-jepa/src/model/tests.rs",
+      "symbol": "ternary_linear_matches_manual_quantized_forward",
+      "note": "三值权重量化前向与手工逐项计算对拍，并验证 STE 反传形状"
+    },
+    "crates/trit-jepa/src/model.rs::use:35ef8c05": {
+      "kind": "witness",
+      "file": "crates/trit-jepa/src/model/tests.rs",
+      "symbol": "ternary_linear_matches_manual_quantized_forward",
+      "note": "model 根模块重导出三值线性层，证据指向同一量化前向对拍测试"
     }
   },
   "leak_allowlist": {
@@ -558,19 +644,19 @@
       "category": "optional",
       "reason": "Option 表示没有未决层，None 是流程结束不是 False"
     },
-    "crates/trit-mdd/src/domain.rs::fn:digit": {
+    "crates/trit-mdd/src/domain/mod.rs::fn:digit": {
       "category": "optional",
       "reason": "Option 表示二值槽位不接受 Unknown，明确返回 None"
     },
-    "crates/trit-mdd/src/domain.rs::fn:encode": {
+    "crates/trit-mdd/src/domain/mod.rs::fn:encode": {
       "category": "fallible",
       "reason": "Result 报告二值域拒绝 Unknown 等错误，不静默吞掉"
     },
-    "crates/trit-mdd/src/domain.rs::fn:digit_at": {
+    "crates/trit-mdd/src/domain/mod.rs::fn:digit_at": {
       "category": "fallible",
       "reason": "Result 报告层号/取值不在域内，不把 Unknown 压成数值"
     },
-    "crates/trit-mdd/src/domain.rs::fn:to_index": {
+    "crates/trit-mdd/src/domain/global.rs::fn:to_index": {
       "category": "optional",
       "reason": "Option 表示二值打包域不接受 Unknown，不静默压值"
     },

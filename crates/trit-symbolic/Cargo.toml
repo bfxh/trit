@@ -1,0 +1,12 @@
+[package]
+name = "trit-symbolic"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "平衡三进制符号求解探针：精确有理数、多项式因式分解、方程/方程组、数论与组合（实验层，不属于稳定 API）"
+publish = false
+
+[dependencies]
+trit-codec = { path = "../trit-codec" }

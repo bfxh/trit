@@ -4,10 +4,12 @@ use crate::policy::Rng;
 pub(crate) use crate::steps::steps_json;
 use serde_json::{Value, json};
 use trit_wspace::certify::KeepReport;
-use trit_wspace::safetensors::{self, Weights};
+use trit_wspace::safetensors::Weights;
 use trit_wspace::{Net, Trit};
 #[path = "data_extra.rs"]
 pub(crate) mod data_extra;
+#[path = "multi_layer.rs"]
+pub(crate) mod multi_layer;
 pub(crate) struct Loaded {
     pub(crate) sentences: Vec<Vec<Trit>>,
     pub(crate) pairs: Vec<(usize, usize, bool)>,
@@ -121,16 +123,14 @@ pub(crate) fn load(args: &Args) -> Loaded {
         .get("pairs")
         .and_then(Value::as_array)
         .expect("pairs 数组");
-    let query = safetensors::read_tensor(&args.safetensors, &args.query).expect("query tensor");
-    assert!(query.rows == query.cols && query.rows > 0);
-    let base_net = Net::new(vec![query.to_layer().expect("ternary query")]).expect("student net");
+    let (base_net, dim) = multi_layer::build_query_net(&args.safetensors, &args.query);
     let mut sentences = Vec::with_capacity(items.len() * 2);
     let mut pairs = Vec::with_capacity(items.len());
     let mut want = Vec::with_capacity(items.len());
     for item in items {
         let (a, b) = (floats(item, "a"), floats(item, "b"));
-        assert_eq!(a.len(), query.cols);
-        assert_eq!(b.len(), query.cols);
+        assert_eq!(a.len(), dim);
+        assert_eq!(b.len(), dim);
         let label = label_of(item, &a, &b, args.threshold);
         sentences.push(trit_row(&a));
         sentences.push(trit_row(&b));
@@ -138,8 +138,7 @@ pub(crate) fn load(args: &Args) -> Loaded {
         want.push(label);
     }
     let base_count = pairs.len();
-    let extra_train =
-        data_extra::append_extra(args, query.cols, &mut pairs, &mut want, &mut sentences);
+    let extra_train = data_extra::append_extra(args, dim, &mut pairs, &mut want, &mut sentences);
     let xi: Vec<Vec<i8>> = sentences
         .iter()
         .map(|row| row.iter().map(|trit| trit.to_i8()).collect())
@@ -154,8 +153,8 @@ pub(crate) fn load(args: &Args) -> Loaded {
         base_pred,
         base_count,
         extra_train,
-        rows: query.rows,
-        cols: query.cols,
+        rows: dim,
+        cols: dim,
     }
 }
 

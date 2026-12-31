@@ -551,6 +551,262 @@
       "old": "    exact busResolve_refines a b",
       "new": "    exact resolveDrivers_refines a b",
       "expect": "reject"
+    },
+    {
+      "name": "skeleton-spec-var-token-vas",
+      "spec": "lean/TritFormal/Spec/SkeletonSpec.lean",
+      "proof": "lean/TritFormal/SkeletonRefines.lean",
+      "old": "def sVar : Word := [118, 97, 114]",
+      "new": "def sVar : Word := [118, 97, 115]",
+      "expect": "reject"
+    },
+    {
+      "name": "skeleton-proof-output-direction",
+      "spec": "lean/TritFormal/Spec/SkeletonSpec.lean",
+      "proof": "lean/TritFormal/SkeletonRefines.lean",
+      "old": "exact congrArg some hout.symm",
+      "new": "exact congrArg some hout",
+      "expect": "reject"
+    },
+    {
+      "name": "shape-spec-q4-bpr-wrong",
+      "spec": "lean/TritFormal/Spec/ShapeSpec.lean",
+      "proof": "lean/TritFormal/ShapeRefines.lean",
+      "old": "def q4Bpr (cols : Nat) : Nat := cols / 32 * 18",
+      "new": "def q4Bpr (cols : Nat) : Nat := cols / 32 * 17",
+      "expect": "reject"
+    },
+    {
+      "name": "shape-proof-drops-contradiction",
+      "spec": "lean/TritFormal/Spec/ShapeSpec.lean",
+      "proof": "lean/TritFormal/ShapeRefines.lean",
+      "old": "exact absurd ⟨hA, hB, hC⟩ hpre",
+      "new": "exact ⟨hA, hB, hC⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "quant-spec-ratio-fallback-one-zero",
+      "spec": "lean/TritFormal/Spec/QuantSpec.lean",
+      "proof": "lean/TritFormal/QuantRefines.lean",
+      "old": "if den = 0 then ⟨0, 1⟩ else ⟨num, den⟩",
+      "new": "if den = 0 then ⟨1, 0⟩ else ⟨num, den⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "quant-proof-drops-zero-bound",
+      "spec": "lean/TritFormal/Spec/QuantSpec.lean",
+      "proof": "lean/TritFormal/QuantRefines.lean",
+      "old": "exact Nat.le_succ_of_le ih",
+      "new": "exact ih",
+      "expect": "reject"
+    },
+    {
+      "name": "pool-spec-threads-not-clamped",
+      "spec": "lean/TritFormal/Spec/PoolSpec.lean",
+      "proof": "lean/TritFormal/PoolRefines.lean",
+      "old": "def threadsOf (n : Nat) : Nat := max n 1",
+      "new": "def threadsOf (n : Nat) : Nat := n + 1",
+      "expect": "reject"
+    },
+    {
+      "name": "pool-proof-workers-add-one-rfl",
+      "spec": "lean/TritFormal/Spec/PoolSpec.lean",
+      "proof": "lean/TritFormal/PoolRefines.lean",
+      "old": "  refine ⟨rfl, rfl, ?_⟩",
+      "new": "  refine ⟨rfl, rfl, rfl⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "trit-spec-clamp-pos-threshold",
+      "spec": "lean/TritFormal/Spec/TritSpec.lean",
+      "proof": "lean/TritFormal/TritRefines.lean",
+      "old": "def Tri.ofClamped (x : Int) : Tri :=\n  if x ≥ 1 then Tri.pos else if x ≤ -1 then Tri.neg else Tri.zero",
+      "new": "def Tri.ofClamped (x : Int) : Tri :=\n  if x ≥ 2 then Tri.pos else if x ≤ -1 then Tri.neg else Tri.zero",
+      "expect": "reject"
+    },
+    {
+      "name": "trit-proof-mul-comm-rfl",
+      "spec": "lean/TritFormal/Spec/TritSpec.lean",
+      "proof": "lean/TritFormal/TritRefines.lean",
+      "old": "theorem trit_mul_comm (a b : Tri) : Tri.mul a b = Tri.mul b a := by\n  cases a <;> cases b <;> decide",
+      "new": "theorem trit_mul_comm (a b : Tri) : Tri.mul a b = Tri.mul b a := by\n  rfl",
+      "expect": "reject"
+    },
+    {
+      "name": "quant-scale-empty-zero",
+      "spec": "lean/TritFormal/Spec/QuantScaleSpec.lean",
+      "proof": "lean/TritFormal/QuantScaleRefines.lean",
+      "old": "  if values = [] then\n    qOne\n  else",
+      "new": "  if values = [] then\n    ⟨0, 1⟩\n  else",
+      "expect": "reject"
+    },
+    {
+      "name": "quant-proof-invalid-rfl",
+      "spec": "lean/TritFormal/Spec/QuantScaleSpec.lean",
+      "proof": "lean/TritFormal/QuantScaleRefines.lean",
+      "old": "theorem quantizeSignModel_invalid (values : List Int) (scale : Q)\n    (h : scale.pos = false) :\n    quantizeSignModel values scale = .invalidScaleQ := by\n  simp [quantizeSignModel, h]",
+      "new": "theorem quantizeSignModel_invalid (values : List Int) (scale : Q)\n    (h : scale.pos = false) :\n    quantizeSignModel values scale = .invalidScaleQ := by\n  rfl",
+      "expect": "reject"
+    },
+    {
+      "name": "simd-spec-f16-exp-one-low",
+      "spec": "lean/TritFormal/Spec/SimdScalarSpec.lean",
+      "proof": "lean/TritFormal/SimdScalarRefines.lean",
+      "old": "  else if f16Exp h = 0x1F then",
+      "new": "  else if f16Exp h = 0x1E then",
+      "expect": "reject"
+    },
+    {
+      "name": "simd-proof-act-fields-swapped",
+      "spec": "lean/TritFormal/Spec/SimdScalarSpec.lean",
+      "proof": "lean/TritFormal/SimdScalarRefines.lean",
+      "old": "theorem simd_act_refines : ActQuantRefines := by\n  refine ⟨act_not_aligned_first, checkActModel_ok_iff, act_nonfinite_first,\n    act_output_lengths, act_block_cover⟩",
+      "new": "theorem simd_act_refines : ActQuantRefines := by\n  refine ⟨checkActModel_ok_iff, act_not_aligned_first, act_nonfinite_first,\n    act_output_lengths, act_block_cover⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "bench-spec-f16-underflow-boundary",
+      "spec": "lean/TritFormal/Spec/BenchSpec.lean",
+      "proof": "lean/TritFormal/BenchRefines.lean",
+      "old": "  if e ≤ 112 then",
+      "new": "  if e < 112 then",
+      "expect": "reject"
+    },
+    {
+      "name": "bench-proof-refines-fields-swapped",
+      "spec": "lean/TritFormal/Spec/BenchSpec.lean",
+      "proof": "lean/TritFormal/BenchRefines.lean",
+      "old": "⟨f16BitsSpec_proof, packQ4Spec_proof, ternaryWeightsSpec_proof, rotationSpec_proof⟩",
+      "new": "⟨packQ4Spec_proof, f16BitsSpec_proof, ternaryWeightsSpec_proof, rotationSpec_proof⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "interval-spec-finish-drops-widen",
+      "spec": "lean/TritFormal/Spec/IntervalSpec.lean",
+      "proof": "lean/TritFormal/IntervalRefines.lean",
+      "old": "  let lo' := lo - 1",
+      "new": "  let lo' := lo",
+      "expect": "reject"
+    },
+    {
+      "name": "interval-proof-refines-fields-swapped",
+      "spec": "lean/TritFormal/Spec/IntervalSpec.lean",
+      "proof": "lean/TritFormal/IntervalRefines.lean",
+      "old": "⟨coreSpec_proof, guardSpec_proof, setSpec_proof, widenBitsSpec_proof⟩",
+      "new": "⟨guardSpec_proof, coreSpec_proof, setSpec_proof, widenBitsSpec_proof⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "gemv-spec-auto-threshold-strict",
+      "spec": "lean/TritFormal/Spec/GemvSpec.lean",
+      "proof": "lean/TritFormal/GemvRefines.lean",
+      "old": "if rows ≥ autoLutRows ∧ threads ≤ autoLutMaxThreads then .lut else .mask",
+      "new": "if rows > autoLutRows ∧ threads ≤ autoLutMaxThreads then .lut else .mask",
+      "expect": "reject"
+    },
+    {
+      "name": "gemv-proof-refines-fields-swapped",
+      "spec": "lean/TritFormal/Spec/GemvSpec.lean",
+      "proof": "lean/TritFormal/GemvRefines.lean",
+      "old": "⟨constantsSpec_proof, dispatchSpec_proof, packingSpec_proof, splitSpec_proof⟩",
+      "new": "⟨constantsSpec_proof, packingSpec_proof, dispatchSpec_proof, splitSpec_proof⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "encoder-spec-new-clauses-off-by-one",
+      "spec": "lean/TritFormal/Spec/EncoderSpec.lean",
+      "proof": "lean/TritFormal/EncoderRefines.lean",
+      "old": "def encNew : EncState := { next := 1, clauses := 1, vars := [] }",
+      "new": "def encNew : EncState := { next := 1, clauses := 2, vars := [] }",
+      "expect": "reject"
+    },
+    {
+      "name": "encoder-proof-refines-fields-swapped",
+      "spec": "lean/TritFormal/Spec/EncoderSpec.lean",
+      "proof": "lean/TritFormal/EncoderRefines.lean",
+      "old": "⟨gateSpec_proof, countSpec_proof⟩",
+      "new": "⟨countSpec_proof, gateSpec_proof⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "symbolic-spec-satisfiable-x-positive",
+      "spec": "lean/TritFormal/Spec/SymbolicSpec.lean",
+      "proof": "lean/TritFormal/SymbolicRefines.lean",
+      "old": "def satisfiableClauses (n : Node) : List (List Lit) :=\n  [[lit n.t true], [lit n.x false]]",
+      "new": "def satisfiableClauses (n : Node) : List (List Lit) :=\n  [[lit n.t true], [lit n.x true]]",
+      "expect": "reject"
+    },
+    {
+      "name": "symbolic-proof-refines-fields-swapped",
+      "spec": "lean/TritFormal/Spec/SymbolicSpec.lean",
+      "proof": "lean/TritFormal/SymbolicRefines.lean",
+      "old": "⟨decodeSpec_proof, clauseSpec_proof, assumptionSpec_proof,\n    minimizeSpec_proof, fun _ _ _ _ => rfl⟩",
+      "new": "⟨clauseSpec_proof, decodeSpec_proof, assumptionSpec_proof,\n    minimizeSpec_proof, fun _ _ _ _ => rfl⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "frame-spec-trits-per-byte-five",
+      "spec": "lean/TritFormal/Spec/FrameSpec.lean",
+      "proof": "lean/TritFormal/FrameRefines.lean",
+      "old": "def tritsPerByte : Nat := 6",
+      "new": "def tritsPerByte : Nat := 5",
+      "expect": "reject"
+    },
+    {
+      "name": "frame-proof-refines-fields-swapped",
+      "spec": "lean/TritFormal/Spec/FrameSpec.lean",
+      "proof": "lean/TritFormal/FrameRefines.lean",
+      "old": "        decode_clean_blocks := decode_clean_blocks_proof bc code hcodec\n        decode_single_block := decode_single_block_proof bc code hcodec",
+      "new": "        decode_clean_blocks := decode_single_block_proof bc code hcodec\n        decode_single_block := decode_clean_blocks_proof bc code hcodec",
+      "expect": "reject"
+    },
+    {
+      "name": "pool-internals-spec-shard-chunk-plus-one",
+      "spec": "lean/TritFormal/Spec/PoolInternalsSpec.lean",
+      "proof": "lean/TritFormal/PoolInternalsRefines.lean",
+      "old": "def shardChunk (len n : Nat) : Nat := divCeil len n",
+      "new": "def shardChunk (len n : Nat) : Nat := divCeil len n + 1",
+      "expect": "reject"
+    },
+    {
+      "name": "pool-internals-proof-refines-fields-swapped",
+      "spec": "lean/TritFormal/Spec/PoolInternalsSpec.lean",
+      "proof": "lean/TritFormal/PoolInternalsRefines.lean",
+      "old": "⟨shard_refines, backoff_refines, nested_refines, deadlock_graph_refines,",
+      "new": "⟨shard_refines, nested_refines, backoff_refines, deadlock_graph_refines,",
+      "expect": "reject"
+    },
+    {
+      "name": "blockcodes-spec-hamming-new-r4-dropped",
+      "spec": "lean/TritFormal/Spec/BlockCodesSpec.lean",
+      "proof": "lean/TritFormal/BlockCodesRefines.lean",
+      "old": "if 3 ≤ r ∧ r ≤ 4 then some r else none",
+      "new": "if 3 ≤ r ∧ r ≤ 3 then some r else none",
+      "expect": "reject"
+    },
+    {
+      "name": "blockcodes-proof-refines-wrong-field",
+      "spec": "lean/TritFormal/Spec/BlockCodesSpec.lean",
+      "proof": "lean/TritFormal/BlockCodesRefines.lean",
+      "old": "exact addBit_digit_proof a1 a2 b1 b2 h1 h2",
+      "new": "exact addBit_valid_proof a1 a2 b1 b2 h1 h2",
+      "expect": "reject"
+    },
+    {
+      "name": "trit-mdd-spec-binary-unknown-allowed",
+      "spec": "lean/TritFormal/Spec/TritMDDPackSpec.lean",
+      "proof": "lean/TritFormal/TritMDDPackRefines.lean",
+      "old": "  | .binary, .Unknown => none",
+      "new": "  | .binary, .Unknown => some 2",
+      "expect": "reject"
+    },
+    {
+      "name": "mv-spec-drastic-residuum-defined",
+      "spec": "lean/TritFormal/Spec/MvChainSpec.lean",
+      "proof": "lean/TritFormal/MvChainRefines.lean",
+      "old": "  | .drastic, _, _, _ => none",
+      "new": "  | .drastic, _, _, _ => some 0",
+      "expect": "reject"
     }
   ]
 }

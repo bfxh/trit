@@ -1,0 +1,14 @@
+[package]
+name = "trit-jepa"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "最小 JEPA 潜空间预测实验：三值编码器/预测器、物理轨迹审计、trit-symbolic 守恒验算（实验层，不属于稳定 API）"
+publish = false
+
+[dependencies]
+trit-learn = { path = "../trit-learn" }
+trit-num = { path = "../trit-num" }
+trit-symbolic = { path = "../trit-symbolic" }

@@ -42,6 +42,10 @@ name = "wspace_diff"
 path = "tests/groups/wspace_diff.rs"
 
 [[test]]
+name = "wspace_resid"
+path = "tests/groups/wspace_resid.rs"
+
+[[test]]
 name = "wspace_plan"
 path = "tests/groups/wspace_plan.rs"
 

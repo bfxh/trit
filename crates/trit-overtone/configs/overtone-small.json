@@ -1,0 +1,11 @@
+{
+  "base_ch": 48,
+  "dim": 320,
+  "depth": 6,
+  "num_heads": 5,
+  "ffn_dim": 896,
+  "t_emb_dim": 256,
+  "in_channels": 4,
+  "time_window": null,
+  "arch": "small"
+}

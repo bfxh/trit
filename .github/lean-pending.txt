@@ -4,24 +4,21 @@
 # 本文件供 CI 的缺口 notice 与 `scripts/lean_scope.py --verify` 持续检查：
 # 新增未证明路径时逐行登记（每行一个路径；`#` 开头为注释；空文件表示无已知缺口）。
 
-# trit-ir / trit-ops / trit-sat 进入 proven 后暴露出的同入口未建模模块：
-# 这些模块没有 Lean 模型，证明域只认领已建模的 pack/simd/MASK_LUT、IR 入口、
-# oracle 证书接线与 trit-sat 的 cert 检查器。
-crates/trit-ir/src/skeleton.rs
-crates/trit-sat/src/encoder.rs
-crates/trit-sat/src/symbolic.rs
-crates/trit-ops/src/bench.rs
-crates/trit-ops/src/ecc_packed.rs
-crates/trit-ops/src/frame.rs
-crates/trit-ops/src/frame/**
-crates/trit-ops/src/gemv.rs
-crates/trit-ops/src/gf3.rs
-crates/trit-ops/src/golay.rs
-crates/trit-ops/src/interval.rs
-crates/trit-ops/src/pool.rs
-crates/trit-ops/src/pool/**
-crates/trit-ops/src/quant.rs
-crates/trit-ops/src/quant/**
-crates/trit-ops/src/shape.rs
-crates/trit-ops/src/trit.rs
-crates/trit-ops/src/simd/**
+# trit-ops 的 ecc_packed / gf3 / golay / golay_syn 已纳入 lean-scope.txt 并由
+# BlockCodesRefines 覆盖。
+#
+
+# trit-mdd：以下模块尚无 Lean 模型，改动只跑向量对齐，不跑证明。
+# 它们的数学内容（多项式 / 有理函数 / 证书 / 真值表）尚未形式化。
+crates/trit-mdd/src/cert.rs
+crates/trit-mdd/src/expr.rs
+crates/trit-mdd/src/expr2.rs
+crates/trit-mdd/src/gf2.rs
+crates/trit-mdd/src/intexpr.rs
+crates/trit-mdd/src/modpoly.rs
+crates/trit-mdd/src/multipoly.rs
+crates/trit-mdd/src/ratfunc.rs
+crates/trit-mdd/src/residue.rs
+crates/trit-mdd/src/table.rs
+crates/trit-mdd/src/term.rs
+crates/trit-mdd/src/witness.rs

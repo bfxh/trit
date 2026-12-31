@@ -1,0 +1,24 @@
+[package]
+name = "trit-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "确定性保留式 UI、混合进制实例流与 CPU/WGSL 渲染实验层"
+publish = false
+
+[features]
+default = []
+gpu = ["dep:wgpu"]
+
+[dependencies]
+wgpu = { version = "30", optional = true }
+
+[dev-dependencies]
+pollster = "0.4"
+naga = { version = "30", features = ["wgsl-in"] }
+
+[[example]]
+name = "gpu_check"
+required-features = ["gpu"]
