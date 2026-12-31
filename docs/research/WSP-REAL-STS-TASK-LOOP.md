@@ -3332,3 +3332,130 @@ Classification 英文短文本二分类测试集上；AP 为按分数降序的 r
 （weighted bootstrap，seed 1912；tse2015 20,000 次、其余 2,000 次），未做多重
 比较校正；冻结阈值只作描述性 accuracy / F1；SprintDuplicateQuestions 仅 1%
 positive，AP 对头部排序敏感；无法审计预训练语料是否见过这些文本；不外推部署。
+
+## 36. 学习式行 scale 修补全模型三值化零样本损失（L6，预注册，探索性）
+
+§35 在真正未触碰的 MTEB Pair Classification 三集上确认了 §32.1 全模型 row-absmean
+三值化 `all` 组态的排序损失（tse2015 AP 0.6786→0.6218，urlcorpus 0.8470→0.8029，
+sprint 0.9455→0.8079），且 0.50–0.95 网格 oracle 下 f32 仍三集最优，说明该损失不是
+工作点问题；§32.3 / §34.2 / §35.2 边界均写明「未训练 row scale」。本节只把 §32.1
+`all` 组态的 36 个 encoder Linear 的每行 scale 从固定行 absmean 改为可训练（trit
+符号与零位仍固定为 §32.1 的 `all` 矩阵，其余权重 f32 不动），检验低参数量校准能
+回收多少零样本损失。协议在运行任何训练与评估之前写入。
+
+- **参数化**：对每个 encoder Linear（6 层 × Q/K/V/O、FFN intermediate、FFN
+  output 共 36 个），trit 符号矩阵 T 由 §32.1 的 row-absmean 三值化给出并冻结；
+  行 scale `s_k = s0_k · exp(θ_k)`，`s0_k` 为原行 absmean，`θ_k ∈ R^{out_k}` 初始 0
+  （共 20,736 个标量）。θ=0 即 §32.1 零样本 `all`：已核对 STS-B train 5,749 对
+  wrong@0.93 = 1159 与 §32.1 一致。
+- **训练数据**：STS-B train 同一份 payload（`exp_real_joint_qkvo/layer3_tokens_sts_train.pt`
+  的 sentences / pairs，10,566 句、5,749 对、positive 1,406）；全 6 层真实前向从
+  token 开始（tokenizer max_length=128），mask mean pooling + L2 normalize，句对
+  余弦。
+- **目标**：`MSE(cos, score/5)`（sentence-transformers CosineSimilarityLoss 口径；
+  不是 §31/§32.2 的 pair margin logistic）。
+- **优化**：AdamW，lr 0.01，weight decay 0.0，100 步，每步 128 对（16 个 8 对
+  micro-batch 梯度累积），10 seeds（§29 起沿用的 SEEDS）。
+- **评估（零样本，不重训、不重选数据）**：§35 的 Pair Classification 三集
+  （tse2015 主集 / urlcorpus 重复集 / sprint 探索集）报阈值无关 AP 与 ROC-AUC，
+  冻结 0.93 阈值 accuracy/F1 与 0.50–0.95 网格 oracle 只作事后描述；§34 的
+  STS17/STS22/BIOSSES 报 Pearson / Spearman，及冻结 0.93 wrong 与每 seed 在
+  STS-B train 0.50–0.95 网格按最小 train wrong（平手取最接近 0.80 再取低）选出的
+  train 阈值 wrong（描述性）。对照为 §35 / §34 已有的 f32 与 all 零样本结果
+  （cos 数组直接复用，不重算）。
+- **主终点（确认性）**：tse2015 上 `ΔAP_rec = AP(all + 学习行 scale) − AP(all 零样本)`
+  的 10 seed 均值；seed-level bootstrap 95% CI（10,000 次）与 exact sign test；
+  成功判据：均值 > 0 且 CI 下界 > 0。另报与 f32 的剩余差距及
+  `gap_closed = mean ΔAP_rec / (AP(f32) − AP(all))`（描述回收比例）。
+- **次要终点**：urlcorpus / sprint 的 ΔAP_rec（同法）；三集 ROC-AUC 差；STS17 /
+  STS22 / BIOSSES 的 Pearson / Spearman（阈值无关）与 wrong 的 seed 均值及对
+  all / f32 差；学习后 scale 相对 s0 的分布（|θ| 均值 / 最大、exp(θ) 范围）。
+- **复算命令**：`python3 scripts/sts_real_rowscale_learned.py train`、`evaluate`、
+  `summarize`。
+
+### 36.1 结果（L6，零样本，学习式行 scale）
+
+- **训练（10 seeds 全部完成，STS-B train 5,749 对、20,736 标量、100 步）**：MSE 从
+  0.1136–0.1329 降到 0.0215–0.0268；|θ| 均值 0.1984–0.2011、最大 0.7356–0.8261，
+  scale 比 exp(θ) ∈ [0.533, 2.284]（每 seed 447–475 s）。θ=0 即 §32.1 `all` 零样本
+  已由 §36 协议核对。
+- **主终点（预注册，tse2015，学习行 scale vs all 零样本）**：`ΔAP_rec` = **−0.0036**
+  （0.6218→0.6183，seed SD 0.0029，范围 0.6128–0.6227；95% seed bootstrap CI
+  [−0.0053, −0.0019]，exact sign test p = 0.0215，1/10 seed 改善、9/10 退化）。
+  均值 < 0 且 CI 上界 < 0：**未达到预注册成功判据**，呈小幅但一致的退化；
+  gap_closed = −0.06（f32 仍 0.6786，学习后还差 0.0603）。
+- **主集 `tse2015`（16,777 对，3,790 正，22.6%）**：
+
+| 组态 | 阈值 | AP | ROC-AUC | acc | F1 | oracle best acc | oracle best F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| f32 | 0.87 | 0.6786 | 0.8653 | 0.8001 | 0.2276 | 0.8411@0.76 | 0.6401@0.70 |
+| all 零样本 | 0.93 | 0.6218 | 0.8185 | 0.7807 | 0.0612 | 0.8263@0.82 | 0.5855@0.79 |
+| all+学习行 scale | 0.93（冻结） | 0.6183±0.0029 | 0.8251±0.0019 | 0.7768 | 0.0244 | 0.8241 | 0.5935 |
+
+  ΔROC-AUC(all→学习) +0.0066（CI [0.0055, 0.0077]）显著为正，但 AP 反向略降——全局
+  排序变好、靠头部的正例排名略差；ROC-AUC 距 f32 还差 0.0402。学习后每 seed 在
+  STS-B train 网格选出的阈值 0.82–0.83（acc/F1 均按冻结 0.93 报，与 §35 同口径；
+  oracle 为 10 seed 各自网格最优的均值）。
+- **次要终点 `urlcorpus` / `sprint`**：
+
+| 集 | 组态 | AP | ROC-AUC | acc@0.93 | F1@0.93 | oracle best acc | oracle best F1 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| urlcorpus | all 零样本 | 0.8029 | 0.9090 | 0.7856 | 0.2651 | 0.8638@0.78 | 0.7207@0.76 |
+| urlcorpus | all+学习 scale | 0.8296±0.0006 | 0.9278±0.0003 | 0.7668 | 0.1406 | 0.8747 | 0.7503 |
+| urlcorpus | f32（对照） | 0.8470 | 0.9381 | 0.8094 | 0.4023 | 0.8824@0.66 | 0.7653@0.63 |
+| sprint | all 零样本 | 0.8079 | 0.9875 | 0.9916 | 0.2619 | 0.9954@0.82 | 0.7516@0.82 |
+| sprint | all+学习 scale | 0.9234±0.0016 | 0.9953±0.0001 | 0.9912 | 0.2028 | 0.9972 | 0.8575 |
+| sprint | f32（对照） | 0.9455 | 0.9977 | 0.9950 | 0.6667 | 0.9978@0.72 | 0.8881@0.71 |
+
+  urlcorpus `ΔAP_rec` = +0.0268（CI [0.0265, 0.0271]，p = 0.0020，10/10 改善，
+  gap_closed = 0.61，距 f32 还差 0.0174），ΔROC-AUC +0.0188（CI [0.0186, 0.0189]，
+  距 f32 0.0103）；sprint `ΔAP_rec` = +0.1155（CI [0.1146, 0.1165]，p = 0.0020，
+  10/10 改善，gap_closed = 0.84，距 f32 0.0221），ΔROC-AUC +0.0078（CI [0.0078,
+  0.0079]，距 f32 0.0024）。
+- **冻结 0.93 工作点（描述性）**：学习后 cos 分布整体下移（三集 cos 均值 tse 0.4969 /
+  url 0.3479 / sprint 0.1552；all 零样本 0.7242 / 0.6810 / 0.5763；f32 0.5957 /
+  0.4576 / 0.1780），冻结 0.93 下三集 acc/F1 均低于 all 零样本（tse 0.7768/0.0244 vs
+  0.7807/0.0612；url 0.7668/0.1406 vs 0.7856/0.2651；sprint 0.9912/0.2028 vs
+  0.9916/0.2619），属阈值失配；oracle 网格下学习后 urlcorpus / sprint 的 best
+  acc 与 F1 均高于 all（tse2015 best acc 0.8241 略低于 all 0.8263、best F1 0.5935
+  略高于 all 0.5855），三集仍均低于 f32。
+- **STS17 / STS22 / BIOSSES（零样本 Pearson / Spearman / train 校准阈值 wrong，
+  10 seed 均值）**：
+
+| 集 | 指标 | all 零样本 | 学习 scale | f32 | 回收比例 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| STS17（250 对） | Pearson | 0.7795 | 0.8385±0.0019 | 0.8802 | 0.59 |
+| | Spearman | 0.8182 | 0.8356 | 0.8759 | 0.30 |
+| | wrong | 25@0.93 | 19.9@0.826 | 18@0.87 | — |
+| STS22（197 对） | Pearson | 0.3975 | 0.5425±0.0047 | 0.6721 | 0.53 |
+| | Spearman | 0.5671 | 0.6053 | 0.6558 | 0.43 |
+| | wrong | 51@0.93 | 50.6@0.826 | 65@0.87 | — |
+| BIOSSES（100 对） | Pearson | 0.6227 | 0.7540±0.0048 | 0.8442 | 0.59 |
+| | Spearman | 0.5872 | 0.7390 | 0.8164 | 0.66 |
+| | wrong | 5@0.93 | 4.0@0.826 | 4@0.87 | — |
+
+  STS 三集 Pearson 全部显著提升（all − 学习 = −0.0590 / −0.1450 / −0.1314，CI 均
+  不含 0，sign p = 0.0020，10/10 seed 同向）；Spearman 同向（all − 学习 −0.0174 /
+  −0.0382 / −0.1518）；train 校准阈值（每 seed 0.82–0.83）下 balanced accuracy
+  0.8651 / 0.6681 / 0.6000（all 0.7931 / 0.6958 / 0.5000，f32 0.8099 / 0.5689 /
+  0.6947）；冻结 0.93 下 wrong 29.7 / 72.0 / 5.0，高于 all 零样本的 25 / 51 / 5，
+  同样是 cos 下移的阈值失配。
+- **结论**：预注册主终点未达（tse2015 AP −0.0036，9/10 seed 退化）。学习式行 scale
+  不是全面回收：urlcorpus / sprint 的 AP 回收 61% / 84%，STS 三集 Pearson 回收
+  53–59%（全部 10/10 seed 同向显著）；但主集 tse2015 上 ROC-AUC 改善（+0.0066）
+  而 AP 反向略降，学习后的三值模型在 AP / Pearson / Spearman 上仍全部低于 f32。
+
+### 36.2 边界
+
+只测 `all-MiniLM-L6-v2` 的 §32.1 `all` 组态（trit 符号与零位冻结，只放开 36 个
+encoder Linear 的 20,736 个行 scale 标量；无列 scale、无 bias、无 trit 翻转）；
+只在 STS-B train 上用 `MSE(cos, score/5)` 训练 100 步（AdamW lr 0.01、batch 128 对、
+无 early stopping、无 margin logistic / 分类损失等其他目标、无超参搜索），10 seeds；
+评估为零样本（测试集未参与训练或选择），AP 为 rank 版；主终点未达，结论只说明
+该目标下的学习式行 scale 不能回收 tse2015 AP，不外推到其他训练目标（如 pair
+margin / AP 代理损失）或全模型端到端训练；学习后 cos 分布整体下移（均值 0.50 /
+0.35 / 0.16，接近 f32），冻结 0.93 阈值不再匹配，hard acc/F1 与 wrong 只作描述，
+跨模型比较以阈值无关 AP / ROC-AUC / Pearson / Spearman 为主；seed bootstrap 只
+重采样 10 个训练 seed 的评估结果（训练 seed 间方差），CI 窄不代表数据抽样不确定性；
+STS 三集样本小（250 / 197 / 100 对，BIOSSES 仅 5 个 positive），wrong 粒度粗；
+无法审计预训练语料是否见过这些文本；不外推部署。
