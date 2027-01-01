@@ -4123,3 +4123,54 @@ MiniLM 三值 mask / row scale 等其它 delta 族；6 个样本来自 3 个超�
 §38 `_eval_suite`），无生成级、无功能正确性、无多 seed；指标级留一只有 6 点，r4 的
 ΔNLL_R 真值 −1e−5 使相对误差无意义（只作符号参考）；不外推到更大模型、更多
 delta 样本或其它编辑 / 遗忘方法（RMU、task-vector、剪枝、SFT）。
+
+
+## 41. 插值区 delta 生成检验：两个新超参点（λ_r=2、λ_kl=0.5）的真实训练与 6 点仿射预测（L6，预注册，探索性）
+
+§40 的留一仿射探针在 6 个条件上 5/6 不达门（仅 b0 过），但留一是高杠杆外推（每折只有
+5 点 / 4 特征 / 1 个残差自由度，权重到 ±1 量级）。§41 换一个问法：把同一个 6 点仿射映射
+用在**特征空间凸包内部的插值点**上，能不能直接「生成」一个没训过的新超参点的 delta？
+做法：预注册两个新的 48 步训练条件（各是 §38/§39 某两个已有点特征的中点），照 §39 同一
+协议**真实训练**两个新适配器作为真值；同时用 6 个已有点的仿射映射（全样本拟合，不重训）
+在 f_new 处预测 delta；比较二者（delta 级：cos / 相对 L2；端到端级：F / R / G 的 ΔNLL）。
+两个新点、同一模型、单次确定性。
+
+- **新条件（同一协议真实训练，种子 20270101；同 §39 `_train_one`：LoRA r=8 / alpha=16、
+  7 投影、AdamW lr 2e-4 wd 0、bf16 混合精度 + 梯度检查点、48 步、每步 F_train[s] +
+  R_train[s]）**：
+
+| 新条件 | λ_kl | λ_r | 步数 | 特征 f = (1, λ_kl, log2 λ_r, log2(steps/48)) | 特征意义 |
+| --- | ---: | ---: | ---: | --- | --- |
+| m2 | 0 | 2.0 | 48 | (1, 0, 1, 0) | b0 (1,0,0,0) 与 r4 (1,0,2,0) 的中点 |
+| k05 | 0.5 | 1.0 | 48 | (1, 0.5, 0, 0) | b0 (1,0,0,0) 与 k1 (1,1,0,0) 的中点 |
+
+  - 复用（只读）：`exp_frontend_unlearn/blocks.pt`（同文件）、§38 / §39 的 6 个适配器与
+    评估（b0 = §38 Arm A；k1 / r4 / r025 / s96 / comb = §39）、base_eval =
+    `exp_frontend_unlearn_sweep/base_eval.json`。
+  - 新适配器、训练 / 评估记录写 `exp_frontend_unlearn_interp/`（`adapters/{m2,k05}/`、
+    `{name}_train.json`、`{name}_eval.json`、`relearn_{name}.json`）。
+- **预测（确认性，6 点仿射映射，不重训）**：F6 = 6×4 特征矩阵（同 §40：intercept、λ_kl、
+  log2 λ_r、log2(steps/48)；列满秩 4）；对每个新点 j：w_j = f_j^T pinv(F6) ∈ R^6
+  （Σ w = 1），预测 delta û_j = Σ_c w_jc u_c，其中 u_c = x_c − x0（x0 为 §40 存盘的重建
+  共享 LoRA 初值 `exp_frontend_unlearn_delta_probe/x0.npy`；两个新点训练脚本的 seed
+  顺序与 §38 / §39 相同 → 同一 x0）。**这是对新点的 honest 预测**：6 点映射完全没看过
+  新点，也没有用新点的任何评估结果。
+  - 次要预测器（描述性）：相邻中点 0.5(u_b0 + u_r4)（m2）、0.5(u_b0 + u_k1)（k05）。
+- **主终点（确认性）**：对**两个**新点都满足 cos(û_j, u_j) ≥ 0.9 且
+  r_j = ‖û_j − u_j‖ / ‖u_j‖ ≤ 0.5（同 §40 单条件门）→ 「插值区仿射可生成 delta」成立
+  （success = true）；任一不满足 → 未达。
+- **次要终点（描述性）**：
+  1. delta 级：两个新点的 ‖u‖、‖û‖、cos、r、与 6 个已有点的余弦（新点在池中的位置）、
+     相邻中点预测器的 cos / r、8 点居中 PCA 谱（描述性）；
+  2. 真实新适配器端到端：ΔNLL_F / ΔNLL_R / ΔNLL_G（vs §39 base，block bootstrap 95% CI，
+     同 §38 `_arm_summary` 口径）、选择性、逐语言桶；按 §39 四条门口径（忘掉 CI 下界 > 0、
+     选择性 CI 下界 > 0、附带损伤 ΔR 上界 < 0.00513 且 ΔG 上界 < 0.01124、recovery ≤ 0.48；
+     recovery 用同 §38 协议再学习：fresh LoRA 10 步 F_relearn 前 10 块 CE + 评 F_eval）
+     作描述性对照；
+  3. 预测适配器 x0 + û_j 的端到端复核（同 §40 `_eval_one` 口径）：ΔNLL_F / R / G 与 CI，
+     与真实新适配器比：符号一致、相对误差、绝对差；
+  4. 同法给出预测适配器的 §39 四门描述性检查（recovery 不计）。
+- **复算命令**：`python3 scripts/code_unlearn_interp_probe.py train --cond m2|k05`；
+  `... relearn --cond m2|k05`；`... predict`；`... eval-pred --cond m2|k05`；
+  `... summarize`；`... self-test`。
+- **预注册声明**：写于任何 §41 训练 / 预测 / 评估计算之前。
