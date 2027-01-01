@@ -84,6 +84,7 @@
  "script/cite_check.py": 1,
  "script/claims_audit.py": 1,
  "script/claims_evidence.py": 1,
+ "script/code_unlearn_delta_probe.py": 1,
  "script/code_unlearn_frontend.py": 1,
  "script/code_unlearn_frontend_sweep.py": 1,
  "script/crypto_scan.py": 1,
