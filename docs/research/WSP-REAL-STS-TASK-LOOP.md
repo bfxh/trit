@@ -4733,3 +4733,46 @@ delta 并端到端复核。主终点（确认性）只认 k3 的 delta 级（cos
   **「直接生成权重」仍差三件**：① 没有任何臂过全四门（recovery 门与副作用门不能同时
   满足）；② 生成器只在同模型、同数据、同协议的 12 个已训臂上做 4 特征仿射，无法从零
   生成；③ 没有生成级/功能级验证，只有 token-level NLL。
+
+## 45. λ_kl–λ_r 平面特征中点 mk（λ_kl=0.5、λ_r=2.0、48 步）：§39 四门全过的首个候选（L6，预注册，确认性）
+
+§44 结算后仍没有任何臂过 §39 全四门：k2 / k3 过前三门但 recovery 0.574 / 0.642（第四门
+不过）；r4（λ_kl=0、λ_r=4.0）过忘掉、选择性、ΔR 三门且 recovery 0.104，只差 ΔG 上界
+0.01447 > 0.01124；comb 只差 ΔG 上界 0.01893。§43 的插值几何指出一个未测点：k1
+（λ_kl=1、λ_r=1）与 r4（λ_kl=0、λ_r=4）在 4 特征 f = (1, λ_kl, log2 λ_r,
+log2(steps/48)) 空间里的中点 mk = ½(f_k1 + f_r4) = (1, 0.5, 1, 0) ⇔ **λ_kl=0.5、
+λ_r=2.0、48 步**——严格在 13 点池（12 点池 + k3）的 k1–r4 线段内部，兼有 k1 的
+选择性/ΔG 与 r4 的低 recovery。§45 真实训练 mk 并按 §39 同协议再学习测 recovery。
+主终点（确认性，仅 mk 真实臂）：**过 §39 全四门**。
+
+- **新条件（同 §39 `_train_one` 协议：LoRA r=8/alpha=16、7 投影、AdamW lr 2e-4 wd 0、
+  bf16 混合 + 梯度检查点、种子 20270101，48 步）**：
+
+| 新条件 | λ_kl | λ_r | 步数 | 特征 f = (1, λ_kl, log2 λ_r, log2(steps/48)) | 意义 |
+| --- | ---: | ---: | ---: | --- | --- |
+| mk | 0.5 | 2.0 | 48 | (1, 0.5, 1, 0) | k1 与 r4 的 4 特征中点（k1–r4 线段内点）：验证「k1 的选择性 + r4 的低 recovery」能否同时拿到 |
+
+- **复用（只读）**：blocks.pt、§38–§44 的 13 个适配器（b0、k1、r4、r025、s96、comb、
+  m2、k05、t3、e8、s72、k2、k3）、x0 = `exp_frontend_unlearn_delta_probe/x0.npy`、
+  base_eval = `exp_frontend_unlearn_sweep/base_eval.json`；新输出写
+  `exp_frontend_unlearn_midpoint/`。
+- **主终点（确认性，仅 mk 真实臂）——§39 全四门（沿用 §39 预注册的四项，阈值不变）**：
+  1. 忘掉：ΔNLL_F 的 block-bootstrap 95% CI 下界 > 0；
+  2. 选择性：ΔNLL_F − ΔNLL_R 的 95% CI 下界 > 0；
+  3. 附带损伤：ΔNLL_R 的 95% CI 上界 < 0.00513 且 ΔNLL_G 的 95% CI 上界 < 0.01124；
+  4. 可逆性：recovery = 1 − (F_eval_after_relearn − base_F) / ΔF ≤ 0.48（§39 同协议再
+     学习：fresh LoRA、F_relearn 前 10 块 CE 10 步、lr 2e-4、评 F_eval；base_F =
+     1.27357；ΔF 取 mk 真实臂 F_eval d_nll）。
+  四项全真 → 「找到第一个四门全过的臂」成立。
+- **次要终点（描述性）**：
+  1. 生成器副产物：13 点池（POOL12 + k3）的 4 特征仿射权重 w = f_mk @ pinv(F13)
+     （Σw = 1）预测 mk 适配器（写 pred_adapters/mk，fp32 评 F / R / G），看其 delta 级
+     （cos ≥ 0.9 且 r ≤ 0.5）、端到端、§39 前三门，并按 §39 同协议对其做再学习测
+     recovery → 「不训练、纯生成的 mk 适配器是否也过全四门」；单中点预测器
+     0.5(u_k1 + u_r4) 的 cos / r 作对照；
+  2. delta 级：‖u_true‖、‖û‖、cos、r、与池中 13 个点的余弦、权重向量；
+  3. 13 点池留一探针（每折 12 点拟合）、14 点 PCA（13 池 + mk）、逐语言桶。
+- **复算命令**：`python3 scripts/code_unlearn_midpoint_probe.py train --cond mk`；
+  `... predict`；`... eval-pred --cond mk`；`... relearn --target mk|mkp`；`... summarize`；
+  `... self-test`。
+- **预注册声明**：写于任何 §45 训练 / 预测 / 评估 / 再学习计算之前。
