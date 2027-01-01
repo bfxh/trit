@@ -15895,6 +15895,10 @@
       "lines": 347
     },
     {
+      "file": "scripts/code_unlearn_interp_generalize.py",
+      "lines": 341
+    },
+    {
       "file": "scripts/code_unlearn_frontend.py",
       "lines": 796
     },
