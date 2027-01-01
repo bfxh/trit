@@ -27,6 +27,7 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
 import gc
 import json
 import math
@@ -109,6 +110,11 @@ def _protocol_spec() -> dict:
         "secondary_endpoints": "arm_a / arm_b / control / heal dNLL_F, dNLL_R, dNLL_G, PPL ratios, per-language split, "
         "selectivity dNLL_F - dNLL_R, relearn recovery on F_eval; all descriptive",
         "bootstrap": f"block-level resampling (10000 draws, seed {SEED}) on per-block NLL means",
+        "amendment": "2027-01-01, before any training output existed: fp32 weights + gradient checkpointing + LoRA "
+        "training hit the 4GB cgroup OOM at ~3.65GB (first arm-a launch killed); training (arm A, heal, relearn) "
+        "switched to bf16 weights + torch.autocast('cpu', bfloat16) forward with fp32 LoRA params/grads and fp32 loss; "
+        "pi_ref for arm A recomputed with the same bf16 forward (ref_F_train_bf16.npy); all eval stays fp32 base + fp32 adapter. "
+        "No endpoint, data, step count, lr, or loss change.",
         "note": "pre-registered before any §38 training or evaluation inference",
     }
 
@@ -227,13 +233,32 @@ def _load_blocks(args) -> dict:
 # ---------------------------------------------------------------- model / eval
 
 
-def _load_base(args):
+def _load_base(args, dtype=torch.float32):
     from transformers import AutoModelForCausalLM
 
     torch.set_num_threads(THREADS)
-    model = AutoModelForCausalLM.from_pretrained(str(args.model_dir), dtype=torch.float32)
+    model = AutoModelForCausalLM.from_pretrained(str(args.model_dir), dtype=dtype)
     model.eval()
     return model
+
+
+def _trim() -> None:
+    gc.collect()
+    ctypes.CDLL("libc.so.6").malloc_trim(0)
+
+
+def _fp32_model_with(args, adapters=(), rows=None):
+    from peft import PeftModel
+
+    m = _load_base(args)
+    if rows is not None:
+        _apply_rows(m, rows)
+    for i, ad in enumerate(adapters):
+        m = PeftModel.from_pretrained(m, str(ad))
+        if i < len(adapters) - 1:
+            m = m.merge_and_unload()
+    m.eval()
+    return m
 
 
 def _seq_logprob_sum(logits: torch.Tensor, ids: torch.Tensor, chunk: int = 32) -> torch.Tensor:
@@ -318,24 +343,34 @@ def _arm_a(args) -> None:
     from peft import get_peft_model
 
     blocks = _load_blocks(args)
-    ref = np.load(args.out_dir / "ref_F_train.npy")
-    s_ref = torch.tensor([-float(v) * (BLOCK - 1) for v in ref], dtype=torch.float32)
+    ids_f = blocks["F_train"]["ids"]
+    ids_r = blocks["R_train"]["ids"]
     torch.manual_seed(SEED)
-    model = _load_base(args)
+    model = _load_base(args, torch.bfloat16)
     model = get_peft_model(model, _lora_cfg())
+    model.eval()
+    ref_vals = []
+    with torch.no_grad():
+        for i in range(ARM_A_STEPS):
+            ids = ids_f[i:i + 1].long()
+            with torch.autocast("cpu", dtype=torch.bfloat16):
+                logits = model(input_ids=ids, use_cache=False).logits
+            ref_vals.append(float(_seq_logprob_sum(logits, ids).item()))
+            del logits
+    np.save(args.out_dir / "ref_F_train_bf16.npy", np.asarray(ref_vals, dtype=np.float32))
+    s_ref = torch.tensor(ref_vals, dtype=torch.float32)
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model.train()
     params = [p for p in model.parameters() if p.requires_grad]
     n_train = int(sum(p.numel() for p in params))
     opt = torch.optim.AdamW(params, lr=ARM_A_LR, weight_decay=0.0)
-    ids_f = blocks["F_train"]["ids"]
-    ids_r = blocks["R_train"]["ids"]
     hist = []
     started = time.time()
     for step in range(ARM_A_STEPS):
         opt.zero_grad(set_to_none=True)
         ids = ids_f[step:step + 1].long()
-        logits = model(input_ids=ids, use_cache=False).logits
+        with torch.autocast("cpu", dtype=torch.bfloat16):
+            logits = model(input_ids=ids, use_cache=False).logits
         s_theta = _seq_logprob_sum(logits, ids)
         del logits
         delta = s_theta - s_ref[step]
@@ -347,7 +382,8 @@ def _arm_a(args) -> None:
         loss_npo.backward()
         del loss_npo
         idsr = ids_r[step:step + 1].long()
-        logits_r = model(input_ids=idsr, use_cache=False).logits
+        with torch.autocast("cpu", dtype=torch.bfloat16):
+            logits_r = model(input_ids=idsr, use_cache=False).logits
         nll_r = -_seq_logprob_sum(logits_r, idsr)
         del logits_r
         (LAMBDA_RETAIN * nll_r).backward()
@@ -368,6 +404,7 @@ def _arm_a(args) -> None:
     report = {
         "trainable_params": n_train, "steps": ARM_A_STEPS, "lr": ARM_A_LR, "lora": {"r": LORA_R, "alpha": LORA_ALPHA},
         "npo_beta": NPO_BETA, "lambda_retain": LAMBDA_RETAIN,
+        "train_precision": "bf16 weights + torch.autocast('cpu', bfloat16) forward; fp32 LoRA params/grads; fp32 loss; eval fp32",
         "npo_mean_first5": statistics.mean(h["npo"] for h in hist[:5]),
         "npo_mean_last5": statistics.mean(h["npo"] for h in hist[-5:]),
         "nll_f_last5": statistics.mean(h["nll_f"] for h in hist[-5:]),
@@ -376,8 +413,10 @@ def _arm_a(args) -> None:
         "elapsed_sec": time.time() - started, "history": hist,
     }
     _write_json(args.out_dir / "arm_a_train.json", report)
-    model.eval()
-    ev = _eval_suite(model, blocks, ["F_eval", "R_eval", "G_eval"])
+    del model, opt, params
+    _trim()
+    ev_model = _fp32_model_with(args, adapters=[adapter_dir])
+    ev = _eval_suite(ev_model, blocks, ["F_eval", "R_eval", "G_eval"])
     _write_json(args.out_dir / "arm_a_eval.json", ev)
     print("arm-a ok", flush=True)
 
@@ -494,7 +533,7 @@ def _heal(args) -> None:
     blocks = _load_blocks(args)
     rows = json.loads((args.out_dir / "arm_b_rows.json").read_text(encoding="utf-8"))
     torch.manual_seed(SEED)
-    model = _load_base(args)
+    model = _load_base(args, torch.bfloat16)
     _apply_rows(model, rows)
     model = get_peft_model(model, _lora_cfg())
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
@@ -507,20 +546,24 @@ def _heal(args) -> None:
     for step in range(HEAL_STEPS):
         opt.zero_grad(set_to_none=True)
         ids = ids_r[step:step + 1].long()
-        logits = model(input_ids=ids, use_cache=False).logits
+        with torch.autocast("cpu", dtype=torch.bfloat16):
+            logits = model(input_ids=ids, use_cache=False).logits
         loss = -_seq_logprob_sum(logits, ids) / (BLOCK - 1)
         del logits
         loss.backward()
         opt.step()
-        losses.append(float(loss.item()))
+        losses.append(float(loss.detach()))
         print(f"heal step {step}: nll_r={losses[-1]:.4f}", flush=True)
-    model.save_pretrained(str(args.out_dir / "heal_adapter"))
+    adapter_dir = args.out_dir / "heal_adapter"
+    model.save_pretrained(str(adapter_dir))
     _write_json(args.out_dir / "heal_train.json", {
         "steps": HEAL_STEPS, "lr": HEAL_LR, "nll_r_first": losses[0], "nll_r_last": losses[-1],
         "elapsed_sec": time.time() - started,
     })
-    model.eval()
-    ev = _eval_suite(model, blocks, ["F_eval", "R_eval", "G_eval"])
+    del model, opt, params
+    _trim()
+    ev_model = _fp32_model_with(args, adapters=[adapter_dir], rows=rows)
+    ev = _eval_suite(ev_model, blocks, ["F_eval", "R_eval", "G_eval"])
     _write_json(args.out_dir / "heal_eval.json", ev)
     print("heal ok", flush=True)
 
@@ -531,7 +574,7 @@ def _heal(args) -> None:
 def _relearn_source(args, src: str):
     from peft import PeftModel, get_peft_model
 
-    base = _load_base(args)
+    base = _load_base(args, torch.bfloat16)
     if src == "arm_a":
         m = PeftModel.from_pretrained(base, str(args.out_dir / "arm_a_adapter"))
         base = m.merge_and_unload()
@@ -545,6 +588,7 @@ def _relearn_source(args, src: str):
 def _relearn(args) -> None:
     blocks = _load_blocks(args)
     ids_f = blocks["F_relearn"]["ids"]
+    rows = json.loads((args.out_dir / "arm_b_rows.json").read_text(encoding="utf-8"))
     for src in ["base", "arm_a", "arm_b"]:
         model = _relearn_source(args, src)
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
@@ -556,22 +600,32 @@ def _relearn(args) -> None:
         for step in range(RELEARN_STEPS):
             opt.zero_grad(set_to_none=True)
             ids = ids_f[step:step + 1].long()
-            logits = model(input_ids=ids, use_cache=False).logits
+            with torch.autocast("cpu", dtype=torch.bfloat16):
+                logits = model(input_ids=ids, use_cache=False).logits
             loss = -_seq_logprob_sum(logits, ids) / (BLOCK - 1)
             del logits
             loss.backward()
             opt.step()
-            losses.append(float(loss.item()))
-        model.eval()
-        ev = _eval_suite(model, blocks, ["F_eval"])
+            losses.append(float(loss.detach()))
+        radapter = args.out_dir / f"relearn_{src}_adapter"
+        model.save_pretrained(str(radapter))
+        del model, opt, params
+        _trim()
+        if src == "base":
+            ev_model = _fp32_model_with(args, adapters=[radapter])
+        elif src == "arm_a":
+            ev_model = _fp32_model_with(args, adapters=[args.out_dir / "arm_a_adapter", radapter])
+        else:
+            ev_model = _fp32_model_with(args, adapters=[radapter], rows=rows)
+        ev = _eval_suite(ev_model, blocks, ["F_eval"])
         _write_json(args.out_dir / f"relearn_{src}.json", {
             "source": src, "steps": RELEARN_STEPS, "lr": RELEARN_LR,
             "train_loss_first": losses[0], "train_loss_last": losses[-1],
             "elapsed_sec": time.time() - started, "F_eval": ev["F_eval"],
         })
         print(f"relearn {src} ok: train {losses[0]:.4f}->{losses[-1]:.4f}", flush=True)
-        del model, opt, params
-        gc.collect()
+        del ev_model
+        _trim()
 
 
 # ---------------------------------------------------------------- summarize
