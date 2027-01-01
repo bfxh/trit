@@ -59,7 +59,7 @@
  "crate/trit-train": 40,
  "crate/trit-ui": 25,
  "crate/trit-unsafe": 19,
- "crate/trit-viz": 125,
+ "crate/trit-viz": 138,
  "crate/trit-wasm": 8,
  "crate/trit-wspace": 1000,
  "script/agent_claims.py": 1,

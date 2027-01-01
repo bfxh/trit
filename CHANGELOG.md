@@ -20,6 +20,7 @@
 - `trit-viz` 扩展科学绘图包：`Heatmap` 新增 `HeatmapLayer` / `QuiverLayer` / `StreamlineLayer` 向量场叠加（双线性插值流线、缺测终止与 `extent` 种子校验）；`Chart` 新增 `BoxSeries` 箱线图（Tukey 围栏与离群点）和 `ViolinSeries` 小提琴图（高斯核密度与中位数线），支持 `with_box` / `with_violin` 与统一自动量程/图例；新增独立 `SvgScene` / `SvgElement` 矢量场景层与零依赖 `encode_svg` / `write_svg`，文本经 TrueType 轮廓转路径，`Chart::to_svg` 导出完整矢量 SVG，附 `plot_pack` 示例、测试与变异覆盖。
 - `trit-viz` 新增 GIF 动画导出：`encode_gif` / `write_gif` 将同尺寸预乘 RGBA8 帧编码为无限循环 GIF89a 动画，支持每帧 `delay_cs` 延迟、`alpha < 128` 透明、精确颜色直方图中位切分全局调色板（最多 255 种不透明色）与 8 位 LZW 压缩，附 `gif_animation` 示例、解码往返测试与变异覆盖。
 - `trit-viz` 新增不等宽/跨行列 Figure 布局：`FigureCell` 显式指定面板行列位置与跨行/跨列（`with_span`），`Figure::with_cell` 与自动填充协同避让；`Figure::with_col_weights`/`with_row_weights` 按相对权重分配列宽与行高，并校验权重、越界与重叠；附 `figure_layout` 示例、布局测试与变异覆盖。
+- `trit-viz` 扩展科学绘图导出与图层：`Plot1D::to_svg`、`Heatmap::to_svg` 与 `Figure::to_svg` 补齐矢量 SVG 导出（热力图按单元格矩形、色条分段与图层线段输出，`Figure` 仅支持曲线/热力图面板）；`Heatmap` 新增 `ContourLayer`（marching squares 等值线）；`Chart` 新增 `ContourSeries` 等值线、`ErrorBandSeries` 误差带与 `StepSeries`/`StepStyle` 阶梯线图层，`BoxSeries`/`ViolinSeries` 支持 `DistributionOrientation` 横向分布、对数数值轴与 `with_points` 确定性散点叠加，`Chart::to_svg` 同步输出全部新图层；附 `plot_extensions` 测试、扩展示例与变异覆盖。
 
 - `trit-ui` 新增保留式 UI、确定性 Flex 布局、多进制整数与 Q16.16、输入和无障碍树。CPU 与可选 wgpu 共用显示列表，支持可逆的七字实例流，附无头示例和实例往返、像素分配、定点舍入的 Lean 证明。
 

@@ -1,6 +1,8 @@
 mod marks;
-use super::super::draw::{axis_ticks, format_axis_value, is_light};
+mod overlays;
+use super::super::draw::{axis_ticks, is_light};
 use super::super::{AxisScale, x_tick_target, y_tick_target};
+use super::distribution::svg::{draw_box_svg, draw_violin_svg};
 use super::primitives::minor_tick_values;
 use super::render::{AxesRanges, Layout};
 use super::{Chart, ChartAnnotation};
@@ -9,7 +11,7 @@ use crate::ext::DataError;
 use crate::ext::advanced::export::{SvgElement, SvgScene};
 use crate::ext::advanced::text::{TextAlign, TextStyle, measure_text};
 use crate::ext::advanced::ttf::Font;
-use marks::{draw_bars_svg, draw_box_svg, draw_series_svg, draw_violin_svg, fill_band_svg};
+use marks::{draw_bars_svg, draw_labels_svg, draw_series_svg, fill_band_svg};
 
 impl Chart {
     /// 导出为 SVG 矢量场景；文本以字形轮廓路径输出，不依赖查看器字体。
@@ -130,11 +132,24 @@ pub(super) fn render_chart_svg(
         fill_band_svg(&mut scene, &clip, &run, band.color);
     }
     for series in &chart.boxes {
-        draw_box_svg(&mut scene, &layout, &clip, primary, series);
+        draw_box_svg(
+            &mut scene,
+            (clip.x0, clip.y0, clip.x1, clip.y1),
+            |value| primary.x(&layout, value),
+            |value| primary.y(&layout, value),
+            series,
+        );
     }
     for series in &chart.violins {
-        draw_violin_svg(&mut scene, &layout, &clip, primary, series);
+        draw_violin_svg(
+            &mut scene,
+            (clip.x0, clip.y0, clip.x1, clip.y1),
+            |value| primary.x(&layout, value),
+            |value| primary.y(&layout, value),
+            series,
+        );
     }
+    overlays::draw_overlays(&mut scene, &layout, &clip, primary, chart);
     for series in &base.series {
         draw_series_svg(&mut scene, &layout, &clip, primary, series);
     }
@@ -189,6 +204,7 @@ pub(super) fn render_chart_svg(
                 entries.push((series.color, series.label.as_str()));
             }
         }
+        overlays::push_legend(chart, &mut entries);
         for series in &base.series {
             if !series.label.is_empty() {
                 entries.push((series.color, series.label.as_str()));
@@ -671,108 +687,6 @@ fn draw_legend_svg(
             stroke_width: 0.0,
         });
         scene.add_text(font, x + 16, row_y, &label_style, label)?;
-    }
-    Ok(())
-}
-
-#[allow(clippy::too_many_arguments)]
-fn draw_labels_svg(
-    scene: &mut SvgScene,
-    font: &Font,
-    style: &TextStyle,
-    line_height: i32,
-    layout: &Layout,
-    chart: &Chart,
-    primary: Window,
-    x_ticks: &[f64],
-    y_ticks: &[f64],
-    secondary: Option<Window>,
-    secondary_ticks: &[f64],
-) -> Result<(), DataError> {
-    let left_style = TextStyle {
-        align: TextAlign::Left,
-        wrap_width: 0,
-        ..*style
-    };
-    let right_style = TextStyle {
-        align: TextAlign::Right,
-        wrap_width: 0,
-        ..*style
-    };
-    let center_style = TextStyle {
-        align: TextAlign::Center,
-        wrap_width: 0,
-        ..*style
-    };
-    if !chart.base.title.is_empty() {
-        scene.add_text(
-            font,
-            i32::from(scene.width) / 2,
-            4,
-            &center_style,
-            &chart.base.title,
-        )?;
-    }
-    let title_block = if chart.base.title.is_empty() {
-        0
-    } else {
-        line_height + 4
-    };
-    if !chart.base.y_label.is_empty() {
-        scene.add_text(
-            font,
-            layout.left,
-            4 + title_block,
-            &left_style,
-            &chart.base.y_label,
-        )?;
-    }
-    if let Some(sec) = &chart.secondary
-        && !sec.label.is_empty()
-    {
-        scene.add_text(
-            font,
-            layout.right,
-            4 + title_block,
-            &right_style,
-            &sec.label,
-        )?;
-    }
-    if !chart.base.x_label.is_empty() {
-        scene.add_text(
-            font,
-            i32::from(scene.width) / 2,
-            i32::from(scene.height)
-                .saturating_sub(line_height)
-                .saturating_sub(2),
-            &center_style,
-            &chart.base.x_label,
-        )?;
-    }
-    for &tick in x_ticks {
-        if let Some(px) = primary.x(layout, tick) {
-            let label = format_axis_value(tick);
-            let text_width = i32::from(measure_text(font, &label, &left_style).width);
-            let x = (px.round() as i32 - text_width / 2)
-                .clamp(0, i32::from(scene.width).saturating_sub(text_width));
-            scene.add_text(font, x, layout.bottom + 5, &left_style, &label)?;
-        }
-    }
-    for &tick in y_ticks {
-        if let Some(py) = primary.y(layout, tick) {
-            let label = format_axis_value(tick);
-            let y = py.round() as i32 - line_height / 2;
-            scene.add_text(font, layout.left - 7, y, &right_style, &label)?;
-        }
-    }
-    if let Some(window) = secondary {
-        for &tick in secondary_ticks {
-            if let Some(py) = window.y(layout, tick) {
-                let label = format_axis_value(tick);
-                let y = py.round() as i32 - line_height / 2;
-                scene.add_text(font, layout.right + 7, y, &left_style, &label)?;
-            }
-        }
     }
     Ok(())
 }

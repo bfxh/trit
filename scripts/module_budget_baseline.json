@@ -10584,7 +10584,11 @@
     },
     {
       "file": "crates/trit-viz/examples/plot_pack.rs",
-      "lines": 82
+      "lines": 6
+    },
+    {
+      "file": "crates/trit-viz/examples/plot_pack/scenes.rs",
+      "lines": 214
     },
     {
       "file": "crates/trit-viz/examples/publication.rs",
@@ -10639,8 +10643,28 @@
       "lines": 440
     },
     {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/contour.rs",
+      "lines": 204
+    },
+    {
       "file": "crates/trit-viz/src/ext/advanced/curves/chart/distribution.rs",
-      "lines": 505
+      "lines": 438
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/distribution/geometry.rs",
+      "lines": 373
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/distribution/options.rs",
+      "lines": 31
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/distribution/svg.rs",
+      "lines": 219
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/layers.rs",
+      "lines": 23
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/curves/chart/primitives.rs",
@@ -10648,19 +10672,35 @@
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/curves/chart/range.rs",
-      "lines": 150
+      "lines": 126
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/range_extra.rs",
+      "lines": 97
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/curves/chart/render.rs",
       "lines": 745
     },
     {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/step.rs",
+      "lines": 413
+    },
+    {
       "file": "crates/trit-viz/src/ext/advanced/curves/chart/svg.rs",
-      "lines": 778
+      "lines": 692
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/curves/chart/svg/marks.rs",
-      "lines": 387
+      "lines": 267
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/svg/overlays.rs",
+      "lines": 109
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/chart/validate.rs",
+      "lines": 22
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/curves/draw.rs",
@@ -10671,16 +10711,52 @@
       "lines": 346
     },
     {
+      "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/contour.rs",
+      "lines": 138
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/contour_options.rs",
+      "lines": 15
+    },
+    {
       "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/draw.rs",
-      "lines": 251
+      "lines": 205
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure.rs",
-      "lines": 413
+      "lines": 198
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure/geometry.rs",
+      "lines": 255
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure/svg.rs",
+      "lines": 69
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/layers_render.rs",
+      "lines": 356
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/layout.rs",
+      "lines": 102
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/segment.rs",
+      "lines": 10
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/svg.rs",
+      "lines": 293
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/vector.rs",
-      "lines": 609
+      "lines": 309
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/curves/svg.rs",
+      "lines": 477
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/export.rs",
@@ -10701,6 +10777,10 @@
     {
       "file": "crates/trit-viz/src/ext/advanced/export/svg.rs",
       "lines": 492
+    },
+    {
+      "file": "crates/trit-viz/src/ext/advanced/export/svg/merge.rs",
+      "lines": 117
     },
     {
       "file": "crates/trit-viz/src/ext/advanced/feature_gate.rs",
@@ -10905,6 +10985,10 @@
     {
       "file": "crates/trit-viz/tests/mesh_io.rs",
       "lines": 137
+    },
+    {
+      "file": "crates/trit-viz/tests/plot_extensions.rs",
+      "lines": 637
     },
     {
       "file": "crates/trit-viz/tests/plotting.rs",

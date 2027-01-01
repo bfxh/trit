@@ -282,15 +282,15 @@ pub(super) fn is_light(color: Color) -> bool {
 }
 
 #[derive(Debug, Clone, Copy)]
-struct Layout {
-    left: i32,
-    top: i32,
-    right: i32,
-    bottom: i32,
+pub(super) struct Layout {
+    pub(super) left: i32,
+    pub(super) top: i32,
+    pub(super) right: i32,
+    pub(super) bottom: i32,
 }
 
 impl Layout {
-    fn new(
+    pub(super) fn new(
         plot: &Plot1D,
         style: &TextStyle,
         line_height: i32,
@@ -349,7 +349,7 @@ impl Layout {
         })
     }
 
-    fn map_x(&self, scale: AxisScale, low: f64, high: f64, value: f64) -> Option<f64> {
+    pub(super) fn map_x(&self, scale: AxisScale, low: f64, high: f64, value: f64) -> Option<f64> {
         let t0 = scale.transform(low)?;
         let t1 = scale.transform(high)?;
         let value = scale.transform(value)?;
@@ -357,7 +357,7 @@ impl Layout {
         Some(f64::from(self.left) + u * f64::from(self.right - self.left))
     }
 
-    fn map_y(&self, scale: AxisScale, low: f64, high: f64, value: f64) -> Option<f64> {
+    pub(super) fn map_y(&self, scale: AxisScale, low: f64, high: f64, value: f64) -> Option<f64> {
         let t0 = scale.transform(low)?;
         let t1 = scale.transform(high)?;
         let value = scale.transform(value)?;

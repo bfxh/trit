@@ -1,14 +1,16 @@
 mod chart;
 mod draw;
 mod heatmap;
-use crate::ext::DataError;
-use crate::ext::advanced::text::TextStyle;
-use crate::ext::advanced::ttf::Font;
+mod svg;
+use crate::ext::{DataError, advanced::text::TextStyle, advanced::ttf::Font};
 use crate::{Color, Image};
 pub use chart::{
-    BandSeries, BarSeries, BoxSeries, Chart, ChartAnnotation, SecondaryAxis, ViolinSeries,
+    BandSeries, BarSeries, BoxSeries, Chart, ChartAnnotation, ContourSeries,
+    DistributionOrientation, ErrorBandSeries, SecondaryAxis, StepSeries, StepStyle, ViolinSeries,
 };
-pub use heatmap::{Figure, FigureCell, FigurePanel, Heatmap, HeatmapLayer, PanelContent};
+pub use heatmap::{
+    ContourLayer, Figure, FigureCell, FigurePanel, Heatmap, HeatmapLayer, PanelContent,
+};
 pub use heatmap::{QuiverLayer, StreamlineLayer};
 /// 一维曲线图的坐标轴缩放方式。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -298,11 +300,9 @@ fn validate_series(series: &CurveSeries) -> Result<(), DataError> {
 fn x_tick_target(width: u16) -> usize {
     (usize::from(width) / 80).clamp(2, 6)
 }
-
 fn y_tick_target(height: u16) -> usize {
     (usize::from(height) / 56).clamp(2, 6)
 }
-
 fn resolve_range(
     explicit: Option<(f64, f64)>,
     scale: AxisScale,

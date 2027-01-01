@@ -712,18 +712,18 @@
   },
   {
     "name": "viz: quiver 图层不绘制",
-    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/vector.rs",
-    "old": "HeatmapLayer::Quiver(quiver) => draw_quiver(image, &area, quiver),",
-    "new": "HeatmapLayer::Quiver(_) => {},",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/layers_render.rs",
+    "old": "            HeatmapLayer::Quiver(quiver) => quiver_segments(&area, quiver, &mut segments),",
+    "new": "            HeatmapLayer::Quiver(quiver) => { let _ = quiver; },",
     "pkg": "trit-viz",
     "target": "test:advanced_plot_pack",
     "filter": "heatmap_vector_layers_draw_and_validate"
   },
   {
     "name": "viz: streamline 图层不绘制",
-    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/vector.rs",
-    "old": "HeatmapLayer::Streamlines(streamlines) => draw_streamlines(image, &area, streamlines),",
-    "new": "HeatmapLayer::Streamlines(_) => {},",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/layers_render.rs",
+    "old": "            HeatmapLayer::Streamlines(streamlines) => {\n                streamline_segments(&area, streamlines, &mut segments);\n            }",
+    "new": "            HeatmapLayer::Streamlines(streamlines) => {\n                let _ = streamlines;\n            }",
     "pkg": "trit-viz",
     "target": "test:advanced_plot_pack",
     "filter": "heatmap_vector_layers_draw_and_validate"
@@ -731,8 +731,8 @@
   {
     "name": "viz: 箱线图箱体不填充",
     "file": "crates/trit-viz/src/ext/advanced/curves/chart/distribution.rs",
-    "old": "        fill_rect(\n            image,\n            clip,\n            left,\n            box_low.min(box_high),\n            right,\n            box_low.max(box_high),\n            series.color,\n        );",
-    "new": "        fill_rect(\n            image,\n            clip,\n            left,\n            box_low.min(box_high),\n            right,\n            box_low.max(box_high),\n            [0, 0, 0, 0],\n        );",
+    "old": "            fill_rect(image, clip, *x0, *y0, *x1, *y1, *fill);",
+    "new": "            let _ = (*x0, *y0, *x1, *y1, *fill);",
     "pkg": "trit-viz",
     "target": "test:advanced_plot_pack",
     "filter": "chart_draws_box_and_violin_series"
@@ -740,8 +740,8 @@
   {
     "name": "viz: 小提琴图多边形不填充",
     "file": "crates/trit-viz/src/ext/advanced/curves/chart/distribution.rs",
-    "old": "fill_polygon(image, clip, &polygon, series.color);",
-    "new": "fill_polygon(image, clip, &polygon, [0, 0, 0, 0]);",
+    "old": "            fill_polygon(image, clip, points, *fill);",
+    "new": "            let _ = (points, *fill);",
     "pkg": "trit-viz",
     "target": "test:advanced_plot_pack",
     "filter": "chart_draws_box_and_violin_series"
@@ -802,7 +802,7 @@
   },
   {
     "name": "viz: Figure 列权重被忽略",
-    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure.rs",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure/geometry.rs",
     "old": "let col_weights = resolved_weights(&figure.layout.col_weights, figure.cols, \"column\")?;",
     "new": "let col_weights = vec![1.0; figure.cols];",
     "pkg": "trit-viz",
@@ -811,7 +811,7 @@
   },
   {
     "name": "viz: Figure 接受非正权重",
-    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure.rs",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure/geometry.rs",
     "old": "!weight.is_finite() || *weight <= 0.0",
     "new": "false",
     "pkg": "trit-viz",
@@ -820,7 +820,7 @@
   },
   {
     "name": "viz: Figure 忽略列跨度",
-    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure.rs",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure/geometry.rs",
     "old": "col_offsets[rect.col + rect.col_span] - col_offsets[rect.col]",
     "new": "col_offsets[rect.col + 1] - col_offsets[rect.col]",
     "pkg": "trit-viz",
@@ -829,11 +829,92 @@
   },
   {
     "name": "viz: Figure 允许单元重叠",
-    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure.rs",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure/geometry.rs",
     "old": "if *slot {",
     "new": "if false {",
     "pkg": "trit-viz",
     "target": "test:advanced_figure_layout",
     "filter": "figure_layout_validation_is_explicit"
+  },
+  {
+    "name": "viz: Plot1D SVG 不绘制标记点",
+    "file": "crates/trit-viz/src/ext/advanced/curves/svg.rs",
+    "old": "if series.show_markers && clip.contains(px, py) {",
+    "new": "if false && clip.contains(px, py) {",
+    "pkg": "trit-viz",
+    "target": "test:plot_extensions",
+    "filter": "plot1d_svg_export_is_vector_and_validates"
+  },
+  {
+    "name": "viz: 热力图 SVG 不输出单元格",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/svg.rs",
+    "old": "            if !value.is_finite() {\n                continue;\n            }\n            let color = heatmap.color_map.sample((value - low) / span);",
+    "new": "            if true {\n                continue;\n            }\n            let color = heatmap.color_map.sample((value - low) / span);",
+    "pkg": "trit-viz",
+    "target": "test:plot_extensions",
+    "filter": "heatmap_svg_and_contour_layer_are_vector"
+  },
+  {
+    "name": "viz: 热力图等值线不生成线段",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/contour.rs",
+    "old": "if (va >= level) != (vb >= level) {",
+    "new": "if false && (va >= level) != (vb >= level) {",
+    "pkg": "trit-viz",
+    "target": "test:plot_extensions",
+    "filter": "heatmap_svg_and_contour_layer_are_vector"
+  },
+  {
+    "name": "viz: Figure SVG 跳过面板合成",
+    "file": "crates/trit-viz/src/ext/advanced/curves/heatmap/figure/svg.rs",
+    "old": "            scene.append_scene_translated(&cell, f64::from(slot.x), f64::from(slot.y));",
+    "new": "            let _ = &cell;",
+    "pkg": "trit-viz",
+    "target": "test:plot_extensions",
+    "filter": "figure_svg_keeps_panels_vector_and_rejects_plot3d"
+  },
+  {
+    "name": "viz: 分布图散点开关无效",
+    "file": "crates/trit-viz/src/ext/advanced/curves/chart/distribution/options.rs",
+    "old": "impl BoxSeries {\n    /// 设置排布方向。\n    pub fn with_orientation(mut self, orientation: DistributionOrientation) -> Self {\n        self.orientation = orientation;\n        self\n    }\n\n    /// 叠加半径至少为 1 的确定性散点。\n    pub fn with_points(mut self, radius: u16) -> Self {\n        self.show_points = true;",
+    "new": "impl BoxSeries {\n    /// 设置排布方向。\n    pub fn with_orientation(mut self, orientation: DistributionOrientation) -> Self {\n        self.orientation = orientation;\n        self\n    }\n\n    /// 叠加半径至少为 1 的确定性散点。\n    pub fn with_points(mut self, radius: u16) -> Self {\n        self.show_points = false;",
+    "pkg": "trit-viz",
+    "target": "test:plot_extensions",
+    "filter": "distribution_orientation_log_axes_and_points"
+  },
+  {
+    "name": "viz: 对数轴分布跳过正值校验",
+    "file": "crates/trit-viz/src/ext/advanced/curves/chart/distribution.rs",
+    "old": "    if value_scale == AxisScale::Log10\n        && samples\n            .iter()\n            .flat_map(|group| group.iter())\n            .any(|value| *value <= 0.0)\n    {",
+    "new": "    if false && value_scale == AxisScale::Log10\n        && samples\n            .iter()\n            .flat_map(|group| group.iter())\n            .any(|value| *value <= 0.0)\n    {",
+    "pkg": "trit-viz",
+    "target": "test:plot_extensions",
+    "filter": "distribution_orientation_log_axes_and_points"
+  },
+  {
+    "name": "viz: Chart 忽略等值线图层",
+    "file": "crates/trit-viz/src/ext/advanced/curves/chart/contour.rs",
+    "old": "    pub fn with_contour(mut self, series: ContourSeries) -> Self {\n        self.contours.push(series);\n        self\n    }",
+    "new": "    pub fn with_contour(mut self, series: ContourSeries) -> Self {\n        let _ = series;\n        self\n    }",
+    "pkg": "trit-viz",
+    "target": "test:plot_extensions",
+    "filter": "chart_overlay_layers_render_and_svg"
+  },
+  {
+    "name": "viz: Chart 误差带图层不绘制",
+    "file": "crates/trit-viz/src/ext/advanced/curves/chart/layers.rs",
+    "old": "    super::step::draw_error_bands(image, clip, layout, primary, chart);",
+    "new": "    let _ = (&layout, &chart);",
+    "pkg": "trit-viz",
+    "target": "test:plot_extensions",
+    "filter": "chart_overlay_layers_render_and_svg"
+  },
+  {
+    "name": "viz: Chart 忽略阶梯线图层",
+    "file": "crates/trit-viz/src/ext/advanced/curves/chart/step.rs",
+    "old": "    pub fn with_step(mut self, series: StepSeries) -> Self {\n        self.steps.push(series);\n        self\n    }",
+    "new": "    pub fn with_step(mut self, series: StepSeries) -> Self {\n        let _ = series;\n        self\n    }",
+    "pkg": "trit-viz",
+    "target": "test:plot_extensions",
+    "filter": "chart_overlay_layers_render_and_svg"
   }
 ]

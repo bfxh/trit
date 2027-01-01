@@ -161,7 +161,7 @@ fn chart_draws_box_and_violin_series() {
         .with_box(boxes.clone());
     let mut log_y = log_y;
     log_y.base.y_scale = AxisScale::Log10;
-    assert!(log_y.render(&font, &style).is_err());
+    assert!(log_y.render(&font, &style).is_ok() && log_y.to_svg(&font, &style).is_ok());
 
     let log_x = Chart::new(640, 360)
         .with_box(BoxSeries::new(vec![0.1], vec![vec![1.0, 2.0]], 0.5, [1, 2, 3, 255]).unwrap());

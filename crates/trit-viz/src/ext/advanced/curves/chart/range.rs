@@ -48,18 +48,7 @@ pub(super) fn resolve_x_range(chart: &Chart) -> Result<(f64, f64), DataError> {
             consider(value);
         }
     }
-    for series in &chart.boxes {
-        for &position in &series.positions {
-            consider(position - series.width * 0.5);
-            consider(position + series.width * 0.5);
-        }
-    }
-    for series in &chart.violins {
-        for &position in &series.positions {
-            consider(position - series.width * 0.5);
-            consider(position + series.width * 0.5);
-        }
-    }
+    super::range_extra::extend_x(chart, &mut consider);
     if !low.is_finite() || !high.is_finite() {
         return Err(DataError::new(
             "chart has no finite value usable on the x axis",
@@ -107,20 +96,7 @@ pub(super) fn resolve_y_range(chart: &Chart) -> Result<(f64, f64), DataError> {
             consider(value);
         }
     }
-    for series in chart.boxes.iter() {
-        for group in &series.samples {
-            for &value in group {
-                consider(value);
-            }
-        }
-    }
-    for series in &chart.violins {
-        for group in &series.samples {
-            for &value in group {
-                consider(value);
-            }
-        }
-    }
+    super::range_extra::extend_y(chart, &mut consider);
     if !low.is_finite() || !high.is_finite() {
         return Err(DataError::new(
             "chart has no finite value usable on the y axis",

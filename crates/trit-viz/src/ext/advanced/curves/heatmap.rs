@@ -1,15 +1,17 @@
+mod contour;
 mod draw;
 mod figure;
+mod layers_render;
+mod layout;
+mod segment;
+mod svg;
 mod vector;
-pub use figure::FigureCell;
-
 use super::Plot1D;
-use crate::ext::advanced::Plot3D;
-use crate::ext::advanced::npy::NpyArray;
-use crate::ext::advanced::text::TextStyle;
-use crate::ext::advanced::ttf::Font;
+use crate::ext::advanced::{Plot3D, npy::NpyArray, text::TextStyle, ttf::Font};
 use crate::ext::{ColorMap, DataError};
 use crate::{Color, Image};
+pub use contour::ContourLayer;
+pub use figure::FigureCell;
 pub use vector::{HeatmapLayer, QuiverLayer, StreamlineLayer};
 /// 输出到 [`Image`] 的二维标量热力图（矩阵伪彩色图）。
 ///
@@ -320,7 +322,6 @@ impl Figure {
         figure::render_figure(self, font, style)
     }
 }
-
 fn validate_range(min: f64, max: f64) -> Result<(), DataError> {
     if !min.is_finite() || !max.is_finite() || min >= max {
         return Err(DataError::new(
@@ -329,7 +330,6 @@ fn validate_range(min: f64, max: f64) -> Result<(), DataError> {
     }
     Ok(())
 }
-
 fn validate_extent(x_min: f64, x_max: f64, y_bottom: f64, y_top: f64) -> Result<(), DataError> {
     if !x_min.is_finite()
         || !x_max.is_finite()

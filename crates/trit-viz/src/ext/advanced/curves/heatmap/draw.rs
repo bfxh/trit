@@ -1,10 +1,10 @@
-use super::super::draw::{format_axis_value, is_light, linear_ticks};
+use super::super::draw::{format_axis_value, is_light};
 use super::Heatmap;
+use super::layout::{HeatmapLayout, compute_layout};
 use crate::ext::DataError;
 use crate::ext::advanced::labels::draw_colorbar;
 use crate::ext::advanced::text::{TextAlign, TextStyle, draw_text, measure_text};
 use crate::ext::advanced::ttf::Font;
-use crate::ext::overlay::format_number;
 use crate::image::premultiply;
 use crate::{Color, Image};
 pub(super) fn render_heatmap(
@@ -18,7 +18,17 @@ pub(super) fn render_heatmap(
     let (x_min, x_max, y_bottom, y_top) = extent;
     let width_i = i32::from(heatmap.width);
     let height_i = i32::from(heatmap.height);
-    let line_height = font.line_height(style.size).max(1);
+    let layout = compute_layout(heatmap, font, style, low, high, extent)?;
+    let HeatmapLayout {
+        left,
+        top,
+        plot_w,
+        plot_h,
+        line_height,
+        title_block,
+        x_ticks,
+        y_ticks,
+    } = layout;
     let tick_style = TextStyle {
         align: TextAlign::Left,
         wrap_width: 0,
@@ -34,62 +44,6 @@ pub(super) fn render_heatmap(
         wrap_width: 0,
         ..*style
     };
-    let x_target = (usize::from(heatmap.width) / 90).clamp(2, 6);
-    let y_target = (usize::from(heatmap.height) / 64).clamp(2, 6);
-    let x_ticks = linear_ticks(x_min, x_max, x_target);
-    let (y_lo, y_hi) = if y_bottom < y_top {
-        (y_bottom, y_top)
-    } else {
-        (y_top, y_bottom)
-    };
-    let y_ticks = linear_ticks(y_lo, y_hi, y_target);
-    let mut widest_y = 0_i32;
-    for &tick in &y_ticks {
-        let label = format_axis_value(tick);
-        let width = measure_text(font, &label, &tick_style).width;
-        widest_y = widest_y.max(i32::from(width));
-    }
-    let mut right_margin = 14_i32;
-    if heatmap.colorbar {
-        let mut widest_bar = 0_i32;
-        for value in [low, (low + high) * 0.5, high] {
-            let label = format_number(value);
-            let width = measure_text(font, &label, &tick_style).width;
-            widest_bar = widest_bar.max(i32::from(width));
-        }
-        right_margin = 10 + 14 + 5 + widest_bar + 6;
-    }
-    let title_block = if heatmap.title.is_empty() {
-        0
-    } else {
-        line_height + 4
-    };
-    let y_label_block = if heatmap.y_label.is_empty() {
-        0
-    } else {
-        line_height + 2
-    };
-    let top = 4_i32
-        .saturating_add(title_block)
-        .saturating_add(y_label_block)
-        .saturating_add(6);
-    let bottom = height_i
-        .saturating_sub(if heatmap.x_label.is_empty() {
-            0
-        } else {
-            line_height + 4
-        })
-        .saturating_sub(line_height)
-        .saturating_sub(8);
-    let left = widest_y.saturating_add(14);
-    let right = width_i.saturating_sub(right_margin);
-    let plot_w = right - left;
-    let plot_h = bottom - top;
-    if plot_w < 24 || plot_h < 24 {
-        return Err(DataError::new(
-            "heatmap area is too small for the viewport and labels",
-        ));
-    }
     let mut image = Image::new(heatmap.width, heatmap.height, heatmap.background)
         .map_err(|error| DataError::new(format!("cannot allocate heatmap image: {error}")))?;
     let span = high - low;
