@@ -5,7 +5,7 @@ use crate::Color;
 use crate::ext::DataError;
 use crate::ext::advanced::text::{TextAlign, TextMetrics, TextStyle};
 use crate::ext::advanced::ttf::{Font, flatten_contour};
-
+mod merge;
 /// SVG 矢量场景中的一个元素。
 ///
 /// 颜色为直通 RGBA8；alpha 会编码为 `fill-opacity` / `stroke-opacity`。

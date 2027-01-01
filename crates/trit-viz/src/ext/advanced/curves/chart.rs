@@ -1,9 +1,16 @@
+mod contour;
 mod distribution;
+mod layers;
 mod primitives;
 mod range;
+mod range_extra;
 mod render;
+mod step;
 mod svg;
-pub use distribution::{BoxSeries, ViolinSeries};
+mod validate;
+pub use contour::ContourSeries;
+pub use distribution::{BoxSeries, DistributionOrientation, ViolinSeries};
+pub use step::{ErrorBandSeries, StepSeries, StepStyle};
 
 use super::{AxisScale, CurveSeries, Plot1D, resolve_range, validate_range, validate_series};
 use crate::ext::DataError;
@@ -277,6 +284,12 @@ pub struct Chart {
     pub(crate) boxes: Vec<BoxSeries>,
     /// 小提琴图系列，绘制在箱线图之后、主曲线之前。
     pub(crate) violins: Vec<ViolinSeries>,
+    /// 二维等值线系列，绘制在分布图之后、误差带与主曲线之前。
+    pub(crate) contours: Vec<ContourSeries>,
+    /// 误差带系列，绘制在等值线之后、阶梯图与主曲线之前。
+    pub(crate) error_bands: Vec<ErrorBandSeries>,
+    /// 阶梯线系列，绘制在误差带之后、主曲线之前。
+    pub(crate) steps: Vec<StepSeries>,
     /// 是否在主/次坐标轴外侧绘制次刻度。
     pub minor_ticks: bool,
 }
@@ -292,21 +305,19 @@ impl Chart {
             annotations: Vec::new(),
             boxes: Vec::new(),
             violins: Vec::new(),
+            contours: Vec::new(),
+            error_bands: Vec::new(),
+            steps: Vec::new(),
             minor_ticks: false,
         }
     }
 
     /// 复用已有 [`Plot1D`] 的画布、标题、坐标轴、系列与图例配置。
     pub fn from_plot(plot: Plot1D) -> Self {
+        let (width, height) = (plot.width, plot.height);
         Self {
             base: plot,
-            bars: Vec::new(),
-            bands: Vec::new(),
-            secondary: None,
-            annotations: Vec::new(),
-            boxes: Vec::new(),
-            violins: Vec::new(),
-            minor_ticks: false,
+            ..Self::new(width, height)
         }
     }
 
@@ -351,7 +362,6 @@ impl Chart {
         let axes = self.resolve_axes(style)?;
         render::render_chart(self, font, style, axes)
     }
-
     fn resolve_axes(&self, style: &TextStyle) -> Result<render::AxesRanges, DataError> {
         if self.base.width == 0 || self.base.height == 0 || style.size == 0 {
             return Err(DataError::new(
@@ -384,17 +394,7 @@ impl Chart {
                 }
             }
         }
-        distribution::validate_chart_layers(self)?;
-        if self.base.series.is_empty()
-            && self.bars.is_empty()
-            && self.bands.is_empty()
-            && self.boxes.is_empty()
-            && self.violins.is_empty()
-        {
-            return Err(DataError::new(
-                "chart needs at least one series, bar set, band or distribution",
-            ));
-        }
+        validate::validate_chart_layers(self)?;
         if self.base.y_scale == AxisScale::Log10 && !self.bars.is_empty() {
             return Err(DataError::new("bars require a linear y axis"));
         }

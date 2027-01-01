@@ -1,8 +1,13 @@
+use super::super::super::draw::format_axis_value;
+use super::super::Chart;
 use super::super::render::Layout;
 use super::{ClipRect, Window, add_line, add_polygon};
 use crate::Color;
-use crate::ext::advanced::curves::{BarSeries, BoxSeries, CurveSeries, ViolinSeries};
+use crate::ext::DataError;
+use crate::ext::advanced::curves::{BarSeries, CurveSeries};
 use crate::ext::advanced::export::{SvgElement, SvgScene};
+use crate::ext::advanced::text::{TextAlign, TextStyle, measure_text};
+use crate::ext::advanced::ttf::Font;
 
 pub(super) fn draw_bars_svg(
     scene: &mut SvgScene,
@@ -58,233 +63,6 @@ pub(super) fn fill_band_svg(
         polygon.push((x, lower));
     }
     add_polygon(scene, clip, &polygon, Some(color), None, 0.0);
-}
-
-fn opaque(color: Color) -> Color {
-    [color[0], color[1], color[2], 255]
-}
-
-fn sorted(values: &[f64]) -> Vec<f64> {
-    let mut values = values.to_vec();
-    values.sort_by(f64::total_cmp);
-    values
-}
-
-fn quantile(sorted: &[f64], q: f64) -> f64 {
-    let position = q * (sorted.len() - 1) as f64;
-    let lower = position.floor() as usize;
-    let upper = position.ceil() as usize;
-    let fraction = position - lower as f64;
-    sorted[lower] * (1.0 - fraction) + sorted[upper] * fraction
-}
-
-pub(super) fn draw_box_svg(
-    scene: &mut SvgScene,
-    layout: &Layout,
-    clip: &ClipRect,
-    window: Window,
-    series: &BoxSeries,
-) {
-    let outline = opaque(series.color);
-    let half = series.width * 0.5;
-    for (position, group) in series.positions.iter().zip(&series.samples) {
-        let (Some(edge_left), Some(edge_right), Some(center_x)) = (
-            window.x(layout, position - half),
-            window.x(layout, position + half),
-            window.x(layout, *position),
-        ) else {
-            continue;
-        };
-        let sorted = sorted(group);
-        let q1 = quantile(&sorted, 0.25);
-        let median = quantile(&sorted, 0.5);
-        let q3 = quantile(&sorted, 0.75);
-        let iqr = q3 - q1;
-        let lower_whisker = sorted
-            .iter()
-            .copied()
-            .find(|value| *value >= q1 - 1.5 * iqr)
-            .unwrap_or(q1);
-        let upper_whisker = sorted
-            .iter()
-            .rev()
-            .copied()
-            .find(|value| *value <= q3 + 1.5 * iqr)
-            .unwrap_or(q3);
-        let (Some(box_low), Some(box_high), Some(mid_y)) = (
-            window.y(layout, q1),
-            window.y(layout, q3),
-            window.y(layout, median),
-        ) else {
-            continue;
-        };
-        let left = edge_left.min(edge_right).max(clip.x0);
-        let right = edge_left.max(edge_right).min(clip.x1);
-        let top = box_low.min(box_high).max(clip.y0);
-        let bottom = box_low.max(box_high).min(clip.y1);
-        if right > left && bottom > top {
-            scene.push(SvgElement::Rect {
-                x: left,
-                y: top,
-                width: right - left,
-                height: bottom - top,
-                fill: Some(series.color),
-                stroke: Some(outline),
-                stroke_width: 1.0,
-            });
-        }
-        add_line(scene, clip, left, mid_y, right, mid_y, outline, 2.0);
-        if let (Some(low_y), Some(high_y)) = (
-            window.y(layout, lower_whisker),
-            window.y(layout, upper_whisker),
-        ) {
-            add_line(
-                scene, clip, center_x, box_high, center_x, high_y, outline, 1.0,
-            );
-            add_line(
-                scene, clip, center_x, box_low, center_x, low_y, outline, 1.0,
-            );
-            let cap = (right - left) * 0.25;
-            add_line(
-                scene,
-                clip,
-                center_x - cap,
-                high_y,
-                center_x + cap,
-                high_y,
-                outline,
-                1.0,
-            );
-            add_line(
-                scene,
-                clip,
-                center_x - cap,
-                low_y,
-                center_x + cap,
-                low_y,
-                outline,
-                1.0,
-            );
-        }
-        if series.show_outliers {
-            for &value in &sorted {
-                if (value < lower_whisker || value > upper_whisker)
-                    && let Some(py) = window.y(layout, value)
-                    && clip.contains(center_x, py)
-                {
-                    scene.push(SvgElement::Circle {
-                        cx: center_x,
-                        cy: py,
-                        r: 2.0,
-                        fill: Some(outline),
-                        stroke: None,
-                        stroke_width: 0.0,
-                    });
-                }
-            }
-        }
-    }
-}
-
-pub(super) fn draw_violin_svg(
-    scene: &mut SvgScene,
-    layout: &Layout,
-    clip: &ClipRect,
-    window: Window,
-    series: &ViolinSeries,
-) {
-    let outline = opaque(series.color);
-    let half = series.width * 0.5;
-    for (position, group) in series.positions.iter().zip(&series.samples) {
-        let (Some(center), Some(edge_a), Some(edge_b)) = (
-            window.x(layout, *position),
-            window.x(layout, position - half),
-            window.x(layout, position + half),
-        ) else {
-            continue;
-        };
-        let sorted = sorted(group);
-        let low = sorted[0];
-        let high = *sorted.last().unwrap_or(&low);
-        if high <= low {
-            if let Some(py) = window.y(layout, low) {
-                add_line(
-                    scene,
-                    clip,
-                    edge_a.min(edge_b),
-                    py,
-                    edge_a.max(edge_b),
-                    py,
-                    outline,
-                    2.0,
-                );
-            }
-            continue;
-        }
-        let count = sorted.len() as f64;
-        let mean = sorted.iter().sum::<f64>() / count;
-        let variance = sorted.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / count;
-        let mut bandwidth = 1.06 * variance.sqrt() * count.powf(-0.2);
-        bandwidth = (bandwidth * series.bandwidth_scale).max((high - low) * 1e-4);
-        let mut grid = Vec::with_capacity(series.density_points);
-        let mut densities = Vec::with_capacity(series.density_points);
-        let mut max_density = 0.0_f64;
-        for index in 0..series.density_points {
-            let t = index as f64 / (series.density_points - 1) as f64;
-            let y = low + (high - low) * t;
-            let density: f64 = sorted
-                .iter()
-                .map(|sample| {
-                    let z = (y - sample) / bandwidth;
-                    (-0.5 * z * z).exp()
-                })
-                .sum();
-            max_density = max_density.max(density);
-            grid.push(y);
-            densities.push(density);
-        }
-        if max_density <= 0.0 {
-            continue;
-        }
-        let half_px = (edge_b - edge_a).abs() * 0.5;
-        let mut polygon = Vec::with_capacity(series.density_points * 2);
-        let mut right = Vec::new();
-        let mut left = Vec::new();
-        for (&y, &density) in grid.iter().zip(&densities) {
-            if let Some(py) = window.y(layout, y) {
-                let width = half_px * density / max_density;
-                right.push((center + width, py));
-                left.push((center - width, py));
-            }
-        }
-        if right.len() < 2 {
-            continue;
-        }
-        polygon.extend(right);
-        polygon.extend(left.into_iter().rev());
-        add_polygon(
-            scene,
-            clip,
-            &polygon,
-            Some(series.color),
-            Some(outline),
-            1.0,
-        );
-        if series.show_median
-            && let Some(py) = window.y(layout, quantile(&sorted, 0.5))
-        {
-            add_line(
-                scene,
-                clip,
-                center - half_px * 0.35,
-                py,
-                center + half_px * 0.35,
-                py,
-                outline,
-                2.0,
-            );
-        }
-    }
 }
 
 pub(super) fn draw_series_svg(
@@ -384,4 +162,106 @@ pub(super) fn draw_series_svg(
             );
         }
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn draw_labels_svg(
+    scene: &mut SvgScene,
+    font: &Font,
+    style: &TextStyle,
+    line_height: i32,
+    layout: &Layout,
+    chart: &Chart,
+    primary: Window,
+    x_ticks: &[f64],
+    y_ticks: &[f64],
+    secondary: Option<Window>,
+    secondary_ticks: &[f64],
+) -> Result<(), DataError> {
+    let left_style = TextStyle {
+        align: TextAlign::Left,
+        wrap_width: 0,
+        ..*style
+    };
+    let right_style = TextStyle {
+        align: TextAlign::Right,
+        wrap_width: 0,
+        ..*style
+    };
+    let center_style = TextStyle {
+        align: TextAlign::Center,
+        wrap_width: 0,
+        ..*style
+    };
+    if !chart.base.title.is_empty() {
+        scene.add_text(
+            font,
+            i32::from(scene.width) / 2,
+            4,
+            &center_style,
+            &chart.base.title,
+        )?;
+    }
+    let title_block = if chart.base.title.is_empty() {
+        0
+    } else {
+        line_height + 4
+    };
+    if !chart.base.y_label.is_empty() {
+        scene.add_text(
+            font,
+            layout.left,
+            4 + title_block,
+            &left_style,
+            &chart.base.y_label,
+        )?;
+    }
+    if let Some(sec) = &chart.secondary
+        && !sec.label.is_empty()
+    {
+        scene.add_text(
+            font,
+            layout.right,
+            4 + title_block,
+            &right_style,
+            &sec.label,
+        )?;
+    }
+    if !chart.base.x_label.is_empty() {
+        scene.add_text(
+            font,
+            i32::from(scene.width) / 2,
+            i32::from(scene.height)
+                .saturating_sub(line_height)
+                .saturating_sub(2),
+            &center_style,
+            &chart.base.x_label,
+        )?;
+    }
+    for &tick in x_ticks {
+        if let Some(px) = primary.x(layout, tick) {
+            let label = format_axis_value(tick);
+            let text_width = i32::from(measure_text(font, &label, &left_style).width);
+            let x = (px.round() as i32 - text_width / 2)
+                .clamp(0, i32::from(scene.width).saturating_sub(text_width));
+            scene.add_text(font, x, layout.bottom + 5, &left_style, &label)?;
+        }
+    }
+    for &tick in y_ticks {
+        if let Some(py) = primary.y(layout, tick) {
+            let label = format_axis_value(tick);
+            let y = py.round() as i32 - line_height / 2;
+            scene.add_text(font, layout.left - 7, y, &right_style, &label)?;
+        }
+    }
+    if let Some(window) = secondary {
+        for &tick in secondary_ticks {
+            if let Some(py) = window.y(layout, tick) {
+                let label = format_axis_value(tick);
+                let y = py.round() as i32 - line_height / 2;
+                scene.add_text(font, layout.right + 7, y, &left_style, &label)?;
+            }
+        }
+    }
+    Ok(())
 }

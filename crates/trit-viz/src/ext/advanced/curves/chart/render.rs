@@ -139,7 +139,7 @@ pub(super) fn render_chart(
     for band in &chart.bands {
         draw_band(&mut image, clip, &layout, primary, band);
     }
-    super::distribution::draw_distributions(&mut image, clip, &layout, primary, chart);
+    super::layers::draw_layers(&mut image, clip, &layout, primary, chart);
     for series in &base.series {
         draw_series(&mut image, clip, &layout, primary, series);
     }
@@ -286,7 +286,7 @@ pub(super) fn render_chart(
                 entries.push((band.color, band.label.as_str()));
             }
         }
-        super::distribution::push_legend(chart, &mut entries);
+        super::layers::push_legend(chart, &mut entries);
         for series in &base.series {
             if !series.label.is_empty() {
                 entries.push((series.color, series.label.as_str()));

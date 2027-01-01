@@ -1,9 +1,22 @@
+mod geometry;
+mod options;
+pub(super) mod svg;
+
 use super::AxisScale;
 use super::Chart;
 use super::primitives::{ClipRect, draw_line, draw_marker, fill_polygon, fill_rect};
 use super::render::{AxisWindow, Layout};
 use crate::ext::DataError;
 use crate::{Color, Image};
+
+/// 分布图的排布方向。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DistributionOrientation {
+    /// 类别位置沿横轴、样本值沿纵轴（默认）。
+    Vertical,
+    /// 类别位置沿纵轴、样本值沿横轴。
+    Horizontal,
+}
 
 /// 箱线图系列：在若干横坐标位置绘制一个或多个样本组的五数概括。
 ///
@@ -23,6 +36,12 @@ pub struct BoxSeries {
     pub label: String,
     /// 是否绘制围栏外的离群点。
     pub show_outliers: bool,
+    /// 排布方向。
+    pub(super) orientation: DistributionOrientation,
+    /// 是否叠加确定性抖动的样本散点。
+    pub(super) show_points: bool,
+    /// 散点半径（像素），至少为 1。
+    pub(super) point_radius: u16,
 }
 
 impl BoxSeries {
@@ -40,6 +59,9 @@ impl BoxSeries {
             color,
             label: String::new(),
             show_outliers: true,
+            orientation: DistributionOrientation::Vertical,
+            show_points: false,
+            point_radius: 2,
         };
         series.validate()?;
         Ok(series)
@@ -82,6 +104,12 @@ pub struct ViolinSeries {
     pub density_points: usize,
     /// 高斯核带宽缩放系数，必须有限且大于 0。
     pub bandwidth_scale: f64,
+    /// 排布方向。
+    pub(super) orientation: DistributionOrientation,
+    /// 是否叠加确定性抖动的样本散点。
+    pub(super) show_points: bool,
+    /// 散点半径（像素），至少为 1。
+    pub(super) point_radius: u16,
 }
 
 impl ViolinSeries {
@@ -101,6 +129,9 @@ impl ViolinSeries {
             show_median: true,
             density_points: 64,
             bandwidth_scale: 1.0,
+            orientation: DistributionOrientation::Vertical,
+            show_points: false,
+            point_radius: 2,
         };
         series.validate()?;
         Ok(series)
@@ -179,28 +210,61 @@ impl Chart {
 pub(super) fn validate_chart_layers(chart: &Chart) -> Result<(), DataError> {
     for series in &chart.boxes {
         series.validate()?;
-        validate_axis_support(chart, &series.positions, series.width)?;
+        validate_axis_support(
+            chart,
+            &series.positions,
+            &series.samples,
+            series.width,
+            series.orientation,
+        )?;
     }
     for series in &chart.violins {
         series.validate()?;
-        validate_axis_support(chart, &series.positions, series.width)?;
+        validate_axis_support(
+            chart,
+            &series.positions,
+            &series.samples,
+            series.width,
+            series.orientation,
+        )?;
     }
     Ok(())
 }
 
-fn validate_axis_support(chart: &Chart, positions: &[f64], width: f64) -> Result<(), DataError> {
-    if chart.base.y_scale == AxisScale::Log10 {
-        return Err(DataError::new(
-            "box and violin plots require a linear y axis",
-        ));
-    }
-    if chart.base.x_scale == AxisScale::Log10
+fn validate_axis_support(
+    chart: &Chart,
+    positions: &[f64],
+    samples: &[Vec<f64>],
+    width: f64,
+    orientation: DistributionOrientation,
+) -> Result<(), DataError> {
+    let category_scale = if orientation == DistributionOrientation::Horizontal {
+        chart.base.y_scale
+    } else {
+        chart.base.x_scale
+    };
+    let value_scale = if orientation == DistributionOrientation::Horizontal {
+        chart.base.x_scale
+    } else {
+        chart.base.y_scale
+    };
+    if category_scale == AxisScale::Log10
         && positions
             .iter()
             .any(|position| position - width * 0.5 <= 0.0)
     {
         return Err(DataError::new(
-            "distributions on a logarithmic x axis require positive edges",
+            "distributions on a logarithmic category axis require positive edges",
+        ));
+    }
+    if value_scale == AxisScale::Log10
+        && samples
+            .iter()
+            .flat_map(|group| group.iter())
+            .any(|value| *value <= 0.0)
+    {
+        return Err(DataError::new(
+            "box and violin plots on a logarithmic value axis require positive samples",
         ));
     }
     Ok(())
@@ -245,10 +309,100 @@ pub(super) fn draw_distributions(
     chart: &Chart,
 ) {
     for series in &chart.boxes {
-        draw_boxes(image, clip, layout, window, series);
+        for shape in geometry::box_shapes(
+            |value| window.x(layout, value),
+            |value| window.y(layout, value),
+            series,
+        ) {
+            draw_shape(image, clip, &shape);
+        }
     }
     for series in &chart.violins {
-        draw_violins(image, clip, layout, window, series);
+        for shape in geometry::violin_shapes(
+            |value| window.x(layout, value),
+            |value| window.y(layout, value),
+            series,
+        ) {
+            draw_shape(image, clip, &shape);
+        }
+    }
+}
+
+fn draw_shape(image: &mut Image, clip: ClipRect, shape: &geometry::DistShape) {
+    match shape {
+        geometry::DistShape::Rect {
+            x0,
+            y0,
+            x1,
+            y1,
+            fill,
+            stroke,
+            stroke_width,
+        } => {
+            fill_rect(image, clip, *x0, *y0, *x1, *y1, *fill);
+            let width = stroke_width.round().max(1.0) as u16;
+            for (ax, ay, bx, by) in [
+                (*x0, *y0, *x1, *y0),
+                (*x1, *y0, *x1, *y1),
+                (*x1, *y1, *x0, *y1),
+                (*x0, *y1, *x0, *y0),
+            ] {
+                draw_line(image, clip, ax, ay, bx, by, *stroke, width);
+            }
+        }
+        geometry::DistShape::Polygon {
+            points,
+            fill,
+            stroke,
+            stroke_width,
+        } => {
+            fill_polygon(image, clip, points, *fill);
+            let width = stroke_width.round().max(1.0) as u16;
+            for pair in points.windows(2) {
+                draw_line(
+                    image, clip, pair[0].0, pair[0].1, pair[1].0, pair[1].1, *stroke, width,
+                );
+            }
+            if let (Some(first), Some(last)) = (points.first(), points.last()) {
+                draw_line(
+                    image, clip, last.0, last.1, first.0, first.1, *stroke, width,
+                );
+            }
+        }
+        geometry::DistShape::Line {
+            x0,
+            y0,
+            x1,
+            y1,
+            color,
+            width,
+        } => {
+            draw_line(
+                image,
+                clip,
+                *x0,
+                *y0,
+                *x1,
+                *y1,
+                *color,
+                width.round().max(1.0) as u16,
+            );
+        }
+        geometry::DistShape::Circle {
+            cx,
+            cy,
+            radius,
+            color,
+        } => {
+            draw_marker(
+                image,
+                clip,
+                cx.round() as i32,
+                cy.round() as i32,
+                *radius,
+                *color,
+            );
+        }
     }
 }
 
@@ -281,225 +435,4 @@ fn quantile(sorted: &[f64], q: f64) -> f64 {
 
 fn opaque(color: Color) -> Color {
     [color[0], color[1], color[2], 255]
-}
-
-fn draw_boxes(
-    image: &mut Image,
-    clip: ClipRect,
-    layout: &Layout,
-    window: AxisWindow,
-    series: &BoxSeries,
-) {
-    let outline = opaque(series.color);
-    let half = series.width * 0.5;
-    for (position, group) in series.positions.iter().zip(&series.samples) {
-        let (Some(edge_left), Some(edge_right), Some(center_x)) = (
-            window.x(layout, position - half),
-            window.x(layout, position + half),
-            window.x(layout, *position),
-        ) else {
-            continue;
-        };
-        let sorted = sorted(group);
-        let q1 = quantile(&sorted, 0.25);
-        let median = quantile(&sorted, 0.5);
-        let q3 = quantile(&sorted, 0.75);
-        let iqr = q3 - q1;
-        let lower_fence = q1 - 1.5 * iqr;
-        let upper_fence = q3 + 1.5 * iqr;
-        let lower_whisker = sorted
-            .iter()
-            .copied()
-            .find(|value| *value >= lower_fence)
-            .unwrap_or(q1);
-        let upper_whisker = sorted
-            .iter()
-            .rev()
-            .copied()
-            .find(|value| *value <= upper_fence)
-            .unwrap_or(q3);
-        let (Some(box_low), Some(box_high), Some(mid_y)) = (
-            window.y(layout, q1),
-            window.y(layout, q3),
-            window.y(layout, median),
-        ) else {
-            continue;
-        };
-        let left = edge_left.min(edge_right);
-        let right = edge_left.max(edge_right);
-        fill_rect(
-            image,
-            clip,
-            left,
-            box_low.min(box_high),
-            right,
-            box_low.max(box_high),
-            series.color,
-        );
-        for (x0, y0, x1, y1) in [
-            (left, box_low, right, box_low),
-            (right, box_low, right, box_high),
-            (right, box_high, left, box_high),
-            (left, box_high, left, box_low),
-        ] {
-            draw_line(image, clip, x0, y0, x1, y1, outline, 1);
-        }
-        draw_line(image, clip, left, mid_y, right, mid_y, outline, 2);
-        if let (Some(low_y), Some(high_y)) = (
-            window.y(layout, lower_whisker),
-            window.y(layout, upper_whisker),
-        ) {
-            draw_line(
-                image, clip, center_x, box_high, center_x, high_y, outline, 1,
-            );
-            draw_line(image, clip, center_x, box_low, center_x, low_y, outline, 1);
-            let cap_half = (right - left) * 0.25;
-            draw_line(
-                image,
-                clip,
-                center_x - cap_half,
-                high_y,
-                center_x + cap_half,
-                high_y,
-                outline,
-                1,
-            );
-            draw_line(
-                image,
-                clip,
-                center_x - cap_half,
-                low_y,
-                center_x + cap_half,
-                low_y,
-                outline,
-                1,
-            );
-        }
-        if series.show_outliers {
-            for &value in &sorted {
-                if (value < lower_whisker || value > upper_whisker)
-                    && let Some(py) = window.y(layout, value)
-                {
-                    draw_marker(
-                        image,
-                        clip,
-                        center_x.round() as i32,
-                        py.round() as i32,
-                        2,
-                        outline,
-                    );
-                }
-            }
-        }
-    }
-}
-
-fn draw_violins(
-    image: &mut Image,
-    clip: ClipRect,
-    layout: &Layout,
-    window: AxisWindow,
-    series: &ViolinSeries,
-) {
-    let outline = opaque(series.color);
-    let half = series.width * 0.5;
-    for (position, group) in series.positions.iter().zip(&series.samples) {
-        let (Some(center), Some(edge_a), Some(edge_b)) = (
-            window.x(layout, *position),
-            window.x(layout, position - half),
-            window.x(layout, position + half),
-        ) else {
-            continue;
-        };
-        let sorted = sorted(group);
-        let low = sorted[0];
-        let high = *sorted.last().unwrap_or(&low);
-        let median = quantile(&sorted, 0.5);
-        if high <= low {
-            if let Some(py) = window.y(layout, low) {
-                draw_line(
-                    image,
-                    clip,
-                    edge_a.min(edge_b),
-                    py,
-                    edge_a.max(edge_b),
-                    py,
-                    outline,
-                    2,
-                );
-            }
-            continue;
-        }
-        let count = sorted.len() as f64;
-        let mean = sorted.iter().sum::<f64>() / count;
-        let variance = sorted.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / count;
-        let std = variance.sqrt();
-        let mut bandwidth = 1.06 * std * count.powf(-0.2);
-        bandwidth = (bandwidth * series.bandwidth_scale).max((high - low) * 1e-4);
-        let mut grid = Vec::with_capacity(series.density_points);
-        let mut densities = Vec::with_capacity(series.density_points);
-        let mut max_density = 0.0_f64;
-        for index in 0..series.density_points {
-            let t = index as f64 / (series.density_points - 1) as f64;
-            let y = low + (high - low) * t;
-            let mut density = 0.0;
-            for &sample in &sorted {
-                let z = (y - sample) / bandwidth;
-                density += (-0.5 * z * z).exp();
-            }
-            max_density = max_density.max(density);
-            grid.push(y);
-            densities.push(density);
-        }
-        if max_density <= 0.0 {
-            continue;
-        }
-        let center_px = center;
-        let half_px = (edge_b - edge_a).abs() * 0.5;
-        let mut right_points = Vec::with_capacity(series.density_points);
-        let mut left_points = Vec::with_capacity(series.density_points);
-        for (&y, &density) in grid.iter().zip(&densities) {
-            let Some(py) = window.y(layout, y) else {
-                continue;
-            };
-            let width = half_px * density / max_density;
-            right_points.push((center_px + width, py));
-            left_points.push((center_px - width, py));
-        }
-        if right_points.len() < 2 {
-            continue;
-        }
-        let mut polygon = right_points.clone();
-        polygon.extend(left_points.iter().rev().copied());
-        fill_polygon(image, clip, &polygon, series.color);
-        for pair in polygon.windows(2) {
-            draw_line(
-                image, clip, pair[0].0, pair[0].1, pair[1].0, pair[1].1, outline, 1,
-            );
-        }
-        draw_line(
-            image,
-            clip,
-            polygon[polygon.len() - 1].0,
-            polygon[polygon.len() - 1].1,
-            polygon[0].0,
-            polygon[0].1,
-            outline,
-            1,
-        );
-        if series.show_median
-            && let Some(py) = window.y(layout, median)
-        {
-            draw_line(
-                image,
-                clip,
-                center_px - half_px * 0.35,
-                py,
-                center_px + half_px * 0.35,
-                py,
-                outline,
-                2,
-            );
-        }
-    }
 }
