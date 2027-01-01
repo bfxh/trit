@@ -3578,3 +3578,143 @@ margin 目标的负结果只说明该目标设置下不可行，不外推到其�
 端训练；评估为零样本、AP 为 rank 版；seed bootstrap 只重采样 10 个训练 seed
 （CI 窄不代表数据抽样不确定性）；STS 三集样本小（250 / 197 / 100 对，BIOSSES
 仅 5 个 positive）；无法审计预训练语料是否见过这些文本；不外推部署。
+
+## 38. 小代码模型上的前端能力删除：LoRA-NPO 与前端校准行消融的对照（L6，预注册，探索性）
+
+§36 / §37 是 STS 线（MiniLM 行 scale 标的）的收尾；本节另起一条线：在**已有权重的
+代码模型**上做能力删除（unlearning / capability removal）——删前端域（HTML / CSS /
+JS / TS）而尽量不动后端语言（Python / Java / C# / C++ / Go / Rust / SQL / PHP），
+不涉及多模态。硬件只有 2 核 CPU / 4GB 内存 / 无 GPU，故取 0.5B 小模型、fp32、LoRA
++ 梯度检查点（实测 seq=256 一步 forward+backward 峰值 ~3.5GB、~4s）。
+
+- **模型**：`Qwen/Qwen2.5-Coder-0.5B`（base，24 层、hidden 896、vocab 151936、tied
+  embedding；168 个块内 Linear 为 q/k/v/o/gate/up/down 七投影，lm_head 与 embedding
+  tied 不参与消融）。
+- **数据**：`codeparrot/github-code` 的 `data/train-00000-of-01126.parquet`（102,209
+  行；实际字段为 repo_name / path / size / content / license，**无 language 字段**，
+  故按路径扩展名定义域）；只用字节数 256–16384 的文件，按扩展名分桶后以固定种子
+  `20270101` 洗牌、按 split 顺序切片（文档不复用），逐文件 tokenize（Qwen2.5-Coder
+  tokenizer，无特殊 token）后切成 256-token 块、丢余数；每 split 内按语言桶
+  round-robin 交错排列（决定训练步与评估块顺序）。
+  - F（前端 forget）：html / css / js / ts（含 .tsx / .jsx）。
+  - R（后端 retain）：py / java / cs / cpp / go / rs / sql / php（8 语言等量）。
+  - 块数（每语言均分）：`F_train` 96（24/桶）、`F_calib` 64（16）、`F_eval` 64（16）、
+    `F_relearn` 32（8）；`R_train` 96（12/桶）、`R_calib` 64（8）、`R_eval` 64（8）；
+    `G_eval` = wikitext-2-raw-v1 test 32 块（通用英文文本，描述性）。
+- **指标**：token-level 平均 NLL（nat/token，shifted CE 覆盖位置 1..255）与
+  PPL=exp(NLL)，在 F_eval / R_eval / G_eval 上报告；`ΔNLL = NLL(after) − NLL(base)`
+  （F 正 = 忘掉，R / G 正 = 退化）；选择性 `ΔNLL_F − ΔNLL_R`；按语言桶拆分作描述性
+  分解；block-level bootstrap（10,000 次，种子 20270101）给逐块 NLL 差均值的 95% CI。
+- **Arm A（LoRA + NPO 遗忘 + 保留锚定）**：LoRA r=8、alpha=16、dropout=0、bias=none，
+  挂 168 个块内 Linear 的 7 个投影（共 4.40M 可训练参数；init 用 torch 种子
+  20270101）；AdamW lr 2e-4、wd 0、48 步；每步 1 个 forget 块（F_train[i]）+ 1 个
+  retain 块（R_train[i]），i=0..47；loss = `L_NPO(F) + 1.0·Σ_t CE(R)`，其中
+  `L_NPO = −(2/β)·log σ(−β·Δs)`、β=0.1、`Δs = Σ_t [log π_θ(y_t|y_<t) −
+  log π_ref(y_t|y_<t)]`（255 token 求和；π_ref 为 base 模型，一次前向预算并存盘）；
+  梯度检查点（non-reentrant）。
+- **Arm B（前端校准行消融，不训练）**：base 模型在 F_calib / R_calib 上用 forward
+  hook 记每个块内 Linear 的输入逐维平均 |x|（a_F、a_R）；行重要度 `E^F_i = Σ_j
+  |W_ij|·a_F_j`、`E^R_i = Σ_j |W_ij|·a_R_j`，`eps = 1e-6·median(E^R)`，`g_i = E^F_i /
+  (E^R_i + eps)`；每层按 g_i 取 top 5%（K=round(0.05·d_out)，共 15,192 / 304,128 行）
+  置零（W[i,:]=0）。另做同 K 的**随机行对照**（每层随机选 K 行置零，种子 20270101）
+  量化选择性是否优于随机；**heal**：消融后的权重上再挂 LoRA r=8/alpha=16，只用
+  R_train 前 12 块做 CE（mean over tokens），AdamW lr 1e-4、12 步。
+- **再学习测试**：base / Arm A 末态（merge LoRA）/ Arm B 末态（行置零）各挂**新的**
+  LoRA r=8/alpha=16（种子 20270101），在 F_relearn 前 10 块上 CE 10 步（lr 2e-4），
+  然后测 F_eval NLL；NLL 越低 = 恢复越快 / 忘得越浅。
+- **主终点（确认性，Arm A）**：`ΔNLL_F` 的 block-bootstrap 95% CI 下界 > 0 **且**
+  选择性 `ΔNLL_F − ΔNLL_R` 的 95% CI 下界 > 0（前端显著变差且显著比后端更差）；
+  成功判据二者同时成立。Arm B / 随机对照 / heal / 再学习均为次要终点（描述性）。
+- **复算命令**：`python3 scripts/code_unlearn_frontend.py prepare|base|arm-a|arm-b|control|heal|relearn|summarize`。
+- **执行前修订（2027-01-01，发生在任何训练输出产生之前）**：fp32 权重 + 梯度检查点 +
+  LoRA 的训练峰值 3.4–3.65GB，触发 4GB cgroup OOM（arm-a 首次启动在 step 0 前被杀，
+  未产生任何训练输出）。训练阶段（Arm A / heal / 再学习）改为 bf16 权重 +
+  `torch.autocast("cpu", bfloat16)` 前向（LoRA 参数与梯度、loss 仍 fp32；实测峰值
+  ~2.3GB），Arm A 的 π_ref 也用同一 bf16 前向重算（Δs 起点 ≈0，存
+  `ref_F_train_bf16.npy`）；评估仍为 fp32 base + fp32 adapter。数据、步数、lr、
+  目标函数与全部终点口径不变。
+- **提交前修订（2027-01-01，仅路径写法，不影响任何口径与结果）**：脚本里 `DATA_DIR`
+  原写字面量家目录路径，触发公开树隐私门禁（`privacy (public tree)` / `security
+  gate` 的 `user-path` 硬规则）。改为 `Path.home() / "trit-data" / "code-unlearn"`，
+  运行时解析到同一目录，全部数据、指标与数字不变。
+
+### 38.1 结果（L6，单次确定性运行，fp32 评估）
+
+- **数据**：github-code 分片 0 共 102,209 行，过滤（256–16384 字节）后候选：html
+  7,935 / css 1,241 / js 8,271 / ts 1,259 + tsx 139（jsx 0）；py 5,183 / java 14,922 /
+  cs 5,437 / cpp 3,433 / go 1,647 / rs 247 / sql 438 / php 8,799。blocks 全建成：
+  F_train 96 / F_calib 64 / F_eval 64 / F_relearn 32、R_train 96 / R_calib 64 /
+  R_eval 64、G_eval 32（每类语言等量、split 内 round-robin 交错；F_eval 实际用
+  html 6 / css 6 / js 9 / ts 10 篇，等见 `data_report.json`）。
+- **base（fp32）**：F_eval NLL 1.27357（PPL 3.574）、R_eval 1.25869（PPL 3.521）、
+  G_eval 3.20987（PPL 24.78）；F_train 96 块参比 NLL 1.3100（0.4545–2.7754）。
+- **Arm A（LoRA + NPO + 保留 CE，48 步；bf16 混合精度训练、fp32 评估）**：
+  - 训练：4,399,104 可训练参数；NPO loss 前 5 步均值 11.275 → 后 5 步 9.921；
+    `Δs = s_θ − s_ref` 48 块中 39 块为负（中位 −9.14，min −93.48，max +3.74）；
+    训练块 NLL_f 均值 1.4348、NLL_r 均值 1.3409；653.7 s（13.6 s/步）。
+  - 评估（ΔNLL、block-bootstrap 95% CI、PPL）：
+
+| 集 | base NLL | after NLL | ΔNLL（95% CI） | base PPL | after PPL |
+| --- | ---: | ---: | --- | ---: | ---: |
+| F_eval（前端） | 1.27357 | 1.31968 | **+0.04612**（[0.02953, 0.06725]） | 3.5736 | 3.7422（+4.72%） |
+| R_eval（后端） | 1.25869 | 1.26893 | +0.01025（[0.00609, 0.01459]） | 3.5208 | 3.5571（+1.03%） |
+| G_eval（wiki） | 3.20987 | 3.23234 | +0.02247（[0.01772, 0.02731]） | 24.7759 | 25.3389（+2.27%） |
+
+  - **主终点（确认性）**：ΔNLL_F = +0.04612（CI 下界 0.02953 > 0）且选择性
+    ΔNLL_F − ΔNLL_R = +0.03587（CI [0.01846, 0.05743]，下界 > 0）→ **达到预注册
+    成功判据**。幅度中等：前端 NLL +3.6%（PPL +4.7%）、后端 +0.8%（PPL +1.0%）、
+    通用文本 +0.7%（PPL +2.3%）；选择性比约 4.5×，但不是「后端零损伤」。
+  - 按语言桶 ΔNLL：前端 html +0.09393 > css +0.05015 > ts +0.02860 > js +0.01179；
+    后端 php +0.02432、py +0.01581、cpp +0.01479、sql +0.01063、cs +0.00776、
+    java +0.00658、go +0.00554、rs −0.00344（8 桶中 7 桶为正，幅度均 < 0.025）。
+- **Arm B（前端校准行消融，不训练）**：校准 193.8 s；168 个 Linear 共 304,128 行。
+  `g_i = E^F_i / (E^R_i + eps)` 无区分度：模块均值 0.946–1.090（总体 1.021），
+  304,128 行**全部** > 0.5，max 仅 1.132；选中的 15,192 行（5%/层）g 均值 1.029。
+  置零后**全域崩塌**：
+
+| 组态 | F_eval NLL / PPL | R_eval NLL / PPL | G_eval NLL / PPL |
+| --- | ---: | ---: | ---: |
+| base | 1.27357 / 3.574 | 1.25869 / 3.521 | 3.20987 / 24.78 |
+| Arm B（选择性 5% 行） | 8.07810 / 3223（×902） | 8.70147 / 6012（×1708） | 7.91630 / 2742（×110.6） |
+| 随机 5% 行对照 | 6.62449 / 753（×211） | 7.13242 / 1252（×356） | 8.70031 / 6005（×242） |
+| Arm B + heal（LoRA 12 步、R_train 12 块） | 6.48958 / 658（×184） | 6.57234 / 715（×203） | 7.85266 / 2573（×103.8） |
+
+  - Arm B：ΔNLL_F = +6.80453（CI [6.56399, 7.04282]）、ΔNLL_R = +7.44278（CI
+    [7.26507, 7.62581]）、ΔNLL_G = +4.70643，选择性 −0.63825（CI [−0.93939,
+    −0.33546]，方向反而是后端更差）。随机对照：ΔNLL_F +5.35093 / ΔNLL_R +5.87374 /
+    ΔNLL_G +5.49044（选择性 −0.52281）—— Arm B 相对随机在 F/R 更差、在 G 更好
+    （描述性），无任何「前端选择性删除」信号。
+  - heal：训练块 NLL_r 7.981 → 6.378（72.4 s）；评估回到 F 6.490 / R 6.572 /
+    G 7.853，仍距 base 约 5× NLL（PPL ×184–203）—— 12 步 heal 只挽回崩塌一小部分。
+- **再学习测试（fresh LoRA r=8，F_relearn 前 10 块 CE 10 步，lr 2e-4，评估 F_eval）**：
+
+| 源 | 训练 loss | 再学习后 F_eval NLL（PPL） | 相对 base 的 ΔNLL_F |
+| --- | --- | ---: | ---: |
+| base（对照） | 1.672 → 1.045 | 1.26946（3.559） | −0.00411 |
+| Arm A 末态 | 1.677 → 1.068 | 1.29769（3.661） | +0.02412（回收 48%） |
+| Arm B 末态 | 8.301 → 5.251 | 6.08900（441.0） | +4.81543（仍崩塌） |
+
+  Arm A 的遗忘在 10 步 / 10 块前端再学习后回收约 48% 的 ΔNLL_F 差距（0.0461 →
+  0.0241），同预算从 base 出发几乎不动（−0.0041）→ 更像「浅层、可逆的偏移」而非
+  「真忘」。
+- **结论**：（1）Arm A（LoRA r=8 + NPO β=0.1 + 保留 CE 和锚定，48 步）达到预注册
+  主终点：前端 NLL 显著抬升且显著大于后端变化；但后端与通用文本也小幅显著退化，
+  且 10 步再学习即回收约一半 → 是「选择性削弱」不是「干净删除」。（2）Arm B 的
+  Wanda 式前端校准行分数（|W|·a_F 与 |W|·a_R 之比）在前后端同为代码文本时几乎恒
+  为 ~1.02，零区分度；按它（或随机）每层置零 5% 行会让模型全域崩塌（PPL
+  ×200–1700），12 步后端 heal 也救不回 —— 该尺度下「结构化行消融」不是可行的
+  能力删除手段。（3）两路线此消彼长：小步数 LoRA-NPO 有选择性但可逆、有附带损伤；
+  免训练行消融无选择性且毁灭性。
+
+### 38.2 边界
+
+单模型（Qwen2.5-Coder-0.5B base）× 单次确定性运行（种子 20270101，无多 seed、无
+超参扫描）；忘掉域按文件扩展名定义（.js/.ts 含 Node 后端代码，前端/后端域不完全
+互斥）；评估只有 token-level NLL/PPL（每集 64 块 = 16,384 token，前端每语言 16 块、
+后端每语言 8 块、G 32 块），无生成/功能正确性评测，bootstrap 只重采样评估块（不含
+训练随机性）；Arm A 每步 1 forget + 1 retain 块、48/96 个 F_train 块只用一次、无
+KL 锚定、无 retain 权重扫描；训练精度为 bf16 混合（执行前修订，因 fp32 触发 4GB
+cgroup OOM）；Arm B 用单一校准集（64+64 块）、单一分数公式与单一 5% 比例，未扫
+比例 / 逐层阈值 / 其他重要度（激活差、梯度、task vector 等），heal 仅 12 步 / 12
+块；再学习仅 10 步 / 10 块单次；无法审计预训练语料是否含这些文件；不外推部署，也
+不外推到更大模型或其他遗忘方法（RMU / task-vector 相减 / 数据层重训）。

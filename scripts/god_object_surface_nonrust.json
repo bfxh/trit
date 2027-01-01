@@ -1065,6 +1065,7 @@
     "scripts/cite_check.py::module::public": 4,
     "scripts/claims_audit.py::module::public": 7,
     "scripts/claims_evidence.py::module::public": 6,
+    "scripts/code_unlearn_frontend.py::module::public": 2,
     "scripts/crypto_scan.py::module::public": 7,
     "scripts/deps.py::class::Crate": 0,
     "scripts/deps.py::module::public": 20,
