@@ -6371,6 +6371,10 @@
       "lines": 93
     },
     {
+      "file": "crates/trit-mdd/src/domain.rs",
+      "lines": 370
+    },
+    {
       "file": "crates/trit-mdd/src/domain/global.rs",
       "lines": 76
     },
@@ -10459,6 +10463,14 @@
       "lines": 213
     },
     {
+      "file": "crates/trit-ui/examples/render_bench.rs",
+      "lines": 272
+    },
+    {
+      "file": "crates/trit-ui/examples/scene_check.rs",
+      "lines": 335
+    },
+    {
       "file": "crates/trit-ui/src/fixed.rs",
       "lines": 90
     },
@@ -10468,7 +10480,19 @@
     },
     {
       "file": "crates/trit-ui/src/gpu.rs",
-      "lines": 214
+      "lines": 22
+    },
+    {
+      "file": "crates/trit-ui/src/gpu/codec.rs",
+      "lines": 134
+    },
+    {
+      "file": "crates/trit-ui/src/gpu/renderer.rs",
+      "lines": 243
+    },
+    {
+      "file": "crates/trit-ui/src/gpu/scene_renderer.rs",
+      "lines": 462
     },
     {
       "file": "crates/trit-ui/src/lib.rs",
@@ -10481,6 +10505,22 @@
     {
       "file": "crates/trit-ui/src/raster.rs",
       "lines": 103
+    },
+    {
+      "file": "crates/trit-ui/src/scene.rs",
+      "lines": 82
+    },
+    {
+      "file": "crates/trit-ui/src/scene.wgsl",
+      "lines": 60
+    },
+    {
+      "file": "crates/trit-ui/src/scene/camera.rs",
+      "lines": 190
+    },
+    {
+      "file": "crates/trit-ui/src/scene/mesh.rs",
+      "lines": 99
     },
     {
       "file": "crates/trit-ui/src/style.rs",
@@ -10507,6 +10547,10 @@
       "lines": 85
     },
     {
+      "file": "crates/trit-ui/tests/gpu_pipeline.rs",
+      "lines": 338
+    },
+    {
       "file": "crates/trit-ui/tests/input.rs",
       "lines": 170
     },
@@ -10521,6 +10565,10 @@
     {
       "file": "crates/trit-ui/tests/render.rs",
       "lines": 214
+    },
+    {
+      "file": "crates/trit-ui/tests/scene.rs",
+      "lines": 124
     },
     {
       "file": "crates/trit-unsafe/src/lexer.rs",

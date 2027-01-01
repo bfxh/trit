@@ -10,7 +10,7 @@ const TARGET: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 fn compare(
     frame: &Frame,
-    renderer: &Renderer,
+    renderer: &mut Renderer,
     device: &wgpu::Device,
     queue: &wgpu::Queue,
 ) -> Result<u8, Box<dyn std::error::Error>> {
@@ -96,7 +96,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let adapter = pollster::block_on(instance.request_adapter(&Default::default()))?;
     println!("adapter = {:?}", adapter.get_info().name);
     let (device, queue) = pollster::block_on(adapter.request_device(&Default::default()))?;
-    let renderer = Renderer::new(&device, TARGET);
+    let mut renderer = Renderer::new(&device, &queue, TARGET);
     for alpha in [255, 129] {
         let mut frame = Frame::new(128, 64);
         let v = frame.viewport();
@@ -119,7 +119,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             0xdead_beef_0000_5bea,
         ));
         print!("alpha={alpha} ");
-        assert!(compare(&frame, &renderer, &device, &queue)? <= u8::from(alpha < 255));
+        assert!(compare(&frame, &mut renderer, &device, &queue)? <= u8::from(alpha < 255));
     }
 
     let mut app = inspector::Inspector::new();
@@ -128,7 +128,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             app.send(input);
         }
         print!("scene={action:?} ");
-        assert_eq!(compare(&app.ui.frame(), &renderer, &device, &queue)?, 0);
+        assert_eq!(compare(&app.ui.frame(), &mut renderer, &device, &queue)?, 0);
     }
     assert_eq!(app.value, 46);
     Ok(())

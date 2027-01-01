@@ -163,7 +163,7 @@
   },
   {
     "name": "ui: 高掩码错位",
-    "file": "crates/trit-ui/src/gpu.rs",
+    "file": "crates/trit-ui/src/gpu/codec.rs",
     "old": "(q.mask >> 32) as u32",
     "new": "(q.mask >> 31) as u32",
     "pkg": "trit-ui",
@@ -172,7 +172,7 @@
   },
   {
     "name": "ui: 位置基数漂移",
-    "file": "crates/trit-ui/src/gpu.rs",
+    "file": "crates/trit-ui/src/gpu/codec.rs",
     "old": "[40000, 40000, 2]",
     "new": "[40001, 40000, 2]",
     "pkg": "trit-ui",
