@@ -217,6 +217,7 @@
  "script/sts_real_layers.py": 1,
  "script/sts_real_pairclass_zeroshot.py": 1,
  "script/sts_real_rowscale_learned.py": 1,
+ "script/sts_real_rowscale_margin.py": 1,
  "script/sts_real_transformer.py": 1,
  "script/sts_real_untouched_calib.py": 1,
  "script/sts_real_untouched_zeroshot.py": 1,
