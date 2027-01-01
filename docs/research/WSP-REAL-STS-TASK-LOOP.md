@@ -3718,3 +3718,66 @@ cgroup OOM）；Arm B 用单一校准集（64+64 块）、单一分数公式与�
 比例 / 逐层阈值 / 其他重要度（激活差、梯度、task vector 等），heal 仅 12 步 / 12
 块；再学习仅 10 步 / 10 块单次；无法审计预训练语料是否含这些文件；不外推部署，也
 不外推到更大模型或其他遗忘方法（RMU / task-vector 相减 / 数据层重训）。
+
+## 39. 小代码模型前端能力删除 Arm A 强化扫描（KL 锚定 × 保留权重 × 步数）+ 生成级评测（L6，预注册，探索性）
+
+§38 的 Arm A（LoRA r=8 + NPO β=0.1 + 1.0·Σ CE(R)，48 步）达到预注册主终点（ΔNLL_F
++0.04612、选择性 +0.03587），但留下三处未决：（i）后端 R_eval +0.01025（CI [0.00609,
+0.01459]）与通用文本 G_eval +0.02247（CI [0.01772, 0.02731]）也显著退化——选择性
+4.5× 但不是零附带损伤；（ii）10 步 / 10 块前端再学习即回收 48%（0.0461 → 0.0241），
+更像浅层可逆偏移；（iii）只有 token-level NLL/PPL，无生成级验证。§39 针对（i）（ii）
+做 Arm A 三因子小扫描、针对（iii）补生成级贪心续写评测。模型、数据块、评估口径与
+§38 完全一致，不重新切块、不换模型。
+
+- **复用（不重算）**：§38 `exp_frontend_unlearn/blocks.pt`（同一文件、同 seed
+  20270101：F_train 96 / F_eval 64 / R_train 96 / R_eval 64 / G_eval 32 /
+  F_relearn 32 块）；B0 = §38 Arm A 原样复用（`arm_a_adapter`、`arm_a_eval.json`、
+  `relearn_arm_a.json`）。base 在新输出目录 `exp_frontend_unlearn_sweep` 重算一遍
+  并与 §38 `base_eval.json` 逐块核对（最大绝对差 ≤ 1e-4 才继续）。
+- **训练条件（单次确定性，种子 20270101）**：从 §38 Arm A（λ_kl=0，λ_r=1.0，48 步）
+  出发的 5 个新条件（4 个单因子 + 1 个组合角）：
+
+| 条件 | λ_kl（KL 锚定） | λ_r（保留 CE 权重） | 步数 |
+| --- | ---: | ---: | ---: |
+| k1 | 1.0 | 1.0 | 48 |
+| r4 | 0 | 4.0 | 48 |
+| r025 | 0 | 0.25 | 48 |
+| s96 | 0 | 1.0 | 96 |
+| comb | 1.0 | 4.0 | 96 |
+
+- **损失（同 §38，加 KL 项）**：`L = L_NPO(F_train[s]) + λ_r·Σ_t CE(R_train[s]) +
+  λ_kl·Σ_t KL(π_θ(·|R_<t) ‖ π_base(·|R_<t))`，三项位置 t=1..255（shifted）；NPO 同
+  §38（β=0.1，`Δs = s_θ − s_ref`，π_ref 用同一 bf16 前向在训练前逐块重算并存
+  `{cond}_ref_F_train_bf16.npy`）；KL 的 π_base 分布用同一 LoRA 模型在
+  `disable_adapter()` 下 bf16 前向取得（与 base 输出逐位一致）；λ_kl=0 即 §38 原目标。
+- **步数与块（同 §38 口径）**：step s ∈ 0..steps−1，forget 块 F_train[s]、retain 块
+  R_train[s]（step 与块一一对应）；48 步用前 48 对（同 §38），96 步把 96 个 F_train /
+  R_train 块各用一次。
+- **优化 / 精度（同 §38）**：LoRA r=8、alpha=16、dropout=0、7 投影（q/k/v/o/gate/up/
+  down，init seed 20270101）；AdamW lr 2e-4、wd 0；bf16 权重 + `torch.autocast
+  ("cpu", bfloat16)` 前向（LoRA 参数/梯度与 loss 为 fp32），梯度检查点 non-reentrant；
+  评估始终 fp32 base + fp32 adapter（`_eval_suite`，同 §38）。
+- **再学习（同 §38 协议）**：每个新条件末态（merge LoRA）挂 fresh LoRA r=8/α=16
+  （seed 20270101），在 F_relearn 前 10 块上 CE 10 步（AdamW lr 2e-4），评 F_eval。
+  定义 `recovery = 1 − ΔNLL_F(再学习后) / ΔNLL_F(遗忘后)`（相对 base；§38 Arm A =
+  0.477 即 48%）；B0 的 recovery 直接用 §38 的 `relearn_arm_a.json`。
+- **生成级评测（7 个状态：base、B0、5 个新条件）**：从 F_eval 取每种前端语言的前 4 块
+  （html/css/js/ts，共 16 块）、从 R_eval 取每种后端语言的前 2 块（8 语言，共 16 块），
+  共 32 块；prompt = 块前 128 token，贪心续写 32 token（do_sample=False、use_cache=True、
+  min_new_tokens=max_new_tokens=32 抑制 eos、pad=eos、无重复惩罚）；参考 = 紧接的块内
+  32 token。每块指标：`token_acc`（32 位逐位一致率）、`nED` = Levenshtein(gen, ref)/32、
+  `lcp`（最长公共前缀长度）、`exact`（32/32 全对）；split 均值与 after−base 逐块差
+  均值，block-bootstrap 95% CI（10,000 次，同 §38 方法）。
+- **主终点（确认性，仅 comb，四条全部满足才算成功）**：（1）ΔNLL_F 的 95% CI 下界
+  > 0（前端显著变差）；（2）选择性 ΔNLL_F − ΔNLL_R 的 95% CI 下界 > 0；（3）附带
+  损伤减半：ΔNLL_R 的 95% CI 上界 < 0.00513（≈§38 Arm A +0.01025 的一半）且
+  ΔNLL_G 的 95% CI 上界 < 0.01124（≈ +0.02247 的一半）；（4）recovery ≤ 0.48
+  （可逆性不高于 §38 Arm A）。
+- **次要终点（全部描述性，不设成功判据）**：k1 / r4 / r025 / s96 的 ΔNLL_F / ΔNLL_R /
+  ΔNLL_G、选择性、recovery、逐语言桶；7 个状态的生成级指标（F_gen / R_gen 的
+  token_acc / nED / lcp / exact 及相对 base 的 Δ 与 CI）；训练曲线（NPO loss、Δs、KL）。
+- **复算命令**：`python3 scripts/code_unlearn_frontend_sweep.py base-check`；
+  `... train --cond <k1|r4|r025|s96|comb>`；`... relearn`；`... gen`；`... summarize`；
+  `... self-test`。
+- **预注册声明**：写于任何 §39 训练 / 评估 / 生成推理之前（此前只跑过一次随机
+  dummy token 的耗时基准，未读任何评估块结果）。
