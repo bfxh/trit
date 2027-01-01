@@ -87,6 +87,7 @@
  "script/code_unlearn_delta_probe.py": 1,
  "script/code_unlearn_interp_probe.py": 1,
  "script/code_unlearn_interp_generalize.py": 1,
+ "script/code_unlearn_axes2_probe.py": 1,
  "script/code_unlearn_axes_probe.py": 1,
  "script/code_unlearn_frontend.py": 1,
  "script/code_unlearn_frontend_sweep.py": 1,

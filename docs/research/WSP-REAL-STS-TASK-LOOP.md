@@ -4582,3 +4582,52 @@ delta 级过门但端到端不保真 → 「已知 8 个训练点凸包内的新
   仍不是「直接生成权重」：生成的是 4.4M 维 LoRA update 的线性组合，来自 10 个已训臂，
   只覆盖 3 个超参轴的 48–96 步邻域，且依赖同模型、同数据、同协议的既有臂；「过门」也只
   是描述性前三门，不含 recovery 与生成级评估。
+
+## 44. k2 的再学习 recovery 结算（§39 第四门）+ λ_kl 继续外推一档 k3（λ_kl=3）（L6，预注册，探索性）
+
+§43 的 k2（λ_kl=2 外推点）真实臂与预测适配器都过了 §39 前三条门（描述性），但 §43
+按预注册不做再学习，§39 第四门 recovery ≤ 0.48 对 k2 未知；同时 λ_kl 轴的外推只测了
+1 个单位。§44 补两件事：（A）对 §43 的 k2 真实适配器与生成的 k2 预测适配器各跑一次
+§38/§39 同协议再学习（fresh LoRA、F_relearn 前 10 块 CE 10 步、评 F_eval），算
+recovery 并与 §39 各臂对照，给出 k2 的「四门结算」（描述性）；（B）沿 λ_kl 再外推 1
+个单位：新条件 k3（λ_kl=3.0、λ_r=1.0、48 步），用 §43 之后的 12 点池（§38/§39 六点 +
+§41 m2,k05 + §42 t3,e8 + §43 s72,k2）做同 4 特征仿射权重 w = f_new @ pinv(F12) 预测
+delta 并端到端复核。主终点（确认性）只认 k3 的 delta 级（cos ≥ 0.9 且 r ≤ 0.5）。
+
+- **A. recovery 结算（描述性）**：对 `exp_frontend_unlearn_axes/adapters/k2`（真）与
+  `.../pred_adapters/k2`（预测）各复制一遍 §39 `_relearn_one` 协议（PeftModel 加载并
+  merge 源适配器 → `torch.manual_seed(20270101)` → fresh LoRA → AdamW lr 2e-4 wd 0 →
+  10 步 CE(F_relearn 前 10 块) → 存 `exp_frontend_unlearn_axes2/relearn_{k2,k2p}_adapter`
+  → fp32 评 F_eval）。recovery = 1 − (F_eval_after_relearn − base_F) / ΔF（base_F =
+  1.27357；ΔF 取 §43 summary 的 arms_true/k2 与 arms_pred/k2）。与 §39 第四门
+  recovery ≤ 0.48 对照，给出 k2 真 / 预测的「四门结算」（§39 前三门引 §43
+  gates_descriptive，第四门本节新算）。
+- **B. 新条件（同 §39 `_train_one` 协议：LoRA r=8/alpha=16、7 投影、AdamW lr 2e-4
+  wd 0、bf16 混合 + 梯度检查点、种子 20270101，48 步）**：
+
+| 新条件 | λ_kl | λ_r | 步数 | 特征 f = (1, λ_kl, log2 λ_r, log2(steps/48)) | 意义 |
+| --- | ---: | ---: | ---: | --- | --- |
+| k3 | 3.0 | 1.0 | 48 | (1, 3, 0, 0) | λ_kl 轴外推点：k2（λ_kl=2）之外再 1 个单位 |
+
+- **复用（只读）**：blocks.pt、§38–§43 的 12 个适配器（b0、k1、r4、r025、s96、comb、
+  m2、k05、t3、e8、s72、k2）、x0 = `exp_frontend_unlearn_delta_probe/x0.npy`、
+  base_eval = `exp_frontend_unlearn_sweep/base_eval.json`、§43 `summary.json`；新输出写
+  `exp_frontend_unlearn_axes2/`。
+- **预测（确认性，12 点仿射映射）**：池 P12 = [b0, k1, r4, r025, s96, comb, m2, k05,
+  t3, e8, s72, k2]，F12 为 12×4 特征矩阵（秩 4），w = f_new @ pinv(F12)（Σw = 1），
+  û = w^T U12；写 pred_adapters/k3 并 fp32 评 F / R / G。描述性：12 点池留一探针
+  （每折 11 点拟合）、13 点 PCA（12 池 + k3）。
+- **主终点（确认性，仅 k3）**：cos(û_k3, u_k3) ≥ 0.9 且
+  r_k3 = ‖û − u‖ / ‖u‖ ≤ 0.5 → 「λ_kl=3 外推点仍可生成」成立。
+- **次要终点（描述性）**：
+  1. delta 级：k3 的 ‖u_true‖、‖û‖、cos、r、与池中 12 个点的余弦、权重向量；
+     12 点留一探针与 13 点 PCA 谱；
+  2. 端到端：k3 真实适配器与预测适配器（x0 + û）的 ΔNLL_F / R / G（vs §39 base，
+     block bootstrap 95% CI）、选择性；预测 vs 真实符号一致与相对误差；§39 前三条门
+     的描述性检查；
+  3. recovery 结算：k2 真 / k2 预测的 recovery、d_relearn、F_eval_after_relearn、
+     第四门过否、四门结算，并与 §39 各臂 recovery 对照。
+- **复算命令**：`python3 scripts/code_unlearn_axes2_probe.py relearn --target k2|k2p`；
+  `... train --cond k3`；`... predict`；`... eval-pred --cond k3`；`... summarize`；
+  `... self-test`。
+- **预注册声明**：写于任何 §44 再学习 / 训练 / 预测 / 评估计算之前。
