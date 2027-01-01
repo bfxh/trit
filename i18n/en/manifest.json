@@ -161,8 +161,8 @@
       "target_sha256": "a968521f42e70608ad2bf009ec868469df31d32e9c12aee5f740d12afa57eb9b"
     },
     "crates/trit-ui/README.md": {
-      "source_sha256": "3b9f9c6e21966f84c7b1761ad05ac178745cdf3d6d76efc8e01728fa68326c62",
-      "target_sha256": "16141e576992d911d9ce0f0dc6e063e0dd5d650780fe5922fd40330f2e9e9bd9"
+      "source_sha256": "312c13615a3b7966c0e29fd5646bbb8f915bdbba0f42c70b011fdc1c7b754b98",
+      "target_sha256": "c7b524b4e4b699c1f602193c3a5d3892d562b75e024b528debb9314c0f32e01e"
     },
     "crates/trit-unsafe/README.md": {
       "source_sha256": "38536c83ac0a7c7dfc7ebd409c269c194323ca30d7fcd167a61d3afee9c335eb",

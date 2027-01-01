@@ -22,3 +22,11 @@ naga = { version = "30", features = ["wgsl-in"] }
 [[example]]
 name = "gpu_check"
 required-features = ["gpu"]
+
+[[example]]
+name = "scene_check"
+required-features = ["gpu"]
+
+[[example]]
+name = "render_bench"
+required-features = ["gpu"]

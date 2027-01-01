@@ -7,7 +7,6 @@ pub use fixed::Q16;
 pub mod gpu;
 mod raster;
 pub use raster::{RasterError, rasterize, rasterize_into};
-
 /// 直通 RGBA8，光栅输出才使用预乘 alpha。
 pub type Color = [u8; 4];
 
@@ -146,6 +145,7 @@ impl Frame {
     }
 }
 pub mod font;
+pub mod scene;
 mod style;
 mod ui;
 pub use style::{Align, Direction, Justify, Palette, Style};

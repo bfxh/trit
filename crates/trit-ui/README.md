@@ -90,6 +90,25 @@ cargo run -p trit-ui --features gpu --example gpu_check
 
 该示例需要可用的图形适配器。它先回读两组各 128×64 的像素，要求不透明样例完全一致、半透明样例最大通道差不超过 1。随后复用无头示例的界面与输入，逐帧去掉回读行尾的对齐填充，检查初始状态和六次输入后共七帧的 RGBA8 完全一致。无适配器时命令会返回错误。
 
+## 高性能渲染与 3D 管线
+
+`gpu` 特性下的 UI `Renderer` 为持久环形缓冲实现，默认 3 帧在途（`FRAMES_IN_FLIGHT`）。`Renderer::new(&device, &queue, format)` 一次创建管线、绑定布局与每槽顶点缓冲、视口 uniform 和 bind group；每帧 `draw(&mut self, frame, &mut pass)` 先完整调用 `encode_into` 校验（无效帧不改动 GPU 状态），再按视口与裁剪求交、非零透明度和字形掩码精确剔除不可见 quad，只写入可见实例并通过 `queue.write_buffer` 更新当前槽，然后单次调用 `draw(0..6, 0..drawn)`。每帧不新建缓冲或 bind group；只有实例数超过当前容量时才倍增扩容。`RenderStats`（`quads`、`drawn`、`capacity`、`slot`）由 `stats()` 读取。
+
+默认（不开启 `gpu`）也可用的 `scene` 模块提供纯 CPU 场景模型：`Vertex`（位置、法线）、`Mesh::new`（校验非空顶点、三角形索引、有限数值与索引越界并缓存包围球）、`Instance`（网格下标、列主序 `Mat4` 模型矩阵、RGBA 颜色）、`Camera`（右手透视，`view_projection` 输出 wgpu `[0, 1]` 深度，`validate` 与 `sees_sphere` 可用于视锥判断），错误统一为 `SceneError`。
+
+开启 `gpu` 后，`SceneRenderer::new(&device, &queue, format)` 使用 `scene.wgsl` 与 `Depth32Float` 深度附件绘制 3D 网格：`upload_mesh` 上传 `Mesh` 得到 `GpuMesh`，`set_light` 设置方向光与漫反射环境光，`draw(&camera, &meshes, &instances, &mut pass)` 校验相机与实例、按包围球做视锥剔除、按网格分桶后以 3 槽环形实例缓冲批量实例化绘制，返回 `SceneStats`（`instances`、`drawn`、`culled`、`draw_calls`、`triangles`、`capacity`、`slot`）。顶点着色器用法线的逆转置矩阵变换到世界空间，片元按归一化法线与方向光做 Lambert 着色并乘上实例颜色与 alpha。近平面裁剪、透视校正插值与深度测试由 GPU 完成，实例化绘制每个非空网格仅一次 `draw_indexed` 调用。
+
+当前 3D 管线定位为单方向光、无纹理、无阴影、无透明排序、无 LOD 与 MSAA 的实时网格渲染路径。与 `trit-engine` 的 `trit-swrast` 参考 CPU 软光栅相比，它经 GPU 支持任意三角网格、近平面裁剪与硬件深度，但尚未提供完整游戏引擎所需的材质系统、骨骼动画与后处理。UI 渲染仍只支持现有圆角矩形与点阵字形。
+
+```sh
+cargo test -p trit-ui --features gpu
+cargo run -p trit-ui --features gpu --example gpu_check
+cargo run -p trit-ui --features gpu --example scene_check
+cargo run -p trit-ui --features gpu --example render_bench
+```
+
+`scene_check` 渲染 960×540 的 101 个实例场景并打印剔除与三角形统计、中位帧耗时，命令行第一个参数若是路径则额外写出一帧 P6 PPM。`render_bench` 在同机依次测量 160 与 10000 个 UI quad 和 1024 个实例的 32×32 立方体场景，打印适配器名、中位帧耗时与统计；软件适配器上的数字只用于回归对比。
+
 ## 验证与边界
 
 ```sh

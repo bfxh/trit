@@ -90,6 +90,25 @@ cargo run -p trit-ui --features gpu --example gpu_check
 
 This example requires an available graphics adapter. It first reads back two sets of 128×64 pixels, requiring opaque samples to match exactly and semi-transparent samples to have a maximum channel difference of at most 1. It then reuses the headless example's UI and input, strips row-end alignment padding from each readback row, and checks that the RGBA8 of all seven frames—the initial state and after six inputs—match exactly. Without an adapter the command returns an error.
 
+## High-performance rendering and 3D pipeline
+
+With the `gpu` feature the UI `Renderer` uses persistent ring buffers and keeps 3 frames in flight by default (`FRAMES_IN_FLIGHT`). `Renderer::new(&device, &queue, format)` creates the pipeline, bind group layout, per-slot vertex buffers, viewport uniform and bind group once. Each frame `draw(&mut self, frame, &mut pass)` first runs the full `encode_into` validation (an invalid frame leaves GPU state untouched), then precisely culls invisible quads by viewport/clip intersection, zero alpha and glyph mask, writes only visible instances into the current slot through `queue.write_buffer`, and issues a single `draw(0..6, 0..drawn)` call. No buffer or bind group is created per frame; capacity only doubles when the instance count exceeds it. `RenderStats` (`quads`, `drawn`, `capacity`, `slot`) is read from `stats()`.
+
+The `scene` module, also available by default without `gpu`, provides a pure CPU scene model: `Vertex` (position and normal), `Mesh::new` (validates non-empty vertices, triangle indices, finite values and index bounds, and caches a bounding sphere), `Instance` (mesh index, column-major `Mat4` model matrix, RGBA color) and `Camera` (right-handed perspective; `view_projection` outputs wgpu `[0, 1]` depth, and `validate` plus `sees_sphere` support frustum tests), with errors unified as `SceneError`.
+
+With `gpu` enabled, `SceneRenderer::new(&device, &queue, format)` draws 3D meshes using `scene.wgsl` and a `Depth32Float` depth attachment: `upload_mesh` uploads a `Mesh` into a `GpuMesh`, `set_light` sets the directional light and diffuse ambient term, and `draw(&camera, &meshes, &instances, &mut pass)` validates the camera and instances, culls by bounding sphere, buckets by mesh and batch-instances them with 3-slot ring instance buffers, returning `SceneStats` (`instances`, `drawn`, `culled`, `draw_calls`, `triangles`, `capacity`, `slot`). The vertex shader transforms normals to world space with the inverse-transpose matrix; the fragment shader applies Lambert shading from the normalized normal and directional light, multiplied by instance color and alpha. Near-plane clipping, perspective-correct interpolation and depth testing run on the GPU, and instanced drawing issues one `draw_indexed` call per non-empty mesh.
+
+The current 3D pipeline targets real-time mesh rendering with one directional light and no textures, shadows, alpha sorting, LOD or MSAA. Compared with the `trit-swrast` reference CPU soft rasterizer in `trit-engine`, it supports arbitrary triangle meshes, near-plane clipping and hardware depth through the GPU, but does not yet provide the material system, skeletal animation or post-processing required by a full game engine. UI rendering still supports only the existing rounded rectangles and bitmap glyphs.
+
+```sh
+cargo test -p trit-ui --features gpu
+cargo run -p trit-ui --features gpu --example gpu_check
+cargo run -p trit-ui --features gpu --example scene_check
+cargo run -p trit-ui --features gpu --example render_bench
+```
+
+`scene_check` renders a 960×540 scene with 101 instances and prints culling and triangle statistics plus median frame time; if the first command-line argument is a path it also writes one frame as a P6 PPM. `render_bench` measures 160 and 10000 UI quads and a 1024-instance 32×32 cube scene in sequence on the same machine, printing the adapter name, median frame times and statistics; numbers from a software adapter are only for regression comparison.
+
 ## Verification and boundaries
 
 ```sh

@@ -71,6 +71,7 @@
     "crates/trit-parts/src/shaders_bwd.wgsl::module::functions": 20,
     "crates/trit-parts/src/shaders_depth.wgsl::module::functions": 6,
     "crates/trit-re/tests/fixtures/inject_sample.c::module::functions": 1,
+    "crates/trit-ui/src/scene.wgsl::module::functions": 3,
     "crates/trit-ui/src/ui.wgsl::module::functions": 3,
     "crates/trit-wspace/examples/export_bert6.py::module::public": 3,
     "crates/trit-wspace/examples/export_bias_activations.py::module::public": 1,
