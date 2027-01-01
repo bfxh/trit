@@ -235,7 +235,8 @@ def _summarize(args) -> None:
         }
         delta_level[name] = dl
         tr = cu._arm_summary(name, base, cu._load_json(out / f"{name}_eval.json"))
-        pr = cu._arm_summary("pred_" + name, base, cu._load_json(out / f"pred_{name}_eval.json"))
+        prj = cu._load_json(out / f"pred_{name}_eval.json")
+        pr = cu._arm_summary("pred_" + name, base, prj["splits"] if "splits" in prj else prj)
         arms_true[name] = tr
         arms_pred[name] = pr
         cmp_ = {}
