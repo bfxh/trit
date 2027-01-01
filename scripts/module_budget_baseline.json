@@ -15891,6 +15891,10 @@
       "lines": 796
     },
     {
+      "file": "scripts/code_unlearn_frontend_sweep.py",
+      "lines": 564
+    },
+    {
       "file": "scripts/crypto_scan.py",
       "lines": 277
     },
