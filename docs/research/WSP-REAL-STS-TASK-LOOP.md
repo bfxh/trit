@@ -3633,6 +3633,10 @@ JS / TS）而尽量不动后端语言（Python / Java / C# / C++ / Go / Rust / S
   ~2.3GB），Arm A 的 π_ref 也用同一 bf16 前向重算（Δs 起点 ≈0，存
   `ref_F_train_bf16.npy`）；评估仍为 fp32 base + fp32 adapter。数据、步数、lr、
   目标函数与全部终点口径不变。
+- **提交前修订（2027-01-01，仅路径写法，不影响任何口径与结果）**：脚本里 `DATA_DIR`
+  原写字面量家目录路径，触发公开树隐私门禁（`privacy (public tree)` / `security
+  gate` 的 `user-path` 硬规则）。改为 `Path.home() / "trit-data" / "code-unlearn"`，
+  运行时解析到同一目录，全部数据、指标与数字不变。
 
 ### 38.1 结果（L6，单次确定性运行，fp32 评估）
 

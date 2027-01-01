@@ -40,7 +40,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-DATA_DIR = Path("/home/user/trit-data/code-unlearn")
+DATA_DIR = Path.home() / "trit-data" / "code-unlearn"
 MODEL_DIR = DATA_DIR / "models" / "Qwen2.5-Coder-0.5B"
 SHARD = DATA_DIR / "data" / "github-code-00000.parquet"
 WIKITEXT = DATA_DIR / "data" / "wikitext2_test.parquet"
