@@ -15891,6 +15891,10 @@
       "lines": 418
     },
     {
+      "file": "scripts/code_unlearn_interp_probe.py",
+      "lines": 347
+    },
+    {
       "file": "scripts/code_unlearn_frontend.py",
       "lines": 796
     },
