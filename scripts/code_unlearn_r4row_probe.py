@@ -205,7 +205,7 @@ def _summarize(args) -> None:
         rj_real = cu._load_json(out / f"relearn_{name}.json")
         arms[name] = cl._settle(name, out / f"{name}_eval.json", out / f"relearn_{name}.json", base)
         pj = cu._load_json(out / f"pred_{name}_eval.json")
-        pr = a2._arm_summary("pred_" + name, base, pj["splits"] if "splits" in pj else pj)
+        pr = cu._arm_summary("pred_" + name, base, pj["splits"] if "splits" in pj else pj)
         g3p = a2._gate3(pr)["criteria"]
         prj = cu._load_json(out / f"relearn_{name}p.json")
         dFp = float(pr["F_eval"]["d_nll"])
