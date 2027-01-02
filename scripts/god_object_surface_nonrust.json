@@ -1068,6 +1068,7 @@
     "scripts/code_unlearn_delta_probe.py::module::public": 2,
     "scripts/code_unlearn_interp_probe.py::module::public": 2,
     "scripts/code_unlearn_interp_generalize.py::module::public": 2,
+    "scripts/code_unlearn_eval2_probe.py::module::public": 2,
     "scripts/code_unlearn_r4mid_probe.py::module::public": 2,
     "scripts/code_unlearn_r4row_probe.py::module::public": 2,
     "scripts/code_unlearn_closeout_probe.py::module::public": 2,
