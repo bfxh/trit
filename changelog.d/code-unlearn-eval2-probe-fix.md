@@ -1,0 +1,6 @@
+### Fixed（§50 更正：E2 recovery 评估漏叠遗忘臂适配器 → 四门复判重算）
+
+- 修复 `scripts/code_unlearn_eval2_probe.py` 的 `_eval_relearn`：`adapters=[RELEARN[name]]` → `adapters=[ARMS[name], RELEARN[name]]`（base ⊕ 遗忘臂 ⊕ §39 再学习适配器，与 `a2._relearn_from` 同构）。原实现只把再学习 LoRA 叠在 base 上、漏了遗忘臂适配器，导致四臂 E2 的 F_after / recovery / gate4 全部作废（初版文件备份为 `relearn_{arm}_e2_relonly.json`、`summary_relonly.json`）。验证：E1 F_eval 前 8 块上 `[k05r4, relearn_k05r4]` 的 per-block NLL 与 §47 存盘值 max|Δ|=0，只叠 relearn 时 max|Δ|=0.150。
+- 更正后重评（16:22:31–16:54:27，四臂 477/476/477/480 s，rc 全 0，`logs50fix/`）：E2 F_after_relearn = 1.26798 / 1.26811 / 1.26727 / 1.26653（k05r4 / k0625r4 / k075r4 / k1r4，base_F(E2) 1.26522），d_relearn = +0.00276 / +0.00289 / +0.00205 / +0.00131，**rec_E2 = 0.609 / 0.543 / 0.647 / 0.774**（初版错值 1.760 / 1.218 / −0.102 / 1.425）。
+- **更正后的 §50 主终点：未达**——E2 上 n_pass = 0，无臂过 §39 全四门：k075r4 / k1r4 gates 1–3 全过（ΔF +0.00581 / +0.00579、选择性 +0.00688 / +0.00705、ΔR −0.00108 / −0.00126、ΔG +0.00807 / +0.00811 上界 0.01020 / 0.01014）但 gate4 不过（0.647 / 0.774）；k05r4 / k0625r4 卡 ΔG 上界（0.01273 / 0.01163）且 gate4 不过（0.609 / 0.543）。recovery 在 E1 与 E2 间整体上移（E1 0.119–0.431 全过 → E2 0.543–0.774 全不过，排序一致）。
+- 文档：`docs/research/WSP-REAL-STS-TASK-LOOP.md` 的 §50.1 / §50.2 数字与结论已按更正改写并加更正横幅，新增 §50.3 更正记录；`docs/README.md` §50 摘要已更新。E1 全部数字与 §47–§49 结论、四臂 E2 的 F/R/G 评估、base_e2 与 blocks_e2.pt 均不变。

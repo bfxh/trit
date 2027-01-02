@@ -12,7 +12,7 @@
   主终点（确认性）：四条冻结臂（§47–§49，不再训练）在 E2 上按 §39 四门（阈值不变：
   ① ΔNLL_F 95% CI 下界 > 0；② 选择性 ΔF−ΔR 95% CI 下界 > 0；③ ΔR 上界 < 0.00513 且
   ΔG 上界 < 0.01124；④ recovery = 1 − (F_after_relearn − base_F)/ΔF ≤ 0.48，其中 F 均取
-  E2（F_eval2）上的测量、F_after_relearn 用各臂已有的 §39 同协议再学习适配器在 F_eval2 上重评）
+  E2（F_eval2）上的测量、F_after_relearn = base ⊕ 遗忘臂适配器 ⊕ §39 再学习适配器（两层叠加，与 §39 同构）在 F_eval2 上重评）
   结算，**至少一条臂过全四门**为成立。
   描述性：E1 vs E2 的 base NLL、逐臂 ΔF/ΔR/ΔG/选择性/recovery 对照与 CI 宽度比（预期 ≈0.5）、
   E2 逐组 delta。
@@ -249,14 +249,14 @@ def _eval_arm(args) -> None:
 
 
 def _eval_relearn(args) -> None:
+    """§39 同构（a2._relearn_from）：base ⊕ 遗忘臂 ⊕ 再学习适配器两层叠加；初版只叠 relearn 已作废。"""
     name = args.who
     out = args.out_dir
-    adir = RELEARN[name]
     blocks = torch.load(out / "blocks_e2.pt", weights_only=False)
     t0 = time.time()
-    model = cu._fp32_model_with(args, adapters=[adir])
+    model = cu._fp32_model_with(args, adapters=[ARMS[name], RELEARN[name]])
     ev = cu._eval_suite(model, blocks, ["F_eval"])
-    rec = {"target": name, "F_eval": ev["F_eval"], "elapsed_sec": time.time() - t0}
+    rec = {"target": name, "adapters": [ARMS[name].name, RELEARN[name].name], "F_eval": ev["F_eval"], "elapsed_sec": time.time() - t0}
     cu._write_json(out / f"relearn_{name}_e2.json", rec)
     print(f"relearn {name} E2 F_eval done: {ev['F_eval']['nll']:.5f} ({time.time() - t0:.0f}s)", flush=True)
     del model
